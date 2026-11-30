@@ -159,7 +159,7 @@
     const dateExplicite = /^\d{4}-\d{2}-\d{2}$/.test(dateIso);
     const future = dateExplicite && dateIso > jourParis;
     const profil = future ? "mise-a-jour-reglement" : "compte-suspendu-optin";
-    const fragment = await chargerFragmentObjet("/HTMLBASE/02-dialogue-reference-" + profil + ".html");
+    const fragment = await chargerFragmentObjet((profil === "choix" ? "/HTMLBASE/02-dialogue-question-choix.html" : "/HTMLBASE/02-dialogue-reference-" + profil + ".html"));
     // Ne jamais remplacer un dialogue déjà ouvert.
     if (slot.childElementCount) await new Promise(resolve => {
       const observation = new MutationObserver(() => { if (!slot.childElementCount) { observation.disconnect(); resolve(); } });
@@ -494,7 +494,7 @@
 
     appliquerRoutesSite(slot);
 
-    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/box-menu-burger-membre.js?v=20261126-workflow-impaye-v17");
+    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/box-menu-burger-membre.js?v=20261130-dialogues-choix");
   }
 
   async function initialiserBurgerMembre(etat) {
@@ -812,7 +812,7 @@
     if (!slot) return false;
     const avant = document.activeElement;
     try {
-      slot.replaceChildren(await chargerFragmentObjet("/HTMLBASE/02-dialogue-reference-choix.html"));
+      slot.replaceChildren(await chargerFragmentObjet("/HTMLBASE/02-dialogue-question-choix.html"));
       const dialogue = slot.querySelector('[data-lcdp-dialogue-reference="choix"]');
       const titre = slot.querySelector("[data-lcdp-dialogue-titre]");
       const texte = slot.querySelector("[data-lcdp-dialogue-message]");
@@ -942,7 +942,7 @@
 
     if (options.mode === "confirmation") {
       try {
-        const fragmentChoix = await chargerFragmentObjet("/HTMLBASE/02-dialogue-reference-choix.html");
+        const fragmentChoix = await chargerFragmentObjet("/HTMLBASE/02-dialogue-question-choix.html");
         slot.appendChild(fragmentChoix);
         const dialogue = slot.querySelector('[data-lcdp-dialogue-reference="choix"]');
         const titre = slot.querySelector("[data-lcdp-dialogue-titre]");

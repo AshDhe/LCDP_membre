@@ -289,7 +289,7 @@
 };
   async function chargerDialogueReferenceDa(type) {
     try {
-      return await chargerFragmentObjet("/HTMLBASE/02-dialogue-reference-" + type + ".html");
+      return await chargerFragmentObjet((type === "choix" ? "/HTMLBASE/02-dialogue-question-choix.html" : "/HTMLBASE/02-dialogue-reference-" + type + ".html"));
     } catch (erreur) {
       console.error("Chargement du gabarit DA :", erreur);
       const template = document.createElement("template");

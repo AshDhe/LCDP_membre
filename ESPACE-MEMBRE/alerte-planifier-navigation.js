@@ -15,7 +15,7 @@
   async function choix(options,message){
     const slot=document.getElementById("lcdp-lightbox-slot");
     if(!slot)throw new Error("Boîte de dialogue introuvable.");
-    const rep=await fetch(urlObjet("/HTMLBASE/02-dialogue-reference-choix.html"),{credentials:"omit"});
+    const rep=await fetch(urlObjet("/HTMLBASE/02-dialogue-question-choix.html"),{credentials:"omit"});
     if(!rep.ok)throw new Error("Dialogue CHOIX indisponible.");
     const t=document.createElement("template");
     t.innerHTML=(await rep.text()).trim();

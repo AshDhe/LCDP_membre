@@ -50,7 +50,7 @@
     const slot = document.getElementById("lcdp-bandeau-slot");
     slot.replaceChildren(await chargerFragment("/ESPACE-MEMBRE/box-bandeau-nav-membre.html"));
     appliquerRoutesSite(slot);
-    await chargerScriptUneFois("/ESPACE-MEMBRE/box-menu-burger-membre.js?v=20261126-presentation-membre");
+    await chargerScriptUneFois("/ESPACE-MEMBRE/box-menu-burger-membre.js?v=20261130-dialogues-choix");
     if (typeof window.LCDP_initialiserMenuBurgerMembre === "function") {
       await window.LCDP_initialiserMenuBurgerMembre();
     }
@@ -74,7 +74,7 @@
     if (typeof window.LCDP_ouvrirPresentationDaMembre !== "function") {
       await new Promise((resolve, reject) => {
         const script = document.createElement("script");
-        script.src = urlMembre("/ESPACE-MEMBRE/da-membre.js?v=20261126-wrapper-da-v26");
+        script.src = urlMembre("/ESPACE-MEMBRE/da-membre.js?v=20261130-dialogues-choix");
         script.onload = resolve;
         script.onerror = () => reject(new Error("Module DA membre indisponible."));
         document.body.appendChild(script);
@@ -150,8 +150,8 @@
     const elementActif = document.activeElement;
     const contenu = presentationSituationDa(situation);
     const choix = Boolean(contenu.action);
-    const type = choix ? "choix" : "information";
-    const fragment = await chargerFragment("/OBJET/HTMLBASE/02-dialogue-reference-" + type + ".html");
+    const type = choix ? "information-actions" : "information";
+    const fragment = await chargerFragment("/OBJET/HTMLBASE/" + (choix ? "02-dialogue-information-choix.html" : "02-dialogue-reference-information.html"));
     if (slot.children.length) return;
     const dialogue = fragment.querySelector('[data-lcdp-dialogue-reference="' + type + '"]');
     const titre = dialogue?.querySelector("[data-lcdp-dialogue-titre]");

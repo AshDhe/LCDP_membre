@@ -1857,7 +1857,7 @@
           document.head.appendChild(lien);
         });
       }
-      hote.appendChild(await chargerFragment("/OBJET/HTMLBASE/02-dialogue-reference-choix.html"));
+      hote.appendChild(await chargerFragment("/OBJET/HTMLBASE/02-dialogue-question-choix.html"));
       const dialogue = hote.querySelector('[data-lcdp-dialogue-reference="choix"]');
       const titreDialogue = hote.querySelector("[data-lcdp-dialogue-titre]");
       const message = hote.querySelector("[data-lcdp-dialogue-message]");

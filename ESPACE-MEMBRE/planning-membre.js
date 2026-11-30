@@ -3621,7 +3621,7 @@
   }
 
   async function confirmerQuitterInvitationSansEnregistrer() {
-    const fragment = await chargerFragmentObjet("/HTMLBASE/02-dialogue-reference-choix.html");
+    const fragment = await chargerFragmentObjet("/HTMLBASE/02-dialogue-question-choix.html");
     const dialogue = fragment.querySelector('[data-lcdp-dialogue-reference="choix"]');
     const titre = dialogue?.querySelector("[data-lcdp-dialogue-titre]");
     const texte = dialogue?.querySelector("[data-lcdp-dialogue-message]");
@@ -5080,7 +5080,7 @@
     slot.appendChild(bandeau);
     appliquerRoutesSite(slot);
 
-    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/box-menu-burger-membre.js?v=20261120-presentation-abonnements");
+    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/box-menu-burger-membre.js?v=20261130-dialogues-choix");
 
     if (typeof window.LCDP_initialiserMenuBurgerMembre === "function") {
       await window.LCDP_initialiserMenuBurgerMembre({

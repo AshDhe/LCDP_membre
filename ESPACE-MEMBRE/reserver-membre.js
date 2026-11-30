@@ -1348,7 +1348,7 @@
     const terminerAttenteDa = () => masqueDa.remove();
     try {
       if (typeof window.LCDP_ouvrirPremiereDaMembre !== "function") {
-        await chargerScriptMembreUneFois("/ESPACE-MEMBRE/da-membre.js?v=20261126-wrapper-da-v26");
+        await chargerScriptMembreUneFois("/ESPACE-MEMBRE/da-membre.js?v=20261130-dialogues-choix");
       }
       if (typeof window.LCDP_ouvrirPremiereDaMembre !== "function") {
         throw new Error("Le formulaire de demande d'abonnement est indisponible.");
@@ -6188,7 +6188,7 @@
   // pour éviter un écran vide pendant les transitions CHOIX / INFORMATION.
   const modelesDialoguesPrivileges = new Map();
   function modeleDialoguePrivileges(type) {
-    const chemin = '/HTMLBASE/02-dialogue-reference-' + type + '.html';
+    const chemin = (type === "choix" ? "/HTMLBASE/02-dialogue-question-choix.html" : '/HTMLBASE/02-dialogue-reference-' + type + '.html');
     if (!modelesDialoguesPrivileges.has(type)) {
       modelesDialoguesPrivileges.set(type, chargerFragmentObjet(chemin)
         .catch(erreur => { modelesDialoguesPrivileges.delete(type); throw erreur; }));
@@ -6290,7 +6290,7 @@
     try {
       enveloppe.appendChild(classe === 'lcdp-aboreza-privileges-information' || classe === 'lcdp-aboreza-confirmation-information'
         ? await modeleDialoguePrivileges('information')
-        : await chargerFragmentObjet('/HTMLBASE/02-dialogue-reference-' + profil + '.html'));
+        : await chargerFragmentObjet((profil === "choix" ? "/HTMLBASE/02-dialogue-question-choix.html" : '/HTMLBASE/02-dialogue-reference-' + profil + '.html')));
       const dialogue = enveloppe.querySelector('[data-lcdp-dialogue-reference="' + profil + '"]');
       const titre = enveloppe.querySelector('[data-lcdp-dialogue-titre]');
       const message = enveloppe.querySelector('[data-lcdp-dialogue-message]');
@@ -6897,7 +6897,7 @@
     const conteneur = document.createElement("div");
     hoteDialoguesPlanifier().appendChild(conteneur);
     try {
-      conteneur.appendChild(await chargerFragmentObjet("/HTMLBASE/02-dialogue-reference-choix.html"));
+      conteneur.appendChild(await chargerFragmentObjet("/HTMLBASE/02-dialogue-question-choix.html"));
       const dialogue = conteneur.querySelector('[data-lcdp-dialogue-reference="choix"]');
       const titre = conteneur.querySelector("[data-lcdp-dialogue-titre]");
       const texte = conteneur.querySelector("[data-lcdp-dialogue-message]");
@@ -7208,7 +7208,7 @@
     slot.appendChild(bandeau);
     appliquerRoutesSite(slot);
 
-    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/box-menu-burger-membre.js?v=20261126-workflow-impaye-v17");
+    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/box-menu-burger-membre.js?v=20261130-dialogues-choix");
 
     if (typeof window.LCDP_initialiserMenuBurgerMembre === "function") {
       await window.LCDP_initialiserMenuBurgerMembre({

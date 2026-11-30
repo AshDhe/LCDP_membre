@@ -235,7 +235,7 @@
         document.head.append(lien);
       });
     }
-    const dialogue = await lireObjet('/HTMLBASE/02-dialogue-reference-choix.html',
+    const dialogue = await lireObjet('/HTMLBASE/02-dialogue-question-choix.html',
       '[data-lcdp-dialogue-reference="choix"]');
     const titreElement = dialogue.querySelector('[data-lcdp-dialogue-titre]');
     const texte = dialogue.querySelector('[data-lcdp-dialogue-message]');
