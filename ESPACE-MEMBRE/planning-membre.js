@@ -3621,7 +3621,7 @@
   }
 
   async function confirmerQuitterInvitationSansEnregistrer() {
-    const fragment = await chargerFragmentObjet("/HTMLBASE/02-dialogue-reference-choix.html");
+    const fragment = await chargerFragmentObjet("/HTMLBASE/02-dialogue-question-choix.html");
     const dialogue = fragment.querySelector('[data-lcdp-dialogue-reference="choix"]');
     const titre = dialogue?.querySelector("[data-lcdp-dialogue-titre]");
     const texte = dialogue?.querySelector("[data-lcdp-dialogue-message]");
