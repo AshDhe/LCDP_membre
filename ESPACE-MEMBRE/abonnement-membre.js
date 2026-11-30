@@ -150,8 +150,8 @@
     const elementActif = document.activeElement;
     const contenu = presentationSituationDa(situation);
     const choix = Boolean(contenu.action);
-    const type = choix ? "choix" : "information";
-    const fragment = await chargerFragment("/OBJET/HTMLBASE/02-dialogue-reference-" + type + ".html");
+    const type = choix ? "information-actions" : "information";
+    const fragment = await chargerFragment("/OBJET/HTMLBASE/" + (choix ? "02-dialogue-information-choix.html" : "02-dialogue-reference-information.html"));
     if (slot.children.length) return;
     const dialogue = fragment.querySelector('[data-lcdp-dialogue-reference="' + type + '"]');
     const titre = dialogue?.querySelector("[data-lcdp-dialogue-titre]");
