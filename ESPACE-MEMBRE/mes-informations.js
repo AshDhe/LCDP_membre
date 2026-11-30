@@ -2519,7 +2519,7 @@
     if(!slot)throw new Error("Emplacement du dialogue introuvable.");
     const choix = options.profil === "choix";
     const profil = choix ? "choix" : "suppression";
-    const fragment=await chargerFragmentObjet((profil === "choix" ? "/HTMLBASE/02-dialogue-question-choix.html" : (profil === "choix" ? "/HTMLBASE/02-dialogue-question-choix.html" : "/HTMLBASE/02-dialogue-reference-" + profil + ".html")));
+    const fragment=await chargerFragmentObjet((profil === "choix" ? "/HTMLBASE/02-dialogue-question-choix.html" : "/HTMLBASE/02-dialogue-reference-" + profil + ".html"));
     slot.replaceChildren(fragment);
     const dialogue=slot.querySelector('[data-lcdp-dialogue-reference="'+profil+'"]');
     if(!dialogue)throw new Error("Dialogue de confirmation indisponible.");
