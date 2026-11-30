@@ -1348,7 +1348,7 @@
     const terminerAttenteDa = () => masqueDa.remove();
     try {
       if (typeof window.LCDP_ouvrirPremiereDaMembre !== "function") {
-        await chargerScriptMembreUneFois("/ESPACE-MEMBRE/da-membre.js?v=20261126-wrapper-da-v26");
+        await chargerScriptMembreUneFois("/ESPACE-MEMBRE/da-membre.js?v=20261130-dialogues-choix");
       }
       if (typeof window.LCDP_ouvrirPremiereDaMembre !== "function") {
         throw new Error("Le formulaire de demande d'abonnement est indisponible.");
@@ -7208,7 +7208,7 @@
     slot.appendChild(bandeau);
     appliquerRoutesSite(slot);
 
-    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/box-menu-burger-membre.js?v=20261126-workflow-impaye-v17");
+    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/box-menu-burger-membre.js?v=20261130-dialogues-choix");
 
     if (typeof window.LCDP_initialiserMenuBurgerMembre === "function") {
       await window.LCDP_initialiserMenuBurgerMembre({
