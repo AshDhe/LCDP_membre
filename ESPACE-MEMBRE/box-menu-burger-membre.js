@@ -478,7 +478,7 @@
         });
       }
       const fragment = {
-        choix: "/HTMLBASE/02-dialogue-reference-choix.html",
+        choix: "/HTMLBASE/02-dialogue-question-choix.html",
         information: "/HTMLBASE/02-dialogue-reference-information.html",
         erreur: "/HTMLBASE/02-dialogue-reference-erreur.html"
       }[profil];
@@ -1007,7 +1007,7 @@
     const slot = obtenirLightboxSlotBurger();
     slot.replaceChildren();
     try {
-      slot.appendChild(await chargerFragmentObjet("/HTMLBASE/02-dialogue-reference-choix.html"));
+      slot.appendChild(await chargerFragmentObjet("/HTMLBASE/02-dialogue-question-choix.html"));
       const dialogue = slot.querySelector('[data-lcdp-dialogue-reference="choix"]');
       const titre = slot.querySelector("[data-lcdp-dialogue-titre]");
       const texte = slot.querySelector("[data-lcdp-dialogue-message]");
