@@ -1282,7 +1282,7 @@
     const slot=document.getElementById("lcdp-lightbox-slot");
     if(!slot)throw new Error("Confirmation indisponible.");
     const focusInitial=document.activeElement;
-    const fragment=await chargerFragmentObjet("/HTMLBASE/02-dialogue-reference-choix.html");
+    const fragment=await chargerFragmentObjet("/HTMLBASE/02-dialogue-question-choix.html");
     slot.replaceChildren(fragment);
     const dialogue=slot.querySelector('[data-lcdp-dialogue-reference="choix"]');
     const titre=slot.querySelector("[data-lcdp-dialogue-titre]");
