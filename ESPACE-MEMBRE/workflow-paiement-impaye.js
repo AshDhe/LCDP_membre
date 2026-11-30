@@ -91,7 +91,7 @@
     }};
   }
   async function dialogue(slot,profil,message,options={}) {
-    const fragment=await chargerFragmentObjet("/HTMLBASE/02-dialogue-reference-"+profil+".html");
+    const fragment=await chargerFragmentObjet((profil === "choix" ? "/HTMLBASE/02-dialogue-question-choix.html" : "/HTMLBASE/02-dialogue-reference-" + profil + ".html"));
     if(!slot.isConnected)return false;
     const boite=fragment.querySelector('[data-lcdp-dialogue-reference="'+profil+'"]');
     const titre=boite?.querySelector("[data-lcdp-dialogue-titre]");
