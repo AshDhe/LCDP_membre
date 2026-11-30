@@ -159,7 +159,7 @@
     const dateExplicite = /^\d{4}-\d{2}-\d{2}$/.test(dateIso);
     const future = dateExplicite && dateIso > jourParis;
     const profil = future ? "mise-a-jour-reglement" : "compte-suspendu-optin";
-    const fragment = await chargerFragmentObjet((profil === "choix" ? "/HTMLBASE/02-dialogue-question-choix.html" : (profil === "choix" ? "/HTMLBASE/02-dialogue-question-choix.html" : "/HTMLBASE/02-dialogue-reference-" + profil + ".html")));
+    const fragment = await chargerFragmentObjet((profil === "choix" ? "/HTMLBASE/02-dialogue-question-choix.html" : "/HTMLBASE/02-dialogue-reference-" + profil + ".html"));
     // Ne jamais remplacer un dialogue déjà ouvert.
     if (slot.childElementCount) await new Promise(resolve => {
       const observation = new MutationObserver(() => { if (!slot.childElementCount) { observation.disconnect(); resolve(); } });
