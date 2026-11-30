@@ -560,7 +560,7 @@
     else slot.innerHTML = "";
     const fragment = await chargerFragmentObjet(information
       ? "/HTMLBASE/02-dialogue-reference-information.html"
-      : choix ? "/HTMLBASE/02-dialogue-reference-choix.html"
+      : choix ? "/HTMLBASE/02-dialogue-question-choix.html"
       : "/HTMLBASE/02-dialogue-reference-erreur.html");
     hote.appendChild(fragment);
 
