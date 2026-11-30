@@ -720,7 +720,7 @@
     choixSelfieEnCours = true;
     let choix = null;
     try {
-      const fragment = await chargerFragmentObjet("/HTMLBASE/02-dialogue-reference-choix.html");
+      const fragment = await chargerFragmentObjet("/HTMLBASE/02-dialogue-question-choix.html");
       slot.replaceChildren(fragment);
       const dialogue = slot.querySelector('[data-lcdp-dialogue-reference="choix"]');
       const titre = slot.querySelector("[data-lcdp-dialogue-titre]");
@@ -2519,7 +2519,7 @@
     if(!slot)throw new Error("Emplacement du dialogue introuvable.");
     const choix = options.profil === "choix";
     const profil = choix ? "choix" : "suppression";
-    const fragment=await chargerFragmentObjet("/HTMLBASE/02-dialogue-reference-"+profil+".html");
+    const fragment=await chargerFragmentObjet((profil === "choix" ? "/HTMLBASE/02-dialogue-question-choix.html" : "/HTMLBASE/02-dialogue-reference-" + profil + ".html"));
     slot.replaceChildren(fragment);
     const dialogue=slot.querySelector('[data-lcdp-dialogue-reference="'+profil+'"]');
     if(!dialogue)throw new Error("Dialogue de confirmation indisponible.");
@@ -4989,7 +4989,7 @@ function afficherResumePointsPassion(compte) {
     if (!slot) return false;
     slot.replaceChildren();
     try {
-      slot.appendChild(await chargerFragmentObjet("/HTMLBASE/02-dialogue-reference-choix.html"));
+      slot.appendChild(await chargerFragmentObjet("/HTMLBASE/02-dialogue-question-choix.html"));
       const dialogue = slot.querySelector('[data-lcdp-dialogue-reference="choix"]');
       const titre = slot.querySelector("[data-lcdp-dialogue-titre]");
       const texte = slot.querySelector("[data-lcdp-dialogue-message]");
