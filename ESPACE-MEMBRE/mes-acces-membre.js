@@ -536,13 +536,7 @@
     const urlObjet = chemin => typeof window.LCDP_urlObjet === "function"
       ? window.LCDP_urlObjet(chemin)
       : String(config.objetBaseUrl || config.OBJET_BASE || "https://lacleduparc.fr/OBJET").replace(/\/+$/, "") + chemin;
-    const css = urlObjet("/CSSBASE/lcdp-boite-dialogue.css");
-    if (![...document.querySelectorAll('link[rel="stylesheet"]')].some(lien => lien.href === css)) {
-      const lien = document.createElement("link");
-      lien.rel = "stylesheet";
-      lien.href = css;
-      document.head.appendChild(lien);
-    }
+    await window.LCDP_chargerCssDialogueUneFois(urlObjet("/CSSBASE/lcdp-boite-dialogue.css?v=20261201-css-proprietaires-v3"));
     const erreur = profil === "erreur";
     const reponse = await fetch(urlObjet(erreur ? "/HTMLBASE/02-dialogue-reference-erreur.html" : "/HTMLBASE/02-dialogue-reference-information.html"), { cache: "no-cache" });
     if (!reponse.ok) throw new Error("Dialogue de référence indisponible.");
@@ -615,18 +609,7 @@
         : String(config.objetBaseUrl || "https://lacleduparc.fr/OBJET").replace(/\/+$/, "") + chemin;
       // Les styles de la vue Inviter doivent être prêts AVANT son montage,
       // y compris si cette page n'a pas préchargé les CSS de MES ACCÈS.
-      await Promise.all(["/CSSBASE/lcdp-objets-specifiques.css?v=20261127-objets-communs-v2","/CSSBASE/lcdp-formulaire.css?v=20261127-objets-communs-v2","/CSSBASE/lcdp-bouton-lien-picto.css?v=20261127-objets-communs-v2","/CSSBASE/lcdp-boite-dialogue.css?v=20261127-objets-communs-v2"].map(async chemin => {
-        const cssInviter = urlObjet(chemin);
-        if ([...document.querySelectorAll('link[rel="stylesheet"]')].some(lien => lien.href === cssInviter)) return;
-        await new Promise((resolve, reject) => {
-          const lien = document.createElement("link");
-          lien.rel = "stylesheet";
-          lien.href = cssInviter;
-          lien.onload = resolve;
-          lien.onerror = () => { lien.remove(); reject(new Error("Styles du formulaire Inviter indisponibles.")); };
-          document.head.appendChild(lien);
-        });
-      }));
+      await Promise.all(["/CSSBASE/lcdp-objets-specifiques.css?v=20261127-objets-communs-v2","/CSSBASE/lcdp-formulaire.css?v=20261127-objets-communs-v2","/CSSBASE/lcdp-bouton-lien-picto.css?v=20261127-objets-communs-v2","/CSSBASE/lcdp-boite-dialogue.css?v=20261127-objets-communs-v2"].map(chemin => window.LCDP_chargerCssProprietaireUneFois(urlObjet(chemin))));
       const reponse = await fetch(urlObjet("/HTMLBASE/04-card-listinvites-oui-non.html?v=20261113-ajouter-retabli-v17"), {cache:"no-store"});
       if (!reponse.ok) throw new Error("Formulaire des invitations indisponible.");
       const template = document.createElement("template");
@@ -850,17 +833,7 @@
     const focusInitial = document.activeElement;
     let conteneur = null;
     try {
-      const css = urlObjet("/CSSBASE/lcdp-boite-dialogue.css");
-      if (![...document.querySelectorAll('link[rel="stylesheet"]')].some(lien => lien.href === new URL(css, document.baseURI).href)) {
-        await new Promise((resolve, reject) => {
-          const lien = document.createElement("link");
-          lien.rel = "stylesheet";
-          lien.href = css;
-          lien.onload = resolve;
-          lien.onerror = () => { lien.remove(); reject(new Error("CSS SUPPRESSION indisponible.")); };
-          document.head.appendChild(lien);
-        });
-      }
+      await window.LCDP_chargerCssDialogueUneFois(urlObjet("/CSSBASE/lcdp-boite-dialogue.css?v=20261201-css-proprietaires-v3"));
       const reponse = await fetch(urlObjet("/HTMLBASE/02-dialogue-reference-suppression.html"), { cache: "no-cache" });
       if (!reponse.ok) return false;
       const modele = document.createElement("template");
