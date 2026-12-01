@@ -3909,29 +3909,63 @@ function afficherResumePointsPassion(compte) {
   let demandeMajoriteEnCours=false;
   async function demanderModificationMajorite() {
     if (demandeMajoriteEnCours) return;
+    const titre="Déclaration de majorité";
+    const parcours=ouvrirParcoursCompte("dialogue-majorite-compte",titre);
+    if(!parcours)return;
+    const slot=parcours.contenu;
     demandeMajoriteEnCours=true;
-    try {
-      const declaration=!["majeur", "majeur_declare", "majeur_atteste", "majeur_verifie"].includes(compteMembreActuel.majorite) && compteMembreActuel.majoriteDeclarationDisponible===true;
-      const confirmer=await ouvrirChoixSecurite(
-        declaration?"Confirmez-vous être majeur(e) ? Cette déclaration engage votre responsabilité. Elle ne constitue pas une vérification de votre majorité et ne permet pas de faire une demande DUO ACTIF. L’administrateur reçoit une notification.":
-        "Souhaitez-vous transmettre une demande de modification de votre majorité à l’administrateur de l’application ?",
-        {titre:declaration?"Déclaration de majorité":"Modifier votre majorité",libelleAnnuler:"Annuler",libelleConfirmer:declaration?"Confirmer":"Transmettre"}
-      );
-      if (!confirmer) return;
-      const reponse=await fetch(ENDPOINT_MON_COMPTE_MEMBRE+(declaration?"/majorite-declaration":"/majorite-admin-request"),{
+    async function poster(route,body) {
+      const reponse=await fetch(ENDPOINT_MON_COMPTE_MEMBRE+route,{
         method:"POST",credentials:"include",cache:"no-store",
-        headers:{"Content-Type":"application/json"},body:JSON.stringify(declaration?{confirmation:true}:{})
+        headers:{"Content-Type":"application/json"},body:JSON.stringify(body)
       });
+      if(reponse.status===401){parcours.fermer();redirigerConnexionMembre("inactive");return null;}
       const resultat=await reponse.json().catch(()=>null);
-      if(declaration && reponse.ok && resultat?.ok===true && ["majeur", "majeur_declare", "majeur_atteste", "majeur_verifie"].includes(resultat.majorite)){
+      if(!reponse.ok||resultat?.ok!==true)throw Error(resultat?.message||"L’enregistrement de votre demande n’est pas confirmé.");
+      return resultat;
+    }
+    const estDeclare=()=>["majeur","majeur_declare"].includes(compteMembreActuel.majorite);
+    try {
+      const declaration=!["majeur","majeur_declare","majeur_atteste","majeur_verifie"].includes(compteMembreActuel.majorite) && compteMembreActuel.majoriteDeclarationDisponible===true;
+      let nouvellementDeclare=false;
+      if(declaration){
+        const confirmer=await afficherChoixMesInformations(
+          "Confirmez-vous être majeur(e) ? Cette déclaration engage votre responsabilité. Elle ne constitue pas une vérification de votre majorité et ne permet pas de faire une demande DUO ACTIF.",
+          {titre,libelleAnnuler:"Annuler",libelleConfirmer:"Confirmer"},slot);
+        if(!confirmer)return;
+        const resultat=await poster("/majorite-declaration",{confirmation:true});
+        if(!resultat)return;
+        if(!["majeur","majeur_declare","majeur_atteste","majeur_verifie"].includes(resultat.majorite))throw Error("Déclaration de majorité non confirmée.");
         compteMembreActuel.majorite=resultat.majorite;
+        compteMembreActuel.majoriteDeclarationDisponible=false;
         remplirChamp("champ-majorite-membre",libelleMajorite(resultat.majorite),"Non renseigné");
+        nouvellementDeclare=true;
       }
-      await afficherResultatSecurite(resultat?.message ||
-        "La demande de modification de majorité n’a pas pu être confirmée.");
-    } catch {
-      await afficherAlerte("La demande de modification de majorité n’a pas pu être confirmée.");
-    } finally { demandeMajoriteEnCours=false; }
+      if(estDeclare()){
+        const contacter=await afficherChoixMesInformations(
+          (nouvellementDeclare?"Votre déclaration de majorité est enregistrée. ":"Votre majorité est autodéclarée. ")+
+          "Contactez l’administrateur pour une validation de majorité.",
+          {titre,libelleAnnuler:"Ne pas contacter",libelleConfirmer:"Contacter"},slot);
+        if(!contacter)return;
+        const resultat=await poster("/majorite-contact",{contact:true});
+        if(!resultat)return;
+        if(!resultat.dateDemandeContact)throw Error("L’enregistrement de votre demande de contact n’est pas confirmé.");
+        await afficherInformationMembre("Votre demande de contact est enregistrée.",titre,null,"Fermer",slot);
+      }else if(nouvellementDeclare){
+        await afficherInformationMembre("Votre majorité est déjà attestée ou vérifiée.",titre,null,"Fermer",slot);
+      }else{
+        const confirmer=await afficherChoixMesInformations(
+          "Souhaitez-vous transmettre une demande de modification de votre majorité à l’administrateur de l’application ?",
+          {titre,libelleAnnuler:"Annuler",libelleConfirmer:"Transmettre"},slot);
+        if(!confirmer)return;
+        const resultat=await poster("/majorite-admin-request",{});
+        if(!resultat)return;
+        // La demande historique reste distincte d’une demande de contact pour une autodéclaration.
+        await afficherInformationMembre(resultat.simulation===true?"Votre demande est enregistrée.":(resultat.message||"Votre demande est enregistrée."),titre,null,"Fermer",slot);
+      }
+    } catch (e) {
+      if(slot.isConnected)await afficherAlerte(e?.message||"L’enregistrement de votre demande n’est pas confirmé.",slot);
+    } finally { demandeMajoriteEnCours=false; parcours.fermer(); }
   }
 
   let demandeCodrEnCours=false;
