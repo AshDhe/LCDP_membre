@@ -434,6 +434,9 @@
       throw new Error("Formulaire mes informations introuvable.");
     }
 
+    // Variante commune de présentation : formulaire de consultation compact.
+    form.classList.add("lcdp-box-formulaire--lecture-compacte");
+
     const titreFormulaire = form.querySelector("[data-lcdp-formulaire-title]");
     if (titreFormulaire) {
       titreFormulaire.textContent = "";

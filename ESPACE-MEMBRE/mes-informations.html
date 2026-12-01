@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr" data-lcdp-css="c085 c034 c037 c038 c033 c036 c035 c041 c040 c066 c047 c082">
+<html lang="fr" data-lcdp-attente-compte data-lcdp-css="c085 c034 c037 c038 c033 c036 c035 c041 c040 c066 c047 c082">
 <head>
   <meta charset="utf-8">
 
@@ -7,61 +7,8 @@
 
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
-  <!-- Prévenir le flash de l'ancien formulaire pendant le chargement des CSS et des données. -->
-  <style>
-    /* Couverture immédiate de l'écran, avant config.js et les CSS distants.
-       Ces pseudo-éléments empêchent tout affichage transitoire de contrôles
-       et donnent un indicateur dès le premier rendu du document. */
-    html:not(.lcdp-compte-pret)::before {
-      content: "";
-      position: fixed; inset: 0; z-index: 2147483644;
-      background: #fff; pointer-events: none;
-    }
-    html:not(.lcdp-compte-pret)::after {
-      content: "";
-      position: fixed; top: 50%; left: 50%; z-index: 2147483645;
-      box-sizing: border-box; width: 64px; height: 64px;
-      margin: -32px 0 0 -32px;
-      border: 3px solid rgba(6,95,70,.10);
-      border-top-color: #e59834; border-radius: 50%;
-      background: radial-gradient(circle, #4e6838 0 4px, transparent 4.5px);
-      animation: lcdp-compte-spinner-tourne .8s linear infinite;
-      pointer-events: none;
-    }
-    body.lcdp-page-mon-compte:not(.lcdp-compte-pret) > .lcdp-site-page { visibility: hidden; }
-    #lcdp-mon-compte-attente-initiale {
-      position: fixed; inset: 0; z-index: 2147483646;
-      display: flex; align-items: center; justify-content: center;
-      background: #fff;
-    }
-    #lcdp-mon-compte-attente-initiale .lcdp-loading-spinner {
-      position: relative; display: flex; align-items: center; justify-content: center;
-      box-sizing: border-box; width: 64px; height: 64px;
-    }
-    #lcdp-mon-compte-attente-initiale .lcdp-loading-spinner > svg {
-      position: absolute; inset: 0; display: block; width: 100%; height: 100%;
-    }
-    #lcdp-mon-compte-attente-initiale .lcdp-loading-spinner__track { color: rgba(6,95,70,.10); }
-    #lcdp-mon-compte-attente-initiale .lcdp-loading-spinner__arc {
-      color: #e59834; animation: lcdp-compte-spinner-tourne .8s linear infinite;
-    }
-    #lcdp-mon-compte-attente-initiale .lcdp-loading-spinner__dot {
-      width: 8px; height: 8px; border-radius: 50%; background: #4e6838;
-    }
-    @keyframes lcdp-compte-spinner-tourne { to { transform: rotate(360deg); } }
-    @media (prefers-reduced-motion: reduce) {
-      html:not(.lcdp-compte-pret)::after,
-      #lcdp-mon-compte-attente-initiale .lcdp-loading-spinner__arc { animation: none; }
-    }
-  </style>
-  <style>
-    #lcdp-compte-attente-accessoires {
-      position: fixed; inset: 0; z-index: 2147483646;
-      display: flex; align-items: center; justify-content: center;
-      background: #fff;
-    }
-    #lcdp-compte-attente-accessoires img { display: block; width: 64px; height: 64px; }
-  </style>
+  <!-- Voile initial fourni par le CSS propriétaire d’attente. -->
+  <link rel="stylesheet" href="https://lacleduparc.fr/OBJET/CSSBASE/lcdp-attente.css?v=20261201-mon-compte-proprietaires-v1">
   <link rel="preload" as="image" href="https://lacleduparc.fr/OBJET/IMAG/PICTO/pictowait.svg">
   <meta name="description" content="Consulter et modifier votre compte membre La Clé du Parc.">
 
@@ -140,12 +87,16 @@
       };
 
       // Coque commune : wrapper, bandeau, burger, footer et composants métier.
-      // Les réglages de cette page restent dans lcdp-mon-compte.css.
+      // Les composants du compte utilisent leurs feuilles propriétaires.
       const feuillesCssObjet = [
         "/CSSBASE/lcdp-central-mobile-first.css?v=20261201-dialogues-unifies",
-        "/CSSBASE/lcdp-mon-compte.css?v=20261125-gestion-invitants-v1",
+        "/CSSBASE/lcdp-wrapper.css?v=20261201-mon-compte-proprietaires-v1",
+        "/CSSBASE/lcdp-formulaire.css?v=20261201-mon-compte-proprietaires-v1",
+        "/CSSBASE/lcdp-box-texte.css?v=20261201-mon-compte-proprietaires-v1",
+        "/CSSBASE/lcdp-boite-dialogue.css?v=20261201-mon-compte-proprietaires-v1",
+        "/CSSBASE/lcdp-image.css?v=20261201-mon-compte-proprietaires-v1",
         "/CSSBASE/lcdp-objets-specifiques.css?v=20261127-objets-communs-v2",
-        "/CSSBASE/lcdp-bouton-lien-picto.css?v=20261127-objets-communs-v2",
+        "/CSSBASE/lcdp-bouton-lien-picto.css?v=20261201-mon-compte-proprietaires-v1",
       ];
 
       feuillesCssObjet.forEach((chemin) => {
@@ -216,6 +167,6 @@
   </script>
 
   <script src="./alerte-planifier-formulaire.js?v=20261126-ig-express-v1"></script>
-  <script src="./mes-informations.js?v=20261201-majorite-contact-v2"></script>
+  <script src="./mes-informations.js?v=20261201-mon-compte-proprietaires-v1"></script>
 </body>
 </html>
