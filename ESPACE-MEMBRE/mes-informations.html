@@ -100,7 +100,6 @@
         "/CSSBASE/lcdp-image.css?v=20261201-compte-objets-reference-v2",
         "/CSSBASE/lcdp-objets-specifiques.css?v=20261201-compte-objets-reference-v2",
         "/CSSBASE/lcdp-bouton-lien-picto.css?v=20261201-compte-objets-reference-v2",
-        "/CSSBASE/lcdp-dialogues-shadow.css?v=20261201-compte-objets-reference-v2",
       ];
 
       feuillesCssObjet.forEach((chemin) => {
@@ -111,16 +110,6 @@
         );
       });
     })();
-  </script>
-  <script>
-    // Sources uniques partagées avec les autres espaces, composants métier autonomes.
-    [
-      "/CSSBASE/lcdp-alerte-planifier.css?v=20261127-commun-v1",
-      "/CSSBASE/lcdp-ma-cle.css?v=20261127-commun-v1"
-    ].forEach(path => {
-      const href = window.LCDP_urlObjet(path);
-      document.write('<link rel="stylesheet" href="' + href.replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '">');
-    });
   </script>
 </head>
 
@@ -170,6 +159,6 @@
   </script>
 
   <script src="./alerte-planifier-formulaire.js?v=20261126-ig-express-v1"></script>
-  <script src="./mes-informations.js?v=20261201-compte-objets-reference-v2"></script>
+  <script src="./mes-informations.js?v=20261201-compte-objets-reference-v3"></script>
 </body>
 </html>

@@ -916,7 +916,7 @@
         const annuler=d.querySelector("[data-lcdp-dialogue-champ-cancel]");
         d.querySelector("[data-lcdp-dialogue-champ-close]").hidden=true;
         const message=document.createElement("p");
-        message.className="lcdp-cle-dialogue-note";
+        message.className="lcdp-box-formulaire__note";
         message.setAttribute("role","status");message.setAttribute("aria-live","polite");
         message.textContent="Autorisez la caméra sur ce navigateur pour prendre votre selfie.";
         zone.appendChild(message);
@@ -1021,7 +1021,7 @@
     async function ouvrirCameraSelfie(){
       if(!actif||!peutCapturer())return;
       d.dataset.etape="capture";
-      d.innerHTML='<div class="lcdp-box-dialogue-champ" role="region"><div class="lcdp-box-dialogue-champ__card"><h2 id="titre-selfie" class="lcdp-box-dialogue-champ__title">Selfie</h2><video autoplay playsinline muted aria-label="Aperçu de votre selfie" hidden></video><p class="lcdp-cle-dialogue-note" role="status" aria-live="polite" data-selfie-message>Placez votre visage au centre de l’image.</p><div class="lcdp-box-dialogue-champ__actions"><button type="button" class="lcdp-button lcdp-button-secondary" data-selfie-fermer>Annuler</button><button type="button" class="lcdp-button lcdp-button-primary" data-selfie-capture disabled>Prendre la photo</button></div></div></div>';
+      d.innerHTML='<div class="lcdp-box-dialogue-champ" role="region"><div class="lcdp-box-dialogue-champ__card"><h2 id="titre-selfie" class="lcdp-box-dialogue-champ__title">Selfie</h2><video autoplay playsinline muted aria-label="Aperçu de votre selfie" hidden></video><p class="lcdp-box-formulaire__note" role="status" aria-live="polite" data-selfie-message>Placez votre visage au centre de l’image.</p><div class="lcdp-box-dialogue-champ__actions"><button type="button" class="lcdp-button lcdp-button-secondary" data-selfie-fermer>Annuler</button><button type="button" class="lcdp-button lcdp-button-primary" data-selfie-capture disabled>Prendre la photo</button></div></div></div>';
       video=d.querySelector("video");
       const message=d.querySelector("[data-selfie-message]"),capture=d.querySelector("[data-selfie-capture]"),fermer=d.querySelector("[data-selfie-fermer]");
       fermer.onclick=()=>{if(!occupe)fermerParcours();};
@@ -1149,11 +1149,31 @@
     liste.replaceChildren(ligne);
   }
 
+  let chargementCssAlerteCompte;
+  function chargerCssAlerteCompte() {
+    if (!chargementCssAlerteCompte) {
+      chargementCssAlerteCompte = new Promise((resolve, reject) => {
+        const lien = document.createElement("link");
+        lien.rel = "stylesheet";
+        lien.href = window.LCDP_urlObjet("/CSSBASE/lcdp-alerte-planifier.css?v=20261201-compte-objets-reference-v3");
+        lien.onload = resolve;
+        lien.onerror = () => {
+          lien.remove();
+          chargementCssAlerteCompte = null;
+          reject(new Error("Présentation du formulaire de recherche indisponible."));
+        };
+        document.head.appendChild(lien);
+      });
+    }
+    return chargementCssAlerteCompte;
+  }
+
   async function creerAlerteDepuisCompte(){
     if(!compteMembreActuel){await afficherInformationMembre("Votre compte est en cours de chargement.");return;}
     if(!compteIndiqueAbonne(compteMembreActuel)){await afficherInformationMembre("Un abonnement est nécessaire.");return;}
     if(compteMembreActuel.abonnementSuspendu===true||compteMembreActuel.suspendu===true){await afficherInformationMembre("Votre abonnement est suspendu.");return;}
     if(typeof window.LCDP_ouvrirFormulaireAlertePlanifier!=="function")throw Error("Formulaire ALERTE PLANIFIER indisponible.");
+    await chargerCssAlerteCompte();
     await window.LCDP_ouvrirFormulaireAlertePlanifier({permanent:abonnementPermanentCompte,onEnregistre:async()=>{
       await chargerAlertesCompte();
       await afficherInformationMembre("La recherche a été enregistrée.","SERVICE");
@@ -2604,6 +2624,7 @@
           await afficherAlerte("Formulaire de modification indisponible.");
           return;
         }
+        await chargerCssAlerteCompte();
         await window.LCDP_ouvrirFormulaireAlertePlanifier({
           alerte,onEnregistre:async()=>{
             await chargerAlertesCompte();
