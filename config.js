@@ -871,7 +871,7 @@
     "cssbase.css","lcdp-bandeau-nav.css","lcdp-menu-burger.css","lcdp-footer.css",
     "lcdp-wrapper.css","lcdp-attente.css","lcdp-bouton-lien-picto.css",
     "lcdp-boite-dialogue.css","lcdp-formulaire.css","lcdp-box-texte.css","lcdp-image.css",
-    "lcdp-objets-specifiques.css","lcdp-fiche-parc.css","lcdp-invitation-abonnement.css",
+    "lcdp-objets-specifiques.css","lcdp-invitation-abonnement.css",
     "lcdp-liste-commandes.css","lcdp-tunnel-commande.css"
   ]);
   const enCours = new Map();
