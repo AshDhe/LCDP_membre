@@ -550,7 +550,7 @@
     label.style.whiteSpace="nowrap";
     labelZone.style.flexWrap="nowrap";
     const acheter=document.createElement("a");
-    acheter.className="lcdp-ui-badge lcdp-ui-badge--action lcdp-ui-badge--amber";
+    acheter.className="lcdp-ui-badge--action lcdp-ui-badge--amber";
     acheter.textContent=aDesTemoins?"Ajouter":"Acheter";
     acheter.href=construireUrlMembre("/ESPACE-MEMBRE/accessoires-acces.html");
     acheter.addEventListener("click", ouvrirAccessoiresDepuisCompte);
@@ -1137,7 +1137,7 @@
     texte.textContent=message;
     const bouton=document.createElement("button");
     bouton.type="button";
-    bouton.className="lcdp-ui-badge lcdp-ui-badge--action";
+    bouton.className="lcdp-ui-badge--action";
     bouton.textContent=libelle;
     bouton.addEventListener("click",async()=>{
       if(bouton.disabled)return;
@@ -1563,7 +1563,7 @@
         '<div class="lcdp-box-formulaire__options">' +
           '<div class="lcdp-boxtext__content"><span class="lcdp-box-champ-formulaire__label">Dernière DFA</span><span id="lcdp-compte-dfa-resume" class="lcdp-text-muted">–</span></div>' +
           '<button type="button" id="lcdp-compte-dfa-compteur" class="lcdp-button lcdp-button-secondary lcdp-button-mini" aria-expanded="false" aria-controls="lcdp-compte-dfa-liste" aria-label="Afficher l’historique des DFA" disabled><span id="lcdp-compte-dfa-nombre">–</span></button>' +
-          '<a id="lcdp-compte-dfa-attestation" class="lcdp-ui-badge lcdp-ui-badge--action" target="_blank" rel="noopener noreferrer" hidden>Attestation</a>' +
+          '<a id="lcdp-compte-dfa-attestation" class="lcdp-ui-badge--action" target="_blank" rel="noopener noreferrer" hidden>Attestation</a>' +
         '</div>' +
         '<div id="lcdp-compte-dfa-liste" class="lcdp-boxtext__content" data-lcdp-compte-relations-liste aria-live="polite" hidden></div>' +
       '</div>';
@@ -1639,7 +1639,7 @@
         texte.textContent=libelleDfaCompte(dfa);
         ligne.appendChild(texte);
         const lien=document.createElement("a");
-        lien.className="lcdp-ui-badge lcdp-ui-badge--action";
+        lien.className="lcdp-ui-badge--action";
         lien.textContent="Attestation";lien.target="_blank";lien.rel="noopener noreferrer";
         raccorderAttestationDfaCompte(lien,dfa);
         if(!lien.hidden)ligne.appendChild(lien);
@@ -1679,7 +1679,7 @@
             'aria-label="Afficher la liste des abonnements souscrits" disabled>' +
             '<span id="lcdp-compte-abonnement-nombre">–</span>' +
           '</button>' +
-          '<a id="lcdp-compte-abonnement-action" class="lcdp-ui-badge lcdp-ui-badge--action" hidden></a>' +
+          '<a id="lcdp-compte-abonnement-action" class="lcdp-ui-badge--action" hidden></a>' +
         '</div>' +
         '<div id="lcdp-compte-abonnement-liste" class="lcdp-boxtext__content" data-lcdp-compte-relations-liste ' +
           'aria-live="polite" hidden></div>';
@@ -1797,7 +1797,7 @@
         bouton.type = "button";
         const actualiser = () => {
           const jours = joursRestantsRetractationCompte(abo);
-          bouton.className = "lcdp-ui-badge lcdp-ui-badge--action lcdp-ui-badge--" + (jours === null ? "neutral" : "red");
+          bouton.className = "lcdp-ui-badge--action lcdp-ui-badge--" + (jours === null ? "neutral" : "red");
           bouton.textContent = "Annuler" + (jours === null ? "" : " · J-" + jours);
           bouton.setAttribute("aria-label", bouton.textContent + " : " + texte.textContent);
           return jours;
@@ -3254,7 +3254,7 @@ function afficherStatutDaCompte(compte) {
     if (!action) {
       action = document.createElement("button");
       action.type = "button";
-      action.className = "lcdp-ui-badge lcdp-ui-badge--action";
+      action.className = "lcdp-ui-badge--action";
       action.setAttribute("data-lcdp-compte-da-action", "");
       action.textContent = "Faire ma demande de DA";
       action.addEventListener("click", ouvrirDemandeDaDepuisCompte);
