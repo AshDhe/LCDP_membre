@@ -108,15 +108,9 @@
   <!-- Même CSS central que l'accueil public, résolu sur le domaine OBJET configuré. -->
   <script>
     (() => {
-      const href = window.LCDP_urlObjet("/CSSBASE/lcdp-central-mobile-first.css?v=20261201-code-unique");
+      const href = window.LCDP_urlObjet("/CSSBASE/lcdp-central-mobile-first.css?v=20261201-dialogues-unifies");
       document.write('<link rel="stylesheet" href="' + href.replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '">');
       document.write('<script src="' + window.LCDP_urlObjet("/JSBASE/02-footer.js") + '" data-lcdp-footer-autonome defer><\/script>');
-    })();
-  </script>
-  <script>
-    (() => {
-      const href = window.LCDP_urlObjet("/CSSBASE/lcdp-lightbox-convergence.css?v=20261126-spinner-v8");
-      document.write('<link rel="stylesheet" href="' + href.replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '">');
     })();
   </script>
   <script>

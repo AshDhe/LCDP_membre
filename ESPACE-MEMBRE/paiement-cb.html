@@ -57,10 +57,9 @@
         if (typeof config.publicUrl === "function") return config.publicUrl(path);
         return buildUrl(publicBase, path);
       };
-      ["/CSSBASE/lcdp-central-mobile-first.css",
+      ["/CSSBASE/lcdp-central-mobile-first.css?v=20261201-dialogues-unifies",
        "/CSSBASE/lcdp-mon-compte.css?v=20261125-gestion-invitants-v1",
-       "/CSSBASE/lcdp-ui-badges.css?v=20261124-action-retractation",
-       "/CSSBASE/lcdp-lightbox-convergence.css?v=20261126-impayes-objet-v2"].forEach(chemin => {
+       "/CSSBASE/lcdp-ui-badges.css?v=20261124-action-retractation"].forEach(chemin => {
         document.write('<link rel="stylesheet" href="' + window.LCDP_urlObjet(chemin) + '">');
       });
     })();

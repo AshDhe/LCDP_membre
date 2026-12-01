@@ -1260,7 +1260,7 @@
 
   async function afficherBlocageReservationPublique(acces) {
     const message = "La planification d'un accès nécessite un abonnement en cours de validité et le paiement de ses échéances.";
-    const urlCss = construireUrlSite("/OBJET/CSSBASE/lcdp-lightbox-convergence.css");
+    const urlCss = construireUrlSite("/OBJET/CSSBASE/lcdp-boite-dialogue.css");
     if (![...document.querySelectorAll('link[rel="stylesheet"]')].some(lien => lien.href === new URL(urlCss, window.location.href).href)) {
       const lien = document.createElement("link");
       lien.rel = "stylesheet";
@@ -1842,7 +1842,7 @@
     const focusInitial = document.activeElement;
     const hote = document.createElement("div");
     try {
-      const urlCss = construireUrlSite("/OBJET/CSSBASE/lcdp-lightbox-convergence.css");
+      const urlCss = construireUrlSite("/OBJET/CSSBASE/lcdp-boite-dialogue.css");
       if (![...document.querySelectorAll('link[rel="stylesheet"]')]
         .some(lien => lien.href === new URL(urlCss, window.location.href).href)) {
         await new Promise((resolve, reject) => {
@@ -1909,7 +1909,7 @@
 
   async function afficherMessageShift(message, profil = null) {
     if (profil === "information") {
-      const urlCss = construireUrlSite("/OBJET/CSSBASE/lcdp-lightbox-convergence.css");
+      const urlCss = construireUrlSite("/OBJET/CSSBASE/lcdp-boite-dialogue.css");
       if (![...document.querySelectorAll('link[rel="stylesheet"]')].some(lien => lien.href === new URL(urlCss, window.location.href).href)) {
         const lien = document.createElement("link");
         lien.rel = "stylesheet";

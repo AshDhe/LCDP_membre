@@ -224,7 +224,7 @@
   // Reprise d'une commande Stripe : réutilise le dialogue CHOIX de référence,
   // sans modifier le gabarit générique des autres étapes ABO-RÉZA.
   async function modalChoixCommande(titre, message, choix) {
-    const cssUrl = cheminObjet('/CSSBASE/lcdp-lightbox-convergence.css');
+    const cssUrl = cheminObjet('/CSSBASE/lcdp-boite-dialogue.css');
     if (![...document.querySelectorAll('link[rel="stylesheet"]')].some(lien => lien.href === cssUrl)) {
       await new Promise((resolve, reject) => {
         const lien = document.createElement('link');
