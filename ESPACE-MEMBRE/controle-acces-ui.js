@@ -58,55 +58,88 @@
         const declaratif=!sortie && etat.majorityDeclarationSupported===true;
         const valider=bouton(sortie?"Valider":"Valider la liste");valider.type="submit";
         let confirmationEnCours=false;
+        const attestations=new Set();
         const liste=element("ul","lcdp-acces-instructions");
+        const groupes=element("div","lcdp-acces-appel-groupes");
+        const retour=bouton("Retour",()=>actions.onBack?.());
         if(declaratif && (etat.guests || []).length){
-          const tableau=element("table","lcdp-acces-appel-tableau");
-          const entete=element("thead"),ligneEntete=element("tr");
-          for(const texte of ["Invité","Présent","Mineur"]){
-            const th=element("th","",texte);th.scope="col";ligneEntete.appendChild(th);
-          }
-          entete.appendChild(ligneEntete);tableau.appendChild(entete);
-          const corps=element("tbody");tableau.appendChild(corps);
-          for(const g of etat.guests){
-            const ligne=element("tr"),identite=element("th","",g.name);identite.scope="row";
-            const deja=g.present===true;
-            const presence=element("td"),minorite=element("td");
-            const switchLabel=element("label","lcdp-box-card-listinvites-oui-non__switch");
-            const casePresence=element("input","lcdp-box-card-listinvites-oui-non__switch-input");
-            casePresence.type="checkbox";casePresence.name="guest";casePresence.value=g.id;
-            casePresence.checked=deja || g.checkedBySponsor===true;casePresence.disabled=deja;
-            casePresence.setAttribute("role","switch");casePresence.setAttribute("aria-label","Présence : "+g.name);
-            const slider=element("span","lcdp-box-card-listinvites-oui-non__switch-slider");
-            slider.setAttribute("aria-hidden","true");switchLabel.append(casePresence,slider);presence.appendChild(switchLabel);
-            if(g.majeur!==true){
-              const caseMineur=element("input");caseMineur.type="checkbox";caseMineur.name="minorite";caseMineur.value=g.id;
-              caseMineur.checked=true;caseMineur.disabled=deja || !casePresence.checked;
-              caseMineur.setAttribute("aria-label","Mineur : "+g.name);
-              minorite.appendChild(caseMineur);
-              casePresence.addEventListener("change",()=>{
-                if(!casePresence.checked)caseMineur.checked=true;
-                caseMineur.disabled=deja || !casePresence.checked;
-              });
-              caseMineur.addEventListener("change",async()=>{
-                if(caseMineur.checked)return;
-                caseMineur.checked=true;
-                if(confirmationEnCours || caseMineur.disabled || !casePresence.checked)return;
-                confirmationEnCours=true;valider.disabled=true;caseMineur.disabled=true;
-                try{
-                  const confirme=await actions.onConfirmGuestMajority?.(g.name);
-                  if(confirme===true && casePresence.checked && !deja)caseMineur.checked=false;
-                }catch(e){
-                  const erreur=element("p","lcdp-acces-erreur",e.message || "Confirmation indisponible.");
-                  erreur.setAttribute("role","alert");form.appendChild(erreur);
-                }finally{
-                  confirmationEnCours=false;valider.disabled=false;caseMineur.disabled=deja || !casePresence.checked;
-                  if(caseMineur.isConnected && !caseMineur.disabled)caseMineur.focus();
-                }
-              });
+          const invites=etat.guests;
+          const groupesInvites=[
+            {titre:"Invités majeurs",mineurs:false,invites:invites.filter(g=>g.majeur===true)},
+            {titre:"Invités mineurs",mineurs:true,invites:invites.filter(g=>g.majeur!==true)}
+          ];
+          for(const groupe of groupesInvites){
+            const section=element("section","lcdp-acces-appel-groupe");
+            const titreGroupe=element("h3","lcdp-acces-appel-titre",groupe.titre);
+            titreGroupe.id=groupe.mineurs?"lcdp-appel-mineurs":"lcdp-appel-majeurs";
+            section.setAttribute("aria-labelledby",titreGroupe.id);
+            section.appendChild(titreGroupe);
+            if(groupe.mineurs) section.appendChild(element("p","lcdp-box-formulaire__note",
+              "Les majorités autodéclarées ou non attestées sont classées ici par défaut. Attestez uniquement la majorité d’un invité présent dont vous connaissez l’âge."));
+            if(!groupe.invites.length){
+              section.appendChild(element("p","lcdp-box-formulaire__note","Aucun invité dans cette liste."));
+              groupes.appendChild(section);continue;
             }
-            ligne.append(identite,presence,minorite);corps.appendChild(ligne);
+            const tableau=element("table","lcdp-acces-appel-tableau");
+            tableau.setAttribute("aria-labelledby",titreGroupe.id);
+            const entete=element("thead"),ligneEntete=element("tr");
+            for(const texte of (groupe.mineurs?["Invité","Présent","Majeur"]:["Invité","Présent"])){
+              const th=element("th","",texte);th.scope="col";ligneEntete.appendChild(th);
+            }
+            entete.appendChild(ligneEntete);tableau.appendChild(entete);
+            const corps=element("tbody");tableau.appendChild(corps);
+            for(const g of groupe.invites){
+              const ligne=element("tr"),identite=element("th","",g.name);identite.scope="row";
+              const deja=g.present===true;
+              const presence=element("td");
+              const switchLabel=element("label","lcdp-box-card-listinvites-oui-non__switch");
+              const casePresence=element("input","lcdp-box-card-listinvites-oui-non__switch-input");
+              casePresence.type="checkbox";casePresence.name="guest";casePresence.value=g.id;
+              casePresence.checked=deja || g.checkedBySponsor===true;casePresence.disabled=deja;
+              casePresence.setAttribute("role","switch");casePresence.setAttribute("aria-label","Présence : "+g.name);
+              const slider=element("span","lcdp-box-card-listinvites-oui-non__switch-slider");
+              slider.setAttribute("aria-hidden","true");switchLabel.append(casePresence,slider);presence.appendChild(switchLabel);
+              ligne.append(identite,presence);
+              if(groupe.mineurs){
+                const majorite=element("td");
+                const caseMajeur=element("input");caseMajeur.type="checkbox";caseMajeur.name="majorite";caseMajeur.value=g.id;
+                caseMajeur.checked=false;caseMajeur.disabled=deja || !casePresence.checked;
+                caseMajeur.setAttribute("aria-label","Attester la majorité : "+g.name);
+                majorite.appendChild(caseMajeur);ligne.appendChild(majorite);
+                casePresence.addEventListener("change",()=>{
+                  if(attestations.has(g.id)){casePresence.checked=true;return;}
+                  caseMajeur.disabled=deja || !casePresence.checked;
+                });
+                caseMajeur.addEventListener("change",async()=>{
+                  if(attestations.has(g.id)){caseMajeur.checked=true;return;}
+                  if(!caseMajeur.checked)return;
+                  caseMajeur.checked=false;
+                  if(confirmationEnCours || caseMajeur.disabled || !casePresence.checked || deja)return;
+                  confirmationEnCours=true;valider.disabled=true;retour.disabled=true;caseMajeur.disabled=true;casePresence.disabled=true;
+                  try{
+                    const confirme=await actions.onConfirmGuestMajority?.(g.name);
+                    if(confirme===true && casePresence.checked && !deja){
+                      attestations.add(g.id);
+                      caseMajeur.checked=true;
+                      caseMajeur.title="Attestation confirmée. Enregistrement lors de la validation de la liste.";
+                      caseMajeur.setAttribute("aria-label","Majorité attestée à enregistrer : "+g.name);
+                    }
+                  }catch(e){
+                    const erreur=element("p","lcdp-acces-erreur",e.message || "Confirmation indisponible.");
+                    erreur.setAttribute("role","alert");form.appendChild(erreur);
+                  }finally{
+                    const verrouille=attestations.has(g.id);
+                    confirmationEnCours=false;valider.disabled=false;retour.disabled=false;
+                    casePresence.disabled=deja || verrouille;
+                    caseMajeur.disabled=deja || verrouille || !casePresence.checked;
+                    if(caseMajeur.isConnected){if(verrouille)valider.focus();else if(!caseMajeur.disabled)caseMajeur.focus();}
+                  }
+                });
+              }
+              corps.appendChild(ligne);
+            }
+            section.appendChild(tableau);groupes.appendChild(section);
           }
-          form.appendChild(tableau);
         }
         if(!declaratif)(etat.guests || []).forEach(g=>{
           const item=element("li"),label=element("label"),casePresence=element("input");casePresence.type="checkbox";casePresence.value=g.id;casePresence.name="guest";const deja=sortie?g.exited===true:g.present===true;casePresence.checked=sortie?deja:g.checkedBySponsor===true;casePresence.disabled=deja;
@@ -114,18 +147,17 @@
         });
         if(!(etat.guests || []).length)liste.appendChild(element("li","lcdp-acces-message","Aucun invité enregistré sur cet accès."));
         const defilement=element("div","lcdp-acces-invites-liste");defilement.setAttribute("role","region");defilement.setAttribute("aria-label","Liste des invités");defilement.tabIndex=0;
-        const tableau=form.querySelector(".lcdp-acces-appel-tableau");
-        defilement.appendChild(tableau || liste);
+        defilement.appendChild(declaratif && (etat.guests || []).length ? groupes : liste);
         form.append(defilement,valider);
         form.addEventListener("submit",async event=>{
           event.preventDefault();if(valider.disabled || confirmationEnCours)return;valider.disabled=true;
           try{
-            const presents=Array.from(form.querySelectorAll('input[name="guest"]:checked:not(:disabled)')).map(i=>i.value);
-            const majeurs=declaratif?Array.from(form.querySelectorAll('input[name="minorite"]:not(:checked):not(:disabled)')).map(i=>i.value).filter(id=>presents.includes(id)):[];
+            const presents=Array.from(form.querySelectorAll('input[name="guest"]:checked')).filter(i=>!i.disabled || attestations.has(i.value)).map(i=>i.value);
+            const majeurs=declaratif?[...attestations].filter(id=>presents.includes(id)):[];
             await actions.onGuestConfirm?.(presents,majeurs);
           }catch(e){valider.disabled=false;const erreur=element("p","lcdp-acces-erreur",e.message);erreur.setAttribute("role","alert");form.appendChild(erreur);}
         });
-        root.append(form,bouton("Retour",()=>actions.onBack?.()));return;
+        root.append(form,retour);return;
       }
       if(etat.screen==="confirmation_done")return;
       if(!sortie && etat.role==="abonne"){
