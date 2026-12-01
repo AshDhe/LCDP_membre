@@ -5164,28 +5164,7 @@
 
   function chargerCssObjetUneFois(chemin) {
     const valeur = String(chemin || "").trim();
-
-    if (!valeur) return Promise.resolve();
-
-    const href = construireUrlObjet(valeur);
-
-    if (document.querySelector('link[data-lcdp-css-objet="' + valeur + '"]')) {
-      return Promise.resolve();
-    }
-
-    if (Array.from(document.querySelectorAll('link[rel="stylesheet"]')).some((link) => link.href === href)) {
-      return Promise.resolve();
-    }
-
-    return new Promise((resolve, reject) => {
-      const link = document.createElement("link");
-      link.rel = "stylesheet";
-      link.href = href;
-      link.dataset.lcdpCssObjet = valeur;
-      link.onload = resolve;
-      link.onerror = () => reject(new Error("CSS OBJET introuvable : " + valeur));
-      document.head.appendChild(link);
-    });
+    return valeur ? window.LCDP_chargerCssProprietaireUneFois(construireUrlObjet(valeur)) : Promise.resolve();
   }
 
   async function chargerFragmentObjet(chemin) {
