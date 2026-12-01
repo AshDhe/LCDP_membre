@@ -3462,7 +3462,7 @@ function afficherStatutDaCompte(compte) {
         ? "Opt-in le " + formaterDate(compteMembreActuel.optinGeolocalisation)
         : "Non enregistré",
       alias: formaterAliasAffichage(compteMembreActuel.alias),
-      majoriteAffichage: compteMembreActuel.majorite === "majeur_verifie" ? "Majorité vérifiée" : ["majeur", "majeur_declare"].includes(compteMembreActuel.majorite) ? "Majorité déclarée" : "Mineur",
+      majoriteAffichage: libelleMajorite(compteMembreActuel.majorite),
       membreDepuisAffichage: formaterMembreDepuis(compteMembreActuel.membreDepuis),
       parrainAffichage: formaterParrainAffichage(compteMembreActuel.parrain),
       departementAffichage: formaterDepartementAffichage(compteMembreActuel.departement, compteMembreActuel),
@@ -3899,12 +3899,19 @@ function afficherResumePointsPassion(compte) {
     finally{demandeGeoEnCours=false;}
   }
 
+  function libelleMajorite(statut) {
+    if(statut==="majeur_verifie") return "Majorité vérifiée";
+    if(statut==="majeur_atteste") return "Majorité attestée par un tiers";
+    if(["majeur","majeur_declare"].includes(statut)) return "Majorité déclarée";
+    return "Mineur";
+  }
+
   let demandeMajoriteEnCours=false;
   async function demanderModificationMajorite() {
     if (demandeMajoriteEnCours) return;
     demandeMajoriteEnCours=true;
     try {
-      const declaration=!["majeur", "majeur_declare", "majeur_verifie"].includes(compteMembreActuel.majorite) && compteMembreActuel.majoriteDeclarationDisponible===true;
+      const declaration=!["majeur", "majeur_declare", "majeur_atteste", "majeur_verifie"].includes(compteMembreActuel.majorite) && compteMembreActuel.majoriteDeclarationDisponible===true;
       const confirmer=await ouvrirChoixSecurite(
         declaration?"Confirmez-vous être majeur(e) ? Cette déclaration engage votre responsabilité. Elle ne constitue pas une vérification de votre majorité et ne permet pas de faire une demande DUO ACTIF. L’administrateur reçoit une notification.":
         "Souhaitez-vous transmettre une demande de modification de votre majorité à l’administrateur de l’application ?",
@@ -3916,9 +3923,9 @@ function afficherResumePointsPassion(compte) {
         headers:{"Content-Type":"application/json"},body:JSON.stringify(declaration?{confirmation:true}:{})
       });
       const resultat=await reponse.json().catch(()=>null);
-      if(declaration && reponse.ok && resultat?.ok===true && ["majeur", "majeur_declare"].includes(resultat.majorite)){
+      if(declaration && reponse.ok && resultat?.ok===true && ["majeur", "majeur_declare", "majeur_atteste", "majeur_verifie"].includes(resultat.majorite)){
         compteMembreActuel.majorite=resultat.majorite;
-        remplirChamp("champ-majorite-membre","Majorité déclarée","Non renseigné");
+        remplirChamp("champ-majorite-membre",libelleMajorite(resultat.majorite),"Non renseigné");
       }
       await afficherResultatSecurite(resultat?.message ||
         "La demande de modification de majorité n’a pas pu être confirmée.");
