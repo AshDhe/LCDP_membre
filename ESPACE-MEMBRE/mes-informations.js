@@ -3900,10 +3900,10 @@ function afficherResumePointsPassion(compte) {
   }
 
   function libelleMajorite(statut) {
-    if(statut==="majeur_verifie") return "Majorité vérifiée";
-    if(statut==="majeur_atteste") return "Majorité attestée par un tiers";
-    if(["majeur","majeur_declare"].includes(statut)) return "Majorité déclarée";
-    return "Mineur";
+    if(statut==="majeur_verifie") return "Vérifié(e)";
+    if(statut==="majeur_atteste") return "Attesté(e)";
+    if(["majeur","majeur_declare"].includes(statut)) return "Déclaré(e)";
+    return "Mineur(e)";
   }
 
   let demandeMajoriteEnCours=false;
