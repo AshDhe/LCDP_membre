@@ -304,7 +304,7 @@
     const conteneur = document.createElement("div");
     const focusInitial = document.activeElement;
     try {
-      await chargerCssObjetUneFois("/CSSBASE/lcdp-boite-dialogue.css").catch(erreur => console.error("CSS dialogue DA :", erreur));
+      await window.LCDP_chargerCssDialogueUneFois(construireUrlObjet("/CSSBASE/lcdp-boite-dialogue.css?v=20261201-css-proprietaires-v3")).catch(erreur => console.error("CSS dialogue DA :", erreur));
       conteneur.appendChild(await chargerDialogueReferenceDa(type));
       const dialogue = conteneur.querySelector('[data-lcdp-dialogue-reference="' + type + '"]');
       const titre = conteneur.querySelector("[data-lcdp-dialogue-titre]");
