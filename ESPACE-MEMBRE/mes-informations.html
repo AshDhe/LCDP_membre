@@ -89,17 +89,17 @@
       // Coque commune : wrapper, bandeau, burger, footer et composants métier.
       // Les composants du compte utilisent leurs feuilles propriétaires.
       const feuillesCssObjet = [
-        "/CSSBASE/cssbase.css?v=20261201-compte-design-formulaire-v1",
+        "/CSSBASE/cssbase.css?v=20261201-formulaire-commun-v2",
         "/CSSBASE/lcdp-bandeau-nav.css?v=20261201-compte-design-formulaire-v1",
         "/CSSBASE/lcdp-menu-burger.css?v=20261201-compte-design-formulaire-v1",
         "/CSSBASE/lcdp-footer.css?v=20261201-compte-design-formulaire-v1",
         "/CSSBASE/lcdp-wrapper.css?v=20261201-compte-design-formulaire-v1",
-        "/CSSBASE/lcdp-boite-dialogue.css?v=20261201-compte-design-formulaire-v1",
-        "/CSSBASE/lcdp-formulaire.css?v=20261201-compte-design-formulaire-v1",
-        "/CSSBASE/lcdp-box-texte.css?v=20261201-compte-design-formulaire-v1",
+        "/CSSBASE/lcdp-boite-dialogue.css?v=20261201-formulaire-commun-v2",
+        "/CSSBASE/lcdp-formulaire.css?v=20261201-formulaire-commun-v2",
+        "/CSSBASE/lcdp-box-texte.css?v=20261201-formulaire-commun-v2",
         "/CSSBASE/lcdp-image.css?v=20261201-compte-design-formulaire-v1",
         "/CSSBASE/lcdp-objets-specifiques.css?v=20261201-compte-design-formulaire-v1",
-        "/CSSBASE/lcdp-bouton-lien-picto.css?v=20261201-compte-design-formulaire-v1",
+        "/CSSBASE/lcdp-bouton-lien-picto.css?v=20261201-formulaire-commun-v2",
       ];
 
       feuillesCssObjet.forEach((chemin) => {
@@ -113,7 +113,7 @@
   </script>
 </head>
 
-<body data-lcdp-suivi-compte="compte-mes-informations" class="lcdp-page-mon-compte lcdp-app-page">
+<body data-lcdp-suivi-compte="compte-mes-informations" class="lcdp-page-mon-compte lcdp-app-page lcdp-formulaire-unifie">
   <div class="lcdp-attente-plein-ecran" id="lcdp-mon-compte-attente-initiale" role="status" aria-label="Chargement de mon compte">
     <div class="lcdp-loading-spinner" aria-hidden="true">
       <svg class="lcdp-loading-spinner__track" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"></circle></svg>
