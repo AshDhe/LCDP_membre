@@ -334,12 +334,12 @@
             quitterEntreeAboReza(construireUrlMembre("/ESPACE-MEMBRE/paiements-en-attente.html?origine=" + (origineBoutique ? "boutique" : "planifier")));
             return;
           }
-        } else if (!etatMembre.statudaConnue) {
+        } else if (!(origineBoutique && vueRetour === "dfa") && !etatMembre.statudaConnue) {
           await afficherDialogueInformationPlanifier({
             titre: "Abonnement",
             message: "Impossible de vérifier le statut de votre demande d'abonnement."
           });
-        } else if (!daValidee) {
+        } else if (!(origineBoutique && vueRetour === "dfa") && !daValidee) {
           await afficherDialogueInformationPlanifier({
             titre: "Abonnement",
             message: "Votre demande d'abonnement doit être validée pour souscrire un abonnement."
