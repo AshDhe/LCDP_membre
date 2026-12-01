@@ -108,7 +108,7 @@
   <!-- Même CSS central que l'accueil public, résolu sur le domaine OBJET configuré. -->
   <script>
     (() => {
-      const href = window.LCDP_urlObjet("/CSSBASE/lcdp-central-mobile-first.css?v=20261127-objets-communs-v2");
+      const href = window.LCDP_urlObjet("/CSSBASE/lcdp-central-mobile-first.css?v=20261201-code-unique");
       document.write('<link rel="stylesheet" href="' + href.replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '">');
       document.write('<script src="' + window.LCDP_urlObjet("/JSBASE/02-footer.js") + '" data-lcdp-footer-autonome defer><\/script>');
     })();
@@ -140,9 +140,6 @@
     /* Uniquement l'état hidden et le formulaire sécurité conservé du membre. */
     #lcdp-accueil-contenu[hidden], #lcdp-accueil-erreur[hidden], #lcdp-navigation-attente[hidden] { display: none !important; }
     #lcdp-accueil-attente { position:fixed; inset:0; z-index:10000; }
-    .lcdp-transfert-coda-cases { display:flex; justify-content:center; gap:10px; margin:18px 0; }
-    .lcdp-transfert-coda-cases input { box-sizing:border-box; width:48px; min-width:0; height:56px; border:1px solid var(--lcdp-color-border,#bac1b9); border-radius:12px; background:var(--lcdp-color-surface,#fff); color:var(--lcdp-color-text,#1f2a24); font:inherit; font-size:1.6rem; text-align:center; }
-    .lcdp-transfert-coda-cases input:focus { outline:2px solid var(--lcdp-color-primary,#55733f); outline-offset:3px; }
     #lcdp-navigation-attente:not([hidden]) { position:fixed; inset:0; z-index:2147483647; box-sizing:border-box; display:flex; align-items:center; justify-content:center; background:var(--lcdp-color-surface,#fff); }
     /* Accueil membre : statut de règlement sous le message de bienvenue, puis action centrée. */
     .lcdp-page-accueil-membre #mention-suspension-abonnement-membre {
@@ -157,7 +154,6 @@
     }
     .lcdp-page-accueil-membre #mention-suspension-abonnement-membre > span { display: block; max-width: 100%; }
 
-    @media (max-width:350px) { .lcdp-transfert-coda-cases { gap:6px; } .lcdp-transfert-coda-cases input { width:42px; } }
   </style>
 </head>
 <body class="public-home public-home--loading lcdp-app-page lcdp-page-accueil-membre">
