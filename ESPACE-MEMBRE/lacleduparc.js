@@ -1291,8 +1291,8 @@
     const confirmer=slot.querySelector('[data-lcdp-dialogue-action="confirmer"]');
     if(!dialogue || !titre || !texte || !annuler || !confirmer){slot.replaceChildren();throw new Error("Structure de confirmation indisponible.");}
     titre.textContent="Déclaration de majorité";
-    texte.textContent="Confirmez-vous, sous votre responsabilité, que "+nom+" est majeur(e) ?";
-    annuler.textContent="Annuler";confirmer.textContent="Confirmer";
+    texte.textContent="Déclarer "+nom+" comme majeur(e) ? Vous attestez sa majorité sous votre responsabilité. Après confirmation, cette attestation ne peut plus être décochée dans cet appel.";
+    annuler.textContent="Non";confirmer.textContent="Oui, confirmer";
     return new Promise(resolve=>{
       let termine=false;
       const fermer=valeur=>{
