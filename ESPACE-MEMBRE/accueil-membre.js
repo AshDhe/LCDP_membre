@@ -723,7 +723,7 @@
     actions.innerHTML = "";
     const formulaire = document.createElement("form");
     const cases = document.createElement("div");
-    cases.className = "lcdp-transfert-coda-cases";
+    cases.className = "lcdp-box-champ-formulaire__code-cases";
     const champs = Array.from({ length: 4 }, (_, i) => {
       const champ = document.createElement("input");
       champ.type = "password";
