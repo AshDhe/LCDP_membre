@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr" data-lcdp-attente-compte data-lcdp-css="c085 c034 c037 c038 c033 c036 c035 c041 c040 c066 c047 c082">
+<html lang="fr" data-lcdp-attente-compte data-lcdp-css-proprietaires data-lcdp-css="c085 c034 c037 c038 c033 c036 c035 c041 c040 c066 c047 c082">
 <head>
   <meta charset="utf-8">
 
@@ -8,7 +8,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
   <!-- Voile initial fourni par le CSS propriétaire d’attente. -->
-  <link rel="stylesheet" href="https://lacleduparc.fr/OBJET/CSSBASE/lcdp-attente.css?v=20261201-mon-compte-proprietaires-v1">
+  <link rel="stylesheet" href="https://lacleduparc.fr/OBJET/CSSBASE/lcdp-attente.css?v=20261201-mon-compte-autonome-v2">
   <link rel="preload" as="image" href="https://lacleduparc.fr/OBJET/IMAG/PICTO/pictowait.svg">
   <meta name="description" content="Consulter et modifier votre compte membre La Clé du Parc.">
 
@@ -89,14 +89,18 @@
       // Coque commune : wrapper, bandeau, burger, footer et composants métier.
       // Les composants du compte utilisent leurs feuilles propriétaires.
       const feuillesCssObjet = [
-        "/CSSBASE/lcdp-central-mobile-first.css?v=20261201-dialogues-unifies",
-        "/CSSBASE/lcdp-wrapper.css?v=20261201-mon-compte-proprietaires-v1",
-        "/CSSBASE/lcdp-formulaire.css?v=20261201-mon-compte-proprietaires-v1",
-        "/CSSBASE/lcdp-box-texte.css?v=20261201-mon-compte-proprietaires-v1",
-        "/CSSBASE/lcdp-boite-dialogue.css?v=20261201-mon-compte-proprietaires-v1",
-        "/CSSBASE/lcdp-image.css?v=20261201-mon-compte-proprietaires-v1",
-        "/CSSBASE/lcdp-objets-specifiques.css?v=20261127-objets-communs-v2",
-        "/CSSBASE/lcdp-bouton-lien-picto.css?v=20261201-mon-compte-proprietaires-v1",
+        "/CSSBASE/cssbase.css?v=20261201-mon-compte-autonome-v2",
+        "/CSSBASE/lcdp-bandeau-nav.css?v=20261201-mon-compte-autonome-v2",
+        "/CSSBASE/lcdp-menu-burger.css?v=20261201-mon-compte-autonome-v2",
+        "/CSSBASE/lcdp-footer.css?v=20261201-mon-compte-autonome-v2",
+        "/CSSBASE/lcdp-wrapper.css?v=20261201-mon-compte-autonome-v2",
+        "/CSSBASE/lcdp-boite-dialogue.css?v=20261201-mon-compte-autonome-v2",
+        "/CSSBASE/lcdp-formulaire.css?v=20261201-mon-compte-autonome-v2",
+        "/CSSBASE/lcdp-box-texte.css?v=20261201-mon-compte-autonome-v2",
+        "/CSSBASE/lcdp-image.css?v=20261201-mon-compte-autonome-v2",
+        "/CSSBASE/lcdp-objets-specifiques.css?v=20261201-mon-compte-autonome-v2",
+        "/CSSBASE/lcdp-bouton-lien-picto.css?v=20261201-mon-compte-autonome-v2",
+        "/CSSBASE/lcdp-dialogues-shadow.css?v=20261201-mon-compte-autonome-v2",
       ];
 
       feuillesCssObjet.forEach((chemin) => {
@@ -109,7 +113,7 @@
     })();
   </script>
   <script>
-    // Sources uniques partagées avec les autres espaces, cascade historique conservée.
+    // Sources uniques partagées avec les autres espaces, composants métier autonomes.
     [
       "/CSSBASE/lcdp-grille-filtrage-acces.css?v=20261127-commun-v1",
       "/CSSBASE/lcdp-alerte-planifier.css?v=20261127-commun-v1",
@@ -167,6 +171,6 @@
   </script>
 
   <script src="./alerte-planifier-formulaire.js?v=20261126-ig-express-v1"></script>
-  <script src="./mes-informations.js?v=20261201-mon-compte-proprietaires-v1"></script>
+  <script src="./mes-informations.js?v=20261201-mon-compte-autonome-v2"></script>
 </body>
 </html>

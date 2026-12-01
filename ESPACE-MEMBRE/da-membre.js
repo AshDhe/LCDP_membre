@@ -339,10 +339,15 @@
     }
   }
 
-  // Aucun CSS /BOX n’est chargé pour la DA : présentation des objets dans le central,
-  // particularités du parcours dans lcdp-da-membre.css.
+  // Mon compte charge directement les feuilles propriétaires. Les anciens
+  // consommateurs de la DA conservent leur socle de compatibilité.
+  async function chargerSocleDa() {
+    if (!document.documentElement.hasAttribute("data-lcdp-css-proprietaires")) {
+      await chargerCssObjetUneFois("/CSSBASE/lcdp-central-mobile-first.css");
+    }
+  }
   async function chargerFondationsDa() {
-    await chargerCssObjetUneFois("/CSSBASE/lcdp-central-mobile-first.css");
+    await chargerSocleDa();
     await chargerCssObjetUneFois("/CSSBASE/lcdp-da-membre.css?v=20261126-confirmation-da-v25");
   }
 
@@ -547,7 +552,7 @@
   }
 
   async function afficherIntroductionDa(membre, parrain, options) {
-    await chargerCssObjetUneFois("/CSSBASE/lcdp-central-mobile-first.css");
+    await chargerSocleDa();
     if (typeof window.LCDP_DOCUMENTS_LEGAUX?.nettoyerHtml !== "function") {
       await chargerScriptObjetUneFois("/JSBASE/documents-legaux.js");
     }
