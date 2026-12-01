@@ -80,15 +80,6 @@
     );
   }
 
-  // Le paramètre de version ne constitue pas une seconde feuille graphique.
-  function memeFeuilleCss(hrefA, hrefB) {
-    try {
-      const a = new URL(hrefA, document.baseURI);
-      const b = new URL(hrefB, document.baseURI);
-      return a.origin === b.origin && a.pathname === b.pathname;
-    } catch { return false; }
-  }
-
   function construireUrlObjet(chemin) {
     const valeur = String(chemin || "");
 
@@ -476,7 +467,7 @@
     try {
       const cssUrl = construireUrlObjet("/CSSBASE/lcdp-boite-dialogue.css");
       if (![...document.querySelectorAll('link[rel="stylesheet"]')]
-        .some(lien => memeFeuilleCss(lien.href, cssUrl))) {
+        .some(lien => lien.href === new URL(cssUrl, document.baseURI).href)) {
         await new Promise((resolve, reject) => {
           const lien = document.createElement("link");
           lien.rel = "stylesheet";
@@ -1000,7 +991,7 @@
   async function confirmerDeconnexionBurger() {
     const cheminCss = "/CSSBASE/lcdp-boite-dialogue.css";
     const hrefCss = construireUrlObjet(cheminCss);
-    if (!Array.from(document.querySelectorAll('link[rel="stylesheet"]')).some(link => memeFeuilleCss(link.href, hrefCss))) {
+    if (!Array.from(document.querySelectorAll('link[rel="stylesheet"]')).some(link => link.href === hrefCss)) {
       await new Promise((resolve, reject) => {
         const lien = document.createElement("link");
         lien.rel = "stylesheet";
