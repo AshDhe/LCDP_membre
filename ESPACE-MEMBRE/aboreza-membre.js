@@ -987,112 +987,77 @@
       const actions=objet.querySelector('[data-lcdp-dialogue-actions]');
       const entete=objet.querySelector('[data-lcdp-dialogue-title]');
       if(!texte||!actions||!entete)throw Error('Écran bienfaiteur incomplet.');
-      entete.before(elem('p','lcdp-text-strong-lead','Étape '+etape+' / 3'));
+      entete.before(elem('p','lcdp-text-strong-lead','Étape '+etape+' / 4'));
       texte.textContent=description;
       actions.replaceChildren();
       installer(actions,finir);
     });
   }
+  // Prévisualisation front uniquement : aucune création de commande ni appel Stripe.
   async function demarrerBienfaiteur(){
     if(occupe)return;
     occupe=true;
-    let navigation=false;
     protegerRetourNavigateur();
     try{
-      afficherAttenteFormules('Vérification de votre éligibilité');
+      afficherAttenteFormules('Chargement du parcours bienfaiteur');
       await chargerTemplates();
-      const offre=await lireOffreBienfaiteur();
-      let selection=offre.reprise ? offre.options.map(o=>o.code) : [];
-      let etape=offre.reprise ? 3 : 1;
-      const demandeId=offre.reprise?.idpanier||crypto.randomUUID();
-      const dfa=offre.dfa;
-      const extensions=()=>offre.options.filter(o=>selection.includes(o.code));
+      const identite={nom:'',prenom:'',email:''};
+      const engagement="Je déclare répondre aux conditions d’adhésion en qualité de membre bienfaiteur de l’association La Clé du Parc.\n\nCes conditions impliquent, d’une part, la souscription d’un abonnement permanent d’un an, sans possibilité de rétractation, et, d’autre part, le versement d’une dotation financière annuelle (DFA) personnelle de 150 €, sans possibilité de rétractation.";
+      let etape=1, accepte=false;
       const transition=(finir,valeur)=>{afficherAttenteFormules('Chargement de l’étape');finir(valeur);};
+      const navigation=(actions,finir,precedente,controle)=>{
+        const suivant=bouton('Suivant',true), retour=bouton(precedente?'Retour':'Annuler');
+        suivant.addEventListener('click',()=>{if(!controle||controle())transition(finir,'suivant');});
+        retour.addEventListener('click',()=>precedente?transition(finir,'retour'):finir(null));
+        actions.append(suivant,retour);
+      };
       while(etape){
+        let suite;
         if(etape===1){
-          const suite=await ecranBienfaiteur(1,'Souscription PASSION un an','Du '+dateLibelle(offre.dateDebut)+' au '+dateLibelle(offre.dateFin),(actions,finir)=>{
-            const prix=elem('p','lcdp-text-strong-lead',euroBienfaiteur(offre.prix)+' TTC (TVA 10 %)');actions.append(prix);
-            // Les extensions offertes spécifiques sont à configurer ; ne pas
-            // inventer un avantage ni transformer une option payante en cadeau.
-            const offertes=elem('p','lcdp-box-dialogue-bouton__text','Extensions offertes : détail non configuré.');
-            actions.append(offertes);
-            actions.append(lienPrivilegesAbonnement('12M', true));
-            const liste=elem('dl','lcdp-box-card-recaporder__list');
-            const afficherExtensions=()=>{
-              liste.replaceChildren();
-              for(const o of extensions())ligneBienfaiteur(liste,nomsExtensionsBienfaiteur[o.code]||o.code,euroBienfaiteur(centimesBienfaiteur(o.totalTtc))+' TTC');
-            };
-            const ajouter=bouton('Ajouter des extensions');
-            ajouter.addEventListener('click',async()=>{
-              ajouter.disabled=true;
-              try{
-                const choix=await bridge()?.choisirPrivileges?.({bienfaiteur:true,options:offre.options,selection});
-                if(Array.isArray(choix)){selection=choix.filter(code=>offre.options.some(o=>o.code===code));afficherExtensions();}
-              }catch(e){await bridge()?.informer?.(e.message||'Extensions indisponibles.',{titre:'Information',libelleBouton:'Fermer'});}
-              finally{ajouter.disabled=false;}
-            });
-            actions.append(ajouter,liste);afficherExtensions();
-            const suivant=bouton('Suivant',true),annuler=bouton('Annuler');
-            suivant.addEventListener('click',()=>transition(finir,'suivant'));
-            annuler.addEventListener('click',()=>finir(null));
-            actions.append(suivant,annuler);
+          suite=await ecranBienfaiteur(1,'Informations personnelles','Prévisualisation : renseignez les informations de test.',(actions,finir)=>{
+            const champs=[];
+            for(const [cle,libelle,type,auto] of [['nom','Nom','text','family-name'],['prenom','Prénom','text','given-name'],['email','Email','email','email']]){
+              const input=elem('input','');input.type=type;input.required=true;input.autocomplete=auto;input.value=identite[cle];
+              input.addEventListener('input',()=>{identite[cle]=input.value.trim();});
+              actions.append(champDialogueCentre(libelle,input));champs.push(input);
+            }
+            navigation(actions,finir,false,()=>champs.every(c=>c.reportValidity()&&c.value.trim()));
           });
-          etape=suite==='suivant'?2:0;
         }else if(etape===2){
-          const suite=await ecranBienfaiteur(2,'Dotation financière annuelle','Contribution financière annuelle en faveur des parcs du réseau.',(actions,finir)=>{
-            actions.append(elem('p','lcdp-text-strong-lead',euroBienfaiteur(dfa)));
-            const suivant=bouton('Suivant',true),retour=bouton('Retour');
-            suivant.addEventListener('click',()=>transition(finir,'suivant'));
-            retour.addEventListener('click',()=>transition(finir,'retour'));
-            actions.append(suivant,retour);
+          suite=await ecranBienfaiteur(2,'Souscription de l’abonnement','Abonnement permanent PASSION — 1 an',(actions,finir)=>{
+            actions.append(elem('p','lcdp-text-strong-lead','840,00 € TTC'));
+            navigation(actions,finir,true);
           });
-          etape=suite==='suivant'?3:suite==='retour'?1:0;
+        }else if(etape===3){
+          suite=await ecranBienfaiteur(3,'DFA personnelle','Dotation financière annuelle personnelle',(actions,finir)=>{
+            actions.append(elem('p','lcdp-text-strong-lead','150,00 €'));
+            navigation(actions,finir,true);
+          });
         }else{
-          const marchand=offre.prix+extensions().reduce((s,o)=>s+centimesBienfaiteur(o.totalTtc),0);
-          const ht=Math.round(marchand*100/110),tva=marchand-ht,total=marchand+dfa;
-          const suite=await ecranBienfaiteur(3,'Récapitulatif de la souscription','',(actions,finir)=>{
+          suite=await ecranBienfaiteur(4,'Récapitulatif et engagement','Prévisualisation — aucun paiement réel.',(actions,finir)=>{
             const liste=elem('dl','lcdp-box-card-recaporder__list');
-            ligneBienfaiteur(liste,'Abonnement','PASSION un an');
-            ligneBienfaiteur(liste,'Tarif abonnement HT',euroBienfaiteur(Math.round(offre.prix*100/110)));
-            ligneBienfaiteur(liste,'Tarif abonnement TTC',euroBienfaiteur(offre.prix));
-            for(const o of extensions())ligneBienfaiteur(liste,nomsExtensionsBienfaiteur[o.code]||o.code,euroBienfaiteur(centimesBienfaiteur(o.totalTtc))+' TTC');
-            ligneBienfaiteur(liste,'Total marchand TTC',euroBienfaiteur(marchand));
-            ligneBienfaiteur(liste,'TVA (10 %)',euroBienfaiteur(tva));
-            ligneBienfaiteur(liste,'Total marchand HT',euroBienfaiteur(ht));
-            actions.append(liste);
-            const dotation=elem('dl','lcdp-box-card-recaporder__list');
-            ligneBienfaiteur(dotation,'Dotation financière annuelle',euroBienfaiteur(dfa));
-            ligneBienfaiteur(dotation,'Total à payer',euroBienfaiteur(total));
-            actions.append(dotation,elem('p','lcdp-text-strong-lead','Paiement en une fois'));
-            const cgv=elem('a','lcdp-link-secondary','CGV');
-            cgv.href=String(cfg.cgvUrl||cfg.CGV_URL||'').trim() || (typeof window.LCDP_urlMembre==='function'?window.LCDP_urlMembre('/ESPACE-MEMBRE/cgv-lcdp.html'):'./cgv-lcdp.html');
-            cgv.target='_blank';cgv.rel='noopener noreferrer';actions.append(cgv);
-            const payer=bouton('Payer '+euroBienfaiteur(total),true);
-            const retour=bouton(offre.reprise?'Fermer':'Retour');
-            retour.addEventListener('click',()=>offre.reprise?finir(null):transition(finir,'retour'));
-            payer.addEventListener('click',async()=>{
-              if(payer.disabled)return;
-              payer.disabled=true;retour.disabled=true;
-              afficherAttenteFormules('Préparation du paiement sécurisé');
-              try{
-                if(offre.reprise && offre.reprise.totalCentimes!==total)throw Error('Montant de la commande à vérifier.');
-                await payerBienfaiteur(demandeId,selection,total);
-                navigation=true;finir('navigation');
-              }catch(e){
-                await bridge()?.informer?.(e.message||'Paiement indisponible.',{titre:'Information',libelleBouton:'Fermer',onAffiche:masquerAttenteFormules});
-              }finally{
-                if(!navigation){masquerAttenteFormules();payer.disabled=false;retour.disabled=false;}
-              }
-            });
-            actions.append(payer,retour);
+            for(const [nom,valeur] of [['Nom',identite.nom],['Prénom',identite.prenom],['Email',identite.email],['Abonnement permanent PASSION 1 an','840,00 € TTC'],['DFA personnelle','150,00 €'],['Total à payer','990,00 €']])ligneBienfaiteur(liste,nom,valeur);
+            actions.append(liste,elem('p','lcdp-text-strong-lead','Paiement immédiat en une fois'));
+            const label=elem('label','lcdp-box-dialogue-bouton__text');
+            const check=elem('input','');check.type='checkbox';check.checked=accepte;
+            label.append(check,document.createTextNode(' '+engagement));
+            const payer=bouton('Payer 990,00 €',true),retour=bouton('Retour');
+            payer.disabled=!accepte;
+            check.addEventListener('change',()=>{accepte=check.checked;payer.disabled=!accepte;});
+            payer.addEventListener('click',()=>{if(accepte)transition(finir,'test_paiement');});
+            retour.addEventListener('click',()=>transition(finir,'retour'));
+            actions.append(label,payer,retour);
           });
-          if(suite==='navigation')return 'navigation_paiement';
-          etape=suite==='retour'?2:0;
+          if(suite==='test_paiement'){
+            await bridge()?.informer?.('Fin du test du parcours. Aucun paiement ni commande n’a été créé.',{titre:'Paiement — prévisualisation',libelleBouton:'Fermer',onAffiche:masquerAttenteFormules});
+            break;
+          }
         }
+        etape=suite==='suivant'?etape+1:suite==='retour'?etape-1:0;
       }
     }catch(e){
       await bridge()?.informer?.(e.message||'Le parcours membre bienfaiteur est indisponible.',{titre:'Information',libelleBouton:'Fermer',onAffiche:masquerAttenteFormules});
-    }finally{if(!navigation)masquerAttenteFormules();occupe=false;}
+    }finally{masquerAttenteFormules();occupe=false;}
   }
 
   async function demarrer(contexte={}){
