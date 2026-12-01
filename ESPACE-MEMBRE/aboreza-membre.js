@@ -224,17 +224,7 @@
   // Reprise d'une commande Stripe : réutilise le dialogue CHOIX de référence,
   // sans modifier le gabarit générique des autres étapes ABO-RÉZA.
   async function modalChoixCommande(titre, message, choix) {
-    const cssUrl = cheminObjet('/CSSBASE/lcdp-boite-dialogue.css');
-    if (![...document.querySelectorAll('link[rel="stylesheet"]')].some(lien => lien.href === cssUrl)) {
-      await new Promise((resolve, reject) => {
-        const lien = document.createElement('link');
-        lien.rel = 'stylesheet';
-        lien.href = cssUrl;
-        lien.onload = resolve;
-        lien.onerror = () => { lien.remove(); reject(new Error('Style CHOIX indisponible.')); };
-        document.head.append(lien);
-      });
-    }
+    await window.LCDP_chargerCssDialogueUneFois(cheminObjet('/CSSBASE/lcdp-boite-dialogue.css?v=20261201-css-proprietaires-v3'));
     const dialogue = await lireObjet('/HTMLBASE/02-dialogue-question-choix.html',
       '[data-lcdp-dialogue-reference="choix"]');
     const titreElement = dialogue.querySelector('[data-lcdp-dialogue-titre]');
