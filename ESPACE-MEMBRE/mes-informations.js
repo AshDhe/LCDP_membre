@@ -434,8 +434,9 @@
       throw new Error("Formulaire mes informations introuvable.");
     }
 
-    // Variante commune de présentation : formulaire de consultation compact.
-    form.classList.add("lcdp-box-formulaire--lecture-compacte");
+    // Le formulaire est le conteneur ; chaque rubrique utilise la boîte formulaire existante.
+    form.classList.remove("lcdp-box-formulaire");
+    form.classList.add("lcdp-box-formulaire-page__inner");
 
     const titreFormulaire = form.querySelector("[data-lcdp-formulaire-title]");
     if (titreFormulaire) {
@@ -486,6 +487,10 @@
     initialiserActionsModification();
     initialiserZoneSelfie();
     structurerSectionsCompte(form);
+    const champPoints = document.getElementById("champ-points-club-membre")?.closest("[data-lcdp-box-champ-formulaire]");
+    const actionsPoints = document.getElementById("voir-mes-points")?.closest(".lcdp-box-formulaire__actions");
+    if (champPoints) champPoints.hidden = true;
+    if (actionsPoints) actionsPoints.hidden = true;
   }
 
   // Équipements effectivement attribués au membre, jamais de bracelet de démonstration.
@@ -521,7 +526,7 @@
       if(precedent){
         const note=document.createElement("p");note.className="lcdp-box-champ-formulaire__aide";
         note.textContent="Wi-Fi précédent : "+precedent;ligne.appendChild(note);
-        const commandes=document.createElement("div");commandes.className="lcdp-box-formulaire__actions lcdp-compte-equipements__actions";
+        const commandes=document.createElement("div");commandes.className="lcdp-box-formulaire__actions";
         for(const [titre,operation] of [["Réactiver","basculer"],["Supprimer","supprimer_secours"]]){
           const bouton=document.createElement("button");bouton.type="button";
           bouton.className="lcdp-button lcdp-button-secondary";bouton.textContent=titre;
@@ -559,7 +564,7 @@
     }
     if(aDesTemoins){
       const contenu=document.createElement("div");
-      contenu.className="lcdp-compte-equipements__liste";
+      contenu.className="lcdp-box-formulaire__fields";
       contenu.append(fragment);
       ligne.append(contenu);
     }
@@ -703,9 +708,9 @@
     const zone = document.createElement("section");
     zone.id = "zone-"+id;
     zone.setAttribute("aria-label", config.libelle);
-    zone.className = bloc.className;
+    zone.className = "lcdp-box-champ-formulaire";
     zone.setAttribute("data-lcdp-box-champ-formulaire", "");
-    zone.innerHTML = '<div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">'+config.lignes[0]+'<br>'+config.lignes[1]+'</span><span class="lcdp-selfie-texte" id="'+id+'-libelle" hidden><span id="'+id+'-etat" role="status"></span></span></div><div class="lcdp-box-champ-formulaire__control lcdp-selfie-control" data-lcdp-champ-control><div class="lcdp-selfie-contenu"><button type="button" id="'+id+'-badge" aria-label="Aucun selfie enregistré" disabled><svg data-selfie-silhouette width="40" height="40" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="12" cy="7.5" r="4"></circle><path d="M3 21v-2a9 9 0 0 1 18 0v2z"></path></svg><img id="'+id+'-photo" alt="" hidden></button></div></div>';
+    zone.innerHTML = '<div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">'+config.libelle+'</span><span class="lcdp-text-muted" id="'+id+'-libelle" hidden><span id="'+id+'-etat" role="status"></span></span></div><div class="lcdp-box-champ-formulaire__control" data-lcdp-champ-control><button type="button" class="lcdp-dactif-portrait" id="'+id+'-badge" aria-label="Aucun selfie enregistré" disabled><svg data-selfie-silhouette width="40" height="40" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="12" cy="7.5" r="4"></circle><path d="M3 21v-2a9 9 0 0 1 18 0v2z"></path></svg><img id="'+id+'-photo" alt="" hidden></button></div>';
     const fauxInput = {parentNode:zone.lastElementChild};
     ajouterPictoModificationDansChamp(fauxInput, zone, {id:"modifier-"+id,texte:"Prendre ou remplacer mon "+config.libelle.toLowerCase(),pictoRouge:config.coda,neutre:!config.coda});
     cible.insertAdjacentElement("afterend", zone);
@@ -1106,7 +1111,7 @@
       if (!blocChamp || !blocChamp.parentNode) return;
 
       const titre = document.createElement("h3");
-      titre.className = "lcdp-title-section";
+      titre.className = "lcdp-boxtext__title";
       titre.textContent = champ.section;
 
       blocChamp.parentNode.insertBefore(titre, blocChamp);
@@ -1157,7 +1162,7 @@
 
   function structurerSectionsCompte(form) {
     const fields = form.querySelector("[data-lcdp-formulaire-fields]");
-    if (!fields || fields.classList.contains("lcdp-mon-compte-sections")) return;
+    if (!fields || fields.hasAttribute("data-lcdp-compte-sections")) return;
 
     const noms = [
       "etat-civil", "securite", "participation", "reglements",
@@ -1169,10 +1174,10 @@
     const fragment = document.createDocumentFragment();
 
     elements.forEach(element => {
-      if (element.matches(".lcdp-title-section")) {
+      if (element.matches(".lcdp-boxtext__title")) {
         indexSection += 1;
         section = document.createElement("section");
-        section.className = "lcdp-mon-compte-section";
+        section.className = "lcdp-box-formulaire";
         section.dataset.lcdpCompteSection = noms[indexSection] || "autre";
         element.id = "lcdp-mon-compte-titre-" + (noms[indexSection] || indexSection);
         section.setAttribute("aria-labelledby", element.id);
@@ -1192,19 +1197,18 @@
     // Déplacer les nœuds préserve leurs identifiants, actions et écouteurs.
     function convertirSousRubrique(rubrique, titre) {
       if (!rubrique) return;
-      rubrique.classList.remove("lcdp-mon-compte-section");
-      rubrique.classList.add("lcdp-compte-equipements");
-      const entete = rubrique.querySelector(":scope > .lcdp-title-section");
+      rubrique.classList.replace("lcdp-box-formulaire", "lcdp-box-formulaire__fields");
+      const entete = rubrique.querySelector(":scope > .lcdp-boxtext__title");
       if (entete) {
-        entete.classList.add("lcdp-compte-equipements__titre");
+        entete.classList.replace("lcdp-boxtext__title", "lcdp-box-champ-formulaire__heading");
         if (titre) entete.textContent = titre;
       }
     }
     const adresse = fields.querySelector('[data-lcdp-compte-section="facturation"]');
     const remboursement = fields.querySelector('[data-lcdp-compte-section="remboursement"]');
     if (adresse && remboursement) {
-      adresse.querySelector(":scope > .lcdp-title-section").textContent="Adresse de facturation";
-      remboursement.querySelector(":scope > .lcdp-title-section").textContent="IBAN de remboursement";
+      adresse.querySelector(":scope > .lcdp-boxtext__title").textContent="Adresse de facturation";
+      remboursement.querySelector(":scope > .lcdp-boxtext__title").textContent="IBAN de remboursement";
       remboursement.insertAdjacentElement("beforebegin",adresse);
     }
     ajouterBlocDfaCompte(fields, adresse);
@@ -1215,7 +1219,7 @@
 
     // Service : liste membre, sans bouton de navigation vers une seconde page.
     const services=document.createElement("section");
-    services.className="lcdp-compte-equipements lcdp-compte-service";
+    services.className="lcdp-box-formulaire__fields";
     services.dataset.lcdpCompteSection="service";
     services.setAttribute("aria-label","Services");
     const listeAlertes=document.createElement("div");
@@ -1255,7 +1259,7 @@
 
       // Points club avant les règlements, même si leur affichage est suspendu.
       const points = statutMembre.querySelector("#champ-points-club-membre")?.closest("[data-lcdp-box-champ-formulaire]");
-      const actionsPoints = statutMembre.querySelector("#voir-mes-points")?.closest(".lcdp-compte-actions-adresse");
+      const actionsPoints = statutMembre.querySelector("#voir-mes-points")?.closest(".lcdp-box-formulaire__actions");
       if (points) statutMembre.appendChild(points);
       if (actionsPoints) statutMembre.appendChild(actionsPoints);
       const reglements = fields.querySelector('[data-lcdp-compte-section="reglements"]');
@@ -1264,7 +1268,7 @@
         statutMembre.appendChild(reglements);
       }
     } else {
-      services.classList.add("lcdp-mon-compte-section");
+      services.className = "lcdp-box-formulaire";
       fields.insertBefore(services,securite||null);
     }
     chargerAlertesCompte().catch(err=>{
@@ -1275,7 +1279,7 @@
       console.error("SERVICE : demandes Duo Actif indisponibles",err);
       afficherSlotService(listeDuoActif,"Impossible de charger les demandes Duo Actif.");
     });
-    fields.classList.add("lcdp-mon-compte-sections");
+    fields.setAttribute("data-lcdp-compte-sections", "");
   }
 
 
@@ -1296,17 +1300,17 @@
     if (document.getElementById("lcdp-compte-fermeture")) return;
     const section = document.createElement("section");
     section.id = "lcdp-compte-fermeture";
-    section.className = "lcdp-mon-compte-section";
+    section.className = "lcdp-box-formulaire";
     section.dataset.lcdpCompteSection = "fermeture";
     section.setAttribute("aria-labelledby", "lcdp-mon-compte-titre-fermeture");
 
     const titre = document.createElement("h2");
     titre.id = "lcdp-mon-compte-titre-fermeture";
-    titre.className = "lcdp-title-section";
+    titre.className = "lcdp-boxtext__title";
     titre.textContent = "Fermeture du compte";
 
     const actions = document.createElement("div");
-    actions.className = "lcdp-compte-actions-adresse";
+    actions.className = "lcdp-box-formulaire__actions";
     const bouton = document.createElement("button");
     bouton.id = "lcdp-compte-fermeture-action";
     bouton.type = "button";
@@ -1550,18 +1554,18 @@
     if (fields.querySelector("#lcdp-compte-dfa")) return;
     const section = document.createElement("section");
     section.id = "lcdp-compte-dfa";
-    section.className = "lcdp-mon-compte-section";
+    section.className = "lcdp-box-formulaire";
     section.dataset.lcdpCompteSection = "dfa";
     section.setAttribute("aria-labelledby","lcdp-mon-compte-titre-dfa");
     section.innerHTML =
-      '<h2 id="lcdp-mon-compte-titre-dfa" class="lcdp-title-section">Ma DFA</h2>' +
-      '<div class="lcdp-compte-relations">' +
-        '<div class="lcdp-compte-relations__ligne">' +
-          '<div class="lcdp-compte-relations__libelle"><span class="lcdp-box-champ-formulaire__label">Dernière DFA</span><span id="lcdp-compte-dfa-resume" class="lcdp-compte-placeholder-da">–</span></div>' +
-          '<button type="button" id="lcdp-compte-dfa-compteur" class="lcdp-compte-relations__nombre" aria-expanded="false" aria-controls="lcdp-compte-dfa-liste" aria-label="Afficher l’historique des DFA" disabled><span id="lcdp-compte-dfa-nombre">–</span></button>' +
+      '<h2 id="lcdp-mon-compte-titre-dfa" class="lcdp-boxtext__title">Ma DFA</h2>' +
+      '<div class="lcdp-box-formulaire__fields">' +
+        '<div class="lcdp-box-formulaire__options">' +
+          '<div class="lcdp-boxtext__content"><span class="lcdp-box-champ-formulaire__label">Dernière DFA</span><span id="lcdp-compte-dfa-resume" class="lcdp-text-muted">–</span></div>' +
+          '<button type="button" id="lcdp-compte-dfa-compteur" class="lcdp-button lcdp-button-secondary lcdp-button-mini" aria-expanded="false" aria-controls="lcdp-compte-dfa-liste" aria-label="Afficher l’historique des DFA" disabled><span id="lcdp-compte-dfa-nombre">–</span></button>' +
           '<a id="lcdp-compte-dfa-attestation" class="lcdp-ui-badge lcdp-ui-badge--action" target="_blank" rel="noopener noreferrer" hidden>Attestation</a>' +
         '</div>' +
-        '<div id="lcdp-compte-dfa-liste" class="lcdp-compte-relations__liste" aria-live="polite" hidden></div>' +
+        '<div id="lcdp-compte-dfa-liste" class="lcdp-boxtext__content" data-lcdp-compte-relations-liste aria-live="polite" hidden></div>' +
       '</div>';
     if (adresse) fields.insertBefore(section, adresse);
     else {
@@ -1603,7 +1607,7 @@
     const liste=section.querySelector("#lcdp-compte-dfa-liste");
     const attestation=section.querySelector("#lcdp-compte-dfa-attestation");
     resume.textContent="Chargement…";
-    resume.classList.add("lcdp-compte-placeholder-da");
+    resume.classList.add("lcdp-text-muted");
     nombre.textContent="–";
     bouton.disabled=true;
     bouton.setAttribute("aria-expanded","false");
@@ -1621,17 +1625,17 @@
       if(d.dotations.some(x=>!uuid.test(x?.iddfa||"")||!Number.isFinite(Date.parse(x.datepaiement))||!Number.isSafeInteger(x.montantCentimes)||typeof x.modeTest!=="boolean"||typeof x.attestationDisponible!=="boolean"))throw Error("Historique DFA invalide.");
       const dotations=d.dotations.slice().sort((a,b)=>Date.parse(b.datepaiement)-Date.parse(a.datepaiement)||b.iddfa.localeCompare(a.iddfa));
       if(!dotations.length){resume.textContent="–";return;}
-      resume.classList.remove("lcdp-compte-placeholder-da");
+      resume.classList.remove("lcdp-text-muted");
       resume.textContent=libelleDfaCompte(dotations[0]);
       nombre.textContent=libelleCompteurCompte(dotations.length);
       bouton.disabled=false;
       raccorderAttestationDfaCompte(attestation,dotations[0]);
       const ul=document.createElement("ul");
-      ul.className="lcdp-compte-relations__personnes";
+      ul.className="lcdp-boxtext__content";
       for(const dfa of dotations){
         const li=document.createElement("li"),ligne=document.createElement("div"),texte=document.createElement("span");
-        ligne.className="lcdp-compte-relations__ligne";
-        texte.className="lcdp-compte-relations__nom";
+        ligne.className="lcdp-box-formulaire__options";
+        texte.className="lcdp-text-strong-left";
         texte.textContent=libelleDfaCompte(dfa);
         ligne.appendChild(texte);
         const lien=document.createElement("a");
@@ -1640,7 +1644,7 @@
         raccorderAttestationDfaCompte(lien,dfa);
         if(!lien.hidden)ligne.appendChild(lien);
         else {
-          const detail=document.createElement("span");detail.className="lcdp-compte-relations__detail";detail.textContent="Attestation indisponible";ligne.appendChild(detail);
+          const detail=document.createElement("span");detail.className="lcdp-text-muted";detail.textContent="Attestation indisponible";ligne.appendChild(detail);
         }
         li.appendChild(ligne);ul.appendChild(li);
       }
@@ -1677,7 +1681,7 @@
           '</button>' +
           '<a id="lcdp-compte-abonnement-action" class="lcdp-ui-badge lcdp-ui-badge--action" hidden></a>' +
         '</div>' +
-        '<div id="lcdp-compte-abonnement-liste" class="lcdp-compte-relations__liste" ' +
+        '<div id="lcdp-compte-abonnement-liste" class="lcdp-boxtext__content" data-lcdp-compte-relations-liste ' +
           'aria-live="polite" hidden></div>';
     demandeDa.insertAdjacentElement("afterend", section);
     const bouton = section.querySelector("#lcdp-compte-abonnement-compteur");
@@ -1774,13 +1778,13 @@
 
   function remplirHistoriqueAbonnementsCompte(conteneur, abonnements) {
     const liste = document.createElement("ul");
-    liste.className = "lcdp-compte-relations__personnes";
+    liste.className = "lcdp-boxtext__content";
     abonnements.forEach(abo => {
       const item = document.createElement("li");
       const ligne = document.createElement("div");
-      ligne.className = "lcdp-compte-relations__ligne";
+      ligne.className = "lcdp-box-formulaire__options";
       const texte = document.createElement("span");
-      texte.className = "lcdp-compte-relations__nom";
+      texte.className = "lcdp-text-strong-left";
       const debut = formaterDateAbonnementCompte(abo.debut);
       const fin = formaterDateAbonnementCompte(abo.fin);
       const annule = abonnementAnnuleCompte(abo);
@@ -1837,7 +1841,7 @@
         const extensions = libellesExtensionsCompte(abo);
         if (extensions) {
           const detail = document.createElement("span");
-          detail.className = "lcdp-compte-relations__detail";
+          detail.className = "lcdp-text-muted";
           detail.textContent = extensions;
           item.appendChild(detail);
         }
@@ -1953,56 +1957,56 @@
     if (!statut || statut.querySelector("#lcdp-compte-relations")) return;
     const bloc = document.createElement("div");
     bloc.id = "lcdp-compte-relations";
-    bloc.className = "lcdp-compte-relations";
+    bloc.className = "lcdp-box-formulaire__fields";
     bloc.innerHTML = `
-      <div class="lcdp-compte-relations__ligne">
-        <span class="lcdp-compte-relations__libelle">Mes invités</span>
-        <button type="button" class="lcdp-compte-relations__nombre"
+      <div class="lcdp-box-formulaire__options">
+        <span class="lcdp-boxtext__content">Mes invités</span>
+        <button type="button" class="lcdp-button lcdp-button-secondary lcdp-button-mini"
           data-lcdp-relations-ouvrir="invite" aria-expanded="false"
           aria-controls="lcdp-compte-relations-invite"
           aria-label="Afficher la liste des invités">
           <span data-lcdp-relations-nombre="invite">–</span>
         </button>
       </div>
-      <div id="lcdp-compte-relations-invite" class="lcdp-compte-relations__liste"
+      <div id="lcdp-compte-relations-invite" class="lcdp-boxtext__content" data-lcdp-compte-relations-liste
         aria-live="polite" hidden>Chargement des invités…</div>
-      <div class="lcdp-compte-relations__ligne">
-        <span class="lcdp-compte-relations__libelle">Mes « invitants »</span>
-        <button type="button" class="lcdp-compte-relations__nombre"
+      <div class="lcdp-box-formulaire__options">
+        <span class="lcdp-boxtext__content">Mes « invitants »</span>
+        <button type="button" class="lcdp-button lcdp-button-secondary lcdp-button-mini"
           data-lcdp-relations-ouvrir="invitant" aria-expanded="false"
           aria-controls="lcdp-compte-relations-invitant"
           aria-label="Afficher la liste des invitants">
           <span data-lcdp-relations-nombre="invitant">–</span>
         </button>
       </div>
-      <div id="lcdp-compte-relations-invitant" class="lcdp-compte-relations__liste"
+      <div id="lcdp-compte-relations-invitant" class="lcdp-boxtext__content" data-lcdp-compte-relations-liste
         aria-live="polite" hidden>Chargement des invitants…</div>
-      <div class="lcdp-compte-relations__ligne">
-        <span class="lcdp-compte-relations__libelle">Mes coachs</span>
-        <button type="button" class="lcdp-compte-relations__nombre"
+      <div class="lcdp-box-formulaire__options">
+        <span class="lcdp-boxtext__content">Mes coachs</span>
+        <button type="button" class="lcdp-button lcdp-button-secondary lcdp-button-mini"
           data-lcdp-relations-ouvrir="coach" aria-expanded="false"
           aria-controls="lcdp-compte-relations-coach"
           aria-label="Afficher la liste de mes coachs">
           <span data-lcdp-relations-nombre="coach">–</span>
         </button>
       </div>
-      <div id="lcdp-compte-relations-coach" class="lcdp-compte-relations__liste"
+      <div id="lcdp-compte-relations-coach" class="lcdp-boxtext__content" data-lcdp-compte-relations-liste
         aria-live="polite" hidden>Chargement des coachs…</div>`;
     statut.appendChild(bloc);
     const equipement=document.createElement("section");
     equipement.id="lcdp-compte-equipements-presence";
-    equipement.className="lcdp-compte-equipements";
+    equipement.className="lcdp-box-formulaire__fields";
     equipement.setAttribute("aria-labelledby","lcdp-compte-equipements-titre");
     const titreEquipement=document.createElement("h3");
     titreEquipement.id="lcdp-compte-equipements-titre";
-    titreEquipement.className="lcdp-title-section lcdp-compte-equipements__titre";
+    titreEquipement.className="lcdp-box-champ-formulaire__heading";
     titreEquipement.textContent="ÉQUIPEMENT D’ACCÈS";
     equipement.appendChild(titreEquipement);
     const telephone=document.getElementById("champ-telephone-membre")?.closest("[data-lcdp-box-champ-formulaire]");
     if(telephone)equipement.appendChild(telephone);
     const temoins=document.createElement("div");
     temoins.id="lcdp-compte-equipements-temoins";
-    temoins.className="lcdp-compte-equipements__liste";
+    temoins.className="lcdp-box-formulaire__fields";
     temoins.setAttribute("aria-live","polite");
     equipement.appendChild(temoins);
     initialiserZoneSelfie("duoday",bloc);
@@ -2018,7 +2022,7 @@
         bloc.querySelectorAll("[data-lcdp-relations-ouvrir]").forEach(autre => {
           autre.setAttribute("aria-expanded", String(autre === bouton && ouvrir));
         });
-        bloc.querySelectorAll(".lcdp-compte-relations__liste").forEach(autre => {
+        bloc.querySelectorAll("[data-lcdp-compte-relations-liste]").forEach(autre => {
           autre.hidden = autre !== liste || !ouvrir;
         });
       });
@@ -2031,17 +2035,17 @@
     conteneur.replaceChildren();
     if (!personnes.length) {
       const vide = document.createElement("p");
-      vide.className = "lcdp-compte-relations__vide";
+      vide.className = "lcdp-text-muted";
       vide.textContent = messageVide;
       conteneur.appendChild(vide);
       return;
     }
     const liste = document.createElement("ul");
-    liste.className = "lcdp-compte-relations__personnes";
+    liste.className = "lcdp-boxtext__content";
     personnes.forEach(personne => {
       const ligne = document.createElement("li");
       const identite = document.createElement("span");
-      identite.className = "lcdp-compte-relations__nom";
+      identite.className = "lcdp-text-strong-left";
       identite.textContent = [personne.prenom, personne.nom].filter(Boolean).join(" ") ||
         String(personne.email || "").trim() || "Membre";
       ligne.appendChild(identite);
@@ -2052,20 +2056,20 @@
       const email = String(personne.email || "").trim();
       if (email && identite.textContent.toLowerCase() !== email.toLowerCase()) {
         const adresse = document.createElement("span");
-        adresse.className = "lcdp-compte-relations__detail";
+        adresse.className = "lcdp-text-muted";
         adresse.textContent = email;
         ligne.appendChild(adresse);
       }
       if (personne.categorie === "duo" || personne.categorie === "famille") {
         const categorie = document.createElement("span");
-        categorie.className = "lcdp-compte-relations__detail";
+        categorie.className = "lcdp-text-muted";
         categorie.textContent = personne.categorie === "duo" ? "Invité DUO" : "Invité FAMILLE";
         ligne.appendChild(categorie);
       }
       const date = personne.date ? new Date(personne.date) : null;
       if (date && !Number.isNaN(date.getTime())) {
         const mention = document.createElement("span");
-        mention.className = "lcdp-compte-relations__detail";
+        mention.className = "lcdp-text-muted";
         mention.textContent = "Invitation du " + date.toLocaleDateString("fr-FR");
         ligne.appendChild(mention);
       }
@@ -2090,34 +2094,34 @@
     conteneur.replaceChildren();
     if (!abonnements.length) {
       const vide = document.createElement("p");
-      vide.className = "lcdp-compte-relations__vide";
+      vide.className = "lcdp-text-muted";
       vide.textContent = "Aucun abonnement en cours ou à venir.";
       conteneur.appendChild(vide);
       return;
     }
     for (const abonnement of abonnements) {
       const section = document.createElement("section");
-      section.className = "lcdp-compte-relations";
+      section.className = "lcdp-box-formulaire__fields";
       const entete = document.createElement("div");
-      entete.className = "lcdp-compte-relations__ligne";
+      entete.className = "lcdp-box-formulaire__options";
       const nom = document.createElement("span");
-      nom.className = "lcdp-compte-relations__libelle";
+      nom.className = "lcdp-boxtext__content";
       const dateDebut = formaterDateAbonnementCompte(abonnement.debut);
       const dateFin = formaterDateAbonnementCompte(abonnement.fin);
       nom.textContent = [libelleAbonnementCompte(abonnement),
         dateDebut && dateFin ? "du " + dateDebut + " au " + dateFin : ""]
         .filter(Boolean).join(" ");
       const nombre = document.createElement("span");
-      nombre.className = "lcdp-compte-relations__precision";
+      nombre.className = "lcdp-text-muted";
       nombre.textContent = abonnement.personnes.length + " invité" +
         (abonnement.personnes.length > 1 ? "s" : "");
       entete.append(nom,nombre);
       section.appendChild(entete);
       const liste = document.createElement("ul");
-      liste.className = "lcdp-compte-relations__personnes";
+      liste.className = "lcdp-boxtext__content";
       if (!abonnement.personnes.length) {
         const vide = document.createElement("li");
-        vide.className = "lcdp-compte-relations__vide";
+        vide.className = "lcdp-text-muted";
         vide.textContent = "Aucun invité.";
         liste.appendChild(vide);
       } else {
@@ -2125,12 +2129,12 @@
           const item = document.createElement("li");
           const nomComplet = [personne.prenom,personne.nom].filter(Boolean).join(" ").trim();
           const identite = document.createElement("span");
-          identite.className = "lcdp-compte-relations__nom";
+          identite.className = "lcdp-text-strong-left";
           identite.textContent = nomComplet || personne.email;
           item.appendChild(identite);
           if (nomComplet && personne.email) {
             const email = document.createElement("span");
-            email.className = "lcdp-compte-relations__detail";
+            email.className = "lcdp-text-muted";
             email.textContent = personne.email;
             item.appendChild(email);
           }
@@ -2294,14 +2298,14 @@
     conteneur.replaceChildren();
     if(!personnes.length){afficherListeRelationsCompte(conteneur,[],"Aucun invitant dans votre liste.");return;}
     const liste=document.createElement("ul");
-    liste.className="lcdp-compte-relations__personnes";
+    liste.className="lcdp-boxtext__content";
     let operationEnCours=false;
     for(const p of personnes){
       const id=String(p.idmembre_invitant||"");
       if(!/^[0-9a-f-]{36}$/i.test(id))throw Error("Identifiant invitant invalide.");
       const ligne=document.createElement("li");
-      const carte=document.createElement("div");carte.className="lcdp-editorial-card lcdp-compte-invitant";
-      const photo=document.createElement("div");photo.className="lcdp-compte-invitant__photo";
+      const carte=document.createElement("div");carte.className="lcdp-boxtext";
+      const photo=document.createElement("div");photo.className="lcdp-dactif-portrait";
       photo.textContent="Sans selfie";
       if(p.selfie){
         const img=document.createElement("img");img.width=56;img.height=56;img.alt="Selfie de l’invitant";
@@ -2314,11 +2318,11 @@
           img.src=url;photo.replaceChildren(img);
         }catch{/* Le nom et les actions restent disponibles. */}})();
       }
-      const texte=document.createElement("div");texte.className="lcdp-compte-invitant__identite";
-      const nom=document.createElement("span");nom.className="lcdp-compte-relations__nom";
+      const texte=document.createElement("div");texte.className="lcdp-boxtext__content";
+      const nom=document.createElement("span");nom.className="lcdp-text-strong-left";
       const identite=[p.nom,p.prenom].filter(Boolean).join(" ")||"Membre";nom.textContent=identite;texte.append(nom);
-      if(p.bloque){const etat=document.createElement("span");etat.className="lcdp-compte-relations__detail";etat.textContent="Bloqué";texte.append(etat);}
-      const actions=document.createElement("div");actions.className="lcdp-compte-invitant__actions";
+      if(p.bloque){const etat=document.createElement("span");etat.className="lcdp-text-muted";etat.textContent="Bloqué";texte.append(etat);}
+      const actions=document.createElement("div");actions.className="lcdp-box-formulaire__options";
       const ajouter=(action,libelle)=>{
         const bouton=document.createElement("button");bouton.type="button";bouton.className="lcdp-button lcdp-button-secondary";bouton.textContent=libelle;
         bouton.setAttribute("aria-label",libelle+" : "+identite);
@@ -2734,7 +2738,7 @@
     if (!champ || document.getElementById("voir-factures-membre")) return;
 
     const wrapper = document.createElement("div");
-    wrapper.className = "lcdp-box-formulaire__actions lcdp-compte-actions-adresse";
+    wrapper.className = "lcdp-box-formulaire__actions";
 
     const boutonFactures = document.createElement("button");
     boutonFactures.id = "voir-factures-membre";
@@ -2758,7 +2762,7 @@
     }
 
     const wrapper = document.createElement("div");
-    wrapper.className = "lcdp-box-formulaire__actions lcdp-compte-actions-adresse";
+    wrapper.className = "lcdp-box-formulaire__actions";
 
     const bouton = document.createElement("button");
     bouton.id = action.id;
@@ -2775,7 +2779,7 @@
 
     if (!zoneControl) return;
 
-    champ.classList.add("lcdp-box-champ-formulaire--compte-action", "lcdp-box-champ-formulaire--modifiable");
+    champ.classList.add("lcdp-box-champ-formulaire--modifiable");
     zoneControl.classList.add("lcdp-box-champ-formulaire__control--modifiable");
 
     const bouton = document.createElement("button");
@@ -2805,7 +2809,6 @@
       item => item.section === "Sécurité du compte" && item.action?.id === action.id
     ));
     if (actionSecurite) {
-      bouton.classList.add("lcdp-compte-action-prioritaire");
       // Pictogramme d'origine fourni dans l'exemple Tailwind.
       bouton.textContent = "🔒";
     } else {
@@ -2816,9 +2819,8 @@
         </svg>`;
     }
 
-    // Champs imbriqués : le contrôle générique fournit le conteneur positionné.
-    if (action.id === "modifier-telephone-membre" || champ.classList.contains("lcdp-compte-equipement-temoin")) zoneControl.appendChild(bouton);
-    else champ.appendChild(bouton);
+    // Le contrôle générique porte le picto dans tous les champs modifiables.
+    zoneControl.appendChild(bouton);
   }
 
   function ajouterBadgeInformationDansChamp(champId, badgeConfig) {
@@ -3443,8 +3445,7 @@ function afficherStatutDaCompte(compte) {
     afficherFermetureCompte(compteMembreActuel);
     emailMembreActuel = nettoyerEmail(compteMembreActuel.email);
     const pointsVisibles = autoriserAffichagePointsCompte(compteMembreActuel);
-    document.getElementById("form-mes-informations-membre")
-      ?.classList.toggle("lcdp-compte-points-visibles", pointsVisibles);
+
 
     const compteAffiche = {
       ...compteMembreActuel,
@@ -3488,7 +3489,7 @@ function afficherStatutDaCompte(compte) {
       // Supprimer le pavé et le bouton de navigation du DOM, pas les données du Worker.
       document.getElementById("lcdp-mon-compte-points-resume")?.remove();
       document.getElementById("voir-mes-points")
-        ?.closest(".lcdp-compte-actions-adresse")?.remove();
+        ?.closest(".lcdp-box-formulaire__actions")?.remove();
       document.getElementById("champ-points-club-membre")
         ?.closest("[data-lcdp-box-champ-formulaire]")?.remove();
     }
@@ -3511,28 +3512,27 @@ function afficherResumePointsPassion(compte) {
   const zoneId = "lcdp-mon-compte-points-resume";
   let zone = document.getElementById(zoneId);
   const boutonPoints = document.getElementById("voir-mes-points");
-  const actionsPoints = boutonPoints?.closest(".lcdp-compte-actions-adresse");
+  const actionsPoints = boutonPoints?.closest(".lcdp-box-formulaire__actions");
 
   if (!zone) {
     zone = document.createElement("div");
     zone.id = zoneId;
-    zone.className = "lcdp-mon-compte-points";
+    zone.className = "lcdp-boxtext";
     zone.setAttribute("aria-label", "Mes points passion");
     champ.insertAdjacentElement("afterend", zone);
   }
   zone.replaceChildren();
   const ligne = document.createElement("div");
-  ligne.className = "lcdp-mon-compte-points__resume";
+  ligne.className = "lcdp-boxtext__content lcdp-boxtext__text--center";
   const valeur = document.createElement("strong");
-  valeur.className = "lcdp-mon-compte-points__valeur";
-  if (!totalConnu) valeur.classList.add("lcdp-mon-compte-points__valeur--indisponible");
+  valeur.className = totalConnu ? "lcdp-boxtext__title lcdp-boxtext__title--center" : "lcdp-text-muted";
   valeur.textContent = totalConnu ? String(total) : "Non renseigné";
   ligne.appendChild(valeur);
 
   const statut = obtenirNiveauReferentCompte(compte);
   if (statut) {
     const etiquette = document.createElement("span");
-    etiquette.className = "lcdp-mon-compte-points__badge";
+    etiquette.className = "lcdp-boxtext__text--center";
     etiquette.textContent = "Référent " + capitaliserBadgePoints(statut);
     ligne.appendChild(etiquette);
   }
@@ -3549,14 +3549,14 @@ function afficherResumePointsPassion(compte) {
   }
   if (detail.length) {
     const precision = document.createElement("p");
-    precision.className = "lcdp-mon-compte-points__detail";
+    precision.className = "lcdp-text-muted lcdp-boxtext__text--center";
     precision.textContent = detail.join(" — ");
     zone.appendChild(precision);
   }
-  if (actionsPoints) zone.appendChild(actionsPoints);
+  if (actionsPoints) { actionsPoints.hidden = false; zone.appendChild(actionsPoints); }
   // Le champ original (avec son badge image) reste accessible au JS,
   // mais sa présentation redondante n'est plus montrée.
-  champ.classList.add("lcdp-points-source-masque");
+  champ.hidden = true;
 }
 
   function actualiserActionsProtegeesDa(compte) {
@@ -3593,7 +3593,7 @@ function afficherResumePointsPassion(compte) {
     }
 
     if (champ && !champ.querySelector(".lcdp-box-champ-formulaire__action-edit")) {
-      champ.classList.remove("lcdp-box-champ-formulaire--compte-action", "lcdp-box-champ-formulaire--modifiable");
+      champ.classList.remove("lcdp-box-champ-formulaire--modifiable");
     }
   }
 
@@ -5314,7 +5314,7 @@ function afficherResumePointsPassion(compte) {
     if (!element) return;
 
     const texte = valeur || texteSiVide;
-    element.classList.toggle("lcdp-compte-placeholder-da", !valeur && texteSiVide === "À renseigner lors de votre demande de DA");
+    element.classList.toggle("lcdp-text-muted", !valeur && texteSiVide === "À renseigner lors de votre demande de DA");
 
     if ("value" in element) {
       element.value = texte;
