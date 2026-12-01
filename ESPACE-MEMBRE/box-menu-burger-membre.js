@@ -465,18 +465,7 @@
     conteneur.className = "lcdp-burger-alerte";
     const focusInitial = document.activeElement;
     try {
-      const cssUrl = construireUrlObjet("/CSSBASE/lcdp-boite-dialogue.css");
-      if (![...document.querySelectorAll('link[rel="stylesheet"]')]
-        .some(lien => lien.href === new URL(cssUrl, document.baseURI).href)) {
-        await new Promise((resolve, reject) => {
-          const lien = document.createElement("link");
-          lien.rel = "stylesheet";
-          lien.href = cssUrl;
-          lien.onload = resolve;
-          lien.onerror = () => { lien.remove(); reject(new Error("CSS dialogue indisponible.")); };
-          document.head.appendChild(lien);
-        });
-      }
+      await window.LCDP_chargerCssDialogueUneFois(construireUrlObjet("/CSSBASE/lcdp-boite-dialogue.css?v=20261201-css-proprietaires-v3"));
       const fragment = {
         choix: "/HTMLBASE/02-dialogue-question-choix.html",
         information: "/HTMLBASE/02-dialogue-reference-information.html",
@@ -989,21 +978,7 @@
   }
 
   async function confirmerDeconnexionBurger() {
-    const cheminCss = "/CSSBASE/lcdp-boite-dialogue.css";
-    const hrefCss = construireUrlObjet(cheminCss);
-    if (!Array.from(document.querySelectorAll('link[rel="stylesheet"]')).some(link => link.href === hrefCss)) {
-      await new Promise((resolve, reject) => {
-        const lien = document.createElement("link");
-        lien.rel = "stylesheet";
-        lien.href = hrefCss;
-        lien.onload = resolve;
-        lien.onerror = () => {
-          lien.remove();
-          reject(new Error("CSS CHOIX indisponible."));
-        };
-        document.head.appendChild(lien);
-      });
-    }
+    await window.LCDP_chargerCssDialogueUneFois(construireUrlObjet("/CSSBASE/lcdp-boite-dialogue.css?v=20261201-css-proprietaires-v3"));
     const slot = obtenirLightboxSlotBurger();
     slot.replaceChildren();
     try {
