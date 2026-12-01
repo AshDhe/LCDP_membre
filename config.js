@@ -864,3 +864,44 @@
   }
 
 })();
+
+/* Chargement CSS canonique : ignore les versions d'URL et respecte les imports du central. */
+(function () {
+  const inclusDansCentral = new Set([
+    "cssbase.css","lcdp-bandeau-nav.css","lcdp-menu-burger.css","lcdp-footer.css",
+    "lcdp-wrapper.css","lcdp-attente.css","lcdp-bouton-lien-picto.css",
+    "lcdp-boite-dialogue.css","lcdp-formulaire.css","lcdp-box-texte.css","lcdp-image.css",
+    "lcdp-objets-specifiques.css","lcdp-fiche-parc.css","lcdp-invitation-abonnement.css",
+    "lcdp-liste-commandes.css","lcdp-tunnel-commande.css"
+  ]);
+  const enCours = new Map();
+  window.LCDP_chargerCssProprietaireUneFois = function (href) {
+    const cible = new URL(href, document.baseURI);
+    const cle = cible.origin + cible.pathname;
+    if (enCours.has(cle)) return enCours.get(cle);
+    const nom = cible.pathname.split("/").pop();
+    const deja = [...document.querySelectorAll('link[rel="stylesheet"][href]')].some(lien => {
+      const actuel = new URL(lien.href, document.baseURI);
+      return actuel.origin === cible.origin && (actuel.pathname === cible.pathname ||
+        (inclusDansCentral.has(nom) && actuel.pathname === cible.pathname.replace(/[^/]+$/, "lcdp-central-mobile-first.css")));
+    });
+    if (deja) return Promise.resolve();
+    const promesse = new Promise((resolve, reject) => {
+      const lien = document.createElement("link");
+      lien.rel = "stylesheet";
+      lien.href = cible.href;
+      lien.onload = resolve;
+      lien.onerror = () => { lien.remove(); reject(new Error("CSS indisponible : " + nom)); };
+      document.head.appendChild(lien);
+    }).catch(erreur => { enCours.delete(cle); throw erreur; });
+    enCours.set(cle, promesse);
+    return promesse;
+  };
+  window.LCDP_chargerCssDialogueUneFois = async function (href) {
+    const dialogue = new URL(href, document.baseURI);
+    const bouton = new URL(dialogue.href);
+    bouton.pathname = bouton.pathname.replace(/[^/]+$/, "lcdp-bouton-lien-picto.css");
+    await window.LCDP_chargerCssProprietaireUneFois(bouton.href);
+    await window.LCDP_chargerCssProprietaireUneFois(dialogue.href);
+  };
+})();
