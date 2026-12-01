@@ -507,7 +507,6 @@
       ligne.setAttribute("data-lcdp-box-champ-formulaire","");
       const labelZone=document.createElement("div");labelZone.className="lcdp-box-champ-formulaire__label-zone";
       const label=document.createElement("span");label.className="lcdp-box-champ-formulaire__label";
-      label.className="lcdp-box-champ-formulaire__lecture";
       label.textContent=equipement.nom || "Témoin La Clé du Parc";labelZone.appendChild(label);
       const control=document.createElement("div");control.className="lcdp-box-champ-formulaire__control";
       control.setAttribute("data-lcdp-champ-control","");
@@ -2830,8 +2829,12 @@
       item => item.section === "Sécurité du compte" && item.action?.id === action.id
     ));
     if (actionSecurite) {
-      // Pictogramme d'origine fourni dans l'exemple Tailwind.
-      bouton.textContent = "🔒";
+      bouton.classList.add("lcdp-box-champ-formulaire__action-edit--securite");
+      bouton.innerHTML = `
+        <svg class="lcdp-box-champ-formulaire__action-edit-icon" aria-hidden="true" viewBox="0 0 24 24" focusable="false" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="5" y="10" width="14" height="11" rx="2"></rect>
+          <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"></path>
+        </svg>`;
     } else {
       bouton.innerHTML = `
         <svg class="lcdp-box-champ-formulaire__action-edit-icon" aria-hidden="true" viewBox="0 0 24 24" focusable="false">
