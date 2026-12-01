@@ -1119,16 +1119,16 @@
   // État vide, chargement ou erreur : mention commune du compte.
   function afficherSlotService(liste, message) {
     const texte=document.createElement("span");
-    texte.className="lcdp-compte-placeholder-da";
+    texte.className="lcdp-text-muted";
     texte.textContent=message;
     liste.replaceChildren(texte);
   }
 
   function afficherServiceVideAvecAction(liste,message,libelle,action) {
     const ligne=document.createElement("div");
-    ligne.className="lcdp-compte-alerte";
+    ligne.className="lcdp-box-formulaire__options";
     const texte=document.createElement("span");
-    texte.className="lcdp-compte-placeholder-da";
+    texte.className="lcdp-text-muted";
     texte.textContent=message;
     const bouton=document.createElement("button");
     bouton.type="button";
@@ -1220,7 +1220,7 @@
     services.setAttribute("aria-label","Services");
     const listeAlertes=document.createElement("div");
     listeAlertes.id="lcdp-compte-alertes-liste";
-    listeAlertes.className="lcdp-compte-alertes-liste";
+    listeAlertes.className="lcdp-box-formulaire__fields";
     listeAlertes.setAttribute("aria-live","polite");
     afficherSlotService(listeAlertes,"Chargement des alertes…");
     function creerCarteService(libelle, liste) {
@@ -1242,7 +1242,7 @@
     }
     const listeDuoActif=document.createElement("div");
     listeDuoActif.id="lcdp-compte-duoactif-liste";
-    listeDuoActif.className="lcdp-compte-alertes-liste";
+    listeDuoActif.className="lcdp-box-formulaire__fields";
     listeDuoActif.setAttribute("aria-live","polite");
     afficherSlotService(listeDuoActif,"Chargement des demandes Duo Actif…");
     services.append(creerCarteService("Recherches enregistrées",listeAlertes),creerCarteService("Demande DUO ACTIF",listeDuoActif));
@@ -1662,13 +1662,15 @@
     if (!demandeDa) return;
     const section = document.createElement("div");
     section.id = "lcdp-compte-abonnement";
-    section.className = "lcdp-compte-relations";
+    section.className = "lcdp-box-champ-formulaire";
+    section.setAttribute("data-lcdp-box-champ-formulaire", "");
     section.setAttribute("aria-label", "Abonnement");
     section.innerHTML =
-      '<div class="lcdp-compte-relations__ligne">' +
-          '<div class="lcdp-compte-relations__libelle"><span class="lcdp-box-champ-formulaire__label">Abonnement</span><span id="lcdp-compte-abonnement-resume" class="lcdp-compte-placeholder-da"></span></div>' +
+      '<div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">Abonnement</span></div>' +
+      '<div class="lcdp-box-champ-formulaire__control lcdp-box-formulaire__options">' +
+          '<span id="lcdp-compte-abonnement-resume" class="lcdp-text-muted"></span>' +
           '<button type="button" id="lcdp-compte-abonnement-compteur" ' +
-            'class="lcdp-compte-relations__nombre" aria-expanded="false" ' +
+            'class="lcdp-button lcdp-button-secondary lcdp-button-mini" aria-expanded="false" ' +
             'aria-controls="lcdp-compte-abonnement-liste" ' +
             'aria-label="Afficher la liste des abonnements souscrits" disabled>' +
             '<span id="lcdp-compte-abonnement-nombre">–</span>' +
@@ -1854,7 +1856,7 @@
     resume.textContent = daValidee
       ? "Aucun abonnement souscrit"
       : "Vous ne pouvez pas encore souscrire d’abonnement";
-    resume.classList.add("lcdp-compte-placeholder-da");
+    resume.classList.add("lcdp-text-muted");
     bouton.hidden = true;
     bouton.disabled = true;
     action.textContent = daValidee ? "Souscrire" : "Être invité(e)";
@@ -1877,7 +1879,7 @@
     const liste = section.querySelector("#lcdp-compte-abonnement-liste");
     const action = section.querySelector("#lcdp-compte-abonnement-action");
     resume.textContent = "Chargement des abonnements…";
-    resume.classList.add("lcdp-compte-placeholder-da");
+    resume.classList.add("lcdp-text-muted");
     nombre.textContent = "–";
     bouton.disabled = true;
     bouton.hidden = true;
@@ -1913,7 +1915,7 @@
         afficherAbonnementVideCompte(resume, bouton, action, true);
         return;
       }
-      resume.classList.remove("lcdp-compte-placeholder-da");
+      resume.classList.remove("lcdp-text-muted");
       resume.textContent = abonnements.length + (abonnements.length === 1 ? " abonnement souscrit" : " abonnements souscrits");
       nombre.textContent = libelleCompteurCompte(abonnements.length);
       bouton.hidden = false;
@@ -2575,24 +2577,24 @@
     }
     for(const alerte of data.alertes){
       const ligne=document.createElement("div");
-      ligne.className="lcdp-compte-alerte";
+      ligne.className="lcdp-box-formulaire__options";
       const ouvrir=document.createElement("button");
       ouvrir.type="button";
-      ouvrir.className="lcdp-compte-alerte__nom";
+      ouvrir.className="lcdp-button lcdp-button-secondary lcdp-button-mini";
       ouvrir.textContent=alerte.titre;
       ouvrir.setAttribute("aria-label","Modifier la recherche "+alerte.titre);
       const modifier=document.createElement("button");
       modifier.type="button";
-      modifier.className="lcdp-compte-alerte__action lcdp-compte-alerte__modifier";
+      modifier.className="lcdp-button lcdp-button-secondary lcdp-button-mini";
       modifier.title="Modifier la recherche";
       modifier.setAttribute("aria-label","Modifier la recherche "+alerte.titre);
       modifier.innerHTML='<svg class="lcdp-box-champ-formulaire__action-edit-icon" aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path d="M4 16.8V20h3.2L17.9 9.3l-3.2-3.2L4 16.8Z"></path><path d="M19.2 8 16 4.8l1.1-1.1a1.7 1.7 0 0 1 2.4 0l.8.8a1.7 1.7 0 0 1 0 2.4L19.2 8Z"></path></svg>';
       const supprimer=document.createElement("button");
       supprimer.type="button";
-      supprimer.className="lcdp-compte-alerte__action lcdp-compte-alerte__supprimer";
+      supprimer.className="lcdp-button lcdp-button-secondary lcdp-button-mini";
       supprimer.title="Supprimer la recherche";
       supprimer.setAttribute("aria-label","Supprimer la recherche "+alerte.titre);
-      supprimer.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v7M14 10v7"/></svg>';
+      supprimer.innerHTML='<svg class="lcdp-picto--16" aria-hidden="true" viewBox="0 0 24 24" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v7M14 10v7"/></svg>';
       const edit=async()=>{
         if(typeof window.LCDP_ouvrirFormulaireAlertePlanifier!=="function"){
           await afficherAlerte("Formulaire de modification indisponible.");
@@ -2615,7 +2617,7 @@
         }catch(err){await afficherAlerte(err.message||"Suppression impossible.");}
       });
       const actions=document.createElement("div");
-      actions.className="lcdp-compte-alerte__actions";
+      actions.className="lcdp-box-formulaire__options";
       actions.append(supprimer,modifier);
       ligne.append(ouvrir,actions);
       liste.append(ligne);
@@ -2658,19 +2660,19 @@
     for(const demande of data.demandes) {
       const nomParc=String(demande.nomparc||"Parc indisponible");
       const ligne=document.createElement("div");
-      ligne.className="lcdp-compte-alerte";
+      ligne.className="lcdp-box-formulaire__options";
       const description=document.createElement("span");
-      description.className="lcdp-compte-alerte__nom";
+      description.className="lcdp-text-muted";
       const mois = /^\d{4}-\d{2}-01$/.test(String(demande.mois_cible||""))
         ? new Intl.DateTimeFormat("fr-FR",{month:"long",year:"numeric",timeZone:"Europe/Paris"}).format(new Date(demande.mois_cible+"T12:00:00Z"))
         : null;
       description.textContent = mois ? nomParc+" — "+mois : nomParc+" — du "+dateDuoActifFrancais(demande.datecreation)+" au "+dateDuoActifFrancais(demande.dateexpiration);
       const supprimer=document.createElement("button");
       supprimer.type="button";
-      supprimer.className="lcdp-compte-alerte__action lcdp-compte-alerte__supprimer";
+      supprimer.className="lcdp-button lcdp-button-secondary lcdp-button-mini";
       supprimer.title="Supprimer la demande Duo Actif";
       supprimer.setAttribute("aria-label","Supprimer la demande Duo Actif pour "+nomParc);
-      supprimer.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v7M14 10v7"/></svg>';
+      supprimer.innerHTML='<svg class="lcdp-picto--16" aria-hidden="true" viewBox="0 0 24 24" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v7M14 10v7"/></svg>';
       supprimer.addEventListener("click",async()=>{
         try {
           const confirmation=await demanderSuppressionAlerte(nomParc,{
@@ -2687,7 +2689,7 @@
         }
       });
       const actions=document.createElement("div");
-      actions.className="lcdp-compte-alerte__actions";
+      actions.className="lcdp-box-formulaire__options";
       actions.append(supprimer);
       ligne.append(description,actions);
       liste.append(ligne);
@@ -3242,15 +3244,11 @@ function afficherStatutDaCompte(compte) {
   const libelle = enCours ? "En cours" : validee ? "DA accordé" : nonValidee ? "DA non accordé"
     : statutBrut ? nettoyerTexteSimple(compte?.statuda || compte?.statutDa || compte?.da) : "Non transmise";
 
-  ligne.classList.add("lcdp-compte-da");
-  ligne.classList.toggle("lcdp-compte-da--en-cours", enCours);
-  ligne.classList.toggle("lcdp-compte-da--validee", validee);
-  ligne.classList.toggle("lcdp-compte-da--non-validee", nonValidee);
-  ligne.classList.toggle("lcdp-compte-da--autre", !enCours && !validee && !nonValidee);
-  let badge = controle.querySelector(".lcdp-compte-da__statut");
+  // Le champ de lecture et le bouton existants suffisent à représenter les états de DA.
+  input.hidden = nonTransmise;
+  input.textContent = libelle;
   let action = controle.querySelector("[data-lcdp-compte-da-action]");
   if (nonTransmise) {
-    badge?.remove();
     if (!action) {
       action = document.createElement("button");
       action.type = "button";
@@ -3262,12 +3260,6 @@ function afficherStatutDaCompte(compte) {
     }
   } else {
     action?.remove();
-    if (!badge) {
-      badge = document.createElement("span");
-      badge.className = "lcdp-compte-da__statut";
-      controle.appendChild(badge);
-    }
-    badge.textContent = libelle;
   }
 }
 
