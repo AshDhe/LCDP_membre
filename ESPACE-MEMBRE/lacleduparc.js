@@ -621,7 +621,7 @@
     const casesCode = [];
     if (saisieQuatreCases) {
       const groupe=document.createElement("div");
-      groupe.className="lcdp-cle-code-quatre-cases";
+      groupe.className="lcdp-box-champ-formulaire__code-cases";
       groupe.setAttribute("role","group");
       groupe.setAttribute("aria-label","Saisie du code à quatre chiffres");
       for(let i=0;i<4;i++) {
