@@ -1260,13 +1260,7 @@
 
   async function afficherBlocageReservationPublique(acces) {
     const message = "La planification d'un accès nécessite un abonnement en cours de validité et le paiement de ses échéances.";
-    const urlCss = construireUrlSite("/OBJET/CSSBASE/lcdp-boite-dialogue.css");
-    if (![...document.querySelectorAll('link[rel="stylesheet"]')].some(lien => lien.href === new URL(urlCss, window.location.href).href)) {
-      const lien = document.createElement("link");
-      lien.rel = "stylesheet";
-      lien.href = urlCss;
-      document.head.appendChild(lien);
-    }
+    await window.LCDP_chargerCssDialogueUneFois(construireUrlSite("/OBJET/CSSBASE/lcdp-boite-dialogue.css?v=20261201-css-proprietaires-v3"));
     const hote = document.createElement("div");
     document.body.appendChild(hote);
     try {
@@ -1842,21 +1836,7 @@
     const focusInitial = document.activeElement;
     const hote = document.createElement("div");
     try {
-      const urlCss = construireUrlSite("/OBJET/CSSBASE/lcdp-boite-dialogue.css");
-      if (![...document.querySelectorAll('link[rel="stylesheet"]')]
-        .some(lien => lien.href === new URL(urlCss, window.location.href).href)) {
-        await new Promise((resolve, reject) => {
-          const lien = document.createElement("link");
-          lien.rel = "stylesheet";
-          lien.href = urlCss;
-          lien.onload = resolve;
-          lien.onerror = () => {
-            lien.remove();
-            reject(new Error("CSS CHOIX indisponible."));
-          };
-          document.head.appendChild(lien);
-        });
-      }
+      await window.LCDP_chargerCssDialogueUneFois(construireUrlSite("/OBJET/CSSBASE/lcdp-boite-dialogue.css?v=20261201-css-proprietaires-v3"));
       hote.appendChild(await chargerFragment("/OBJET/HTMLBASE/02-dialogue-question-choix.html"));
       const dialogue = hote.querySelector('[data-lcdp-dialogue-reference="choix"]');
       const titreDialogue = hote.querySelector("[data-lcdp-dialogue-titre]");
@@ -1909,13 +1889,7 @@
 
   async function afficherMessageShift(message, profil = null) {
     if (profil === "information") {
-      const urlCss = construireUrlSite("/OBJET/CSSBASE/lcdp-boite-dialogue.css");
-      if (![...document.querySelectorAll('link[rel="stylesheet"]')].some(lien => lien.href === new URL(urlCss, window.location.href).href)) {
-        const lien = document.createElement("link");
-        lien.rel = "stylesheet";
-        lien.href = urlCss;
-        document.head.appendChild(lien);
-      }
+      await window.LCDP_chargerCssDialogueUneFois(construireUrlSite("/OBJET/CSSBASE/lcdp-boite-dialogue.css?v=20261201-css-proprietaires-v3"));
       const hote = document.createElement("div");
       document.body.appendChild(hote);
       try {
