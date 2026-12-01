@@ -325,7 +325,16 @@
         const impaye = etatMembre.causesSuspension?.includes("impaye") ||
           etatMembre.abonnementSuspendu === true ||
           echeancesPaiementSuspension(etatMembre.paiementSuspension).length > 0;
-        if (impaye) {
+        const bienfaiteur = origineBoutique && vueRetour === "dfa";
+        if (bienfaiteur && (etatMembre.compteSuspendu === true || etatMembre.statutCompte === "suspendu")) {
+          await afficherDialogueInformationPlanifier({
+            titre: "Compte suspendu", message: "Votre compte est actuellement suspendu. Vous ne pouvez pas devenir membre bienfaiteur."
+          });
+        } else if (bienfaiteur && (etatMembre.sessionConfirmee !== true || etatMembre.statutCompte !== "actif" || etatMembre.ecritureAutorisee !== true || !Array.isArray(etatMembre.causesSuspension) || etatMembre.causesSuspension.length !== 0)) {
+          await afficherDialogueInformationPlanifier({
+            titre: "Information", message: "Impossible de vérifier que votre compte permet de devenir membre bienfaiteur."
+          });
+        } else if (impaye) {
           const choix = await afficherDialogueInformationPlanifier({
             titre:"Abonnement impayé", message:"Vous avez un impayé sur un abonnement. Vous devez le régulariser pour souscrire un nouvel abonnement.",
             libelleAction:"Payer", valeurAction:"payer", profil:"abonnement-impaye", annulable:true
@@ -2008,6 +2017,10 @@
     }
 
     return {
+      sessionConfirmee: resultat.connected === true && resultat.success === true,
+      statutCompte: resultat.statutCompte,
+      compteSuspendu: resultat.compteSuspendu === true,
+      ecritureAutorisee: resultat.ecritureAutorisee === true,
       abonne: valeurBooleenneVraie(resultat.abonne),
       typeabo: resultat.abonnementEnCours?.typeabo || resultat.abonnementEnCours?.typeaboPrix || "",
       statutaboEnCours: resultat.abonnementEnCours?.statutabo || "",
