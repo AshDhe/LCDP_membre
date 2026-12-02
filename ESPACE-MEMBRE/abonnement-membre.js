@@ -255,6 +255,7 @@
         debutCell.append(creer("span","detail",detail),creer("span","debut",debut));
         const privileges = creer("div","privileges",null,"presentation");
         const quotas = creer("div","quotas",null,"presentation");
+        quotas.classList.add("lcdp-offre-abonnement__quotas--duoplus");
         const labels = ["DUO","DUO+","FAMILLE","Max Duo"];
         quotas.append(creer("span","libelle","Invité","rowheader"));
         labels.forEach(label=>quotas.append(creer("span","label-mobile",label,"columnheader")));
