@@ -297,7 +297,7 @@
           });
           tbody.append(rang);
         }
-        const duoPlus = o.duoplus == null && o.freqduoplus == null
+        const duoPlus = o.duoplus === 0 || o.freqduoplus === 0 || (o.duoplus == null && o.freqduoplus == null)
           ? null : `${o.duoplus ?? "–"}/${o.freqduoplus ?? "–"}`;
         ajouterLigneQuotas("par accès",[1,duoPlus,o.famille,null],"invité(s) par accès");
         ajouterLigneQuotas("par abonnement",[null,null,null,o.maxduo],"invités DUO différents par abonnement");
