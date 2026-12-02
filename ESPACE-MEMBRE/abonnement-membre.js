@@ -196,11 +196,11 @@
   // Plaquette commerciale : les noms et capacités sont lus dans les pivots
   // applicables. Seules les fenêtres de vente/démarrage et le Duo de base sont fixes.
   const CALENDRIER_OFFRES = {
-    "1J": ["1 jour", "Démarrage le jour choisi · M à M+2", "Souscription chaque mois"],
+    "1J": ["1 jour", "Démarrage le jour choisi · de M à M+2", "Souscription chaque mois"],
     "1M": ["1 mois", "Démarrage le 1er du mois · M+1 ou M+2", "Souscription chaque mois"],
-    "3M": ["3 mois", "Démarrage le 1er du mois · M+1 à M+3", "Souscription chaque mois"],
-    "5M": ["5 mois", "Démarrage le 1er du mois · M+1 à M+4", "Souscription chaque mois"],
-    "1A": ["12 mois", "Démarrage le 1er janvier", "Souscription de juillet à décembre"],
+    "3M": ["3 mois", "Démarrage le 1er du mois · de M+1 à M+3", "Souscription chaque mois"],
+    "5M": ["5 mois", "Démarrage le 1er du mois · de M+1 à M+4", "Souscription chaque mois"],
+    "1A": ["12 mois", "Démarrage le 1er janvier · de juillet à décembre", "Souscription annuelle"],
     "11M": ["11 mois", "Démarrage le 1er février", "Souscription en janvier"],
     "10M": ["10 mois", "Démarrage le 1er mars", "Souscription en février"]
   };
