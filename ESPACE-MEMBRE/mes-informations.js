@@ -1566,7 +1566,7 @@
           '<button type="button" id="lcdp-compte-dfa-compteur" class="lcdp-button--compteur" aria-expanded="false" aria-controls="lcdp-compte-dfa-liste" aria-label="Afficher l’historique des DFA" disabled><span id="lcdp-compte-dfa-nombre">–</span></button>' +
           '<a id="lcdp-compte-dfa-attestation" class="lcdp-ui-badge--action" target="_blank" rel="noopener noreferrer" hidden>Attestation</a>' +
         '</div>' +
-        '<div id="lcdp-compte-dfa-liste" class="lcdp-boxtext__content" data-lcdp-compte-relations-liste aria-live="polite" hidden></div>' +
+        '<div id="lcdp-compte-dfa-liste" class="lcdp-boxtext__content lcdp-box-formulaire__liste-depliee" data-lcdp-compte-relations-liste aria-live="polite" hidden></div>' +
       '</div>';
     if (adresse) fields.insertBefore(section, adresse);
     else {
@@ -1682,7 +1682,7 @@
           '</button>' +
           '<a id="lcdp-compte-abonnement-action" class="lcdp-ui-badge--action" hidden></a>' +
         '</div>' +
-        '<div id="lcdp-compte-abonnement-liste" class="lcdp-boxtext__content" data-lcdp-compte-relations-liste ' +
+        '<div id="lcdp-compte-abonnement-liste" class="lcdp-boxtext__content lcdp-box-formulaire__liste-depliee" data-lcdp-compte-relations-liste ' +
           'aria-live="polite" hidden></div>';
     demandeDa.insertAdjacentElement("afterend", section);
     const bouton = section.querySelector("#lcdp-compte-abonnement-compteur");
@@ -1969,7 +1969,7 @@
           <span data-lcdp-relations-nombre="invite">–</span>
         </button>
       </div>
-      <div id="lcdp-compte-relations-invite" class="lcdp-boxtext__content" data-lcdp-compte-relations-liste
+      <div id="lcdp-compte-relations-invite" class="lcdp-boxtext__content lcdp-box-formulaire__liste-depliee" data-lcdp-compte-relations-liste
         aria-live="polite" hidden>Chargement des invités…</div>
       <div class="lcdp-box-formulaire__options lcdp-box-formulaire__options--lecture">
         <span class="lcdp-boxtext__content">Mes « invitants »</span>
@@ -1980,7 +1980,7 @@
           <span data-lcdp-relations-nombre="invitant">–</span>
         </button>
       </div>
-      <div id="lcdp-compte-relations-invitant" class="lcdp-boxtext__content" data-lcdp-compte-relations-liste
+      <div id="lcdp-compte-relations-invitant" class="lcdp-boxtext__content lcdp-box-formulaire__liste-depliee" data-lcdp-compte-relations-liste
         aria-live="polite" hidden>Chargement des invitants…</div>
       <div class="lcdp-box-formulaire__options lcdp-box-formulaire__options--lecture">
         <span class="lcdp-boxtext__content">Mes coachs</span>
@@ -1991,7 +1991,7 @@
           <span data-lcdp-relations-nombre="coach">–</span>
         </button>
       </div>
-      <div id="lcdp-compte-relations-coach" class="lcdp-boxtext__content" data-lcdp-compte-relations-liste
+      <div id="lcdp-compte-relations-coach" class="lcdp-boxtext__content lcdp-box-formulaire__liste-depliee" data-lcdp-compte-relations-liste
         aria-live="polite" hidden>Chargement des coachs…</div>`;
     statut.appendChild(bloc);
     const equipement=document.createElement("section");
@@ -2305,7 +2305,7 @@
       const id=String(p.idmembre_invitant||"");
       if(!/^[0-9a-f-]{36}$/i.test(id))throw Error("Identifiant invitant invalide.");
       const ligne=document.createElement("li");
-      const carte=document.createElement("div");carte.className="lcdp-boxtext";
+      const carte=document.createElement("div");carte.className="lcdp-boxtext lcdp-boxtext--portrait";
       const photo=document.createElement("div");photo.className="lcdp-dactif-portrait";
       photo.textContent="Sans selfie";
       if(p.selfie){
@@ -2325,7 +2325,7 @@
       if(p.bloque){const etat=document.createElement("span");etat.className="lcdp-text-muted";etat.textContent="Bloqué";texte.append(etat);}
       const actions=document.createElement("div");actions.className="lcdp-box-formulaire__options";
       const ajouter=(action,libelle)=>{
-        const bouton=document.createElement("button");bouton.type="button";bouton.className="lcdp-button lcdp-button-secondary";bouton.textContent=libelle;
+        const bouton=document.createElement("button");bouton.type="button";bouton.className="lcdp-button lcdp-button-secondary lcdp-button-mini";bouton.textContent=libelle;
         bouton.setAttribute("aria-label",libelle+" : "+identite);
         bouton.addEventListener("click",async()=>{
           if(operationEnCours)return;
