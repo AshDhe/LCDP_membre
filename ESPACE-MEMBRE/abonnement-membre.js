@@ -718,6 +718,22 @@
     void demarrerSouscriptionAbonnement(boutonSouscrire);
   });
 
+  const boutonDa = document.getElementById("lcdp-ouvrir-da-abonnement");
+  boutonDa?.addEventListener("click", async () => {
+    if (boutonDa.disabled || document.getElementById("lcdp-da-membre-overlay-slot")) return;
+    boutonDa.disabled = true;
+    boutonDa.setAttribute("aria-busy", "true");
+    try {
+      await ouvrirDaDepuisPresentation();
+    } catch (error) {
+      console.error("Ouverture de la DA impossible :", error);
+      await ouvrirInformationSouscription({ type: "inconnu" });
+    } finally {
+      boutonDa.removeAttribute("aria-busy");
+      boutonDa.disabled = false;
+    }
+  });
+
   appliquerRoutesSite(document);
   initialiserTableauxAbonnements();
   const faqPrete = initialiserFaqUtiliteAbonnement();
@@ -739,7 +755,7 @@
 
   // Le mode DA garde le pictogramme d'attente jusqu'à la vue complète.
   if (new URLSearchParams(window.location.search).get("mode") === "da") {
-    Promise.all([ouvrirDaDepuisPresentation(), navigationPrete]).then(() => {
+    Promise.all([faqPrete, navigationPrete]).then(() => ouvrirDaDepuisPresentation()).then(() => {
       if (!document.querySelector("#lcdp-da-membre-overlay-slot .lcdp-document-legal")) {
         throw new Error("Présentation DA non montée.");
       }
