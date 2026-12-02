@@ -3193,13 +3193,11 @@
 
   function formaterDaCompte(compte) {
     const dateDa = compte?.dateDa || compte?.dateda || "";
-    const statuda = nettoyerTexteSimple(compte?.statuda || "");
-
-    const etat = normaliserStatudaCompte(statuda);
-    if (etat === "oui") return "DA accordé";
-    if (etat === "non") return "DA non accordé";
-    if (dateDa || etat) return "Demande de DA" + (dateDa ? " du " + formaterDate(dateDa) : "") + " en cours";
-    return "Demande de DA non transmise";
+    const etat = normaliserStatudaCompte(compte?.statuda || compte?.statutDa || compte?.da || "");
+    if (etat === "oui") return "DA validé";
+    if (etat === "non") return "DA non validé";
+    if (dateDa || etat) return "DA demandé";
+    return "DA non demandé";
   }
 
 
@@ -3243,24 +3241,21 @@ function afficherStatutDaCompte(compte) {
   if (!input || !ligne || !label || !controle) return;
 
   const dateBrute = compte?.dateDa || compte?.dateda || "";
-  label.textContent = dateBrute ? "Demande de DA du " + formaterDate(dateBrute) : "Droit d’abonnement (DA)";
   const statutBrut = normaliserStatudaCompte(compte?.statuda || compte?.statutDa || compte?.da || "");
-  const enCours = ["encours", "en_cours", "attente"].includes(statutBrut);
   const validee = statutBrut === "oui";
   const nonValidee = statutBrut === "non";
   const nonTransmise = !statutBrut && !dateBrute;
-  if (nonTransmise) label.textContent = "Demande de DA non transmise";
-  else if (enCours) label.textContent = "Demande de DA transmise" + (dateBrute ? " le " + formaterDate(dateBrute) : "");
-  const libelle = enCours ? "En cours" : validee ? "DA accordé" : nonValidee ? "DA non accordé"
-    : statutBrut ? nettoyerTexteSimple(compte?.statuda || compte?.statutDa || compte?.da) : "Non transmise";
+  const enCours = !nonTransmise && !validee && !nonValidee;
+  label.textContent = formaterDaCompte(compte);
+  const libelle = dateBrute ? formaterDate(dateBrute) : "";
 
   // Le champ de lecture et le bouton existants suffisent à représenter les états de DA.
   ligne.classList.add("lcdp-box-champ-formulaire--etat");
   ligne.dataset.etat = enCours ? "attente" : validee ? "valide" : "neutre";
-  input.hidden = nonTransmise;
+  input.hidden = !libelle;
   input.textContent = libelle;
   const entete = label.closest(".lcdp-box-champ-formulaire__label-zone") || label.parentNode;
-  controle.hidden = nonTransmise;
+  controle.hidden = !libelle;
   let action = ligne.querySelector("[data-lcdp-compte-da-action]");
   if (nonTransmise) {
     if (!action) {
