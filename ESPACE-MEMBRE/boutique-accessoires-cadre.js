@@ -97,7 +97,7 @@
       window.clearTimeout(delai);
       const attente = document.getElementById("lcdp-attente-arrivee");
       attente?.removeAttribute("aria-label");
-      attente?.querySelector("img")?.setAttribute("hidden", "");
+      attente?.querySelector(".lcdp-attente-indicateur")?.setAttribute("hidden", "");
       document.getElementById("lcdp-accessoires-erreur")?.removeAttribute("hidden");
       const reessayer = document.getElementById("lcdp-accessoires-reessayer");
       reessayer?.removeAttribute("hidden");
