@@ -745,6 +745,8 @@
       ariaLabel: "Première demande de DA membre",
       titre: "Demande de DA",
       sousTitre: "La Clé du Parc",
+      sousTitreClasse: "lcdp-box-formulaire__subtitle--accent",
+      formClassName: "lcdp-box-formulaire--lecture",
       champs: [
         champLectureSeule("da-nom-membre", "nommembre", "Nom", "text", "Déjà renseigné"),
         champLectureSeule("da-prenom-membre", "prenommembre", "Prénom", "text", "Déjà renseigné"),
@@ -898,11 +900,7 @@
       return;
     }
 
-    wrapper.classList.add(
-      "lcdp-box-champ-formulaire--compte-action",
-      "lcdp-box-champ-formulaire--modifiable"
-    );
-    zoneControl.classList.add("lcdp-box-champ-formulaire__control--modifiable");
+    wrapper.classList.add("lcdp-box-champ-formulaire--modifiable");
 
     const bouton = document.createElement("button");
     bouton.id = boutonId;
