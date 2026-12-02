@@ -332,6 +332,17 @@
           extension.append(cellule);
         });
         tbody.append(extension);
+        const autres = code === "1A"
+          ? "Recherche paramétrée, recherche IA, IG COACH"
+          : ["3M","5M"].includes(code) ? "Recherche paramétrée" : "";
+        if (autres) {
+          const autre = creer("tr","autre");
+          autre.append(th("Autre :","libelle","row"));
+          const contenuAutre = creer("td","extension",autres);
+          contenuAutre.setAttribute("colspan","4");
+          autre.append(contenuAutre);
+          tbody.append(autre);
+        }
         quotas.append(colgroup,thead,tbody);
         privileges.append(quotas);
         ligne.append(abo,meta,debutCell,privileges);
