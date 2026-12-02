@@ -250,7 +250,9 @@
         const abo = creer("div","abonnement",null,"rowheader");
         const identite = creer("div","identite");
         identite.append(creer("span","nom",o.nomabo.toLocaleUpperCase("fr-FR")),creer("span","code","("+code+")"));
-        abo.append(identite,creer("span","duree",duree));
+        const pastilleDuree = creer("span",null,duree);
+        pastilleDuree.className = "lcdp-ui-badge lcdp-ui-badge--green";
+        abo.append(identite,pastilleDuree);
         const debutCell = creer("div","demarrage",null,"cell");
         debutCell.append(creer("span","detail",detail),creer("span","debut",debut));
         const privileges = creer("div","privileges",null,"presentation");
@@ -264,7 +266,11 @@
           valeurs.forEach((valeur,i)=>{
             const cellule = creer("div","quota",null,"cell");
             cellule.setAttribute("aria-label",labels[i]+" : "+(valeur === null ? "non applicable" : valeur+" "+unite));
-            if (valeur !== null) cellule.append(creer("span","badge",valeur));
+            if (valeur !== null) {
+              const pastille = creer("span",null,valeur);
+              pastille.className = "lcdp-pastille-compteur";
+              cellule.append(pastille);
+            }
             quotas.append(cellule);
           });
         }
