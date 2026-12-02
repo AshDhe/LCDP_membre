@@ -15,7 +15,7 @@
   <script src="../config.js?v=20261202-css-dialogues-v2"></script>
   <script>
     ["/CSSBASE/lcdp-central-mobile-first.css?v=20261202-tabloabo-v1",
-     "/CSSBASE/lcdp-tabloabo.css?v=20261202-tabloabo-v1"].forEach(chemin => {
+     "/CSSBASE/lcdp-tabloabo.css?v=20261202-tabloabo-v2"].forEach(chemin => {
       document.write('<link rel="stylesheet" href="' + window.SITE_CONFIG.objetUrl(chemin) + '">');
     });
   </script>
@@ -124,7 +124,7 @@
                 <div class="lcdp-offre-abonnement__demarrage" role="columnheader">Démarrage</div>
                 <div class="lcdp-offre-abonnement__privileges" role="presentation">
                   <div class="lcdp-offre-abonnement__intitule">Privilèges standard sur invitations</div>
-                  <div class="lcdp-offre-abonnement__quotas" role="presentation">
+                  <div class="lcdp-offre-abonnement__quotas lcdp-offre-abonnement__quotas--duoplus" role="presentation">
                     <div role="columnheader">DUO</div><div role="columnheader">DUO+</div><div role="columnheader">FAMILLE</div><div role="columnheader">Max Duo</div>
                   </div>
                 </div>
@@ -144,6 +144,6 @@
     document.write('<script src="' + window.SITE_CONFIG.objetUrl("/JSBASE/documents-legaux.js") + '"><\/script>');
     document.write('<script src="' + window.SITE_CONFIG.publicUrl("/ESPACE-PUBLIC/faq-accordeon.js?v=20261126-exemples") + '"><\/script>');
   </script>
-  <script src="./abonnement-membre.js?v=20261202-tabloabo-v1"></script>
+  <script src="./abonnement-membre.js?v=20261202-tabloabo-v2"></script>
 </body>
 </html>
