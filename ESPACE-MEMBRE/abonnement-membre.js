@@ -220,7 +220,8 @@
       for (const o of data.offres) {
         if (!Object.hasOwn(CALENDRIER_OFFRES,o.groupeabo) || parCode.has(o.groupeabo) ||
           typeof o.nomabo !== "string" || !o.nomabo.trim() ||
-          !Number.isInteger(o.maxduo) || o.maxduo < 1 || !Number.isInteger(o.famille) || o.famille < 0) throw new Error("Offre incohérente.");
+          !Number.isInteger(o.maxduo) || o.maxduo < 1 || !Number.isInteger(o.famille) || o.famille < 0 ||
+          (o.duoplus != null && (!Number.isInteger(o.duoplus) || o.duoplus < 0))) throw new Error("Offre incohérente.");
         parCode.set(o.groupeabo,o);
       }
       return parCode;
@@ -292,7 +293,7 @@
           });
           tbody.append(rang);
         }
-        ajouterLigneQuotas("par accès",[1,0,o.famille,null],"invité(s) par accès");
+        ajouterLigneQuotas("par accès",[1,o.duoplus ?? null,o.famille,null],"invité(s) par accès");
         ajouterLigneQuotas("par abonnement",[null,null,null,o.maxduo],"invités DUO différents par abonnement");
         const extension = creer("tr",null);
         const libelleExtension = th("Extension possible","libelle","row");
