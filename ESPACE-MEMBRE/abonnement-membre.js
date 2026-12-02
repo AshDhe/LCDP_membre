@@ -542,7 +542,8 @@
   async function initialiserFaqUtiliteAbonnement() {
     const cibles = [
       { racine: document.getElementById("lcdp-faq-utilite-abonnement"), question: "a quoi sert un abonnement", ouverte: true },
-      { racine: document.getElementById("lcdp-faq-souscription-abonnement"), question: "comment souscrire un abonnement", ouverte: false }
+      { racine: document.getElementById("lcdp-faq-souscription-abonnement"), question: "comment souscrire un abonnement", ouverte: false },
+      { racine: document.getElementById("lcdp-faq-droit-abonnement"), question: "qu est ce que le droit d abonnement da", ouverte: false }
     ].filter(cible => cible.racine);
     if (!cibles.length) return;
     try {
