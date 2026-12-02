@@ -700,6 +700,48 @@
     if (lire() !== secret) throw new Error("Autorisez les cookies de l’application pour utiliser Ma clé.");
   }
 
+  // L'autorisation est propre au navigateur et à l'origine de l'espace membre.
+  // Cette demande anticipée ne transmet ni ne conserve aucune coordonnée.
+  async function demanderGeolocalisationApresTransfert() {
+    const titre = "Autorisation de géolocalisation";
+    const informer = texte => afficherAlerte(texte, { profil: "information", titre });
+    if (!window.isSecureContext || !navigator.geolocation) {
+      await informer("La géolocalisation n’est pas disponible sur ce navigateur. Les contrôles d’accès qui la nécessitent restent soumis aux vérifications habituelles.");
+      return;
+    }
+    const permission = typeof navigator.permissions?.query === "function"
+      ? await Promise.resolve().then(() => navigator.permissions.query({ name: "geolocation" })).catch(() => null)
+      : null;
+    if (permission?.state === "granted") return;
+    const messageRefus = "La géolocalisation est désactivée pour ce site. Autorisez-la dans les réglages de votre navigateur et, si nécessaire, de votre téléphone pour les contrôles d’accès qui la nécessitent.";
+    if (permission?.state === "denied") {
+      await informer(messageRefus);
+      return;
+    }
+    const resultat = await afficherConfirmationChoixMembre({
+      titre,
+      texte: "Votre navigateur propriétaire est désormais celui que vous utilisez. Autorisez la géolocalisation pour permettre les contrôles associés à vos accès aux parcs, notamment lorsqu’un bracelet est requis.",
+      confirmer: "Autoriser la géolocalisation",
+      annuler: "Pas maintenant",
+      // Exécuter l'appel natif directement pendant le clic explicite du membre.
+      surConfirmer: () => new Promise(resolve => {
+        try {
+          navigator.geolocation.getCurrentPosition(
+            () => resolve("autorisee"),
+            erreur => resolve(erreur.code === 1 ? "refusee" : "indisponible"),
+            { enableHighAccuracy: false, timeout: 15000, maximumAge: 0 }
+          );
+        } catch {
+          resolve("indisponible");
+        }
+      })
+    });
+    if (resultat === "refusee") await informer(messageRefus);
+    else if (resultat === "indisponible") {
+      await informer("La position n’a pas pu être obtenue. Vérifiez les réglages de géolocalisation de votre téléphone. Les contrôles d’accès habituels restent applicables.");
+    }
+  }
+
   async function proposerTransfertNavigateur() {
     const choix = await afficherConfirmationChoixMembre({
       titre: "Navigateur propriétaire",
@@ -758,6 +800,7 @@
       const coda = champs.map(champ => champ.value).join("");
       if (!/^[0-9]{4}$/.test(coda)) return;
       envoiTransfert = true;
+      let transfertConfirme = false;
       valider.disabled = true;
       champs.forEach(champ => { champ.value = ""; champ.disabled = true; });
       try {
@@ -769,11 +812,17 @@
         const resultat = await reponse.json().catch(() => null);
         slot.innerHTML = "";
         if (reponse.status === 401) { redirigerConnexionMembre("inactive"); return; }
-        await afficherAlerte(resultat?.message || "La réponse n’a pas pu être confirmée. Réessayez plus tard.", { profil: reponse.ok && resultat?.success === true ? "information" : "erreur" });
-        if (reponse.ok && resultat?.success === true) await gererBoutonAccueilMembre("ma_cle");
+        transfertConfirme = reponse.ok && resultat?.success === true;
+        await afficherAlerte(resultat?.message || "La réponse n’a pas pu être confirmée. Réessayez plus tard.", { profil: transfertConfirme ? "information" : "erreur" });
+        if (transfertConfirme) {
+          await demanderGeolocalisationApresTransfert();
+          await gererBoutonAccueilMembre("ma_cle");
+        }
       } catch {
         slot.innerHTML = "";
-        await afficherAlerte("La réponse n’a pas pu être confirmée. Réessayez plus tard.");
+        await afficherAlerte(transfertConfirme
+          ? "Votre navigateur propriétaire est bien modifié. Rouvrez Ma clé pour poursuivre."
+          : "La réponse n’a pas pu être confirmée. Réessayez plus tard.");
       }
     });
     champs[0].focus();
@@ -821,7 +870,7 @@
       if (!dialogue || !titre || !texte || !annuler || !confirmer) throw new Error("Dialogue CHOIX incomplet.");
       titre.textContent = options.titre || "Confirmer la déconnexion";
       texte.textContent = options.texte || "Voulez-vous vous déconnecter de votre espace membre ?";
-      annuler.textContent = "Annuler";
+      annuler.textContent = options.annuler || "Annuler";
       confirmer.textContent = options.confirmer || "Confirmer";
       return await new Promise(resolve => {
         let termine = false;
@@ -841,7 +890,9 @@
           }
         }
         annuler.addEventListener("click", () => fermer(false), { once: true });
-        confirmer.addEventListener("click", () => fermer(true), { once: true });
+        confirmer.addEventListener("click", () => {
+          fermer(typeof options.surConfirmer === "function" ? options.surConfirmer() : true);
+        }, { once: true });
         dialogue.addEventListener("click", event => { if (event.target === dialogue) fermer(false); });
         document.addEventListener("keydown", clavier);
         annuler.focus();
