@@ -25,14 +25,17 @@
   const comptesPublicsBurgerMembre = {
     membre: {
       label: "Espace MEMBRE",
+      icone: "👤",
       cheminConnexion: "/ESPACE-PUBLIC/connexion-membre.html?source=menu-mon-compte"
     },
     parc: {
       label: "Espace PARC",
+      icone: "🌳",
       cheminConnexion: "/ESPACE-PUBLIC/connexion-parc.html?source=menu-mon-compte"
     },
     coach: {
       label: "Espace COACH",
+      icone: "👟",
       cheminConnexion: "/ESPACE-PUBLIC/connexion-coach.html?source=menu-mon-compte"
     }
   };
@@ -874,6 +877,7 @@
       throw new Error("Structure de dialogue bouton incomplète.");
     }
 
+    dialogue.setAttribute("data-lcdp-connexion", "");
     titre.textContent = options.titre || "";
     texte.textContent = options.texte || "";
     actions.innerHTML = "";
@@ -892,7 +896,18 @@
         const bouton = document.createElement("button");
         bouton.type = "button";
         bouton.className = "lcdp-button " + (configuration.style || "lcdp-button-primary");
-        bouton.textContent = configuration.label || "Valider";
+        const icone = document.createElement("span");
+        icone.className = "lcdp-button-compte__icone";
+        icone.setAttribute("aria-hidden", "true");
+        icone.textContent = configuration.icone;
+
+        const details = document.createElement("span");
+        details.className = "lcdp-button-compte__details";
+        const libelle = document.createElement("strong");
+        libelle.className = "lcdp-button-compte__libelle";
+        libelle.textContent = configuration.label || "Valider";
+        details.append(libelle);
+        bouton.append(icone, details);
 
         bouton.addEventListener("click", (event) => {
           event.preventDefault();
@@ -968,6 +983,7 @@
       boutons: Object.entries(comptesPublicsBurgerMembre).map(([compte, configuration]) => ({
         label: configuration.label,
         valeur: compte,
+        icone: configuration.icone,
         style: "lcdp-button-compte lcdp-button-compte--" + compte
       }))
     });
