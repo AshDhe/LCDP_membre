@@ -247,6 +247,7 @@
           return el;
         };
         const ligne = creer("div","ligne",null,"row");
+        ligne.classList.add("lcdp-boxtext","lcdp-boxtext--cartouche-compact");
         const abo = creer("div","abonnement",null,"rowheader");
         const identite = creer("div","identite");
         identite.append(creer("span","nom",o.nomabo.toLocaleUpperCase("fr-FR")),creer("span","code","("+code+")"));
@@ -257,7 +258,6 @@
         debutCell.append(creer("span","detail",detail),creer("span","debut",debut));
         const privileges = creer("div","privileges",null,"presentation");
         const quotas = creer("div","quotas",null,"presentation");
-        quotas.classList.add("lcdp-offre-abonnement__quotas--duoplus");
         const labels = ["DUO","DUO+","FAMILLE","Max Duo"];
         quotas.append(creer("span","libelle","Invité","rowheader"));
         labels.forEach(label=>quotas.append(creer("span","label-mobile",label,"columnheader")));
