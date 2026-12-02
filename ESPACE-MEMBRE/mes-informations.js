@@ -71,12 +71,6 @@
   let abonnementPermanentCompte = false;
   let promesseChargementDiginumCompte = null;
 
-  // Même texte et même présentation pour les champs bancaires et d'adresse
-  // restant à renseigner lors de la demande de DA.
-  const CHAMPS_A_RENSEIGNER_AVEC_DA = new Set([
-    "iban", "swift", "rib", "adresse1", "adresse2", "adresse3"
-  ]);
-
   const champsCompte = [
     {
       section: "Mon compte",
@@ -290,8 +284,7 @@
         texte: "Modifier l'IBAN",
         mode: "picto",
         champ: "iban",
-        pictoRouge: true,
-        affichageDaOui: true
+        pictoRouge: true
       }
     },
     {
@@ -306,8 +299,7 @@
         texte: "Modifier le SWIFT",
         mode: "picto",
         champ: "swift",
-        pictoRouge: true,
-        affichageDaOui: true
+        pictoRouge: true
       }
     },
     {
@@ -322,8 +314,7 @@
         texte: "Modifier le nom du titulaire",
         mode: "picto",
         champ: "rib",
-        pictoRouge: true,
-        affichageDaOui: true
+        pictoRouge: true
       }
     },
     {
@@ -337,8 +328,7 @@
         id: "modifier-adresse1-membre",
         texte: "Modifier l'adresse de facturation",
         mode: "picto",
-        pictoRouge: true,
-        affichageDaOui: true
+        pictoRouge: true
       }
     },
     {
@@ -352,8 +342,7 @@
         id: "modifier-adresse2-membre",
         texte: "Modifier l'adresse de facturation",
         mode: "picto",
-        pictoRouge: true,
-        affichageDaOui: true
+        pictoRouge: true
       }
     },
     {
@@ -367,8 +356,7 @@
         id: "modifier-adresse3-membre",
         texte: "Modifier l'adresse de facturation",
         mode: "picto",
-        pictoRouge: true,
-        affichageDaOui: true
+        pictoRouge: true
       }
     }
   ];
@@ -2795,14 +2783,6 @@
       bouton.classList.add("lcdp-box-champ-formulaire__action-edit--rouge");
     }
 
-    if (action.affichageDaOui === true) {
-      bouton.dataset.lcdpActionDaProtegee = "true";
-      bouton.hidden = true;
-      bouton.disabled = true;
-      bouton.tabIndex = -1;
-      bouton.setAttribute("aria-hidden", "true");
-    }
-
     bouton.setAttribute("aria-label", action.texte || "Modifier l'alias");
     bouton.title = action.texte || "Modifier l'alias";
     if (action.enAttente === true) {
@@ -3208,7 +3188,7 @@ async function ouvrirDemandeDaDepuisCompte() {
   ouvertureDaCompteEnCours = true;
   try {
     if (typeof window.LCDP_ouvrirPremiereDaMembre !== "function") {
-      await chargerScriptMembreUneFois("/ESPACE-MEMBRE/da-membre.js?v=20261202-compte-proprietaires-v1");
+      await chargerScriptMembreUneFois("/ESPACE-MEMBRE/da-membre.js?v=20261202-coordonnees-lecture-seule-v1");
     }
     if (typeof window.LCDP_ouvrirPremiereDaMembre !== "function") {
       throw new Error("Le formulaire de demande de DA est indisponible.");
@@ -3483,9 +3463,7 @@ function afficherStatutDaCompte(compte) {
       remplirChamp(
         champ.id,
         compteAffiche[champ.key],
-        CHAMPS_A_RENSEIGNER_AVEC_DA.has(champ.key)
-          ? "À renseigner lors de votre demande de DA"
-          : "Non renseigné"
+        "Non renseigné"
       );
     });
 
@@ -3501,7 +3479,6 @@ function afficherStatutDaCompte(compte) {
       document.getElementById("champ-points-club-membre")
         ?.closest("[data-lcdp-box-champ-formulaire]")?.remove();
     }
-    actualiserActionsProtegeesDa(compteMembreActuel);
     void actualiserBlocAbonnementCompte(compteMembreActuel);
   }
 
@@ -3566,48 +3543,6 @@ function afficherResumePointsPassion(compte) {
   // mais sa présentation redondante n'est plus montrée.
   champ.hidden = true;
 }
-
-  function actualiserActionsProtegeesDa(compte) {
-    const afficherActionsProtegees = membreAvecDaOui(compte);
-
-    champsCompte.forEach((champ) => {
-      if (!champ.action || champ.action.affichageDaOui !== true || !champ.action.id) return;
-
-      const bouton = document.getElementById(champ.action.id);
-      if (!bouton) return;
-
-      if (afficherActionsProtegees) {
-        bouton.hidden = false;
-        bouton.disabled = false;
-        bouton.removeAttribute("aria-hidden");
-        bouton.removeAttribute("tabindex");
-        return;
-      }
-
-      retirerActionProtegeeDa(bouton);
-    });
-  }
-
-  function retirerActionProtegeeDa(bouton) {
-    if (!bouton) return;
-
-    const zoneControl = bouton.closest("[data-lcdp-champ-control]");
-    const champ = bouton.closest("[data-lcdp-box-champ-formulaire]");
-
-    bouton.remove();
-
-    if (zoneControl && !zoneControl.querySelector(".lcdp-box-champ-formulaire__action-edit")) {
-      zoneControl.classList.remove("lcdp-box-champ-formulaire__control--modifiable");
-    }
-
-    if (champ && !champ.querySelector(".lcdp-box-champ-formulaire__action-edit")) {
-      champ.classList.remove("lcdp-box-champ-formulaire--modifiable");
-    }
-  }
-
-  function membreAvecDaOui(compte) {
-    return normaliserStatudaCompte(compte?.statuda || compte?.statutDa || compte?.da || "") === "oui";
-  }
 
   function normaliserStatudaCompte(value) {
     return String(value || "")
