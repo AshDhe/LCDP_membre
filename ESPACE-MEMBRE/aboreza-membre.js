@@ -388,7 +388,7 @@
     });
     return lien;
   }
-  async function choisirFormuleCatalogue(offres) {
+  async function choisirFormuleCatalogue(offres, formuleSouhaitee = null) {
     return modalComposant('dialogue', 'Nouvel abonnement', (objet, finir) => {
       const workflow = objet.closest('[data-lcdp-box-workflow-abonnement]');
       workflow?.classList.add('lcdp-aboreza-catalogue');
@@ -412,6 +412,13 @@
 
       const disponibles = offres.filter(offre => offre.disponible !== false);
       const indisponibles = offres.filter(offre => offre.disponible === false);
+      const souhaitee = formuleSouhaitee ? offres.find(offre => offre.formule === formuleSouhaitee) : null;
+      if (formuleSouhaitee) {
+        texte.textContent = souhaitee && souhaitee.disponible !== false
+          ? 'Votre abonnement ' + nomFormule(formuleSouhaitee) + ' est présélectionné. Confirmez votre choix.'
+          : 'L’abonnement ' + nomFormule(formuleSouhaitee) + ' demandé est indisponible. ' +
+            (disponibles.length ? 'Vous pouvez choisir un autre abonnement compatible.' : 'Aucun autre abonnement compatible n’est disponible.');
+      }
 
       function section(libelle, classe) {
         const groupe = elem('section', 'lcdp-aboreza-catalogue__section ' + classe);
@@ -431,7 +438,7 @@
           radio.type = 'radio';
           radio.name = nomRadio;
           radio.value = offre.formule;
-          radio.checked = index === 0;
+          radio.checked = formuleSouhaitee ? offre.formule === formuleSouhaitee : index === 0;
           const contenu = elem('span', 'lcdp-aboreza-catalogue__option-contenu');
           const ligne = elem('span', 'lcdp-aboreza-catalogue__option-ligne');
           ligne.append(elem('strong', 'lcdp-aboreza-catalogue__nom', nomFormule(offre.formule)));
@@ -455,9 +462,9 @@
             radio.dispatchEvent(new Event('change', { bubbles: true }));
           });
           listeDisponibles.append(option);
-          if (index === 0) selection = offre.formule;
+          if (radio.checked) selection = offre.formule;
         });
-        continuer.disabled = false;
+        continuer.disabled = !selection;
       }
 
       // Valider la formule disponible avant de présenter les offres non sélectionnables.
@@ -1191,11 +1198,13 @@
       // modalComposant retire l'attente après montage effectif du catalogue.
       let demande=null;
       let inclureExistants=false;
+      let formuleSouhaitee = ['1J','1M','3M','5M','12M'].includes(contexte.formuleSouhaitee) ? contexte.formuleSouhaitee : null;
       if(catalogue.controleCompatibilite===true || ['jour_hors_couverture','horizon'].includes(contexte.origine)){
         // K2/K3 : même catalogue et même écran de démarrage, filtrages distincts.
         while(!demande){
-          const formule=await choisirFormuleCatalogue(offres);
+          const formule=await choisirFormuleCatalogue(offres, formuleSouhaitee);
           if(!formule)return;
+          if (formuleSouhaitee) formuleSouhaitee = formule;
           // Recontrôler au moment exact de confirmer l'abonnement.
           if (!await verifierHorairesNouvelleCommande()) return 'horaires_fermes';
           const offre=offres.find(o=>o.formule===formule);
@@ -1215,8 +1224,9 @@
         // K1 utilise désormais les mêmes écrans 1 (catalogue/options) et 2 (date).
         // Les règles de calendrier et les contrôles serveur restent inchangés.
         while(!demande){
-          const formule=await choisirFormuleCatalogue(offres);
+          const formule=await choisirFormuleCatalogue(offres, formuleSouhaitee);
           if(!formule)return;
+          if (formuleSouhaitee) formuleSouhaitee = formule;
           // Recontrôler au moment exact de confirmer l'abonnement.
           if (!await verifierHorairesNouvelleCommande()) return 'horaires_fermes';
           const offre=offres.find(o=>o.formule===formule);
