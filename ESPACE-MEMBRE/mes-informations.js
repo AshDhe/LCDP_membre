@@ -1199,13 +1199,14 @@
       remboursement.insertAdjacentElement("beforebegin",adresse);
     }
     ajouterBlocDfaCompte(fields, adresse);
-    // Sécurité du compte, puis fermeture volontaire en dernière rubrique.
+    // Sécurité immédiatement après Mon compte ; fermeture volontaire en dernière rubrique.
+    const etatCivil = fields.querySelector('[data-lcdp-compte-section="etat-civil"]');
     const securite = fields.querySelector('[data-lcdp-compte-section="securite"]');
     if (securite) {
       securite.classList.add("lcdp-box-formulaire--securite");
-      fields.appendChild(securite);
+      if (etatCivil) etatCivil.insertAdjacentElement("afterend", securite);
     }
-    ajouterBlocFermetureCompte(fields, securite);
+    ajouterBlocFermetureCompte(fields, null);
 
     // Service : liste membre, sans bouton de navigation vers une seconde page.
     const services=document.createElement("section");
