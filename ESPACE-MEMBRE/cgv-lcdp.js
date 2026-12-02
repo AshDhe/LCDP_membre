@@ -60,7 +60,7 @@
     slot.replaceChildren(await chargerFragment(urlMembre('/ESPACE-MEMBRE/box-bandeau-nav-membre.html')));
     appliquerRoutesSite(slot);
 
-    const cheminBurger = '/ESPACE-MEMBRE/box-menu-burger-membre.js?v=20261120-presentation-abonnements';
+    const cheminBurger = '/ESPACE-MEMBRE/box-menu-burger-membre.js?v=20261202-da-formulaire-commun-v1';
     await new Promise((resolve, reject) => {
       const script = document.createElement('script');
       script.src = urlMembre(cheminBurger);

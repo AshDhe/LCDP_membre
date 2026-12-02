@@ -255,7 +255,7 @@
     await fragment(membre("/ESPACE-MEMBRE/box-bandeau-nav-membre.html"),document.getElementById("lcdp-bandeau-slot"));
     await fragment(objet("/HTMLBASE/02-footer.html"),document.getElementById("lcdp-footer-slot"));
     if(!window.LCDP_initialiserMenuBurgerMembre){
-      await new Promise((resolve,reject)=>{const script=document.createElement("script");script.src=membre("/ESPACE-MEMBRE/box-menu-burger-membre.js");script.onload=resolve;script.onerror=reject;document.body.append(script);});
+      await new Promise((resolve,reject)=>{const script=document.createElement("script");script.src=membre("/ESPACE-MEMBRE/box-menu-burger-membre.js?v=20261202-da-formulaire-commun-v1");script.onload=resolve;script.onerror=reject;document.body.append(script);});
     }
     await window.LCDP_initialiserMenuBurgerMembre?.({etatMembre:{abonne:Boolean(document.cookie.includes("abonne="))}});
   }
