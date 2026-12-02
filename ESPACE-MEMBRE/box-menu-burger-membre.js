@@ -1300,10 +1300,9 @@
 
     await completerContexteInviterBurger(contexte);
 
-    slot.innerHTML = "";
-
+    // Conserver le bouton déjà visible jusqu’à ce que le nouveau menu soit prêt.
     const fragment = await chargerFragmentObjet("/HTMLBASE/02-menu-burger.html");
-    slot.appendChild(fragment);
+    slot.replaceChildren(fragment);
 
     const boutonBurger = slot.querySelector("[data-lcdp-burger-button]");
     const navBurger = slot.querySelector("[data-lcdp-burger-nav]");
