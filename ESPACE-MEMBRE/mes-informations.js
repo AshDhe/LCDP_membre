@@ -1121,6 +1121,7 @@
   // Grouping gives each section a stable CSS hook without hardcoded data.
   // État vide, chargement ou erreur : mention commune du compte.
   function afficherSlotService(liste, message) {
+    liste.closest("[data-lcdp-box-champ-formulaire]")?.querySelector(".lcdp-box-champ-formulaire__label-zone > .lcdp-ui-badge--action")?.remove();
     const texte=document.createElement("span");
     texte.className="lcdp-text-muted";
     texte.textContent=message;
@@ -1128,8 +1129,8 @@
   }
 
   function afficherServiceVideAvecAction(liste,message,libelle,action) {
-    const ligne=document.createElement("div");
-    ligne.className="lcdp-box-formulaire__options lcdp-box-formulaire__options--lecture";
+    const entete=liste.closest("[data-lcdp-box-champ-formulaire]")?.querySelector(".lcdp-box-champ-formulaire__label-zone");
+    entete?.querySelector(".lcdp-ui-badge--action")?.remove();
     const texte=document.createElement("span");
     texte.className="lcdp-text-muted";
     texte.textContent=message;
@@ -1143,8 +1144,8 @@
       try{await action();}catch(err){await afficherAlerte(err.message||"Service indisponible.");}
       finally{bouton.disabled=false;}
     });
-    ligne.append(texte,bouton);
-    liste.replaceChildren(ligne);
+    liste.replaceChildren(texte);
+    (entete || liste).appendChild(bouton);
   }
 
   async function creerAlerteDepuisCompte(){
@@ -1671,7 +1672,7 @@
     section.setAttribute("data-lcdp-box-champ-formulaire", "");
     section.setAttribute("aria-label", "Abonnement");
     section.innerHTML =
-      '<div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">Abonnement</span></div>' +
+      '<div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">Abonnement</span><a id="lcdp-compte-abonnement-action" class="lcdp-ui-badge--action" hidden></a></div>' +
       '<div class="lcdp-box-champ-formulaire__control lcdp-box-formulaire__options lcdp-box-formulaire__options--lecture">' +
           '<span id="lcdp-compte-abonnement-resume" class="lcdp-text-muted"></span>' +
           '<button type="button" id="lcdp-compte-abonnement-compteur" ' +
@@ -1680,7 +1681,6 @@
             'aria-label="Afficher la liste des abonnements souscrits" disabled>' +
             '<span id="lcdp-compte-abonnement-nombre">–</span>' +
           '</button>' +
-          '<a id="lcdp-compte-abonnement-action" class="lcdp-ui-badge--action" hidden></a>' +
         '</div>' +
         '<div id="lcdp-compte-abonnement-liste" class="lcdp-boxtext__content lcdp-box-formulaire__liste-depliee" data-lcdp-compte-relations-liste ' +
           'aria-live="polite" hidden></div>';
@@ -2575,6 +2575,7 @@
     const liste=document.getElementById("lcdp-compte-alertes-liste");
     if(!liste)return;
     const data=await apiAlertesCompte("/alertes");
+    liste.closest("[data-lcdp-box-champ-formulaire]")?.querySelector(".lcdp-box-champ-formulaire__label-zone > .lcdp-ui-badge--action")?.remove();
     liste.replaceChildren();
     if(!Array.isArray(data.alertes)||!data.alertes.length){
       afficherServiceVideAvecAction(liste,"Aucune recherche enregistrée","Créer une recherche",creerAlerteDepuisCompte);
@@ -2658,6 +2659,7 @@
     const liste=document.getElementById("lcdp-compte-duoactif-liste");
     if(!liste)return;
     const data=await apiDuoActifCompte();
+    liste.closest("[data-lcdp-box-champ-formulaire]")?.querySelector(".lcdp-box-champ-formulaire__label-zone > .lcdp-ui-badge--action")?.remove();
     liste.replaceChildren();
     if(!Array.isArray(data.demandes)||!data.demandes.length) {
       afficherServiceVideAvecAction(liste,"Aucune demande enregistrée.","Faire une demande",()=>{window.location.href=construireUrlMembre("/ESPACE-MEMBRE/reserver-membre.html");});
@@ -3257,7 +3259,9 @@ function afficherStatutDaCompte(compte) {
   ligne.dataset.etat = enCours ? "attente" : validee ? "valide" : "neutre";
   input.hidden = nonTransmise;
   input.textContent = libelle;
-  let action = controle.querySelector("[data-lcdp-compte-da-action]");
+  const entete = label.closest(".lcdp-box-champ-formulaire__label-zone") || label.parentNode;
+  controle.hidden = nonTransmise;
+  let action = ligne.querySelector("[data-lcdp-compte-da-action]");
   if (nonTransmise) {
     if (!action) {
       action = document.createElement("button");
@@ -3266,7 +3270,7 @@ function afficherStatutDaCompte(compte) {
       action.setAttribute("data-lcdp-compte-da-action", "");
       action.textContent = "Faire ma demande de DA";
       action.addEventListener("click", ouvrirDemandeDaDepuisCompte);
-      controle.appendChild(action);
+      entete.appendChild(action);
     }
   } else {
     action?.remove();
