@@ -3443,7 +3443,8 @@ function afficherStatutDaCompte(compte) {
     const document = label === "Club" ? "reglement-club" : "reglement-app";
     const acceptations = Array.isArray(historique) ? historique.filter(x => x.document === document && x.dateoptin) : [];
     const dernier = acceptations.sort((a,b)=>Date.parse(b.dateoptin)-Date.parse(a.dateoptin))[0];
-    return dernier ? String(dernier.version || "") + " – Opt-in le " + formaterDate(dernier.dateoptin)
+    const version = String(dernier?.version || "").trim().replace(/^(?:version\s*[:.]?\s*|v\.?\s*)(?=\d)/i, "");
+    return dernier ? (version ? "V." + version + " – " : "") + "Opt-in le " + formaterDate(dernier.dateoptin)
       : "Dernier opt-in : " + (value ? formaterDate(value) : "non renseigné");
   }
 
