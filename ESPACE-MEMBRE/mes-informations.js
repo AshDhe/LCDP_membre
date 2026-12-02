@@ -436,7 +436,7 @@
 
     // Le formulaire est le conteneur ; chaque rubrique utilise la boîte formulaire existante.
     form.classList.remove("lcdp-box-formulaire");
-    form.classList.add("lcdp-box-formulaire-page__inner");
+    form.classList.add("lcdp-box-formulaire-page__inner", "lcdp-box-formulaire--lecture-compacte");
 
     const titreFormulaire = form.querySelector("[data-lcdp-formulaire-title]");
     if (titreFormulaire) {
@@ -706,7 +706,7 @@
     const zone = document.createElement("section");
     zone.id = "zone-"+id;
     zone.setAttribute("aria-label", config.libelle);
-    zone.className = "lcdp-box-champ-formulaire";
+    zone.className = "lcdp-box-champ-formulaire lcdp-box-champ-formulaire--portrait";
     zone.setAttribute("data-lcdp-box-champ-formulaire", "");
     zone.innerHTML = '<div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">'+config.libelle+'</span><span class="lcdp-text-muted" id="'+id+'-libelle" hidden><span id="'+id+'-etat" role="status"></span></span></div><div class="lcdp-box-champ-formulaire__control" data-lcdp-champ-control><button type="button" class="lcdp-dactif-portrait" id="'+id+'-badge" aria-label="Aucun selfie enregistré" disabled><svg data-selfie-silhouette width="40" height="40" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="12" cy="7.5" r="4"></circle><path d="M3 21v-2a9 9 0 0 1 18 0v2z"></path></svg><img id="'+id+'-photo" alt="" hidden></button></div>';
     const fauxInput = {parentNode:zone.lastElementChild};
@@ -1129,7 +1129,7 @@
 
   function afficherServiceVideAvecAction(liste,message,libelle,action) {
     const ligne=document.createElement("div");
-    ligne.className="lcdp-box-formulaire__options";
+    ligne.className="lcdp-box-formulaire__options lcdp-box-formulaire__options--lecture";
     const texte=document.createElement("span");
     texte.className="lcdp-text-muted";
     texte.textContent=message;
@@ -1212,7 +1212,10 @@
     ajouterBlocDfaCompte(fields, adresse);
     // Sécurité du compte, puis fermeture volontaire en dernière rubrique.
     const securite = fields.querySelector('[data-lcdp-compte-section="securite"]');
-    if (securite) fields.appendChild(securite);
+    if (securite) {
+      securite.classList.add("lcdp-box-formulaire--securite");
+      fields.appendChild(securite);
+    }
     ajouterBlocFermetureCompte(fields, securite);
 
     // Service : liste membre, sans bouton de navigation vers une seconde page.
@@ -1558,9 +1561,9 @@
     section.innerHTML =
       '<h2 id="lcdp-mon-compte-titre-dfa" class="lcdp-boxtext__title">Ma DFA</h2>' +
       '<div class="lcdp-box-formulaire__fields">' +
-        '<div class="lcdp-box-formulaire__options">' +
+        '<div class="lcdp-box-formulaire__options lcdp-box-formulaire__options--lecture">' +
           '<div class="lcdp-boxtext__content"><span class="lcdp-box-champ-formulaire__label">Dernière DFA</span><span id="lcdp-compte-dfa-resume" class="lcdp-text-muted">–</span></div>' +
-          '<button type="button" id="lcdp-compte-dfa-compteur" class="lcdp-button lcdp-button-secondary lcdp-button-mini" aria-expanded="false" aria-controls="lcdp-compte-dfa-liste" aria-label="Afficher l’historique des DFA" disabled><span id="lcdp-compte-dfa-nombre">–</span></button>' +
+          '<button type="button" id="lcdp-compte-dfa-compteur" class="lcdp-button--compteur" aria-expanded="false" aria-controls="lcdp-compte-dfa-liste" aria-label="Afficher l’historique des DFA" disabled><span id="lcdp-compte-dfa-nombre">–</span></button>' +
           '<a id="lcdp-compte-dfa-attestation" class="lcdp-ui-badge--action" target="_blank" rel="noopener noreferrer" hidden>Attestation</a>' +
         '</div>' +
         '<div id="lcdp-compte-dfa-liste" class="lcdp-boxtext__content" data-lcdp-compte-relations-liste aria-live="polite" hidden></div>' +
@@ -1669,10 +1672,10 @@
     section.setAttribute("aria-label", "Abonnement");
     section.innerHTML =
       '<div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">Abonnement</span></div>' +
-      '<div class="lcdp-box-champ-formulaire__control lcdp-box-formulaire__options">' +
+      '<div class="lcdp-box-champ-formulaire__control lcdp-box-formulaire__options lcdp-box-formulaire__options--lecture">' +
           '<span id="lcdp-compte-abonnement-resume" class="lcdp-text-muted"></span>' +
           '<button type="button" id="lcdp-compte-abonnement-compteur" ' +
-            'class="lcdp-button lcdp-button-secondary lcdp-button-mini" aria-expanded="false" ' +
+            'class="lcdp-button--compteur" aria-expanded="false" ' +
             'aria-controls="lcdp-compte-abonnement-liste" ' +
             'aria-label="Afficher la liste des abonnements souscrits" disabled>' +
             '<span id="lcdp-compte-abonnement-nombre">–</span>' +
@@ -1957,9 +1960,9 @@
     bloc.id = "lcdp-compte-relations";
     bloc.className = "lcdp-box-formulaire__fields";
     bloc.innerHTML = `
-      <div class="lcdp-box-formulaire__options">
+      <div class="lcdp-box-formulaire__options lcdp-box-formulaire__options--lecture">
         <span class="lcdp-boxtext__content">Mes invités</span>
-        <button type="button" class="lcdp-button lcdp-button-secondary lcdp-button-mini"
+        <button type="button" class="lcdp-button--compteur"
           data-lcdp-relations-ouvrir="invite" aria-expanded="false"
           aria-controls="lcdp-compte-relations-invite"
           aria-label="Afficher la liste des invités">
@@ -1968,9 +1971,9 @@
       </div>
       <div id="lcdp-compte-relations-invite" class="lcdp-boxtext__content" data-lcdp-compte-relations-liste
         aria-live="polite" hidden>Chargement des invités…</div>
-      <div class="lcdp-box-formulaire__options">
+      <div class="lcdp-box-formulaire__options lcdp-box-formulaire__options--lecture">
         <span class="lcdp-boxtext__content">Mes « invitants »</span>
-        <button type="button" class="lcdp-button lcdp-button-secondary lcdp-button-mini"
+        <button type="button" class="lcdp-button--compteur"
           data-lcdp-relations-ouvrir="invitant" aria-expanded="false"
           aria-controls="lcdp-compte-relations-invitant"
           aria-label="Afficher la liste des invitants">
@@ -1979,9 +1982,9 @@
       </div>
       <div id="lcdp-compte-relations-invitant" class="lcdp-boxtext__content" data-lcdp-compte-relations-liste
         aria-live="polite" hidden>Chargement des invitants…</div>
-      <div class="lcdp-box-formulaire__options">
+      <div class="lcdp-box-formulaire__options lcdp-box-formulaire__options--lecture">
         <span class="lcdp-boxtext__content">Mes coachs</span>
-        <button type="button" class="lcdp-button lcdp-button-secondary lcdp-button-mini"
+        <button type="button" class="lcdp-button--compteur"
           data-lcdp-relations-ouvrir="coach" aria-expanded="false"
           aria-controls="lcdp-compte-relations-coach"
           aria-label="Afficher la liste de mes coachs">
@@ -2621,6 +2624,7 @@
       const actions=document.createElement("div");
       actions.className="lcdp-box-formulaire__options";
       actions.append(supprimer,modifier);
+      ligne.classList.add("lcdp-box-formulaire__options--lecture");
       ligne.append(ouvrir,actions);
       liste.append(ligne);
     }
@@ -3249,6 +3253,8 @@ function afficherStatutDaCompte(compte) {
     : statutBrut ? nettoyerTexteSimple(compte?.statuda || compte?.statutDa || compte?.da) : "Non transmise";
 
   // Le champ de lecture et le bouton existants suffisent à représenter les états de DA.
+  ligne.classList.add("lcdp-box-champ-formulaire--etat");
+  ligne.dataset.etat = enCours ? "attente" : validee ? "valide" : "neutre";
   input.hidden = nonTransmise;
   input.textContent = libelle;
   let action = controle.querySelector("[data-lcdp-compte-da-action]");
