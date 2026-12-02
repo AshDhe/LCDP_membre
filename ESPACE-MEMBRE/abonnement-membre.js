@@ -221,7 +221,8 @@
         if (!Object.hasOwn(CALENDRIER_OFFRES,o.groupeabo) || parCode.has(o.groupeabo) ||
           typeof o.nomabo !== "string" || !o.nomabo.trim() ||
           !Number.isInteger(o.maxduo) || o.maxduo < 1 || !Number.isInteger(o.famille) || o.famille < 0 ||
-          (o.duoplus != null && (!Number.isInteger(o.duoplus) || o.duoplus < 0))) throw new Error("Offre incohérente.");
+          (o.duoplus != null && (!Number.isInteger(o.duoplus) || o.duoplus < 0)) ||
+          (o.freqduoplus != null && (!Number.isInteger(o.freqduoplus) || o.freqduoplus < 0))) throw new Error("Offre incohérente.");
         parCode.set(o.groupeabo,o);
       }
       return parCode;
@@ -279,7 +280,10 @@
           rang.append(th(libelle,"libelle","row"));
           valeurs.forEach((valeur,i)=>{
             const cellule = creer("td",null);
-            cellule.setAttribute("aria-label",labels[i]+" : "+(valeur === null ? "non applicable" : valeur+" "+unite));
+            const description = i === 1 && libelle === "par accès" && valeur !== null
+              ? (o.duoplus ?? "non renseigné") + " invité(s) supplémentaires / " + (o.freqduoplus ?? "non renseigné") + " fois par mois"
+              : valeur === null ? "non applicable ou non renseigné" : valeur+" "+unite;
+            cellule.setAttribute("aria-label",labels[i]+" : "+description);
             if (valeur !== null) {
               const pastille = creer("span",null,valeur);
               pastille.className = "lcdp-pastille-compteur lcdp-pastille-compteur--compacte";
@@ -293,7 +297,9 @@
           });
           tbody.append(rang);
         }
-        ajouterLigneQuotas("par accès",[1,o.duoplus ?? null,o.famille,null],"invité(s) par accès");
+        const duoPlus = o.duoplus == null && o.freqduoplus == null
+          ? null : `${o.duoplus ?? "–"}/${o.freqduoplus ?? "–"}`;
+        ajouterLigneQuotas("par accès",[1,duoPlus,o.famille,null],"invité(s) par accès");
         ajouterLigneQuotas("par abonnement",[null,null,null,o.maxduo],"invités DUO différents par abonnement");
         const extension = creer("tr",null);
         const libelleExtension = th("Extension possible","libelle","row");
