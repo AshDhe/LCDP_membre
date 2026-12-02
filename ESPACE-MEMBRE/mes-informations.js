@@ -546,8 +546,7 @@
     const label=document.createElement("span");
     label.className="lcdp-box-champ-formulaire__label";
     label.textContent="Accessoires d’accès";
-    label.style.whiteSpace="nowrap";
-    labelZone.style.flexWrap="nowrap";
+    labelZone.classList.add("lcdp-box-champ-formulaire__label-zone--sans-retour");
     const acheter=document.createElement("a");
     acheter.className="lcdp-ui-badge--action lcdp-ui-badge--amber";
     acheter.textContent=aDesTemoins?"Ajouter":"Acheter";
@@ -1148,31 +1147,11 @@
     liste.replaceChildren(ligne);
   }
 
-  let chargementCssAlerteCompte;
-  function chargerCssAlerteCompte() {
-    if (!chargementCssAlerteCompte) {
-      chargementCssAlerteCompte = new Promise((resolve, reject) => {
-        const lien = document.createElement("link");
-        lien.rel = "stylesheet";
-        lien.href = window.LCDP_urlObjet("/CSSBASE/lcdp-alerte-planifier.css?v=20261201-compte-objets-reference-v3");
-        lien.onload = resolve;
-        lien.onerror = () => {
-          lien.remove();
-          chargementCssAlerteCompte = null;
-          reject(new Error("Présentation du formulaire de recherche indisponible."));
-        };
-        document.head.appendChild(lien);
-      });
-    }
-    return chargementCssAlerteCompte;
-  }
-
   async function creerAlerteDepuisCompte(){
     if(!compteMembreActuel){await afficherInformationMembre("Votre compte est en cours de chargement.");return;}
     if(!compteIndiqueAbonne(compteMembreActuel)){await afficherInformationMembre("Un abonnement est nécessaire.");return;}
     if(compteMembreActuel.abonnementSuspendu===true||compteMembreActuel.suspendu===true){await afficherInformationMembre("Votre abonnement est suspendu.");return;}
     if(typeof window.LCDP_ouvrirFormulaireAlertePlanifier!=="function")throw Error("Formulaire ALERTE PLANIFIER indisponible.");
-    await chargerCssAlerteCompte();
     await window.LCDP_ouvrirFormulaireAlertePlanifier({permanent:abonnementPermanentCompte,onEnregistre:async()=>{
       await chargerAlertesCompte();
       await afficherInformationMembre("La recherche a été enregistrée.","SERVICE");
@@ -2623,7 +2602,6 @@
           await afficherAlerte("Formulaire de modification indisponible.");
           return;
         }
-        await chargerCssAlerteCompte();
         await window.LCDP_ouvrirFormulaireAlertePlanifier({
           alerte,onEnregistre:async()=>{
             await chargerAlertesCompte();
@@ -3226,7 +3204,7 @@ async function ouvrirDemandeDaDepuisCompte() {
   ouvertureDaCompteEnCours = true;
   try {
     if (typeof window.LCDP_ouvrirPremiereDaMembre !== "function") {
-      await chargerScriptMembreUneFois("/ESPACE-MEMBRE/da-membre.js?v=20261201-mon-compte-autonome-v2");
+      await chargerScriptMembreUneFois("/ESPACE-MEMBRE/da-membre.js?v=20261202-compte-proprietaires-v1");
     }
     if (typeof window.LCDP_ouvrirPremiereDaMembre !== "function") {
       throw new Error("Le formulaire de demande de DA est indisponible.");
@@ -5141,7 +5119,7 @@ function afficherResumePointsPassion(compte) {
     slot.appendChild(bandeau);
     appliquerRoutesSite(slot);
 
-    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/box-menu-burger-membre.js?v=20261130-dialogues-choix");
+    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/box-menu-burger-membre.js?v=20261202-compte-proprietaires-v1");
 
     if (typeof window.LCDP_initialiserMenuBurgerMembre === "function") {
       await window.LCDP_initialiserMenuBurgerMembre();

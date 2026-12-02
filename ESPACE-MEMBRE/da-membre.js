@@ -348,7 +348,11 @@
   }
   async function chargerFondationsDa() {
     await chargerSocleDa();
-    await chargerCssObjetUneFois("/CSSBASE/lcdp-da-membre.css?v=20261202-attente-lot9-2");
+    // MON COMPTE dispose déjà des variantes DA dans les propriétaires.
+    // Les autres consommateurs conservent leur chargement historique.
+    if (!document.documentElement.hasAttribute("data-lcdp-compte-css-autonome")) {
+      await chargerCssObjetUneFois("/CSSBASE/lcdp-da-membre.css?v=20261202-attente-lot9-2");
+    }
   }
 
   async function chargerDependancesAlerteDa() {

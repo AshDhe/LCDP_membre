@@ -623,13 +623,15 @@
     attente.id = "lcdp-burger-attente-navigation";
     attente.setAttribute("role", "status");
     attente.setAttribute("aria-label", "Chargement de la page");
-    attente.style.cssText = "position:fixed;inset:0;z-index:2147483646;" +
+    const compteAutonome = document.documentElement.hasAttribute("data-lcdp-compte-css-autonome");
+    if (compteAutonome) attente.className = "lcdp-attente-plein-ecran";
+    else attente.style.cssText = "position:fixed;inset:0;z-index:2147483646;" +
       "display:flex;align-items:center;justify-content:center;background:#fff;";
 
     const spinner = document.createElement("div");
     spinner.className = "lcdp-loading-spinner";
     spinner.setAttribute("aria-hidden", "true");
-    spinner.style.cssText = "position:relative;display:flex;align-items:center;" +
+    if (!compteAutonome) spinner.style.cssText = "position:relative;display:flex;align-items:center;" +
       "justify-content:center;box-sizing:border-box;width:64px;height:64px;";
 
     const namespaceSvg = "http://www.w3.org/2000/svg";
@@ -638,7 +640,7 @@
       svg.setAttribute("viewBox", "0 0 36 36");
       svg.setAttribute("aria-hidden", "true");
       svg.setAttribute("class", classe);
-      svg.style.cssText = "position:absolute;inset:0;display:block;width:100%;height:100%;color:" + couleur + ";";
+      if (!compteAutonome) svg.style.cssText = "position:absolute;inset:0;display:block;width:100%;height:100%;color:" + couleur + ";";
       const cercle = document.createElementNS(namespaceSvg, "circle");
       cercle.setAttribute("cx", "18");
       cercle.setAttribute("cy", "18");
@@ -657,11 +659,11 @@
 
     spinner.appendChild(creerAnneau("lcdp-loading-spinner__track", "rgba(6,95,70,.10)"));
     const arc = creerAnneau("lcdp-loading-spinner__arc", "#e59834", true);
-    arc.style.transformOrigin = "center";
+    if (!compteAutonome) arc.style.transformOrigin = "center";
     spinner.appendChild(arc);
     const point = document.createElement("span");
     point.className = "lcdp-loading-spinner__dot";
-    point.style.cssText = "width:8px;height:8px;border-radius:50%;background:#4e6838;";
+    if (!compteAutonome) point.style.cssText = "width:8px;height:8px;border-radius:50%;background:#4e6838;";
     spinner.appendChild(point);
     attente.appendChild(spinner);
     document.body.appendChild(attente);
@@ -669,7 +671,7 @@
     // Web Animations : pas de nouvelle feuille CSS ni de keyframe globale.
     const mouvementReduit = typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!mouvementReduit && typeof arc.animate === "function") {
+    if (!compteAutonome && !mouvementReduit && typeof arc.animate === "function") {
       arc.animate(
         [{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }],
         { duration: 800, iterations: Infinity, easing: "linear" }
@@ -1241,7 +1243,7 @@
   async function ouvrirPremiereDaDepuisBurger(contexte, boutonBurger, navBurger) {
     try {
       if (typeof window.LCDP_ouvrirPremiereDaMembre !== "function") {
-        await chargerScriptMembreUneFois("/ESPACE-MEMBRE/da-membre.js?v=20261130-dialogues-choix", { forcer: true });
+        await chargerScriptMembreUneFois("/ESPACE-MEMBRE/da-membre.js?v=20261202-compte-proprietaires-v1", { forcer: true });
       }
 
       if (typeof window.LCDP_ouvrirPremiereDaMembre !== "function") {
