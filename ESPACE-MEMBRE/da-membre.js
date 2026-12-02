@@ -832,7 +832,44 @@
       masquerLibelleChampDa(form, "adresse3");
     }
 
+    configurerAdresseFacturationDa(form);
     obtenirChampEtatCivilMajDa(form);
+  }
+
+  function configurerAdresseFacturationDa(form) {
+    // Champs actuels et contrat API conservés : aucune écriture anticipée en base.
+    const configuration = [
+      ["adresse1", "address-line1", "Numéro et voie"],
+      ["adresse2", "address-line2", "Code postal et ville"],
+      ["adresse3", "address-line3", "Complément (facultatif)"]
+    ];
+    const champs = configuration.map(([name, autocomplete, placeholder], index) => {
+      const input = form.querySelector(`[name="${name}"]`);
+      if (!input || input.readOnly) return null;
+      input.autocomplete = autocomplete;
+      input.placeholder = placeholder;
+      input.enterKeyHint = index < 2 ? "next" : "done";
+      return input;
+    });
+    // Entrée passe au champ suivant sans déclencher la transmission du formulaire.
+    for (let index = 0; index < champs.length - 1; index++) {
+      const champ = champs[index];
+      const suivant = champs[index + 1];
+      if (!champ || !suivant) continue;
+      champ.addEventListener("keydown", event => {
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        suivant.focus();
+      });
+      // Un autoremplissage éventuel ne doit jamais écraser le champ suivant.
+      champ.addEventListener("change", () => {
+        window.requestAnimationFrame(() => {
+          if (champ.isConnected && document.activeElement === champ && champ.value.trim() && !suivant.value.trim()) {
+            suivant.focus();
+          }
+        });
+      });
+    }
   }
 
   function creerSectionFormulaireDa(form, titre, nameReference) {
@@ -1090,12 +1127,11 @@
     remplirInput(form, "autoquali", membre.autoquali || "", false);
     remplirInput(form, "autoloisir", membre.autoloisir || "", false);
     remplirInput(form, "autonouschoisir", membre.autonouschoisir || "", false);
-    remplirInput(form, "iban", membre.iban || "", true);
-    remplirInput(form, "swift", membre.swift || "", true);
-    remplirInput(form, "rib", membre.rib || "", true);
-    remplirInput(form, "adresse1", membre.adresse1 || "", true);
-    remplirInput(form, "adresse2", membre.adresse2 || "", true);
-    remplirInput(form, "adresse3", membre.adresse3 || "", true);
+    // Une coordonnée existante se modifie uniquement dans Mon compte.
+    for (const nom of ["iban", "swift", "rib", "adresse1", "adresse2", "adresse3"]) {
+      const valeur = String(membre[nom] || "").trim();
+      remplirInput(form, nom, valeur, valeur !== "");
+    }
 
     ["autoquali", "autoloisir", "autonouschoisir"].forEach((name) => {
       const input = form.querySelector(`[name="${name}"]`);
@@ -1112,10 +1148,9 @@
 
     input.value = value || "";
 
-    if (readOnly) {
-      input.readOnly = true;
-      input.setAttribute("aria-readonly", "true");
-    }
+    input.readOnly = Boolean(readOnly);
+    if (readOnly) input.setAttribute("aria-readonly", "true");
+    else input.removeAttribute("aria-readonly");
   }
 
   function creerRoueAttenteDa() {
@@ -1335,11 +1370,11 @@ form.dataset.lcdpTransmissionDaEnCours =
     if (!payload.autoloisir) return "Vos trois loisirs sont obligatoires.";
     if (!payload.autonouschoisir) return "Pourquoi La Clé du Parc ? est obligatoire.";
     if (payload.autoquali.length > 100 || payload.autoloisir.length > 100 || payload.autonouschoisir.length > 100) return "Les champs limités ne doivent pas dépasser 100 caractères.";
-    if (!payload.iban && !payload.swift && !payload.rib) return "Renseignez vos coordonnées bancaires de remboursement dans Mon compte avant de transmettre votre DA.";
-    if (payload.iban && !/^[A-Z]{2}[0-9A-Z]{13,32}$/.test(payload.iban)) return "Corrigez votre IBAN dans Mon compte avant de transmettre votre DA.";
-    if (payload.swift && !/^[A-Z0-9]{8}([A-Z0-9]{3})?$/.test(payload.swift)) return "Corrigez votre BIC / SWIFT dans Mon compte avant de transmettre votre DA.";
-    if (!payload.adresse1) return "Renseignez votre adresse de facturation dans Mon compte avant de transmettre votre DA.";
-    if (!payload.adresse2) return "Complétez votre adresse de facturation dans Mon compte avant de transmettre votre DA.";
+    if (!payload.iban && !payload.swift && !payload.rib) return "Les coordonnées bancaires de remboursement sont obligatoires.";
+    if (payload.iban && !/^[A-Z]{2}[0-9A-Z]{13,32}$/.test(payload.iban)) return "Votre IBAN est invalide. S’il est déjà renseigné, corrigez-le dans Mon compte.";
+    if (payload.swift && !/^[A-Z0-9]{8}([A-Z0-9]{3})?$/.test(payload.swift)) return "Votre BIC / SWIFT est invalide. S’il est déjà renseigné, corrigez-le dans Mon compte.";
+    if (!payload.adresse1) return "L’adresse de facturation est obligatoire.";
+    if (!payload.adresse2) return "Le deuxième champ d’adresse de facturation est obligatoire.";
 
     return "";
   }
