@@ -1660,7 +1660,7 @@
     section.setAttribute("data-lcdp-box-champ-formulaire", "");
     section.setAttribute("aria-label", "Abonnement");
     section.innerHTML =
-      '<div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">Abonnement</span><a id="lcdp-compte-abonnement-action" class="lcdp-ui-badge--action" hidden></a></div>' +
+      '<div class="lcdp-box-champ-formulaire__label-zone lcdp-box-champ-formulaire__label-zone--sans-retour"><span class="lcdp-box-champ-formulaire__label">Abonnement</span><a id="lcdp-compte-abonnement-action" class="lcdp-ui-badge--action" hidden></a></div>' +
       '<div class="lcdp-box-champ-formulaire__control lcdp-box-formulaire__options lcdp-box-formulaire__options--lecture">' +
           '<span id="lcdp-compte-abonnement-resume" class="lcdp-text-muted"></span>' +
           '<button type="button" id="lcdp-compte-abonnement-compteur" ' +
@@ -1852,7 +1852,8 @@
     resume.classList.add("lcdp-text-muted");
     bouton.hidden = true;
     bouton.disabled = true;
-    action.textContent = daValidee ? "Souscrire" : "Être invité(e)";
+    action.classList.toggle("lcdp-ui-badge--amber", daValidee);
+    action.textContent = daValidee ? "Nouvel abonnement" : "Être invité(e)";
     action.href = construireUrlMembre(daValidee
       ? "/ESPACE-MEMBRE/reserver-membre.html?mode=aboreza"
       : "/ESPACE-MEMBRE/reserver-membre.html");
@@ -1929,6 +1930,10 @@
           : debut && fin ? type + " du " + debut + " au " + fin : resume.textContent;
       }
       remplirHistoriqueAbonnementsCompte(liste, tries);
+      action.classList.add("lcdp-ui-badge--amber");
+      action.textContent = "Nouvel abonnement";
+      action.href = construireUrlMembre("/ESPACE-MEMBRE/reserver-membre.html?mode=aboreza");
+      action.hidden = false;
     } catch (erreur) {
       if (version !== versionChargementAbonnementsCompte) return;
       console.error("Historique des abonnements indisponible :", erreur);
