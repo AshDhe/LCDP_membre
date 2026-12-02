@@ -234,9 +234,10 @@
   // plus le DUO+ multiplié par sa fréquence, selon la convention commerciale.
   function calculerUaMax(offre) {
     const base = 1 + 1 + offre.famille;
-    if (offre.duoplus == null || offre.freqduoplus == null) return {jour:null, mois:null};
-    const ua = n => n * base + Math.min(n, offre.freqduoplus) * offre.duoplus;
-    return {jour:ua(5), mois:offre.groupeabo === "1J" ? null : ua(60)};
+    if (offre.groupeabo === "1J") return {valeur:5 * base, unite:"jour"};
+    const valeur = offre.duoplus == null || offre.freqduoplus == null
+      ? null : 60 * base + offre.duoplus * offre.freqduoplus;
+    return {valeur, unite:"mois"};
   }
 
   async function chargerOffresAbonnements(dialogue) {
@@ -263,10 +264,21 @@
         const identite = creer("div","identite");
         identite.append(creer("span","nom",o.nomabo.toLocaleUpperCase("fr-FR")),creer("span","code","("+code+")"));
         const pastilleDuree = creer("span",null,duree);
-        pastilleDuree.className = "lcdp-ui-badge lcdp-ui-badge--green";
-        abo.append(identite,pastilleDuree);
+        pastilleDuree.className = "lcdp-ui-badge lcdp-ui-badge--green lcdp-ui-badge--compact";
+        identite.append(pastilleDuree);
+        const souscrire = creer("button",null,"Souscrire");
+        souscrire.type = "button";
+        souscrire.className = "lcdp-ui-badge--action lcdp-ui-badge--blue";
+        souscrire.setAttribute("data-lcdp-tabloabo-souscrire",code);
+        souscrire.setAttribute("aria-label","Souscrire un abonnement — "+o.nomabo);
+        abo.append(identite,souscrire);
+        const ua = calculerUaMax(o);
+        const meta = creer("div","meta");
+        const pastilleUa = creer("span",null,(ua.valeur == null ? "–" : ua.valeur)+" UA max / "+ua.unite);
+        pastilleUa.className = "lcdp-ui-badge lcdp-ui-badge--amber lcdp-ui-badge--compact";
+        meta.append(pastilleUa,creer("span","detail",detail));
         const debutCell = creer("div","demarrage");
-        debutCell.append(creer("span","detail",detail),creer("span","debut",debut));
+        debutCell.append(creer("span","debut",debut));
         const privileges = creer("div","privileges");
         const quotas = creer("table",null);
         quotas.className = "lcdp-tabloabo__grille";
@@ -322,13 +334,7 @@
         tbody.append(extension);
         quotas.append(colgroup,thead,tbody);
         privileges.append(quotas);
-        const ua = calculerUaMax(o);
-        const bilanUa = creer("div","ua");
-        const nombreUa = n => n == null ? "–" : String(n);
-        const uaJour = creer("span","libelle","UA max jour : " + nombreUa(ua.jour));
-        const uaMois = creer("span","libelle","UA max mensuel : " + nombreUa(ua.mois));
-        bilanUa.append(uaJour,uaMois);
-        ligne.append(abo,debutCell,privileges,bilanUa);
+        ligne.append(abo,meta,debutCell,privileges);
         fragment.append(ligne);
       }
       if (!fragment.childElementCount) {etat.textContent="Aucune offre en vigueur.";return;}
@@ -385,15 +391,18 @@
         croix.textContent = "×";
         dialogue.appendChild(croix);
         croix.addEventListener("click", clore, { once: true });
-        const souscrire = dialogue.querySelector("[data-lcdp-tabloabo-souscrire]");
-        souscrire?.addEventListener("click", () => { clore(); void demarrerSouscriptionAbonnement(document.getElementById("lcdp-demarrer-abonnement")); });
+        const souscriptions = [...dialogue.querySelectorAll("[data-lcdp-tabloabo-souscrire]")];
+        souscriptions.forEach(bouton => bouton.addEventListener("click", () => {
+          clore();
+          void demarrerSouscriptionAbonnement(document.getElementById("lcdp-demarrer-abonnement"));
+        }));
         dialogue.addEventListener("click", event => { if (event.target === dialogue) clore(); });
         clavier = event => {
           if (event.key === "Escape") { event.preventDefault(); clore(); }
           else if (event.key === "Tab") {
             event.preventDefault();
             const scroll = dialogue.querySelector(".lcdp-offre-abonnement__scroll:not([hidden])");
-            const cibles = [croix,souscrire,scroll].filter(Boolean);
+            const cibles = [croix,scroll,...souscriptions].filter(Boolean);
             const i = cibles.indexOf(document.activeElement);
             cibles[(i + (event.shiftKey ? -1 : 1) + cibles.length) % cibles.length].focus();
           }
