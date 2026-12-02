@@ -230,6 +230,20 @@
     return lectureOffresEnCours;
   }
 
+  // UA : une personne sur un accès. DUO+ est le plafond DUO total
+  // appliqué par lcdp_enregistrer_invites_abonnement, et non un supplément.
+  function calculerUaMax(offre) {
+    const base = 1 + 1 + offre.famille;
+    const jour = 5 * base;
+    if (offre.groupeabo === "1J") {
+      if (offre.duoplus === 0 || offre.freqduoplus === 0) return {jour, mois:null};
+    }
+    if (offre.duoplus == null || offre.freqduoplus == null) return {jour:null, mois:null};
+    const supplement = Math.max(0, Math.min(offre.maxduo, offre.duoplus) - 1);
+    const ua = n => n * base + Math.min(n, offre.freqduoplus) * supplement;
+    return {jour:ua(5), mois:offre.groupeabo === "1J" ? null : ua(60)};
+  }
+
   async function chargerOffresAbonnements(dialogue) {
     const etat = dialogue.querySelector(".lcdp-offre-abonnement__etat");
     const scroll = dialogue.querySelector(".lcdp-offre-abonnement__scroll");
@@ -313,7 +327,13 @@
         tbody.append(extension);
         quotas.append(colgroup,thead,tbody);
         privileges.append(quotas);
-        ligne.append(abo,debutCell,privileges);
+        const ua = calculerUaMax(o);
+        const bilanUa = creer("div","ua");
+        const nombreUa = n => n == null ? "–" : String(n);
+        const uaJour = creer("span","libelle","UA max jour : " + nombreUa(ua.jour));
+        const uaMois = creer("span","libelle","UA max mensuel : " + nombreUa(ua.mois));
+        bilanUa.append(uaJour,uaMois);
+        ligne.append(abo,debutCell,privileges,bilanUa);
         fragment.append(ligne);
       }
       if (!fragment.childElementCount) {etat.textContent="Aucune offre en vigueur.";return;}
@@ -370,13 +390,15 @@
         croix.textContent = "×";
         dialogue.appendChild(croix);
         croix.addEventListener("click", clore, { once: true });
+        const souscrire = dialogue.querySelector("[data-lcdp-tabloabo-souscrire]");
+        souscrire?.addEventListener("click", () => { clore(); void demarrerSouscriptionAbonnement(document.getElementById("lcdp-demarrer-abonnement")); });
         dialogue.addEventListener("click", event => { if (event.target === dialogue) clore(); });
         clavier = event => {
           if (event.key === "Escape") { event.preventDefault(); clore(); }
           else if (event.key === "Tab") {
             event.preventDefault();
             const scroll = dialogue.querySelector(".lcdp-offre-abonnement__scroll:not([hidden])");
-            const cibles = [croix,scroll].filter(Boolean);
+            const cibles = [croix,souscrire,scroll].filter(Boolean);
             const i = cibles.indexOf(document.activeElement);
             cibles[(i + (event.shiftKey ? -1 : 1) + cibles.length) % cibles.length].focus();
           }
