@@ -255,7 +255,7 @@
         debutCell.append(creer("span","detail",detail),creer("span","debut",debut));
         const privileges = creer("div","privileges",null,"presentation");
         const quotas = creer("div","quotas",null,"presentation");
-        const labels = ["DUO","FAMILLE","Max Duo"];
+        const labels = ["DUO","DUO+","FAMILLE","Max Duo"];
         quotas.append(creer("span","libelle","Invité","rowheader"));
         labels.forEach(label=>quotas.append(creer("span","label-mobile",label,"columnheader")));
         function ajouterLigneQuotas(libelle, valeurs, unite) {
@@ -267,8 +267,8 @@
             quotas.append(cellule);
           });
         }
-        ajouterLigneQuotas("par accès",[1,o.famille,null],"invité(s) par accès");
-        ajouterLigneQuotas("par abonnement",[null,null,o.maxduo],"invités DUO différents par abonnement");
+        ajouterLigneQuotas("par accès",[1,0,o.famille,null],"invité(s) par accès");
+        ajouterLigneQuotas("par abonnement",[null,null,null,o.maxduo],"invités DUO différents par abonnement");
         // Possibilité de principe, pas une confirmation de disponibilité commerciale.
         const libelleExtension = creer("span","libelle","Extension possible","rowheader");
         libelleExtension.classList.add("lcdp-offre-abonnement__extension");
