@@ -321,7 +321,7 @@
       section: "Adresse de facturation",
       id: "champ-adresse1-membre",
       name: "adresse1",
-      label: "Adresse 1",
+      label: "Ligne un",
       type: "text",
       key: "adresse1",
       action: {
@@ -335,7 +335,7 @@
       section: "Adresse de facturation",
       id: "champ-adresse2-membre",
       name: "adresse2",
-      label: "Adresse 2",
+      label: "Ligne deux",
       type: "text",
       key: "adresse2",
       action: {
@@ -349,7 +349,7 @@
       section: "Adresse de facturation",
       id: "champ-adresse3-membre",
       name: "adresse3",
-      label: "Adresse 3",
+      label: "Ligne trois",
       type: "text",
       key: "adresse3",
       action: {
@@ -2852,9 +2852,9 @@
     const boutonDepartement = document.getElementById("modifier-departement-membre");
     const boutonTelephone = document.getElementById("modifier-telephone-membre");
     const actionsAdresseFacturation = [
-      { bouton: document.getElementById("modifier-adresse1-membre"), champ: "adresse1", label: "Adresse 1" },
-      { bouton: document.getElementById("modifier-adresse2-membre"), champ: "adresse2", label: "Adresse 2" },
-      { bouton: document.getElementById("modifier-adresse3-membre"), champ: "adresse3", label: "Adresse 3" }
+      { bouton: document.getElementById("modifier-adresse1-membre"), champ: "adresse1", label: "Ligne un" },
+      { bouton: document.getElementById("modifier-adresse2-membre"), champ: "adresse2", label: "Ligne deux" },
+      { bouton: document.getElementById("modifier-adresse3-membre"), champ: "adresse3", label: "Ligne trois" }
     ].filter((action) => action.bouton);
     const boutonFactures = document.getElementById("voir-factures-membre");
     const boutonIban = document.getElementById("modifier-iban-membre");
@@ -3608,9 +3608,9 @@ function afficherResumePointsPassion(compte) {
   }
 
   function libelleChampAdresseFacturation(champ) {
-    if (champ === "adresse1") return "Adresse 1";
-    if (champ === "adresse2") return "Adresse 2";
-    if (champ === "adresse3") return "Adresse 3";
+    if (champ === "adresse1") return "Ligne un";
+    if (champ === "adresse2") return "Ligne deux";
+    if (champ === "adresse3") return "Ligne trois";
 
     return "Adresse";
   }
@@ -5252,12 +5252,13 @@ function afficherResumePointsPassion(compte) {
   }
 
   function remplirChamp(id, valeur, texteSiVide = "Non renseigné") {
+    if (/^champ-(adresse[123]|iban|swift|rib)-membre$/.test(id)) texteSiVide = "–";
     const element = document.getElementById(id);
 
     if (!element) return;
 
     const texte = valeur || texteSiVide;
-    element.classList.toggle("lcdp-text-muted", !valeur && texteSiVide === "À renseigner lors de votre demande de DA");
+    element.classList.toggle("lcdp-text-muted", !valeur && texteSiVide === "–");
 
     if ("value" in element) {
       element.value = texte;
