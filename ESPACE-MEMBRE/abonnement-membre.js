@@ -638,12 +638,20 @@
 
   appliquerRoutesSite(document);
   initialiserTableauxAbonnements();
-  void initialiserFaqUtiliteAbonnement();
+  const faqPrete = initialiserFaqUtiliteAbonnement();
   const navigationPrete = Promise.allSettled([
     initialiserBandeau(), initialiserFooter()
   ]).then(resultats => {
     for (const resultat of resultats) {
       if (resultat.status === "rejected") console.error(resultat.reason);
+    }
+  });
+
+  // Ne révéler la page qu'après montage des FAQ et de la navigation.
+  Promise.allSettled([faqPrete, navigationPrete]).then(() => {
+    window.LCDP_terminerAttenteArrivee?.();
+    if (location.hash === "#lcdp-faq-bienfaiteur") {
+      document.getElementById("lcdp-faq-bienfaiteur")?.scrollIntoView({ block: "start" });
     }
   });
 
