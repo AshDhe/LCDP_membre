@@ -47,7 +47,7 @@
     if (!composants) {
       composants = Promise.all([
         chargerObjet('/HTMLBASE/04-workflow-abonnement.html', '[data-lcdp-box-workflow-abonnement]'),
-        chargerObjet('/HTMLBASE/04-card-recaporder.html', '[data-lcdp-box-card-recaporder]')
+        chargerObjet('/HTMLBASE/objet-bon-de-commande.html', '[data-lcdp-box-card-recaporder]')
       ]).catch(erreur => { composants = null; throw erreur; });
     }
     return composants;
