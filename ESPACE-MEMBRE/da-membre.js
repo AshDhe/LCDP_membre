@@ -595,7 +595,7 @@
     const afficherLibelleBoutonDa = () => {
       const libelle = document.createElement("span");
       const secondeLigne = document.createElement("strong");
-      secondeLigne.textContent = "Demande DA";
+      secondeLigne.textContent = "demande de DA";
       libelle.append("Faire ma", document.createElement("br"), secondeLigne);
       bouton.replaceChildren(libelle);
     };
@@ -631,7 +631,7 @@
     const retour = document.createElement("button");
     retour.type = "button";
     retour.className = "lcdp-button lcdp-button-secondary lcdp-button--haut-etroit";
-    retour.textContent = "Ne pas faire ma demande";
+    retour.textContent = "Annuler";
     retour.addEventListener("click", () => fermerWorkflowDa());
     actions.appendChild(retour);
     bloc.appendChild(actions);
