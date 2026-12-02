@@ -5,39 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Accueil de votre espace membre La Clé du Parc.">
   <title>La Clé du Parc - Accueil membre</title>
-  <!-- Centrage immédiat du spinner, avant config.js et le CSS distant. -->
-  <style>
-    #lcdp-accueil-attente,
-    #lcdp-navigation-attente:not([hidden]) {
-      position: fixed; inset: 0; z-index: 2147483646;
-      box-sizing: border-box; width: 100%; height: 100vh; height: 100dvh;
-      display: flex; align-items: center; justify-content: center;
-      margin: 0; padding: 0; background: #fff;
-    }
-    #lcdp-navigation-attente[hidden] { display: none !important; }
-    :is(#lcdp-accueil-attente, #lcdp-navigation-attente) .public-home__loading-inner {
-      display: flex; align-items: center; justify-content: center;
-      margin: 0; padding: 0; gap: 0;
-    }
-    :is(#lcdp-accueil-attente, #lcdp-navigation-attente) .lcdp-loading-spinner {
-      position: relative; display: flex; align-items: center; justify-content: center;
-      box-sizing: border-box; width: 64px; height: 64px; flex: 0 0 64px;
-    }
-    :is(#lcdp-accueil-attente, #lcdp-navigation-attente) .lcdp-loading-spinner > svg {
-      position: absolute; inset: 0; display: block; width: 100%; height: 100%;
-    }
-    :is(#lcdp-accueil-attente, #lcdp-navigation-attente) .lcdp-loading-spinner__track { color: rgba(6,95,70,.10); }
-    :is(#lcdp-accueil-attente, #lcdp-navigation-attente) .lcdp-loading-spinner__arc {
-      color: #e59834; animation: lcdp-attente-premier-rendu .8s linear infinite;
-    }
-    :is(#lcdp-accueil-attente, #lcdp-navigation-attente) .lcdp-loading-spinner__dot {
-      width: 8px; height: 8px; border-radius: 50%; background: #4e6838;
-    }
-    @keyframes lcdp-attente-premier-rendu { to { transform: rotate(360deg); } }
-    @media (prefers-reduced-motion: reduce) {
-      :is(#lcdp-accueil-attente, #lcdp-navigation-attente) .lcdp-loading-spinner__arc { animation: none; }
-    }
-  </style>
+  <link rel="stylesheet" href="https://lacleduparc.fr/OBJET/CSSBASE/lcdp-attente.css?v=20261202-attente-lot9-2">
   <script src="../config.js?v=20261117-deconnexion"></script>
   <script>
 
@@ -108,7 +76,7 @@
   <!-- Même CSS central que l'accueil public, résolu sur le domaine OBJET configuré. -->
   <script>
     (() => {
-      const href = window.LCDP_urlObjet("/CSSBASE/lcdp-central-mobile-first.css?v=20261201-dialogues-unifies");
+      const href = window.LCDP_urlObjet("/CSSBASE/lcdp-central-mobile-first.css?v=20261202-attente-lot9-2");
       document.write('<link rel="stylesheet" href="' + href.replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '">');
       document.write('<script src="' + window.LCDP_urlObjet("/JSBASE/02-footer.js") + '" data-lcdp-footer-autonome defer><\/script>');
     })();
@@ -132,9 +100,7 @@
   </script>
   <style>
     /* Uniquement l'état hidden et le formulaire sécurité conservé du membre. */
-    #lcdp-accueil-contenu[hidden], #lcdp-accueil-erreur[hidden], #lcdp-navigation-attente[hidden] { display: none !important; }
-    #lcdp-accueil-attente { position:fixed; inset:0; z-index:10000; }
-    #lcdp-navigation-attente:not([hidden]) { position:fixed; inset:0; z-index:2147483647; box-sizing:border-box; display:flex; align-items:center; justify-content:center; background:var(--lcdp-color-surface,#fff); }
+    #lcdp-accueil-contenu[hidden], #lcdp-accueil-erreur[hidden] { display: none !important; }
     /* Accueil membre : statut de règlement sous le message de bienvenue, puis action centrée. */
     .lcdp-page-accueil-membre #mention-suspension-abonnement-membre {
       display: flex;

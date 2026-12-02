@@ -348,7 +348,7 @@
   }
   async function chargerFondationsDa() {
     await chargerSocleDa();
-    await chargerCssObjetUneFois("/CSSBASE/lcdp-da-membre.css?v=20261126-confirmation-da-v25");
+    await chargerCssObjetUneFois("/CSSBASE/lcdp-da-membre.css?v=20261202-attente-lot9-2");
   }
 
   async function chargerDependancesAlerteDa() {

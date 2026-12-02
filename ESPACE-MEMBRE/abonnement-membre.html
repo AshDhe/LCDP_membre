@@ -11,19 +11,10 @@
       document.title = "Demande de droit d’abonnement (DA) - La Clé du Parc";
     }
   </script>
-  <style>
-    #lcdp-attente-da-public { display: none; }
-    html[data-lcdp-da-initialisation] body > .lcdp-site-page { visibility: hidden !important; }
-    html[data-lcdp-da-initialisation] #lcdp-attente-da-public {
-      position: fixed; inset: 0; z-index: 2147483646;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      gap: 16px; padding: 24px; text-align: center; background: #fff;
-    }
-    #lcdp-attente-da-public [hidden] { display: none !important; }
-  </style>
+  <link rel="stylesheet" href="https://lacleduparc.fr/OBJET/CSSBASE/lcdp-attente.css?v=20261202-attente-lot9-2">
   <script src="../config.js"></script>
   <script>
-    ["/CSSBASE/lcdp-central-mobile-first.css?v=20261201-dialogues-unifies",
+    ["/CSSBASE/lcdp-central-mobile-first.css?v=20261202-attente-lot9-2",
      "/CSSBASE/lcdp-offre-abonnement.css?v=20261126-couts-sous-titre-v29"].forEach(chemin => {
       document.write('<link rel="stylesheet" href="' + window.SITE_CONFIG.objetUrl(chemin) + '">');
     });
