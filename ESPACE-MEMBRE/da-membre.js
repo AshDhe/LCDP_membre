@@ -592,7 +592,7 @@
     const bouton = document.createElement("button");
     bouton.type = "button";
     bouton.className = "lcdp-button lcdp-button--haut-etroit lcdp-button-primary";
-    bouton.textContent = "Faire ma demande de DA";
+    bouton.textContent = "Faire ma demande DA";
     bouton.addEventListener("click", async () => {
       if (bouton.disabled) return;
       bouton.disabled = true;
@@ -612,7 +612,7 @@
         console.error(error);
         await afficherAlerteDa(error.message || "Erreur technique. Merci de réessayer.");
       } finally {
-        bouton.textContent = "Faire ma demande de DA";
+        bouton.textContent = "Faire ma demande DA";
         bouton.removeAttribute("aria-busy");
         bouton.removeAttribute("aria-label");
         bouton.disabled = false;

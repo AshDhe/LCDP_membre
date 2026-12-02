@@ -74,7 +74,7 @@
     if (typeof window.LCDP_ouvrirPresentationDaMembre !== "function") {
       await new Promise((resolve, reject) => {
         const script = document.createElement("script");
-        script.src = urlMembre("/ESPACE-MEMBRE/da-membre.js?v=20261202-format-bouton-v2");
+        script.src = urlMembre("/ESPACE-MEMBRE/da-membre.js?v=20261202-da-libelle-vert-v1");
         script.onload = resolve;
         script.onerror = () => reject(new Error("Module DA membre indisponible."));
         document.body.appendChild(script);
