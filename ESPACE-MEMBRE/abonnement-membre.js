@@ -541,9 +541,9 @@
 
   async function initialiserFaqUtiliteAbonnement() {
     const cibles = [
-      { racine: document.getElementById("lcdp-faq-utilite-abonnement"), question: "a quoi sert un abonnement", ouverte: true },
-      { racine: document.getElementById("lcdp-faq-souscription-abonnement"), question: "comment souscrire un abonnement", ouverte: false },
-      { racine: document.getElementById("lcdp-faq-droit-abonnement"), question: "qu est ce que le droit d abonnement da", ouverte: false }
+      { racine: document.getElementById("lcdp-faq-utilite-abonnement"), id: "q-b0734fb6-efd7-4f19-8575-e390ec3a41e4", ouverte: true },
+      { racine: document.getElementById("lcdp-faq-souscription-abonnement"), id: "q-d22882af-bef3-493a-b081-18f832ce0a7b", ouverte: false },
+      { racine: document.getElementById("lcdp-faq-droit-abonnement"), id: "q-7a188e48-bca4-4db6-befb-1ef4daa11bd7", ouverte: false }
     ].filter(cible => cible.racine);
     if (!cibles.length) return;
     try {
@@ -557,11 +557,9 @@
       const data = await response.json();
       if (!response.ok || data.success !== true || data.code !== "faq-membre" ||
           data.espace !== "membre" || !Array.isArray(data.blocs)) throw new Error("FAQ indisponible.");
-      const normaliser = valeur => String(valeur || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase().replace(/[’']/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
       if (typeof window.LCDP_FAQ?.afficher !== "function") throw new Error("Accordéon indisponible.");
-      for (const { racine, question, ouverte } of cibles) {
-        const bloc = data.blocs.find(item => normaliser(item.titre) === question);
+      for (const { racine, id, ouverte } of cibles) {
+        const bloc = data.blocs.find(item => String(item.id) === id);
         if (bloc) window.LCDP_FAQ.afficher(racine, [bloc], { ouvrirPremier: ouverte });
         else racine.textContent = "Cette question de la FAQ est momentanément indisponible.";
       }
