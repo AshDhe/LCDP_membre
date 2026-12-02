@@ -85,6 +85,10 @@
       exclusiviteCle = true;
       verrouillerNavigation();
       if(boutonAnnuler) boutonAnnuler.hidden=true;
+      if (ouverture.geoOptin?.required === true) {
+        masquerAttenteInitiale();
+        await traiterOptinGeolocalisationTransfert(ouverture.geoOptin);
+      }
       if (repriseTelephoneMaitre) {
         // Après une panne/recharge, relire l'étape réelle depuis le serveur.
         // Le verrou, le check-in et le navigateur propriétaire sont conservés.
@@ -1275,6 +1279,89 @@
       window.LCDP_ParcoursMaCle?.indiquerEtape(4);
     } else if (precedent.etat) {
       afficherControleAcces(precedent.etat);
+    }
+  }
+
+  async function traiterOptinGeolocalisationTransfert(optin) {
+    if (!optin.transferId || !optin.texte || !optin.version) throw Error("Le renouvellement de géolocalisation est indisponible.");
+    const permission = typeof navigator.permissions?.query === "function"
+      ? await Promise.resolve().then(() => navigator.permissions.query({name:"geolocation"})).catch(() => null)
+      : null;
+    const slot = document.getElementById("lcdp-lightbox-slot");
+    if (!slot) throw Error("Dialogue de géolocalisation indisponible.");
+    const focusInitial = document.activeElement;
+    slot.replaceChildren(await chargerFragmentObjet("/HTMLBASE/02-dialogue-question-choix.html"));
+    const dialogue = slot.querySelector('[data-lcdp-dialogue-reference="choix"]');
+    const titre = slot.querySelector("[data-lcdp-dialogue-titre]");
+    const texte = slot.querySelector("[data-lcdp-dialogue-message]");
+    const annuler = slot.querySelector('[data-lcdp-dialogue-action="annuler"]');
+    const confirmer = slot.querySelector('[data-lcdp-dialogue-action="confirmer"]');
+    if (!dialogue || !titre || !texte || !annuler || !confirmer) {
+      slot.replaceChildren(); throw Error("Dialogue de géolocalisation incomplet.");
+    }
+    titre.textContent = "Autorisation de géolocalisation";
+    // Le texte et sa version viennent du serveur : la preuve correspond au texte présenté.
+    texte.textContent = "Votre navigateur propriétaire est désormais celui que vous utilisez. " + optin.texte;
+    annuler.textContent = "Pas maintenant";
+    confirmer.textContent = "Autoriser la géolocalisation";
+    function demanderPermission() {
+      if (!window.isSecureContext || !navigator.geolocation) return Promise.resolve("indisponible");
+      if (permission?.state === "granted") return Promise.resolve("deja_accordee");
+      if (permission?.state === "denied") return Promise.resolve("deja_refusee");
+      return new Promise(resolve => {
+        try {
+          navigator.geolocation.getCurrentPosition(
+            () => resolve("accordee"),
+            erreur => resolve(erreur.code === 1 ? "refusee" : "indisponible"),
+            {enableHighAccuracy:false,timeout:15000,maximumAge:0}
+          );
+        } catch { resolve("indisponible"); }
+      });
+    }
+    const choix = await new Promise(resolve => {
+      let termine = false;
+      function fermer(valeur) {
+        if (termine) return;
+        termine = true;
+        document.removeEventListener("keydown", clavier);
+        slot.replaceChildren();
+        if (focusInitial?.isConnected) focusInitial.focus();
+        resolve(valeur);
+      }
+      function clavier(event) {
+        if (event.key === "Escape") {event.preventDefault();fermer({consentement:false});}
+        if (event.key === "Tab") {
+          event.preventDefault();
+          (document.activeElement === annuler ? confirmer : annuler).focus();
+        }
+      }
+      annuler.addEventListener("click", () => fermer({consentement:false}), {once:true});
+      // La permission native démarre directement sur le clic, sans attendre le réseau.
+      confirmer.addEventListener("click", () => fermer({consentement:true,permission:demanderPermission()}), {once:true});
+      dialogue.addEventListener("click", event => {if(event.target===dialogue) fermer({consentement:false});});
+      document.addEventListener("keydown", clavier);
+      annuler.focus();
+    });
+    async function enregistrer(body) {
+      // Même identifiant de transfert au réessai : le SQL ne crée pas de doublon.
+      let dernier;
+      for(let i=0;i<2;i++){
+        try {
+          const r=await appelerApi("/geolocation/optin",{method:"POST",body:{transferId:optin.transferId,...body}});
+          if(r?.recorded!==true)throw Error("L’enregistrement de l’opt-in n’est pas confirmé.");
+          return;
+        }catch(e){if(e?.sessionRemplaceeTraitee || e?.reason==="key_in_use")throw e;dernier=e;}
+      }
+      throw dernier;
+    }
+    await enregistrer({action:"decision",consentement:choix.consentement});
+    if(!choix.consentement)return;
+    const resultat=await choix.permission;
+    await enregistrer({action:"permission",permission:resultat});
+    if(["refusee","deja_refusee"].includes(resultat)){
+      await afficherAlerte("Votre opt-in est enregistré. Autorisez la localisation dans les réglages de votre navigateur ou de votre téléphone pour les contrôles d’accès qui la nécessitent.",{profil:"information",titre:"Géolocalisation"});
+    }else if(resultat==="indisponible"){
+      await afficherAlerte("Votre opt-in est enregistré. La position reste indisponible ; vérifiez les réglages de votre téléphone.",{profil:"information",titre:"Géolocalisation"});
     }
   }
 
