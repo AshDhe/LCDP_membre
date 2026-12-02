@@ -50,7 +50,7 @@
     const slot = document.getElementById("lcdp-bandeau-slot");
     slot.replaceChildren(await chargerFragment("/ESPACE-MEMBRE/box-bandeau-nav-membre.html"));
     appliquerRoutesSite(slot);
-    await chargerScriptUneFois("/ESPACE-MEMBRE/box-menu-burger-membre.js?v=20261202-format-bouton-v2");
+    await chargerScriptUneFois("/ESPACE-MEMBRE/box-menu-burger-membre.js?v=20261202-da-deux-lignes-v3");
     if (typeof window.LCDP_initialiserMenuBurgerMembre === "function") {
       await window.LCDP_initialiserMenuBurgerMembre();
     }
@@ -74,7 +74,7 @@
     if (typeof window.LCDP_ouvrirPresentationDaMembre !== "function") {
       await new Promise((resolve, reject) => {
         const script = document.createElement("script");
-        script.src = urlMembre("/ESPACE-MEMBRE/da-membre.js?v=20261202-da-libelle-vert-v1");
+        script.src = urlMembre("/ESPACE-MEMBRE/da-membre.js?v=20261202-da-deux-lignes-v3");
         script.onload = resolve;
         script.onerror = () => reject(new Error("Module DA membre indisponible."));
         document.body.appendChild(script);

@@ -591,8 +591,15 @@
 
     const bouton = document.createElement("button");
     bouton.type = "button";
-    bouton.className = "lcdp-button lcdp-button--haut-etroit lcdp-button-primary";
-    bouton.textContent = "Faire ma demande DA";
+    bouton.className = "lcdp-button lcdp-button--haut-etroit lcdp-button--deux-niveaux lcdp-button-primary";
+    const afficherLibelleBoutonDa = () => {
+      const libelle = document.createElement("span");
+      const secondeLigne = document.createElement("strong");
+      secondeLigne.textContent = "Demande DA";
+      libelle.append("Faire ma", document.createElement("br"), secondeLigne);
+      bouton.replaceChildren(libelle);
+    };
+    afficherLibelleBoutonDa();
     bouton.addEventListener("click", async () => {
       if (bouton.disabled) return;
       bouton.disabled = true;
@@ -612,7 +619,7 @@
         console.error(error);
         await afficherAlerteDa(error.message || "Erreur technique. Merci de réessayer.");
       } finally {
-        bouton.textContent = "Faire ma demande DA";
+        afficherLibelleBoutonDa();
         bouton.removeAttribute("aria-busy");
         bouton.removeAttribute("aria-label");
         bouton.disabled = false;
@@ -718,14 +725,6 @@
 
     initialiserValeursFormulaireDa(form, membre, parrain);
     organiserFormulaireDa(form);
-    // Les marqueurs obligatoires et les commandes suivent le composant commun.
-    const boutonFermerDa = form.querySelector("#bouton-annuler-da");
-    if (boutonFermerDa) {
-      const libelle = document.createElement("span");
-      libelle.append("Fermer demande", document.createElement("br"), "de DA");
-      boutonFermerDa.replaceChildren(libelle);
-      boutonFermerDa.addEventListener("click", demanderQuitterDa);
-    }
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
@@ -762,8 +761,7 @@
         champLectureSeule("da-adresse3", "adresse3", "Complément (facultatif)", "text", "Complément (facultatif)")
       ],
       boutons: [
-        { id: "bouton-transmettre-da", type: "submit", label: "Transmettre", style: "lcdp-button-primary" },
-        { id: "bouton-annuler-da", type: "button", label: "Fermer demande de DA", style: "lcdp-button-secondary lcdp-button--haut-etroit" }
+        { id: "bouton-transmettre-da", type: "submit", label: "Transmettre", style: "lcdp-button-primary" }
       ],
       noteHtml: `Ce formulaire est soumis au <a href="${construireUrlPublic(PAGE_REGLEMENT_APPLICATION)}" target="_blank" rel="noopener noreferrer">règlement de l’application</a>.`
     };
