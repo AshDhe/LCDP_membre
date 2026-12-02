@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="https://lacleduparc.fr/OBJET/CSSBASE/lcdp-attente.css?v=20261202-attente-lot9-2">
   <script src="../config.js?v=20261202-css-dialogues-v2"></script>
   <script>
-    ["/CSSBASE/lcdp-central-mobile-first.css?v=20261202-tabloabo-entete-v2"].forEach(chemin => {
+    ["/CSSBASE/lcdp-central-mobile-first.css?v=20261202-tabloabo-titre-v1"].forEach(chemin => {
       document.write('<link rel="stylesheet" href="' + window.SITE_CONFIG.objetUrl(chemin) + '">');
     });
   </script>
@@ -113,7 +113,7 @@
     <div id="lcdp-footer-slot"></div>
     <template id="lcdp-tableaux-abonnements">
       <div class="lcdp-offre-abonnement">
-        <p class="lcdp-offre-abonnement__intro">Privilège standard</p>
+        <p class="lcdp-offre-abonnement__intro">Extension possible des privilèges d’invitation</p>
         <p class="lcdp-offre-abonnement__etat" role="status" aria-live="polite">Chargement des offres…</p>
         <div class="lcdp-offre-abonnement__scroll" hidden role="region" aria-label="Offres d’abonnement" tabindex="0">
           <div class="lcdp-offre-abonnement__liste lcdp-stack-small"></div>
@@ -126,6 +126,6 @@
     document.write('<script src="' + window.SITE_CONFIG.objetUrl("/JSBASE/documents-legaux.js") + '"><\/script>');
     document.write('<script src="' + window.SITE_CONFIG.publicUrl("/ESPACE-PUBLIC/faq-accordeon.js?v=20261126-exemples") + '"><\/script>');
   </script>
-  <script src="./abonnement-membre.js?v=20261202-tabloabo-entete-v2"></script>
+  <script src="./abonnement-membre.js?v=20261202-tabloabo-titre-v1"></script>
 </body>
 </html>
