@@ -246,45 +246,61 @@
           if (role) el.setAttribute("role", role);
           return el;
         };
-        const ligne = creer("div","ligne",null,"row");
+        const ligne = creer("article","ligne");
         ligne.classList.add("lcdp-boxtext","lcdp-boxtext--cartouche-compact");
-        const abo = creer("div","abonnement",null,"rowheader");
+        const abo = creer("div","abonnement");
         const identite = creer("div","identite");
         identite.append(creer("span","nom",o.nomabo.toLocaleUpperCase("fr-FR")),creer("span","code","("+code+")"));
         const pastilleDuree = creer("span",null,duree);
         pastilleDuree.className = "lcdp-ui-badge lcdp-ui-badge--green";
         abo.append(identite,pastilleDuree);
-        const debutCell = creer("div","demarrage",null,"cell");
+        const debutCell = creer("div","demarrage");
         debutCell.append(creer("span","detail",detail),creer("span","debut",debut));
-        const privileges = creer("div","privileges",null,"presentation");
-        const quotas = creer("div","quotas",null,"presentation");
+        const privileges = creer("div","privileges");
+        const quotas = creer("table",null);
+        quotas.className = "lcdp-tabloabo__grille";
+        quotas.setAttribute("aria-label","Privilèges standards des invitations");
         const labels = ["DUO","DUO+","FAMILLE","Max Duo"];
-        quotas.append(creer("span","libelle","Invité","rowheader"));
-        labels.forEach(label=>quotas.append(creer("span","label-mobile",label,"columnheader")));
+        const colgroup = creer("colgroup",null);
+        for (let i=0;i<5;i++) colgroup.append(creer("col",null));
+        const thead = creer("thead",null), tbody = creer("tbody",null);
+        const entete = creer("tr",null);
+        const th = (libelle,classe,scope) => {
+          const cellule = creer("th",classe,libelle);
+          cellule.setAttribute("scope",scope);
+          return cellule;
+        };
+        entete.append(th("Invité","libelle","col"));
+        labels.forEach(label=>entete.append(th(label,"label-mobile","col")));
+        thead.append(entete);
         function ajouterLigneQuotas(libelle, valeurs, unite) {
-          quotas.append(creer("span","libelle",libelle,"rowheader"));
+          const rang = creer("tr",null);
+          rang.append(th(libelle,"libelle","row"));
           valeurs.forEach((valeur,i)=>{
-            const cellule = creer("div","quota",null,"cell");
+            const cellule = creer("td",null);
             cellule.setAttribute("aria-label",labels[i]+" : "+(valeur === null ? "non applicable" : valeur+" "+unite));
             if (valeur !== null) {
               const pastille = creer("span",null,valeur);
               pastille.className = "lcdp-pastille-compteur";
               cellule.append(pastille);
             }
-            quotas.append(cellule);
+            rang.append(cellule);
           });
+          tbody.append(rang);
         }
         ajouterLigneQuotas("par accès",[1,0,o.famille,null],"invité(s) par accès");
         ajouterLigneQuotas("par abonnement",[null,null,null,o.maxduo],"invités DUO différents par abonnement");
-        // Possibilité de principe, pas une confirmation de disponibilité commerciale.
-        const libelleExtension = creer("span","libelle","Extension possible","rowheader");
+        const extension = creer("tr",null);
+        const libelleExtension = th("Extension possible","libelle","row");
         libelleExtension.classList.add("lcdp-offre-abonnement__extension");
-        quotas.append(libelleExtension);
+        extension.append(libelleExtension);
         labels.forEach(label=>{
-          const cellule = creer("span","extension","Oui","cell");
+          const cellule = creer("td","extension","Oui");
           cellule.setAttribute("aria-label","Extension "+label+" : oui, selon les offres disponibles");
-          quotas.append(cellule);
+          extension.append(cellule);
         });
+        tbody.append(extension);
+        quotas.append(colgroup,thead,tbody);
         privileges.append(quotas);
         ligne.append(abo,debutCell,privileges);
         fragment.append(ligne);
