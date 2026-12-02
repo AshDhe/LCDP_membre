@@ -549,7 +549,7 @@
     labelZone.classList.add("lcdp-box-champ-formulaire__label-zone--sans-retour");
     const acheter=document.createElement("a");
     acheter.className="lcdp-ui-badge--action lcdp-ui-badge--amber";
-    acheter.textContent=aDesTemoins?"Ajouter":"Acheter";
+    acheter.textContent="Nouvel accessoire";
     acheter.href=construireUrlMembre("/ESPACE-MEMBRE/accessoires-acces.html");
     acheter.addEventListener("click", ouvrirAccessoiresDepuisCompte);
     labelZone.append(label,acheter);
@@ -557,7 +557,7 @@
     if(!aDesTemoins){
       const valeur=document.createElement("span");
       valeur.className="lcdp-box-champ-formulaire__lecture";
-      valeur.textContent="–";
+      valeur.textContent="Aucun accessoire";
       ligne.append(valeur);
     }
     if(aDesTemoins){
