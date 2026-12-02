@@ -755,15 +755,15 @@
         champTexte("da-autoloisir", "autoloisir", "Vos trois loisirs préférés", true, "Vos trois loisirs préférés (100 caractères maximum)", "textarea", "text", 100),
         champTexte("da-autonouschoisir", "autonouschoisir", "Pourquoi La Clé du Parc ?", true, "Votre motivation (100 caractères maximum)", "textarea", "text", 100),
         champEmailParrain(),
-        champLectureSeule("da-iban", "iban", "IBAN", "text", "IBAN remboursement"),
-        champLectureSeule("da-swift", "swift", "BIC / SWIFT", "text", "BIC / SWIFT"),
-        champLectureSeule("da-rib", "rib", "Titulaire du RIB", "text", "Nom sur votre RIB"),
+        champLectureSeule("da-iban", "iban", "IBAN", "text", "Numéro de l’IBAN"),
+        champLectureSeule("da-swift", "swift", "BIC / SWIFT", "text", "Code BIC Swift"),
+        champLectureSeule("da-rib", "rib", "Titulaire du RIB", "text", "Nom du titulaire sur le RIB"),
         champLectureSeule("da-adresse1", "adresse1", "Numéro et voie", "text", "Numéro et voie"),
         champLectureSeule("da-adresse2", "adresse2", "Code postal et ville", "text", "Code postal et ville"),
         champLectureSeule("da-adresse3", "adresse3", "Complément (facultatif)", "text", "Complément (facultatif)")
       ],
       boutons: [
-        { id: "bouton-transmettre-da", type: "submit", label: "Transmettre", style: "lcdp-button-primary" }
+        { id: "bouton-transmettre-da", type: "submit", label: "Transmettre ma demande de DA", style: "lcdp-button-primary lcdp-button--haut-etroit" }
       ],
       noteHtml: `Ce formulaire est soumis au <a href="${construireUrlPublic(PAGE_REGLEMENT_APPLICATION)}" target="_blank" rel="noopener noreferrer">règlement de l’application</a>.`
     };
@@ -786,29 +786,49 @@
     if (sectionEtatCivil) {
       const wrapperNom = deplacerChampDansSectionDa(form, sectionEtatCivil, "nommembre");
       const wrapperPrenom = deplacerChampDansSectionDa(form, sectionEtatCivil, "prenommembre");
-      ajouterActionModificationEtatCivilDa(form, wrapperNom, "nommembre", "Nom", "modifier-nom-da-membre");
-      ajouterActionModificationEtatCivilDa(form, wrapperPrenom, "prenommembre", "Prénom", "modifier-prenom-da-membre");
+      ajouterActionModificationChampDa(form, wrapperNom, "nommembre", "Nom", "modifier-nom-da-membre", { etatCivil: true, autocomplete: "family-name" });
+      ajouterActionModificationChampDa(form, wrapperPrenom, "prenommembre", "Prénom", "modifier-prenom-da-membre", { etatCivil: true, autocomplete: "given-name" });
       deplacerChampDansSectionDa(form, sectionEtatCivil, "emailmembre");
     }
 
-    const sectionRemboursement = creerSectionFormulaireDa(form, "IBAN de remboursement", "iban");
-
+    const sectionRemboursement = creerSectionFormulaireDa(form, "IBAN de remboursement", "iban", true);
     if (sectionRemboursement) {
-      deplacerChampDansSectionDa(form, sectionRemboursement, "iban");
-      deplacerChampDansSectionDa(form, sectionRemboursement, "swift");
-      deplacerChampDansSectionDa(form, sectionRemboursement, "rib");
+      organiserChampCoordonneesDa(form, sectionRemboursement, "iban", "IBAN", true);
+      organiserChampCoordonneesDa(form, sectionRemboursement, "swift", "BIC / SWIFT", false);
+      organiserChampCoordonneesDa(form, sectionRemboursement, "rib", "Titulaire du RIB", false);
     }
 
-    const sectionAdresseFacturation = creerSectionFormulaireDa(form, "Adresse de facturation", "adresse1");
-
+    const sectionAdresseFacturation = creerSectionFormulaireDa(form, "Adresse de facturation", "adresse1", true);
     if (sectionAdresseFacturation) {
-      deplacerChampDansSectionDa(form, sectionAdresseFacturation, "adresse1");
-      deplacerChampDansSectionDa(form, sectionAdresseFacturation, "adresse2");
-      deplacerChampDansSectionDa(form, sectionAdresseFacturation, "adresse3");
+      organiserChampCoordonneesDa(form, sectionAdresseFacturation, "adresse1", "Numéro et voie", true, "address-line1");
+      organiserChampCoordonneesDa(form, sectionAdresseFacturation, "adresse2", "Code postal et ville", true, "address-line2");
+      organiserChampCoordonneesDa(form, sectionAdresseFacturation, "adresse3", "Complément (facultatif)", false, "address-line3");
     }
 
     configurerAdresseFacturationDa(form);
     obtenirChampEtatCivilMajDa(form);
+    const bouton = form.querySelector("#bouton-transmettre-da");
+    if (bouton) afficherLibelleTransmissionDa(bouton);
+  }
+
+  function organiserChampCoordonneesDa(form, section, name, label, required, autocomplete = "off") {
+    const wrapper = deplacerChampDansSectionDa(form, section, name);
+    const input = form.querySelector(`[name="${name}"]`);
+    if (!wrapper || !input) return;
+
+    input.setAttribute("aria-label", label);
+    if (required) input.setAttribute("aria-required", "true");
+    wrapper.querySelector("[data-lcdp-champ-label-zone]")?.remove();
+
+    if (input.readOnly) {
+      ajouterActionModificationChampDa(form, wrapper, name, label, "modifier-" + name + "-da-membre", { required, autocomplete });
+    }
+  }
+
+  function afficherLibelleTransmissionDa(bouton) {
+    const libelle = document.createElement("span");
+    libelle.append("Transmettre ma", document.createElement("br"), "demande de DA");
+    bouton.replaceChildren(libelle);
   }
 
   function configurerAdresseFacturationDa(form) {
@@ -847,7 +867,7 @@
     }
   }
 
-  function creerSectionFormulaireDa(form, titre, nameReference) {
+  function creerSectionFormulaireDa(form, titre, nameReference, required = false) {
     const reference = trouverWrapperChampDa(form, nameReference);
 
     if (!reference || !reference.parentNode) return null;
@@ -859,6 +879,12 @@
       const h3 = document.createElement("h3");
       h3.className = "lcdp-box-champ-formulaire__heading";
       h3.textContent = titre;
+      if (required) {
+        const etoile = document.createElement("span");
+        etoile.className = "lcdp-box-champ-formulaire__required";
+        etoile.textContent = "*";
+        h3.appendChild(etoile);
+      }
       section.appendChild(h3);
     }
 
@@ -892,7 +918,7 @@
     );
   }
 
-  function ajouterActionModificationEtatCivilDa(form, wrapper, name, label, boutonId) {
+  function ajouterActionModificationChampDa(form, wrapper, name, label, boutonId, options = {}) {
     const input = form.querySelector(`[name="${name}"]`);
     const zoneControl = wrapper?.querySelector("[data-lcdp-champ-control]") || input?.parentNode;
 
@@ -919,11 +945,12 @@
       event.preventDefault();
       event.stopPropagation();
 
-      const nouvelleValeur = await ouvrirDialogueEtatCivilDa({
+      const nouvelleValeur = await ouvrirDialogueModificationChampDa({
         label,
         name,
         value: input.value || "",
-        autocomplete: name === "nommembre" ? "family-name" : "given-name"
+        required: options.required !== false,
+        autocomplete: options.autocomplete || "off"
       });
 
       if (nouvelleValeur === null) {
@@ -931,13 +958,13 @@
       }
 
       input.value = nouvelleValeur;
-      obtenirChampEtatCivilMajDa(form).value = "true";
+      if (options.etatCivil) obtenirChampEtatCivilMajDa(form).value = "true";
     });
 
     zoneControl.appendChild(bouton);
   }
 
-  async function ouvrirDialogueEtatCivilDa(options) {
+  async function ouvrirDialogueModificationChampDa(options) {
     const conteneur = document.createElement("div");
     const focusInitial = document.activeElement;
     let retirerDialogue = () => conteneur.remove();
@@ -979,7 +1006,7 @@
       input.id = id;
       input.name = options.name;
       input.type = "text";
-      input.required = true;
+      input.required = options.required !== false;
       input.autocomplete = options.autocomplete || "off";
       input.value = options.value || "";
 
@@ -1009,7 +1036,7 @@
 
           const valeur = String(input.value || "").trim().replace(/\s+/g, " ");
 
-          if (!valeur) {
+          if (!valeur && options.required !== false) {
             erreur.textContent = options.label + " est obligatoire.";
             erreur.hidden = false;
             input.focus();
@@ -1084,7 +1111,7 @@
     remplirInput(form, "autoquali", membre.autoquali || "", false);
     remplirInput(form, "autoloisir", membre.autoloisir || "", false);
     remplirInput(form, "autonouschoisir", membre.autonouschoisir || "", false);
-    // Une coordonnée existante se modifie uniquement dans Mon compte.
+    // Les coordonnées existantes restent en lecture, modifiables par le dialogue commun.
     for (const nom of ["iban", "swift", "rib", "adresse1", "adresse2", "adresse3"]) {
       const valeur = String(membre[nom] || "").trim();
       remplirInput(form, nom, valeur, valeur !== "");
@@ -1221,7 +1248,7 @@ form.dataset.lcdpTransmissionDaEnCours =
        */
       if (bouton && bouton.isConnected) {
         bouton.disabled = false;
-        bouton.textContent = "Transmettre";
+        afficherLibelleTransmissionDa(bouton);
       }
 
       const message =
@@ -1241,7 +1268,7 @@ form.dataset.lcdpTransmissionDaEnCours =
         bouton.isConnected
       ) {
         bouton.disabled = false;
-        bouton.textContent = "Transmettre";
+        afficherLibelleTransmissionDa(bouton);
       }
     }
   }
@@ -1327,9 +1354,9 @@ form.dataset.lcdpTransmissionDaEnCours =
     if (!payload.autoloisir) return "Vos trois loisirs sont obligatoires.";
     if (!payload.autonouschoisir) return "Pourquoi La Clé du Parc ? est obligatoire.";
     if (payload.autoquali.length > 100 || payload.autoloisir.length > 100 || payload.autonouschoisir.length > 100) return "Les champs limités ne doivent pas dépasser 100 caractères.";
-    if (!payload.iban && !payload.swift && !payload.rib) return "Les coordonnées bancaires de remboursement sont obligatoires.";
-    if (payload.iban && !/^[A-Z]{2}[0-9A-Z]{13,32}$/.test(payload.iban)) return "Votre IBAN est invalide. S’il est déjà renseigné, corrigez-le dans Mon compte.";
-    if (payload.swift && !/^[A-Z0-9]{8}([A-Z0-9]{3})?$/.test(payload.swift)) return "Votre BIC / SWIFT est invalide. S’il est déjà renseigné, corrigez-le dans Mon compte.";
+    if (!payload.iban) return "L’IBAN de remboursement est obligatoire.";
+    if (payload.iban && !/^[A-Z]{2}[0-9A-Z]{13,32}$/.test(payload.iban)) return "Votre IBAN est invalide. Corrigez-le dans ce formulaire.";
+    if (payload.swift && !/^[A-Z0-9]{8}([A-Z0-9]{3})?$/.test(payload.swift)) return "Votre BIC / SWIFT est invalide. Corrigez-le dans ce formulaire.";
     if (!payload.adresse1) return "L’adresse de facturation est obligatoire.";
     if (!payload.adresse2) return "Le deuxième champ d’adresse de facturation est obligatoire.";
 
