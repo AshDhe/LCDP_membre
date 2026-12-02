@@ -494,7 +494,7 @@
 
     appliquerRoutesSite(slot);
 
-    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/box-menu-burger-membre.js?v=20261202-choix-compte-v1");
+    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/box-menu-burger-membre.js?v=20261202-galerie-centrage-v3");
   }
 
   async function initialiserBurgerMembre(etat) {
