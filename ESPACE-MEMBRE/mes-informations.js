@@ -1269,6 +1269,11 @@
       console.error("SERVICE : demandes Duo Actif indisponibles",err);
       afficherSlotService(listeDuoActif,"Impossible de charger les demandes Duo Actif.");
     });
+    // Rubriques indépendantes, repliées par défaut ; le Club reste visible.
+    for (const nom of ["etat-civil", "facturation", "remboursement", "securite"]) {
+      const rubrique = fields.querySelector('[data-lcdp-compte-section="' + nom + '"]');
+      window.LCDP_rendreRubriqueRepliable?.(rubrique, { deployee: false });
+    }
     fields.setAttribute("data-lcdp-compte-sections", "");
   }
 
