@@ -543,7 +543,8 @@
       { racine: document.getElementById("lcdp-faq-utilite-abonnement"), id: "q-b0734fb6-efd7-4f19-8575-e390ec3a41e4", ouverte: true },
       { racine: document.getElementById("lcdp-faq-cout-abonnement"), id: "question-1", ouverte: false },
       { racine: document.getElementById("lcdp-faq-souscription-abonnement"), id: "q-d22882af-bef3-493a-b081-18f832ce0a7b", ouverte: false },
-      { racine: document.getElementById("lcdp-faq-droit-abonnement"), id: "q-7a188e48-bca4-4db6-befb-1ef4daa11bd7", ouverte: false }
+      { racine: document.getElementById("lcdp-faq-droit-abonnement"), id: "q-7a188e48-bca4-4db6-befb-1ef4daa11bd7", ouverte: false },
+      { racine: document.getElementById("lcdp-faq-bienfaiteur"), id: "q-0b9c70c2-7e19-446f-8b0a-3555da9dd786", ouverte: false }
     ].filter(cible => cible.racine);
     if (!cibles.length) return;
     try {
