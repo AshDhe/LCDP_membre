@@ -28,17 +28,9 @@
   let chargementCSS, chargementCB;
   function assurerCSS() {
     if (!chargementCSS) {
-      const charger = chemin => new Promise((resolve,reject) => {
-        const lien = document.createElement("link");
-        lien.rel = "stylesheet";
-        lien.href = url("objet",chemin);
-        lien.onload = resolve;
-        lien.onerror = () => {lien.remove();reject(Error("CSS officiel indisponible."));};
-        document.head.appendChild(lien);
-      });
       chargementCSS = Promise.all([
-        charger("/CSSBASE/lcdp-boite-dialogue.css"),
-        charger("/CSSBASE/lcdp-tunnel-paiement.css?v=20261127-impaye-proprietaire")
+        window.LCDP_chargerCssDialogueUneFois(url("objet","/CSSBASE/lcdp-boite-dialogue.css")),
+        window.LCDP_chargerCssProprietaireUneFois(url("objet","/CSSBASE/lcdp-paiement.css?v=20261202-paiement-convergence-v1"))
       ]).catch(erreur=>{chargementCSS=null;throw erreur;});
     }
     return chargementCSS;
@@ -296,7 +288,7 @@
       await retourListe();
       return;
     }
-    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/paiement-cb.js?v=20261126-retour-liste-v18");
+    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/paiement-cb.js?v=20261202-paiement-convergence-v1");
     if (typeof window.LCDP_monterPaiementCB !== "function") throw Error("Service de paiement indisponible.");
     await window.LCDP_monterPaiementCB(slot,{
       orderid,echeance:numeroEcheance || 1,source:"suspension",retour:"",

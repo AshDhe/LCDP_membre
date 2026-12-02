@@ -10,7 +10,7 @@
 
   
 
-  <script src="../config.js?v=20261202-css-dialogues-v2"></script>
+  <script src="../config.js?v=20261202-paiement-convergence-v1"></script>
   <script>
     (() => {
       const cfg = window.SITE_CONFIG || {};
@@ -87,10 +87,10 @@
       // Le spinner de PLANIFIER est un SVG inline, comme celui de l’accueil membre.
 
       const feuillesCssObjet = [
-        "/CSSBASE/lcdp-central-mobile-first.css?v=20261202-commande-convergence-v1",
-        "/CSSBASE/lcdp-planifier.css?v=20261202-attente-lot9-2",
+        "/CSSBASE/lcdp-central-mobile-first.css?v=20261202-paiement-convergence-v1",
+        "/CSSBASE/lcdp-planifier.css?v=20261202-paiement-convergence-v1",
         // Conservé provisoirement en fin de cascade : variantes hors COMMANDE.
-        "/CSSBASE/lcdp-objets-specifiques.css?v=20261202-da-formulaire-commun-v1"
+        "/CSSBASE/lcdp-objets-specifiques.css?v=20261202-paiement-convergence-v1"
       ];
 
       feuillesCssObjet.forEach((chemin) => {
@@ -115,15 +115,7 @@
 
 
 
-  <script>
-    // Sources uniques partagées avec les autres espaces, cascade historique conservée.
-    [
-      "/CSSBASE/lcdp-tunnel-paiement.css?v=20261127-proprietaire"
-    ].forEach(path => {
-      const href = window.LCDP_urlObjet(path);
-      document.write('<link rel="stylesheet" href="' + href.replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '">');
-    });
-  </script>
+
 </head>
 
 <body data-lcdp-suivi-vt-abo="vt-reserver-membre" class="lcdp-app-page lcdp-page-reserver">

@@ -875,7 +875,7 @@
     if (!chargementCommun) {
       chargementCommun = new Promise((resolve, reject) => {
         const script = document.createElement("script");
-        script.src = window.SITE_CONFIG.objetUrl("/JSBASE/chargement-css-proprietaires.js?v=20261202-dialogues-v1");
+        script.src = window.SITE_CONFIG.objetUrl("/JSBASE/chargement-css-proprietaires.js?v=20261202-paiement-convergence-v1");
         script.onload = () => window.LCDP_CSS_PROPRIETAIRES
           ? resolve(window.LCDP_CSS_PROPRIETAIRES)
           : (script.remove(), reject(new Error("Chargeur CSS commun non initialisé.")));

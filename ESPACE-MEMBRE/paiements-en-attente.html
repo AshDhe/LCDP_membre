@@ -7,7 +7,7 @@
 
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Régulariser les échéances d’abonnement.">
-  <script src="../config.js?v=20261202-css-dialogues-v2"></script>
+  <script src="../config.js?v=20261202-paiement-convergence-v1"></script>
   <script>
     (() => {
       const cfg = window.SITE_CONFIG || {};
@@ -19,13 +19,12 @@
       window.LCDP_urlPublic = path => typeof cfg.publicUrl === "function" ? cfg.publicUrl(path) : joindre(publicBase, path);
       window.LCDP_urlMembre = path => typeof cfg.membreUrl === "function" ? cfg.membreUrl(path) : joindre(membreBase, path);
       window.LCDP_urlObjet = path => typeof cfg.objetUrl === "function" ? cfg.objetUrl(path) : joindre(objetBase, path);
-      document.write('<link rel="stylesheet" href="' + window.LCDP_urlObjet('/CSSBASE/lcdp-central-mobile-first.css?v=20261127-impaye-proprietaire') + '">');
+      document.write('<link rel="stylesheet" href="' + window.LCDP_urlObjet('/CSSBASE/lcdp-central-mobile-first.css?v=20261202-paiement-convergence-v1') + '">');
       document.write('<link rel="stylesheet" href="' + window.LCDP_urlObjet('/CSSBASE/lcdp-mon-compte.css?v=20261125-gestion-invitants-v1') + '">');
-      document.write('<link rel="stylesheet" href="' + window.LCDP_urlObjet('/CSSBASE/lcdp-attente.css?v=20261127-impaye-proprietaire') + '">');
     })();
   </script>
   <script src="./boutique-accessoires-cadre.js?v=20261126" defer></script>
-  <script src="./workflow-paiement-impaye.js?v=20261130-dialogues-choix" defer></script>
+  <script src="./workflow-paiement-impaye.js?v=20261202-paiement-convergence-v1" defer></script>
   <script src="./paiements-en-attente.js?v=20261126-v3" defer></script>
 </head>
 <body class="lcdp-app-page lcdp-page-mon-compte">
