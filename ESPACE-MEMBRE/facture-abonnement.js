@@ -85,7 +85,7 @@
   async function afficherFactureA4(racine, facture) {
     racine.innerHTML = "";
 
-    const fragment = await chargerFragmentObjet("/HTMLBASE/04-facture-a4.html");
+    const fragment = await chargerFragmentObjet("/HTMLBASE/objet-facture.html");
     racine.appendChild(fragment);
 
     const box = racine.querySelector("[data-lcdp-box-facture-a4]");
