@@ -397,7 +397,18 @@
   }
 
   async function ouvrirPresentationDaMembre(options = {}) {
-    await afficherIntroductionDa(null, null, { ...options, presentationSeule: true });
+    // Depuis Abonnement, le contexte authentifié est déjà lu au premier clic.
+    // Les accès directs sans contexte conservent leur contrôle avant le formulaire.
+    const { donneesDaVerifiees, ...optionsIntroduction } = options;
+    if (donneesDaVerifiees) {
+      await afficherIntroductionDa(
+        donneesDaVerifiees.membre || {},
+        donneesDaVerifiees.parrain || {},
+        { ...optionsIntroduction, presentationSeule: false }
+      );
+      return;
+    }
+    await afficherIntroductionDa(null, null, { ...optionsIntroduction, presentationSeule: true });
   }
 
   async function ouvrirPremiereDaMembre(options = {}) {

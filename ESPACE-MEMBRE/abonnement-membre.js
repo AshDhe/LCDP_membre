@@ -70,11 +70,11 @@
     return base + "/" + String(chemin).replace(/^\/+/, "");
   }
 
-  async function ouvrirDaDepuisPresentation() {
+  async function ouvrirDaDepuisPresentation(donneesDaVerifiees = null) {
     if (typeof window.LCDP_ouvrirPresentationDaMembre !== "function") {
       await new Promise((resolve, reject) => {
         const script = document.createElement("script");
-        script.src = urlMembre("/ESPACE-MEMBRE/da-membre.js?v=20261202-da-fluidite-v2");
+        script.src = urlMembre("/ESPACE-MEMBRE/da-membre.js?v=20261202-da-controle-amont-v1");
         script.onload = resolve;
         script.onerror = () => reject(new Error("Module DA membre indisponible."));
         document.body.appendChild(script);
@@ -83,7 +83,7 @@
     if (typeof window.LCDP_ouvrirPresentationDaMembre !== "function") {
       throw new Error("Module DA membre indisponible.");
     }
-    await window.LCDP_ouvrirPresentationDaMembre();
+    await window.LCDP_ouvrirPresentationDaMembre(donneesDaVerifiees ? { donneesDaVerifiees } : {});
   }
 
   // Même contexte et mêmes conditions d'éligibilité que le worker DA.
@@ -116,8 +116,13 @@
       });
       if (reponse.status === 401) return { type: "connexion" };
       const data = await reponse.json().catch(() => null);
-      return reponse.ok && (data?.ok === true || data?.success === true)
-        ? determinerSituationDa(data) : { type: "inconnu" };
+      if (!reponse.ok || !(data?.ok === true || data?.success === true)) return { type: "inconnu" };
+      const situation = determinerSituationDa(data);
+      // Réutiliser les données personnelles uniquement pour une demande autorisée.
+      if (situation.type === "absente" || situation.type === "renouvelable") {
+        return { ...situation, donneesDaVerifiees: data };
+      }
+      return situation;
     } catch (error) {
       console.warn("Statut DA non vérifiable :", error);
       return { type: "inconnu" };
@@ -126,6 +131,8 @@
 
   function presentationSituationDa(situation) {
     switch (situation.type) {
+      case "validee":
+        return { titre: "Droit d’abonnement accordé", message: "Vous disposez déjà d’un droit d’abonnement. Vous pouvez souscrire un abonnement." };
       case "absente":
         return { titre: "Droit d’abonnement (DA) nécessaire", message: "Vous ne disposez pas encore d’un droit d’abonnement. Vous pouvez faire votre demande de DA.", action: "Faire ma demande", destination: "da" };
       case "renouvelable":
@@ -737,17 +744,24 @@
 
   const boutonDa = document.getElementById("lcdp-ouvrir-da-abonnement");
   boutonDa?.addEventListener("click", async () => {
-    if (boutonDa.disabled || document.getElementById("lcdp-da-membre-overlay-slot")) return;
+    if (boutonDa.disabled || controleSouscriptionEnCours || document.getElementById("lcdp-da-membre-overlay-slot") || document.getElementById("lcdp-lightbox-slot")?.children.length) return;
+    controleSouscriptionEnCours = true;
     boutonDa.setAttribute("aria-busy", "true");
     boutonDa.disabled = true;
     try {
-      await ouvrirDaDepuisPresentation();
+      const situation = await lireSituationDaSouscription();
+      if (situation.type === "absente" || situation.type === "renouvelable") {
+        await ouvrirDaDepuisPresentation(situation.donneesDaVerifiees);
+      } else {
+        await ouvrirInformationSouscription(situation);
+      }
     } catch (error) {
       console.error("Ouverture de la DA impossible :", error);
       await ouvrirInformationSouscription({ type: "inconnu" });
     } finally {
       boutonDa.removeAttribute("aria-busy");
       boutonDa.disabled = false;
+      controleSouscriptionEnCours = false;
     }
   });
 
