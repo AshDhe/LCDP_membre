@@ -281,8 +281,12 @@
             cellule.setAttribute("aria-label",labels[i]+" : "+(valeur === null ? "non applicable" : valeur+" "+unite));
             if (valeur !== null) {
               const pastille = creer("span",null,valeur);
-              pastille.className = "lcdp-pastille-compteur";
+              pastille.className = "lcdp-pastille-compteur lcdp-pastille-compteur--compacte";
               cellule.append(pastille);
+            } else {
+              const tiret = creer("span",null,"–");
+              tiret.className = "lcdp-text-muted";
+              cellule.append(tiret);
             }
             rang.append(cellule);
           });
