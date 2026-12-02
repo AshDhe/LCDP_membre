@@ -719,7 +719,13 @@
     initialiserValeursFormulaireDa(form, membre, parrain);
     organiserFormulaireDa(form);
     // Les marqueurs obligatoires et les commandes suivent le composant commun.
-    form.querySelector("#bouton-annuler-da")?.addEventListener("click", demanderQuitterDa);
+    const boutonFermerDa = form.querySelector("#bouton-annuler-da");
+    if (boutonFermerDa) {
+      const libelle = document.createElement("span");
+      libelle.append("Fermer demande", document.createElement("br"), "de DA");
+      boutonFermerDa.replaceChildren(libelle);
+      boutonFermerDa.addEventListener("click", demanderQuitterDa);
+    }
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
