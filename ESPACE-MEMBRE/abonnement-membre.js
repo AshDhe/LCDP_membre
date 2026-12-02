@@ -629,6 +629,12 @@
     }
   }
 
+  const boutonSouscrire = document.getElementById("lcdp-demarrer-abonnement");
+  boutonSouscrire?.addEventListener("click", event => {
+    event.preventDefault();
+    void demarrerSouscriptionAbonnement(boutonSouscrire);
+  });
+
   appliquerRoutesSite(document);
   initialiserTableauxAbonnements();
   void initialiserFaqUtiliteAbonnement();
