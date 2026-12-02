@@ -865,43 +865,30 @@
 
 })();
 
-/* Chargement CSS canonique : ignore les versions d'URL et respecte les imports du central. */
+/* Le chargeur CSS canonique réside dans OBJET/JSBASE, commun aux espaces.
+   Les points d'entrée restent disponibles immédiatement et attendent sa résolution. */
 (function () {
-  const inclusDansCentral = new Set([
-    "cssbase.css","lcdp-bandeau-nav.css","lcdp-menu-burger.css","lcdp-footer.css",
-    "lcdp-wrapper.css","lcdp-attente.css","lcdp-bouton-lien-picto.css",
-    "lcdp-boite-dialogue.css","lcdp-formulaire.css","lcdp-box-texte.css","lcdp-image.css",
-    "lcdp-objets-specifiques.css","lcdp-invitation-abonnement.css",
-    "lcdp-liste-commandes.css","lcdp-tunnel-commande.css"
-  ]);
-  const enCours = new Map();
-  window.LCDP_chargerCssProprietaireUneFois = function (href) {
-    const cible = new URL(href, document.baseURI);
-    const cle = cible.origin + cible.pathname;
-    if (enCours.has(cle)) return enCours.get(cle);
-    const nom = cible.pathname.split("/").pop();
-    const deja = [...document.querySelectorAll('link[rel="stylesheet"][href]')].some(lien => {
-      const actuel = new URL(lien.href, document.baseURI);
-      return actuel.origin === cible.origin && (actuel.pathname === cible.pathname ||
-        (inclusDansCentral.has(nom) && actuel.pathname === cible.pathname.replace(/[^/]+$/, "lcdp-central-mobile-first.css")));
-    });
-    if (deja) return Promise.resolve();
-    const promesse = new Promise((resolve, reject) => {
-      const lien = document.createElement("link");
-      lien.rel = "stylesheet";
-      lien.href = cible.href;
-      lien.onload = resolve;
-      lien.onerror = () => { lien.remove(); reject(new Error("CSS indisponible : " + nom)); };
-      document.head.appendChild(lien);
-    }).catch(erreur => { enCours.delete(cle); throw erreur; });
-    enCours.set(cle, promesse);
-    return promesse;
-  };
-  window.LCDP_chargerCssDialogueUneFois = async function (href) {
-    const dialogue = new URL(href, document.baseURI);
-    const bouton = new URL(dialogue.href);
-    bouton.pathname = bouton.pathname.replace(/[^/]+$/, "lcdp-bouton-lien-picto.css");
-    await window.LCDP_chargerCssProprietaireUneFois(bouton.href);
-    await window.LCDP_chargerCssProprietaireUneFois(dialogue.href);
-  };
+  "use strict";
+  let chargementCommun = null;
+  function assurerChargeurCommun() {
+    if (window.LCDP_CSS_PROPRIETAIRES) return Promise.resolve(window.LCDP_CSS_PROPRIETAIRES);
+    if (!chargementCommun) {
+      chargementCommun = new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = window.SITE_CONFIG.objetUrl("/JSBASE/chargement-css-proprietaires.js?v=20261202-dialogues-v1");
+        script.onload = () => window.LCDP_CSS_PROPRIETAIRES
+          ? resolve(window.LCDP_CSS_PROPRIETAIRES)
+          : (script.remove(), reject(new Error("Chargeur CSS commun non initialisé.")));
+        script.onerror = () => { script.remove(); reject(new Error("Chargeur CSS commun indisponible.")); };
+        document.head.appendChild(script);
+      }).catch(erreur => { chargementCommun = null; throw erreur; });
+    }
+    return chargementCommun;
+  }
+  if (!window.LCDP_CSS_PROPRIETAIRES) {
+    window.LCDP_chargerCssProprietaireUneFois = href =>
+      assurerChargeurCommun().then(api => api.chargerCssProprietaireUneFois(href));
+    window.LCDP_chargerCssDialogueUneFois = href =>
+      assurerChargeurCommun().then(api => api.chargerCssDialogueUneFois(href));
+  }
 })();
