@@ -404,8 +404,9 @@
         croix.addEventListener("click", clore, { once: true });
         const souscriptions = [...dialogue.querySelectorAll("[data-lcdp-tabloabo-souscrire]")];
         souscriptions.forEach(bouton => bouton.addEventListener("click", () => {
+          const formule = bouton.getAttribute("data-lcdp-tabloabo-souscrire");
           clore();
-          void demarrerSouscriptionAbonnement(document.getElementById("lcdp-demarrer-abonnement"));
+          void demarrerSouscriptionAbonnement(document.getElementById("lcdp-demarrer-abonnement"), formule);
         }));
         dialogue.addEventListener("click", event => { if (event.target === dialogue) clore(); });
         clavier = event => {
@@ -683,14 +684,19 @@
     });
   }
 
-  async function demarrerSouscriptionAbonnement(bouton) {
+  async function demarrerSouscriptionAbonnement(bouton, formuleSouhaitee = null) {
     if (controleSouscriptionEnCours) return;
     controleSouscriptionEnCours = true;
     bouton?.setAttribute("aria-busy", "true");
     try {
       const situation = await lireSituationDaSouscription();
       if (situation.type === "validee") {
-        window.location.assign(urlMembre("/ESPACE-MEMBRE/reserver-membre.html?mode=aboreza"));
+        const params = new URLSearchParams({mode:"aboreza"});
+        if (CODES_OFFRES_AFFICHEES.includes(formuleSouhaitee)) {
+          params.set("origine","tabloabo");
+          params.set("formule",formuleSouhaitee);
+        }
+        window.location.assign(urlMembre("/ESPACE-MEMBRE/reserver-membre.html?"+params.toString()));
         return;
       }
       await ouvrirInformationSouscription(situation);
