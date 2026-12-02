@@ -323,7 +323,7 @@
         ajouterLigneQuotas("par accès",[1,duoPlus,o.famille,null],"invité(s) par accès");
         ajouterLigneQuotas("par abonnement",[null,null,null,o.maxduo],"invités DUO différents par abonnement");
         const extension = creer("tr",null);
-        const libelleExtension = th("Extension possible","libelle","row");
+        const libelleExtension = th("Extension","libelle","row");
         libelleExtension.classList.add("lcdp-offre-abonnement__extension");
         extension.append(libelleExtension);
         labels.forEach(label=>{
