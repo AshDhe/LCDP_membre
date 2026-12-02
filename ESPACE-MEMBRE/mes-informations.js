@@ -1178,7 +1178,7 @@
     });
 
     fields.replaceChildren(fragment);
-    // L’abonnement est intégré au Club, immédiatement après le droit d’abonnement (DA).
+    // L’abonnement est intégré au Club, immédiatement après Membre.
     ajouterBlocAbonnementCompte(fields);
     // Les sous-rubriques reprennent le format existant d’Équipement présence.
     // Déplacer les nœuds préserve leurs identifiants, actions et écouteurs.
@@ -1240,11 +1240,11 @@
     listeDuoActif.className="lcdp-box-formulaire__fields";
     listeDuoActif.setAttribute("aria-live","polite");
     afficherSlotService(listeDuoActif,"Chargement des demandes Duo Actif…");
-    services.append(creerCarteService("Recherches enregistrées",listeAlertes),creerCarteService("Demande DUO ACTIF",listeDuoActif));
+    services.append(creerCarteService("Demande DUO ACTIF",listeDuoActif),creerCarteService("Recherches enregistrées",listeAlertes));
     const statutMembre=fields.querySelector('[data-lcdp-compte-section="participation"]');
     if(statutMembre) {
-      const abonnement = statutMembre.querySelector("#lcdp-compte-abonnement");
-      if (abonnement) abonnement.insertAdjacentElement("afterend",services);
+      const demandeDa = statutMembre.querySelector("#champ-da-membre")?.closest("[data-lcdp-box-champ-formulaire]");
+      if (demandeDa) demandeDa.insertAdjacentElement("afterend",services);
       else statutMembre.appendChild(services);
       ajouterBlocRelationsInvitationsCompte(statutMembre);
 
@@ -1654,12 +1654,12 @@
     }
   }
 
-  // Petit bloc Club, placé après la demande de droit d’abonnement (DA).
+  // Petit bloc Club, placé immédiatement après Membre.
   function ajouterBlocAbonnementCompte(fields) {
     if (fields.querySelector("#lcdp-compte-abonnement")) return;
     const club = fields.querySelector('[data-lcdp-compte-section="participation"]');
-    const demandeDa = club?.querySelector("#champ-da-membre")?.closest("[data-lcdp-box-champ-formulaire]");
-    if (!demandeDa) return;
+    const membre = club?.querySelector("#champ-statut-membre")?.closest("[data-lcdp-box-champ-formulaire]");
+    if (!membre) return;
     const section = document.createElement("div");
     section.id = "lcdp-compte-abonnement";
     section.className = "lcdp-box-champ-formulaire";
@@ -1678,7 +1678,7 @@
         '</div>' +
         '<div id="lcdp-compte-abonnement-liste" class="lcdp-boxtext__content lcdp-box-formulaire__liste-depliee" data-lcdp-compte-relations-liste ' +
           'aria-live="polite" hidden></div>';
-    demandeDa.insertAdjacentElement("afterend", section);
+    membre.insertAdjacentElement("afterend", section);
     const bouton = section.querySelector("#lcdp-compte-abonnement-compteur");
     const liste = section.querySelector("#lcdp-compte-abonnement-liste");
     bouton.addEventListener("click", () => {
@@ -2011,7 +2011,8 @@
     equipement.appendChild(temoins);
     initialiserZoneSelfie("duoday",bloc);
     const selfieDuo = statut.querySelector("#zone-selfie-duoday");
-    (selfieDuo || bloc).insertAdjacentElement("afterend",equipement);
+    if (selfieDuo) bloc.insertAdjacentElement("beforebegin", selfieDuo);
+    bloc.insertAdjacentElement("afterend",equipement);
 
     bloc.querySelectorAll("[data-lcdp-relations-ouvrir]").forEach(bouton => {
       bouton.addEventListener("click", () => {
