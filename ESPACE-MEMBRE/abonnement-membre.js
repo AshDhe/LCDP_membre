@@ -282,7 +282,7 @@
         const privileges = creer("div","privileges");
         const quotas = creer("table",null);
         quotas.className = "lcdp-tabloabo__grille";
-        quotas.setAttribute("aria-label","Privilège standard");
+        quotas.setAttribute("aria-label","Extension possible des privilèges d’invitation");
         const labels = ["DUO","DUO+","FAMILLE","Max Duo"];
         const colgroup = creer("colgroup",null);
         for (let i=0;i<5;i++) colgroup.append(creer("col",null));
