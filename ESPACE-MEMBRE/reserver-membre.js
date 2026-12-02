@@ -2267,7 +2267,7 @@
       throw new Error("Slot liste des parcs introuvable.");
     }
 
-    afficherPictowaitListeParcs(
+    afficherAttenteListeParcs(
       "Construction de la liste des parcs…",
       false
     );
@@ -3739,13 +3739,13 @@
     return masque;
   }
 
-  function afficherPictowaitListeParcs() {
+  function afficherAttenteListeParcs() {
     if (!attenteListeParcs) {
       attenteListeParcs = afficherMasqueAttenteSvgPlanifier("Chargement des parcs");
     }
   }
 
-  function afficherPictowaitShiftDetailParc(detail, message) {
+  function afficherAttenteShiftDetailParc(detail, message) {
     if (!detail?.racine || !detail?.contenu) return;
 
     // Masque indépendant de la vue, devant la totalité de la fiche.
@@ -3763,14 +3763,14 @@
     detail.racine.classList.add("lcdp-box-shift-detail-parc--visible");
   }
 
-  function terminerPictowaitShiftDetailParc(detail) {
+  function terminerAttenteShiftDetailParc(detail) {
     if (!detail?.racine) return;
     detail.racine.querySelector("[data-lcdp-fiche-attente]")?.remove();
     detail.racine.removeAttribute("aria-busy");
   }
 
 
-  function masquerPictowaitListeParcs() {
+  function masquerAttenteListeParcs() {
     if (attenteListeParcs) {
       attenteListeParcs.remove();
       attenteListeParcs = null;
@@ -3853,7 +3853,7 @@
   }
 
   function publierListeParcs(listeCard) {
-    masquerPictowaitListeParcs();
+    masquerAttenteListeParcs();
     const slot = document.getElementById(
       "lcdp-liste-card-parcs-slot"
     );
@@ -3940,7 +3940,7 @@
       return;
     }
 
-    afficherPictowaitListeParcs(
+    afficherAttenteListeParcs(
       "Construction de la liste des parcs…",
       listeParcsDejaVisible()
     );
@@ -3991,7 +3991,7 @@
         "Erreur technique. Merci de réessayer.";
 
       if (listeParcsDejaVisible()) {
-        masquerPictowaitListeParcs();
+        masquerAttenteListeParcs();
         await afficherAlerte(message);
         return;
       }
@@ -4489,7 +4489,7 @@
     hote.hidden = false;
     document.body.classList.add("lcdp-planifier-vue-fiche-active");
     detail.racine.dataset.lcdpTitreParc = nomParcAvecDepartementPlanifier(parc).toLocaleUpperCase("fr-FR");
-    afficherPictowaitShiftDetailParc(
+    afficherAttenteShiftDetailParc(
       detail,
       vueDemandee === "planning"
         ? "Chargement du planning du parc…"
@@ -4625,7 +4625,7 @@
     detail.racine.classList.remove(
       "lcdp-box-shift-detail-parc--preparation"
     );
-    terminerPictowaitShiftDetailParc(detail);
+    terminerAttenteShiftDetailParc(detail);
 
     window.requestAnimationFrame(() => {
       detail.racine.classList.add(
@@ -7528,7 +7528,7 @@
   }
 
   function redirigerConnexionMembre(motif) {
-    masquerPictowaitListeParcs();
+    masquerAttenteListeParcs();
     const separateur = PAGE_CONNEXION_MEMBRE.includes("?") ? "&" : "?";
 
     window.location.href =
