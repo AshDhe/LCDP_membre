@@ -204,6 +204,8 @@
     "11M": ["11 mois", "Démarrage le 1er février", "Souscription en janvier"],
     "10M": ["10 mois", "Démarrage le 1er mars", "Souscription en février"]
   };
+  // La plaquette affiche les cinq durées standard ; les pivots 10M/11M restent valides pour les autres usages.
+  const CODES_OFFRES_AFFICHEES = ["1J", "1M", "3M", "5M", "1A"];
   let lectureOffresEnCours = null;
   function lireOffresAbonnements() {
     if (lectureOffresEnCours) return lectureOffresEnCours;
@@ -233,7 +235,8 @@
     try {
       const parCode = await lireOffresAbonnements();
       const fragment = document.createDocumentFragment();
-      for (const [code,[duree,debut,detail]] of Object.entries(CALENDRIER_OFFRES)) {
+      for (const code of CODES_OFFRES_AFFICHEES) {
+        const [duree,debut,detail] = CALENDRIER_OFFRES[code];
         const o = parCode.get(code);
         if (!o) continue;
         const creer = (tag, classe, valeur, role) => {
@@ -249,22 +252,25 @@
         identite.append(creer("span","nom",o.nomabo.toLocaleUpperCase("fr-FR")),creer("span","code","("+code+")"));
         abo.append(identite,creer("span","duree",duree));
         const debutCell = creer("div","demarrage",null,"cell");
-        debutCell.append(creer("span","debut",debut),creer("span","detail",detail));
+        debutCell.append(creer("span","detail",detail),creer("span","debut",debut));
         const privileges = creer("div","privileges",null,"presentation");
         const quotas = creer("div","quotas",null,"presentation");
-        const labels = ["Duo","Famille","MaxDuo"];
-        const valeurs = [1,o.famille,o.maxduo];
-        quotas.append(creer("span","libelle-vide",null,"presentation"));
+        const labels = ["DUO","FAMILLE","Max Duo"];
+        quotas.append(creer("span","libelle","Invité","rowheader"));
         labels.forEach(label=>quotas.append(creer("span","label-mobile",label,"columnheader")));
-        quotas.append(creer("span","libelle","Invité par accès","rowheader"));
-        valeurs.forEach((valeur,i)=>{
-          const cellule = creer("div","quota",null,"cell");
-          cellule.setAttribute("aria-label",labels[i]+" : "+valeur+(i===2?" invités Duo différents sur la durée":" invité(s) par accès"));
-          cellule.append(creer("span","badge",valeur));
-          quotas.append(cellule);
-        });
+        function ajouterLigneQuotas(libelle, valeurs, unite) {
+          quotas.append(creer("span","libelle",libelle,"rowheader"));
+          valeurs.forEach((valeur,i)=>{
+            const cellule = creer("div","quota",null,"cell");
+            cellule.setAttribute("aria-label",labels[i]+" : "+(valeur === null ? "non applicable" : valeur+" "+unite));
+            if (valeur !== null) cellule.append(creer("span","badge",valeur));
+            quotas.append(cellule);
+          });
+        }
+        ajouterLigneQuotas("par accès",[1,o.famille,null],"invité(s) par accès");
+        ajouterLigneQuotas("par abonnement",[null,null,o.maxduo],"invités DUO différents par abonnement");
         // Possibilité de principe, pas une confirmation de disponibilité commerciale.
-        const libelleExtension = creer("span","libelle","Extension abonnement","rowheader");
+        const libelleExtension = creer("span","libelle","Extension possible","rowheader");
         libelleExtension.classList.add("lcdp-offre-abonnement__extension");
         quotas.append(libelleExtension);
         labels.forEach(label=>{
@@ -276,7 +282,7 @@
         ligne.append(abo,debutCell,privileges);
         fragment.append(ligne);
       }
-      if (!parCode.size) {etat.textContent="Aucune offre en vigueur.";return;}
+      if (!fragment.childElementCount) {etat.textContent="Aucune offre en vigueur.";return;}
       corps.replaceChildren(fragment);scroll.hidden=false;
       etat.hidden=true;
     } catch (error) {
@@ -317,7 +323,7 @@
         dialogue.setAttribute("role", "dialog");
         dialogue.removeAttribute("aria-describedby");
         dialogue.querySelector(".lcdp-dialogue-ref__icone")?.remove();
-        titre.textContent = "Offre des abonnements";
+        titre.textContent = "Le club propose cinq durées d’abonnement d’accès et d’invitations aux parcs.";
         message.replaceWith(contenu.content.cloneNode(true));
         await chargerOffresAbonnements(dialogue);
         if (slot.children.length) return;
