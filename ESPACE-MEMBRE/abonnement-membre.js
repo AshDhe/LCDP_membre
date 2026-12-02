@@ -540,8 +540,11 @@
   }
 
   async function initialiserFaqUtiliteAbonnement() {
-    const racine = document.getElementById("lcdp-faq-utilite-abonnement");
-    if (!racine) return;
+    const cibles = [
+      { racine: document.getElementById("lcdp-faq-utilite-abonnement"), question: "a quoi sert un abonnement", ouverte: true },
+      { racine: document.getElementById("lcdp-faq-souscription-abonnement"), question: "comment souscrire un abonnement", ouverte: false }
+    ].filter(cible => cible.racine);
+    if (!cibles.length) return;
     try {
       const config = window.SITE_CONFIG || {};
       const api = String(config.workerEditingAdminUrl || config.WORKER_EDITING_ADMIN_URL ||
@@ -555,14 +558,17 @@
           data.espace !== "membre" || !Array.isArray(data.blocs)) throw new Error("FAQ indisponible.");
       const normaliser = valeur => String(valeur || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
         .toLowerCase().replace(/[’']/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
-      const bloc = data.blocs.find(item => normaliser(item.titre) === "a quoi sert un abonnement");
-      if (!bloc || typeof window.LCDP_FAQ?.afficher !== "function") throw new Error("Question FAQ indisponible.");
-      window.LCDP_FAQ.afficher(racine, [bloc], { ouvrirPremier: true });
+      if (typeof window.LCDP_FAQ?.afficher !== "function") throw new Error("Accordéon indisponible.");
+      for (const { racine, question, ouverte } of cibles) {
+        const bloc = data.blocs.find(item => normaliser(item.titre) === question);
+        if (bloc) window.LCDP_FAQ.afficher(racine, [bloc], { ouvrirPremier: ouverte });
+        else racine.textContent = "Cette question de la FAQ est momentanément indisponible.";
+      }
     } catch (error) {
-      racine.textContent = "Cette question de la FAQ est momentanément indisponible.";
+      for (const { racine } of cibles) racine.textContent = "Cette question de la FAQ est momentanément indisponible.";
       console.warn("FAQ abonnement :", error);
     } finally {
-      racine.removeAttribute("aria-busy");
+      for (const { racine } of cibles) racine.removeAttribute("aria-busy");
     }
   }
 
@@ -610,11 +616,11 @@
     const souscrire = document.getElementById("lcdp-demarrer-abonnement");
 
     try {
-      planifier.href = urlMembre("/ESPACE-MEMBRE/reserver-membre.html");
+      if (planifier) planifier.href = urlMembre("/ESPACE-MEMBRE/reserver-membre.html");
       souscrire.href = urlMembre("/ESPACE-MEMBRE/reserver-membre.html?mode=aboreza");
     } catch (error) {
       console.error(error);
-      planifier.removeAttribute("href");
+      planifier?.removeAttribute("href");
       souscrire.removeAttribute("href");
     }
 
