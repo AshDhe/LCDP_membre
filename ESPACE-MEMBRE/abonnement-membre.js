@@ -335,14 +335,18 @@
         const autres = code === "1A"
           ? "Recherche paramétrée, recherche IA, IG COACH"
           : ["3M","5M"].includes(code) ? "Recherche paramétrée" : "";
-        if (autres) {
-          const autre = creer("tr","autre");
-          autre.append(th("Autre :","libelle","row"));
-          const contenuAutre = creer("td","extension",autres);
-          contenuAutre.setAttribute("colspan","4");
-          autre.append(contenuAutre);
-          tbody.append(autre);
+        const autre = creer("tr","autre");
+        const libelleAutre = th("Autre :","libelle","row");
+        libelleAutre.classList.add("lcdp-offre-abonnement__extension");
+        autre.append(libelleAutre);
+        const contenuAutre = creer("td","extension",autres || "–");
+        contenuAutre.setAttribute("colspan","4");
+        if (!autres) {
+          contenuAutre.classList.add("lcdp-offre-abonnement__autre--vide");
+          contenuAutre.setAttribute("aria-label","Aucun autre privilège");
         }
+        autre.append(contenuAutre);
+        tbody.append(autre);
         quotas.append(colgroup,thead,tbody);
         privileges.append(quotas);
         ligne.append(abo,meta,debutCell,privileges);
