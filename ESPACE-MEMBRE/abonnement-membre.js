@@ -332,9 +332,8 @@
         croix.addEventListener("click", clore, { once: true });
         const souscrireOffre = dialogue.querySelector("[data-lcdp-offre-souscrire]");
         souscrireOffre?.addEventListener("click", () => {
-          const souscrire = document.getElementById("lcdp-demarrer-abonnement");
           clore();
-          souscrire?.click();
+          void demarrerSouscriptionAbonnement();
         });
         dialogue.addEventListener("click", event => { if (event.target === dialogue) clore(); });
         clavier = event => {
@@ -611,48 +610,28 @@
     });
   }
 
-  function initialiserActionsMembre() {
-    const planifier = document.getElementById("lcdp-acces-planifier-abonnement");
-    const souscrire = document.getElementById("lcdp-demarrer-abonnement");
-
+  async function demarrerSouscriptionAbonnement(bouton) {
+    if (controleSouscriptionEnCours) return;
+    controleSouscriptionEnCours = true;
+    bouton?.setAttribute("aria-busy", "true");
     try {
-      if (planifier) planifier.href = urlMembre("/ESPACE-MEMBRE/reserver-membre.html");
-      souscrire.href = urlMembre("/ESPACE-MEMBRE/reserver-membre.html?mode=aboreza");
-    } catch (error) {
-      console.error(error);
-      planifier?.removeAttribute("href");
-      souscrire.removeAttribute("href");
-    }
-
-    souscrire.addEventListener("click", async event => {
-      event.preventDefault();
-      if (controleSouscriptionEnCours) return;
-      controleSouscriptionEnCours = true;
-      souscrire.setAttribute("aria-busy", "true");
-      const libelle = souscrire.textContent;
-      souscrire.textContent = "Vérification…";
-      try {
-        const situation = await lireSituationDaSouscription();
-        if (situation.type === "validee" && souscrire.hasAttribute("href")) {
-          window.location.assign(souscrire.href);
-          return;
-        }
-        await ouvrirInformationSouscription(situation.type === "validee" ? {type: "inconnu"} : situation);
-      } catch (error) {
-        console.error("Contrôle DA :", error);
-      } finally {
-        souscrire.textContent = libelle;
-        souscrire.removeAttribute("aria-busy");
-        controleSouscriptionEnCours = false;
+      const situation = await lireSituationDaSouscription();
+      if (situation.type === "validee") {
+        window.location.assign(urlMembre("/ESPACE-MEMBRE/reserver-membre.html?mode=aboreza"));
+        return;
       }
-    });
+      await ouvrirInformationSouscription(situation);
+    } catch (error) {
+      console.error("Contrôle DA :", error);
+    } finally {
+      bouton?.removeAttribute("aria-busy");
+      controleSouscriptionEnCours = false;
+    }
   }
 
   appliquerRoutesSite(document);
   initialiserTableauxAbonnements();
-  initialiserExemplesAbonnements();
   void initialiserFaqUtiliteAbonnement();
-  initialiserActionsMembre();
   const navigationPrete = Promise.allSettled([
     initialiserBandeau(), initialiserFooter()
   ]).then(resultats => {
