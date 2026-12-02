@@ -606,9 +606,7 @@
       retour.disabled = true;
       bouton.setAttribute("aria-busy", "true");
       bouton.setAttribute("aria-label", "Chargement du formulaire de DA");
-      const roue = creerRoueAttenteDa();
-      roue.classList.add("lcdp-picto--attente-32");
-      bouton.replaceChildren(roue);
+      // Le spinner du bouton est fourni par le propriétaire commun lcdp-attente.css.
       try {
         if (options?.presentationSeule === true) {
           await ouvrirPremiereDaMembre({ ...options, depuisPresentation: true });
@@ -632,7 +630,7 @@
     retour.type = "button";
     retour.className = "lcdp-button lcdp-button-secondary lcdp-button--haut-etroit";
     retour.textContent = "Annuler";
-    retour.addEventListener("click", () => fermerWorkflowDa());
+    retour.addEventListener("click", () => executerCommandeSortieDa(retour, fermerWorkflowDa));
     actions.appendChild(retour);
     bloc.appendChild(actions);
 
@@ -765,7 +763,7 @@
       ],
       boutons: [
         { id: "bouton-transmettre-da", type: "submit", label: "Transmettre ma demande de DA", style: "lcdp-button-primary lcdp-button--haut-etroit" },
-        { id: "bouton-annuler-da", type: "button", label: "Annuler", style: "lcdp-button-secondary" }
+        { id: "bouton-annuler-da", type: "button", label: "Annuler", style: "lcdp-button-secondary lcdp-button--haut-etroit" }
       ],
       noteHtml: `Ce formulaire est soumis au <a href="${construireUrlPublic(PAGE_REGLEMENT_APPLICATION)}" target="_blank" rel="noopener noreferrer">règlement de l’application</a>.`
     };
@@ -1373,14 +1371,35 @@ form.dataset.lcdpTransmissionDaEnCours =
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || "").trim());
   }
 
-  async function demanderQuitterDa(event) {
-    if (event) {
-      event.preventDefault();
-      event.stopPropagation();
-    }
+  function attendreAffichageCommandeDa() {
+    return new Promise(resolve => window.requestAnimationFrame(() => window.requestAnimationFrame(resolve)));
+  }
 
-    const ok = await afficherAlerteDa("Quitter ma demande de DA ?", { mode: "confirmation" });
-    if (ok) fermerWorkflowDa();
+  async function executerCommandeSortieDa(bouton, action) {
+    if (!bouton || bouton.disabled) return;
+    bouton.disabled = true;
+    bouton.setAttribute("aria-busy", "true");
+    bouton.setAttribute("aria-label", "Fermeture de la demande de DA");
+    try {
+      await attendreAffichageCommandeDa();
+      await action();
+    } finally {
+      bouton.removeAttribute("aria-busy");
+      bouton.removeAttribute("aria-label");
+      bouton.disabled = false;
+    }
+  }
+
+  async function demanderQuitterDa(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    await executerCommandeSortieDa(event.currentTarget, async () => {
+      const ok = await afficherAlerteDa("Quitter ma demande de DA ?", { mode: "confirmation" });
+      if (ok) {
+        await attendreAffichageCommandeDa();
+        fermerWorkflowDa();
+      }
+    });
   }
 
   window.LCDP_ouvrirPremiereDaMembre = ouvrirPremiereDaMembre;
