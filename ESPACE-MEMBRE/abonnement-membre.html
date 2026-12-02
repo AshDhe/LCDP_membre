@@ -11,10 +11,10 @@
       document.title = "Demande de droit d’abonnement (DA) - La Clé du Parc";
     }
   </script>
-  <link rel="stylesheet" href="https://lacleduparc.fr/OBJET/CSSBASE/lcdp-attente.css?v=20261202-attente-boutons-v1">
+  <link rel="stylesheet" href="https://lacleduparc.fr/OBJET/CSSBASE/lcdp-attente.css?v=20261202-etat-attente-v2">
   <script src="../config.js?v=20261202-css-dialogues-v2"></script>
   <script>
-    ["/CSSBASE/lcdp-central-mobile-first.css?v=20261202-attente-boutons-v1"].forEach(chemin => {
+    ["/CSSBASE/lcdp-central-mobile-first.css?v=20261202-etat-attente-v2"].forEach(chemin => {
       document.write('<link rel="stylesheet" href="' + window.SITE_CONFIG.objetUrl(chemin) + '">');
     });
   </script>
@@ -98,7 +98,7 @@
             <div id="lcdp-faq-bienfaiteur" class="lcdp-faq" aria-busy="true"></div>
 
             <div class="lcdp-actions-centrees lcdp-editorial-cta">
-              <a class="lcdp-button lcdp-button--haut-etroit lcdp-button--deux-niveaux lcdp-button-accueil-blue lcdp-editorial-action-button" href="./reserver-membre.html?mode=aboreza&amp;origine=abonnement&amp;vue=dfa"><span>Devenir membre<br><strong>bienfaiteur</strong></span></a>
+              <a class="lcdp-button lcdp-button--haut-etroit lcdp-button--deux-niveaux lcdp-button-accueil-blue lcdp-editorial-action-button" id="lcdp-devenir-bienfaiteur" href="./reserver-membre.html?mode=aboreza&amp;origine=abonnement&amp;vue=dfa"><span>Devenir membre<br><strong>bienfaiteur</strong></span></a>
             </div>
 
             
@@ -126,6 +126,6 @@
     document.write('<script src="' + window.SITE_CONFIG.objetUrl("/JSBASE/documents-legaux.js") + '"><\/script>');
     document.write('<script src="' + window.SITE_CONFIG.publicUrl("/ESPACE-PUBLIC/faq-accordeon.js?v=20261126-exemples") + '"><\/script>');
   </script>
-  <script src="./abonnement-membre.js?v=20261202-da-attente-v1"></script>
+  <script src="./abonnement-membre.js?v=20261202-da-fluidite-v2"></script>
 </body>
 </html>

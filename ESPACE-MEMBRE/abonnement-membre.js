@@ -50,7 +50,7 @@
     const slot = document.getElementById("lcdp-bandeau-slot");
     slot.replaceChildren(await chargerFragment("/ESPACE-MEMBRE/box-bandeau-nav-membre.html"));
     appliquerRoutesSite(slot);
-    await chargerScriptUneFois("/ESPACE-MEMBRE/box-menu-burger-membre.js?v=20261202-da-attente-v1");
+    await chargerScriptUneFois("/ESPACE-MEMBRE/box-menu-burger-membre.js?v=20261202-da-fluidite-v2");
     if (typeof window.LCDP_initialiserMenuBurgerMembre === "function") {
       await window.LCDP_initialiserMenuBurgerMembre();
     }
@@ -74,7 +74,7 @@
     if (typeof window.LCDP_ouvrirPresentationDaMembre !== "function") {
       await new Promise((resolve, reject) => {
         const script = document.createElement("script");
-        script.src = urlMembre("/ESPACE-MEMBRE/da-membre.js?v=20261202-da-attente-v1");
+        script.src = urlMembre("/ESPACE-MEMBRE/da-membre.js?v=20261202-da-fluidite-v2");
         script.onload = resolve;
         script.onerror = () => reject(new Error("Module DA membre indisponible."));
         document.body.appendChild(script);
@@ -692,6 +692,7 @@
     if (controleSouscriptionEnCours) return;
     controleSouscriptionEnCours = true;
     bouton?.setAttribute("aria-busy", "true");
+    let navigationLancee = false;
     try {
       const situation = await lireSituationDaSouscription();
       if (situation.type === "validee") {
@@ -701,14 +702,17 @@
           params.set("formule",formuleSouhaitee);
         }
         window.location.assign(urlMembre("/ESPACE-MEMBRE/reserver-membre.html?"+params.toString()));
+        navigationLancee = true;
         return;
       }
       await ouvrirInformationSouscription(situation);
     } catch (error) {
       console.error("Contrôle DA :", error);
     } finally {
-      bouton?.removeAttribute("aria-busy");
-      controleSouscriptionEnCours = false;
+      if (!navigationLancee) {
+        bouton?.removeAttribute("aria-busy");
+        controleSouscriptionEnCours = false;
+      }
     }
   }
 
@@ -718,11 +722,24 @@
     void demarrerSouscriptionAbonnement(boutonSouscrire);
   });
 
+  const boutonBienfaiteur = document.getElementById("lcdp-devenir-bienfaiteur");
+  boutonBienfaiteur?.addEventListener("click", event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    if (boutonBienfaiteur.getAttribute("aria-busy") === "true") { event.preventDefault(); return; }
+    boutonBienfaiteur.setAttribute("aria-busy", "true");
+  });
+  window.addEventListener("pageshow", event => {
+    if (!event.persisted) return;
+    boutonSouscrire?.removeAttribute("aria-busy");
+    boutonBienfaiteur?.removeAttribute("aria-busy");
+    controleSouscriptionEnCours = false;
+  });
+
   const boutonDa = document.getElementById("lcdp-ouvrir-da-abonnement");
   boutonDa?.addEventListener("click", async () => {
     if (boutonDa.disabled || document.getElementById("lcdp-da-membre-overlay-slot")) return;
-    boutonDa.disabled = true;
     boutonDa.setAttribute("aria-busy", "true");
+    boutonDa.disabled = true;
     try {
       await ouvrirDaDepuisPresentation();
     } catch (error) {

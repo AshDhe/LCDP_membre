@@ -602,9 +602,9 @@
     afficherLibelleBoutonDa();
     bouton.addEventListener("click", async () => {
       if (bouton.disabled) return;
+      bouton.setAttribute("aria-busy", "true");
       bouton.disabled = true;
       retour.disabled = true;
-      bouton.setAttribute("aria-busy", "true");
       bouton.setAttribute("aria-label", "Chargement du formulaire de DA");
       // Le spinner du bouton est fourni par le propriétaire commun lcdp-attente.css.
       try {
@@ -1377,8 +1377,8 @@ form.dataset.lcdpTransmissionDaEnCours =
 
   async function executerCommandeSortieDa(bouton, action) {
     if (!bouton || bouton.disabled) return;
-    bouton.disabled = true;
     bouton.setAttribute("aria-busy", "true");
+    bouton.disabled = true;
     bouton.setAttribute("aria-label", "Fermeture de la demande de DA");
     try {
       await attendreAffichageCommandeDa();
@@ -1395,10 +1395,7 @@ form.dataset.lcdpTransmissionDaEnCours =
     event.stopPropagation();
     await executerCommandeSortieDa(event.currentTarget, async () => {
       const ok = await afficherAlerteDa("Quitter ma demande de DA ?", { mode: "confirmation" });
-      if (ok) {
-        await attendreAffichageCommandeDa();
-        fermerWorkflowDa();
-      }
+      if (ok) fermerWorkflowDa();
     });
   }
 
