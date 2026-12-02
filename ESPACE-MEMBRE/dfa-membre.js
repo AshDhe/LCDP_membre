@@ -1,7 +1,19 @@
-(() => {
+(async () => {
   "use strict";
   const config = window.SITE_CONFIG || {};
   const endpoint = String(config.workerDfaUrl || config.WORKER_DFA_URL || (typeof config.apiUrl === "function" ? config.apiUrl("dfa-api") : "")).replace(/\/+$/, "");
+  // La carte est l'objet HTMLBASE commun ; son montage précède les liaisons métier.
+  const slot = document.getElementById("dfa-card-slot");
+  if (!slot) throw Error("Emplacement de la carte DFA introuvable.");
+  const reponseCarte = await fetch(window.LCDP_urlObjet("/HTMLBASE/04-card-dfa.html?v=20261203-card-dfa-v1"), {
+    credentials: "omit", cache: "no-cache", signal: AbortSignal.timeout(8000)
+  });
+  if (!reponseCarte.ok) throw Error("Carte DFA indisponible.");
+  const modeleCarte = document.createElement("template");
+  modeleCarte.innerHTML = (await reponseCarte.text()).trim();
+  const carte = modeleCarte.content.firstElementChild;
+  if (!carte?.matches("[data-lcdp-box-card-dfa]")) throw Error("Carte DFA invalide.");
+  slot.replaceWith(carte);
   const el = id => document.getElementById(id);
   const etat = el("dfa-statut"), form = el("formulaire-dfa-membre"), actions = el("dfa-actions");
   const reprendre = el("dfa-reprendre"), annuler = el("dfa-annuler"), retour = el("dfa-retour");
@@ -162,4 +174,7 @@
   window.addEventListener("pageshow",event=>{
     if (event.persisted && occupe) location.reload();
   });
-})();
+})().catch(error => {
+  console.error("Chargement de la carte DFA :", error);
+  window.LCDP_dfaAttenteErreur?.();
+});
