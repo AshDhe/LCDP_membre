@@ -725,6 +725,7 @@
 
     initialiserValeursFormulaireDa(form, membre, parrain);
     organiserFormulaireDa(form);
+    form.querySelector("#bouton-annuler-da")?.addEventListener("click", demanderQuitterDa);
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
@@ -763,7 +764,8 @@
         champLectureSeule("da-adresse3", "adresse3", "Complément (facultatif)", "text", "Complément (facultatif)")
       ],
       boutons: [
-        { id: "bouton-transmettre-da", type: "submit", label: "Transmettre ma demande de DA", style: "lcdp-button-primary lcdp-button--haut-etroit" }
+        { id: "bouton-transmettre-da", type: "submit", label: "Transmettre ma demande de DA", style: "lcdp-button-primary lcdp-button--haut-etroit" },
+        { id: "bouton-annuler-da", type: "button", label: "Annuler", style: "lcdp-button-secondary" }
       ],
       noteHtml: `Ce formulaire est soumis au <a href="${construireUrlPublic(PAGE_REGLEMENT_APPLICATION)}" target="_blank" rel="noopener noreferrer">règlement de l’application</a>.`
     };
