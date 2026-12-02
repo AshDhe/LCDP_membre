@@ -202,7 +202,7 @@
     precedents.forEach(({ element }) => { element.hidden = true; });
 
     const section = document.createElement("section");
-    section.className = "lcdp-page-section lcdp-da-membre-page";
+    section.className = "lcdp-page-section";
     section.setAttribute("aria-label", "Demande de DA");
     const conteneur = document.createElement("div");
     conteneur.className = "lcdp-page-container";
@@ -210,7 +210,6 @@
     contenu.className = "lcdp-page-content lcdp-stack-large";
     slot = document.createElement("div");
     slot.id = "lcdp-da-membre-overlay-slot";
-    slot.className = "lcdp-da-membre-ui";
     contenu.appendChild(slot);
     conteneur.appendChild(contenu);
     section.appendChild(conteneur);
@@ -222,6 +221,7 @@
 
   function fermerWorkflowDa() {
     desactiverGabaritLegalDa();
+    desactiverReferentielFormulaireDa();
     const vue = vueDaInitiale;
     vueDaInitiale = null;
     if (vue) {
@@ -348,11 +348,7 @@
   }
   async function chargerFondationsDa() {
     await chargerSocleDa();
-    // MON COMPTE dispose déjà des variantes DA dans les propriétaires.
-    // Les autres consommateurs conservent leur chargement historique.
-    if (!document.documentElement.hasAttribute("data-lcdp-compte-css-autonome")) {
-      await chargerCssObjetUneFois("/CSSBASE/lcdp-da-membre.css?v=20261202-attente-lot9-2");
-    }
+    // Le formulaire DA utilise exclusivement les propriétaires communs.
   }
 
   async function chargerDependancesAlerteDa() {
@@ -504,31 +500,21 @@
     }
   }
 
-  async function ouvrirWorkflowDa() {
-    const fragment = await chargerFragmentObjet("/HTMLBASE/04-workflow-abonnement.html");
-
-    const workflow = fragment.querySelector("[data-lcdp-box-workflow-abonnement]");
-    const contenu = fragment.querySelector("[data-lcdp-workflow-abonnement-content]");
-    const card = fragment.querySelector("[data-lcdp-workflow-abonnement-card]");
-    if (workflow) {
-      workflow.setAttribute("role", "region");
-      workflow.removeAttribute("aria-modal");
-      workflow.setAttribute("aria-label", "Parcours de demande de DA");
+  // Le référentiel de saisie est partagé avec les autres formulaires.
+  // Restaurer le contexte de la page appelante lors de la fermeture.
+  let classeFormulaireDaAjoutee = false;
+  function activerReferentielFormulaireDa() {
+    if (!document.body.classList.contains("lcdp-formulaire-unifie")) {
+      document.body.classList.add("lcdp-formulaire-unifie");
+      classeFormulaireDaAjoutee = true;
     }
+  }
 
-    if (!workflow || !contenu || !card) {
-      throw new Error("Structure workflow DA incomplète.");
+  function desactiverReferentielFormulaireDa() {
+    if (classeFormulaireDaAjoutee) {
+      document.body.classList.remove("lcdp-formulaire-unifie");
+      classeFormulaireDaAjoutee = false;
     }
-
-    const boutonFermer = document.createElement("button");
-    boutonFermer.type = "button";
-    boutonFermer.className = "lcdp-box-dialogue-bouton__close";
-    boutonFermer.setAttribute("aria-label", "Fermer");
-    boutonFermer.textContent = "×";
-    boutonFermer.addEventListener("click", demanderQuitterDa);
-    card.insertBefore(boutonFermer, card.firstChild);
-
-    return { fragment, contenu };
   }
 
   let etatGabaritLegalDa = null;
@@ -710,15 +696,11 @@
   function preparerStructureFormulaireDa() {
     if (!structureFormulaireDaPromise) {
       structureFormulaireDaPromise = (async () => {
-        const [, { fragment, contenu }] = await Promise.all([
-          chargerDependancesFormulaireDa(), ouvrirWorkflowDa()
-        ]);
+        await chargerDependancesFormulaireDa();
         const formSlot = document.createElement("div");
-        formSlot.id = "lcdp-formulaire-da-slot";
-        contenu.appendChild(formSlot);
         const form = await window.LCDP_creerFormulaire(formSlot, construireConfigurationDa());
         if (!form) throw new Error("Formulaire DA introuvable.");
-        return { fragment, form };
+        return { fragment: formSlot, form };
       })().catch(error => {
         structureFormulaireDaPromise = null;
         throw error;
@@ -736,11 +718,8 @@
 
     initialiserValeursFormulaireDa(form, membre, parrain);
     organiserFormulaireDa(form);
-    // Supprimer uniquement les repères visuels, sans changer les contrôles obligatoires.
-    form.querySelectorAll(".lcdp-box-champ-formulaire__required").forEach(element => element.remove());
-
-    const boutonSubmit = form.querySelector("button[type='submit']");
-    if (boutonSubmit) boutonSubmit.textContent = "Transmettre";
+    // Les marqueurs obligatoires et les commandes suivent le composant commun.
+    form.querySelector("#bouton-annuler-da")?.addEventListener("click", demanderQuitterDa);
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
@@ -749,6 +728,7 @@
 
     const slot = obtenirLightboxSlotDa();
     desactiverGabaritLegalDa();
+    activerReferentielFormulaireDa();
     slot.replaceChildren(fragment);
     slot.closest(".lcdp-site-main")?.scrollTo?.({ top: 0 });
   }
@@ -761,26 +741,24 @@
       titre: "Demande de DA",
       sousTitre: "La Clé du Parc",
       champs: [
-        champLectureSeule("da-nom-membre", "nommembre", "", "text", "Déjà renseigné"),
-        champLectureSeule("da-prenom-membre", "prenommembre", "", "text", "Déjà renseigné"),
-        champLectureSeule("da-email-membre", "emailmembre", "", "email", "Déjà renseigné"),
+        champLectureSeule("da-nom-membre", "nommembre", "Nom", "text", "Déjà renseigné"),
+        champLectureSeule("da-prenom-membre", "prenommembre", "Prénom", "text", "Déjà renseigné"),
+        champLectureSeule("da-email-membre", "emailmembre", "Adresse e-mail", "email", "Déjà renseigné"),
         champTexte("da-autoquali", "autoquali", "Vos trois qualités", true, "Vos trois qualités (100 caractères maximum)", "textarea", "text", 100),
         champTexte("da-autoloisir", "autoloisir", "Vos trois loisirs préférés", true, "Vos trois loisirs préférés (100 caractères maximum)", "textarea", "text", 100),
         champTexte("da-autonouschoisir", "autonouschoisir", "Pourquoi La Clé du Parc ?", true, "Votre motivation (100 caractères maximum)", "textarea", "text", 100),
         champEmailParrain(),
-        champLectureSeule("da-iban", "iban", "", "text", "IBAN remboursement"),
-        champLectureSeule("da-swift", "swift", "", "text", "BIC / SWIFT"),
-        champLectureSeule("da-rib", "rib", "", "text", "Nom sur votre RIB"),
-        champLectureSeule("da-adresse1", "adresse1", "", "text", "Numéro et voie"),
-        champLectureSeule("da-adresse2", "adresse2", "", "text", "Code postal et ville"),
-        champLectureSeule("da-adresse3", "adresse3", "", "text", "Complément (facultatif)")
+        champLectureSeule("da-iban", "iban", "IBAN", "text", "IBAN remboursement"),
+        champLectureSeule("da-swift", "swift", "BIC / SWIFT", "text", "BIC / SWIFT"),
+        champLectureSeule("da-rib", "rib", "Titulaire du RIB", "text", "Nom sur votre RIB"),
+        champLectureSeule("da-adresse1", "adresse1", "Numéro et voie", "text", "Numéro et voie"),
+        champLectureSeule("da-adresse2", "adresse2", "Code postal et ville", "text", "Code postal et ville"),
+        champLectureSeule("da-adresse3", "adresse3", "Complément (facultatif)", "text", "Complément (facultatif)")
       ],
-      bouton: {
-        id: "bouton-transmettre-da",
-        type: "submit",
-        label: "Transmettre",
-        style: "lcdp-button-primary"
-      },
+      boutons: [
+        { id: "bouton-transmettre-da", type: "submit", label: "Transmettre", style: "lcdp-button-primary" },
+        { id: "bouton-annuler-da", type: "button", label: "Annuler", style: "lcdp-button-secondary" }
+      ],
       noteHtml: `Ce formulaire est soumis au <a href="${construireUrlPublic(PAGE_REGLEMENT_APPLICATION)}" target="_blank" rel="noopener noreferrer">règlement de l’application</a>.`
     };
   }
@@ -805,31 +783,22 @@
       ajouterActionModificationEtatCivilDa(form, wrapperNom, "nommembre", "Nom", "modifier-nom-da-membre");
       ajouterActionModificationEtatCivilDa(form, wrapperPrenom, "prenommembre", "Prénom", "modifier-prenom-da-membre");
       deplacerChampDansSectionDa(form, sectionEtatCivil, "emailmembre");
-      masquerLibelleChampDa(form, "nommembre");
-      masquerLibelleChampDa(form, "prenommembre");
-      masquerLibelleChampDa(form, "emailmembre");
     }
 
-    const sectionRemboursement = creerSectionFormulaireDa(form, "IBAN DE REMBOURSEMENT", "iban");
+    const sectionRemboursement = creerSectionFormulaireDa(form, "IBAN de remboursement", "iban");
 
     if (sectionRemboursement) {
       deplacerChampDansSectionDa(form, sectionRemboursement, "iban");
       deplacerChampDansSectionDa(form, sectionRemboursement, "swift");
       deplacerChampDansSectionDa(form, sectionRemboursement, "rib");
-      masquerLibelleChampDa(form, "iban");
-      masquerLibelleChampDa(form, "swift");
-      masquerLibelleChampDa(form, "rib");
     }
 
-    const sectionAdresseFacturation = creerSectionFormulaireDa(form, "ADRESSE DE FACTURATION", "adresse1");
+    const sectionAdresseFacturation = creerSectionFormulaireDa(form, "Adresse de facturation", "adresse1");
 
     if (sectionAdresseFacturation) {
       deplacerChampDansSectionDa(form, sectionAdresseFacturation, "adresse1");
       deplacerChampDansSectionDa(form, sectionAdresseFacturation, "adresse2");
       deplacerChampDansSectionDa(form, sectionAdresseFacturation, "adresse3");
-      masquerLibelleChampDa(form, "adresse1");
-      masquerLibelleChampDa(form, "adresse2");
-      masquerLibelleChampDa(form, "adresse3");
     }
 
     configurerAdresseFacturationDa(form);
@@ -878,11 +847,11 @@
     if (!reference || !reference.parentNode) return null;
 
     const section = document.createElement("section");
-    section.className = "lcdp-da-formulaire-section";
+    section.className = "lcdp-box-formulaire__fields";
 
     if (titre) {
       const h3 = document.createElement("h3");
-      h3.className = "lcdp-da-formulaire-section__titre";
+      h3.className = "lcdp-box-champ-formulaire__heading";
       h3.textContent = titre;
       section.appendChild(h3);
     }
@@ -915,20 +884,6 @@
       input.closest("label") ||
       input.parentElement
     );
-  }
-
-  function masquerLibelleChampDa(form, name) {
-    const input = form.querySelector(`[name="${name}"]`);
-    const wrapper = trouverWrapperChampDa(form, name);
-
-    if (!input || !wrapper) return;
-
-    const label = wrapper.querySelector(`label[for="${input.id}"]`) || wrapper.querySelector(".lcdp-box-champ-formulaire__label");
-
-    if (label) {
-      label.textContent = "";
-      label.hidden = true;
-    }
   }
 
   function ajouterActionModificationEtatCivilDa(form, wrapper, name, label, boutonId) {
