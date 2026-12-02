@@ -1036,6 +1036,8 @@
         lireIdentiteBienfaiteur(),lireTarifBienfaiteur()
       ]);
       const dfa=15000,total=offre.prix+dfa;
+      const ht=Math.round(offre.prix*100/110),tva=offre.prix-ht;
+      const reference=crypto.randomUUID();
       const engagement="Je déclare répondre aux conditions d’adhésion en qualité de membre bienfaiteur de l’association La Clé du Parc.\n\nCes conditions impliquent, d’une part, la souscription d’un abonnement permanent d’un an, sans possibilité de rétractation, et, d’autre part, le versement d’une dotation financière annuelle (DFA) personnelle de 150 €, sans possibilité de rétractation.";
       let etape=1,accepte=false;
       const transition=(finir,valeur)=>{afficherAttenteFormules('Chargement de l’étape');finir(valeur);};
@@ -1069,13 +1071,38 @@
             navigation(actions,finir,true);
           });
         }else{
-          suite=await ecranBienfaiteur(modele,4,'Récapitulatif et engagement',(fields,actions,finir)=>{
-            liste(fields,[['Nom',identite.nom],['Prénom',identite.prenom],['Email',identite.email],['Abonnement permanent 1A',euroBienfaiteur(offre.prix)],['DFA personnelle',euroBienfaiteur(dfa)],['Total à payer',euroBienfaiteur(total)]]);
-            fields.append(elem('p','lcdp-box-formulaire__note','Paiement immédiat en une fois'));
+          suite=await ecranBienfaiteur(modele,4,'Récapitulatif de commande',(fields,actions,finir)=>{
+            // Même structure de présentation que le bon de commande de paiement-membre.js.
+            const recap=elem('div','lcdp-box-card-recaporder lcdp-paiement-refonte');
+            const carte=elem('section','lcdp-box-card-recaporder__card');
+            const contenu=elem('div','lcdp-paiement-refonte__contenu');
+            const rubrique=(titre,lignes,totalFinal=false)=>{
+              const section=elem('section','lcdp-paiement-refonte__section');
+              section.append(elem('h3','lcdp-paiement-refonte__rubrique',titre));
+              const dl=elem('dl','lcdp-box-card-recaporder__list');
+              lignes.forEach(([nom,valeur],i)=>{
+                ligneBienfaiteur(dl,nom,valeur);
+                if(totalFinal&&i===lignes.length-1)dl.lastElementChild.classList.add('lcdp-box-card-recaporder__row--total');
+              });
+              section.append(dl);contenu.append(section);
+            };
+            rubrique('Référence de souscription',[['Numéro d’ordre provisoire',reference]]);
+            rubrique('Membre bienfaiteur',[['Nom',identite.nom],['Prénom',identite.prenom],['Email',identite.email]]);
+            rubrique('Abonnement permanent 1A',[['Abonnement',offre.nom||'PASSION'],['Durée','1 an'],['Montant HT',euroBienfaiteur(ht)],['TVA (10 %)',euroBienfaiteur(tva)],['Montant TTC',euroBienfaiteur(offre.prix)]],true);
+            rubrique('Règlement',[['Abonnement TTC',euroBienfaiteur(offre.prix)],['DFA personnelle',euroBienfaiteur(dfa)],['Total à payer',euroBienfaiteur(total)]],true);
+            const paiement=elem('section','lcdp-paiement-refonte__section lcdp-paiement-refonte__paiement');
+            paiement.append(elem('h3','lcdp-paiement-refonte__rubrique','Paiement'));
+            paiement.append(elem('p','','Règlement immédiat en une fois'));
+            contenu.append(paiement);
+            const section=elem('section','lcdp-paiement-refonte__section');
+            section.append(elem('h3','lcdp-paiement-refonte__rubrique','Engagement'));
             const label=elem('label','lcdp-box-champ-formulaire__checkbox-line');
             const check=elem('input','');check.type='checkbox';check.checked=accepte;
-            label.append(check,elem('span','',engagement));fields.append(label);
-            const payer=bouton('Payer '+euroBienfaiteur(total),true),retour=bouton('Précédent');
+            const texte=elem('span','');
+            engagement.split('\n\n').forEach(p=>texte.append(elem('p','',p)));
+            label.append(check,texte);section.append(label);contenu.append(section);
+            carte.append(contenu);recap.append(carte);fields.append(recap);
+            const payer=bouton('Payer',true),retour=bouton('Précédent');
             payer.classList.add('lcdp-button--haut-etroit');retour.classList.add('lcdp-button--haut-etroit');
             payer.disabled=!accepte;
             check.addEventListener('change',()=>{accepte=check.checked;payer.disabled=!accepte;});
