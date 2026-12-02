@@ -21,6 +21,22 @@
   </script>
 </head>
 <body class="lcdp-app-page lcdp-typographie-editoriale-commune">
+  <div id="lcdp-attente-arrivee" class="lcdp-attente-plein-ecran lcdp-attente-arrivee--masque-page" role="status" aria-label="Chargement de la page Abonnement">
+    <div class="lcdp-loading-spinner" aria-hidden="true">
+      <svg class="lcdp-loading-spinner__track" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"></circle></svg>
+      <svg class="lcdp-loading-spinner__arc" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="100" stroke-dashoffset="75"></circle></svg>
+      <span class="lcdp-loading-spinner__dot"></span>
+    </div>
+  </div>
+  <script>
+    (() => {
+      const terminer = () => document.getElementById("lcdp-attente-arrivee")?.remove();
+      if (document.documentElement.hasAttribute("data-lcdp-da-initialisation")) { terminer(); return; }
+      const delai = window.setTimeout(terminer, 15000);
+      window.LCDP_terminerAttenteArrivee = () => { window.clearTimeout(delai); terminer(); };
+      window.addEventListener("pageshow", event => { if (event.persisted) window.LCDP_terminerAttenteArrivee(); });
+    })();
+  </script>
   <div id="lcdp-attente-da-public" role="status" aria-label="Chargement de la demande de DA">
     <div class="lcdp-loading-spinner" aria-hidden="true">
       <svg class="lcdp-loading-spinner__track" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"></circle></svg>
@@ -128,6 +144,6 @@
     document.write('<script src="' + window.SITE_CONFIG.objetUrl("/JSBASE/documents-legaux.js") + '"><\/script>');
     document.write('<script src="' + window.SITE_CONFIG.publicUrl("/ESPACE-PUBLIC/faq-accordeon.js?v=20261126-exemples") + '"><\/script>');
   </script>
-  <script src="./abonnement-membre.js?v=20261202-bienfaiteur-v7"></script>
+  <script src="./abonnement-membre.js?v=20261202-attente-v8"></script>
 </body>
 </html>
