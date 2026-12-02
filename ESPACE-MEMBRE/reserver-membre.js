@@ -83,13 +83,15 @@
   let pageInitialisee = false;
   let restaurerPlanningEntreeAboReza = null;
   let retourBoutiqueAboReza = null;
+  let origineRetourAboReza = null;
   function destinationRetourBoutiqueAboReza(vue) {
+    if (origineRetourAboReza === "abonnement") return construireUrlMembre("/ESPACE-MEMBRE/abonnement-membre.html#lcdp-faq-bienfaiteur");
     const retour = vue === "dfa" ? "bienfaiteur" : "abonnement";
     return construireUrlPublic("/ESPACE-PUBLIC/boutique.html?retour=" + retour + "#" + (retour === "bienfaiteur" ? "dfa" : "abonnement"));
   }
   function quitterVersBoutiqueAboReza() {
     if (!retourBoutiqueAboReza) return false;
-    window.LCDP_ATTENTE_PLANIFIER?.commencer("Retour à la boutique");
+    window.LCDP_ATTENTE_PLANIFIER?.commencer(origineRetourAboReza === "abonnement" ? "Retour aux abonnements" : "Retour à la boutique");
     window.location.replace(destinationRetourBoutiqueAboReza(retourBoutiqueAboReza));
     return true;
   }
@@ -258,7 +260,8 @@
     });
     const urlEntree = new URL(window.location.href);
     const entreeAboReza = urlEntree.searchParams.get("mode") === "aboreza";
-    if (urlEntree.searchParams.get("origine") === "boutique") {
+    origineRetourAboReza = urlEntree.searchParams.get("origine");
+    if (origineRetourAboReza === "boutique" || (origineRetourAboReza === "abonnement" && urlEntree.searchParams.get("vue") === "dfa")) {
       retourBoutiqueAboReza = urlEntree.searchParams.get("vue") === "dfa" ? "dfa" : "abonnement";
     }
     let observerEntree = null;
@@ -270,7 +273,7 @@
         if (url.searchParams.get("mode") === "aboreza") {
           url.searchParams.delete("mode");
           // Conserver l’origine de la boutique jusqu’à la fermeture du tunnel.
-          if (url.searchParams.get("origine") !== "boutique") url.searchParams.delete("vue");
+          if (!retourBoutiqueAboReza) url.searchParams.delete("vue");
           window.history.replaceState(window.history.state,"",url.href);
         }
       }
@@ -318,6 +321,7 @@
       const urlOuverture = urlEntree;
       if (entreeAboReza) {
         const origineBoutique = urlOuverture.searchParams.get("origine") === "boutique";
+        const retourExterne = Boolean(retourBoutiqueAboReza);
         const vueRetour = urlOuverture.searchParams.get("vue") === "dfa" ? "dfa" : "abonnement";
         const daValidee = etatMembre.statudaConnue === true &&
           normaliserStatudaReservation(etatMembre.statuda) === "oui";
@@ -325,7 +329,7 @@
         const impaye = etatMembre.causesSuspension?.includes("impaye") ||
           etatMembre.abonnementSuspendu === true ||
           echeancesPaiementSuspension(etatMembre.paiementSuspension).length > 0;
-        const bienfaiteur = origineBoutique && vueRetour === "dfa";
+        const bienfaiteur = retourExterne && vueRetour === "dfa";
         if (bienfaiteur && (etatMembre.compteSuspendu === true || etatMembre.statutCompte === "suspendu")) {
           await afficherDialogueInformationPlanifier({
             titre: "Compte suspendu", message: "Votre compte est actuellement suspendu. Vous ne pouvez pas devenir membre bienfaiteur."
@@ -343,27 +347,27 @@
             quitterEntreeAboReza(construireUrlMembre("/ESPACE-MEMBRE/paiements-en-attente.html?origine=" + (origineBoutique ? "boutique" : "planifier")));
             return;
           }
-        } else if (!(origineBoutique && vueRetour === "dfa") && !etatMembre.statudaConnue) {
+        } else if (!bienfaiteur && !etatMembre.statudaConnue) {
           await afficherDialogueInformationPlanifier({
             titre: "Abonnement",
             message: "Impossible de vérifier le statut de votre demande d'abonnement."
           });
-        } else if (!(origineBoutique && vueRetour === "dfa") && !daValidee) {
+        } else if (!bienfaiteur && !daValidee) {
           await afficherDialogueInformationPlanifier({
             titre: "Abonnement",
             message: "Votre demande d'abonnement doit être validée pour souscrire un abonnement."
           });
         } else {
-          const resultat = await ouvrirAbonnementDepuisPlanning({ origine: origineBoutique && vueRetour === "dfa" ? "bienfaiteur" : "sans_abonnement" });
+          const resultat = await ouvrirAbonnementDepuisPlanning({ origine: bienfaiteur ? "bienfaiteur" : "sans_abonnement" });
           if (resultat === "navigation_paiement") return;
-          if (origineBoutique && (resultat === "horaires_fermes" || !window.LCDP_ABOREZA?.actif())) {
+          if (retourExterne && (resultat === "horaires_fermes" || !window.LCDP_ABOREZA?.actif())) {
             quitterEntreeAboReza(destinationRetourBoutiqueAboReza(vueRetour));
             return;
           }
         }
         // Une fermeture explicite hors boutique revient à PLANIFIER ; une
         // régularisation en cours de navigation ne doit pas dévoiler la grille.
-        if (origineBoutique && restaurerPlanningEntreeAboReza) {
+        if (retourExterne && restaurerPlanningEntreeAboReza) {
           quitterEntreeAboReza(destinationRetourBoutiqueAboReza(vueRetour));
           return;
         }
@@ -433,7 +437,7 @@
       console.error("Erreur ouverture du planning général :", erreur);
       if (entreeAboReza) {
         await afficherAlerteSuperposee(erreur.message || "Impossible d’ouvrir les abonnements.", "orange", {onAffiche:revelerEntree});
-        if (urlEntree.searchParams.get("origine")==="boutique") {
+        if (retourBoutiqueAboReza) {
           quitterEntreeAboReza(destinationRetourBoutiqueAboReza(retourBoutiqueAboReza));
           return;
         }
