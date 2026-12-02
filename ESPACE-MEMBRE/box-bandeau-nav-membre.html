@@ -28,6 +28,29 @@
       </span>
     </a>
 
-    <div class="lcdp-box-bandeau-nav__burger-slot" data-lcdp-burger-slot></div>
+    <div class="lcdp-box-bandeau-nav__burger-slot" data-lcdp-burger-slot>
+      <div class="lcdp-box-menu-burger" data-lcdp-box-menu-burger data-lcdp-burger-attente aria-busy="true">
+        <button
+          class="lcdp-box-menu-burger__button"
+          type="button"
+          aria-label="Menu en cours de chargement"
+          aria-expanded="false"
+          disabled
+          data-lcdp-burger-button
+        >
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+        <nav
+          class="lcdp-box-menu-burger__nav"
+          aria-label="Menu de navigation"
+          data-lcdp-burger-nav
+          hidden
+        >
+          <div class="lcdp-box-menu-burger__list" data-lcdp-burger-list></div>
+        </nav>
+      </div>
+    </div>
   </div>
 </header>
