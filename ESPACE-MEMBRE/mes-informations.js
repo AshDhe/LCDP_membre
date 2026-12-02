@@ -1635,7 +1635,7 @@
       ul.className="lcdp-boxtext__content";
       for(const dfa of dotations){
         const li=document.createElement("li"),ligne=document.createElement("div"),texte=document.createElement("span");
-        ligne.className="lcdp-box-formulaire__options";
+        ligne.className="lcdp-box-formulaire__options lcdp-box-formulaire__options--lecture";
         texte.className="lcdp-text-strong-left";
         texte.textContent=libelleDfaCompte(dfa);
         ligne.appendChild(texte);
@@ -1783,7 +1783,7 @@
     abonnements.forEach(abo => {
       const item = document.createElement("li");
       const ligne = document.createElement("div");
-      ligne.className = "lcdp-box-formulaire__options";
+      ligne.className = "lcdp-box-formulaire__options lcdp-box-formulaire__options--lecture";
       const texte = document.createElement("span");
       texte.className = "lcdp-text-strong-left";
       const debut = formaterDateAbonnementCompte(abo.debut);
@@ -2104,7 +2104,7 @@
       const section = document.createElement("section");
       section.className = "lcdp-box-formulaire__fields";
       const entete = document.createElement("div");
-      entete.className = "lcdp-box-formulaire__options";
+      entete.className = "lcdp-box-formulaire__options lcdp-box-formulaire__options--lecture";
       const nom = document.createElement("span");
       nom.className = "lcdp-boxtext__content";
       const dateDebut = formaterDateAbonnementCompte(abonnement.debut);
@@ -2666,7 +2666,7 @@
     for(const demande of data.demandes) {
       const nomParc=String(demande.nomparc||"Parc indisponible");
       const ligne=document.createElement("div");
-      ligne.className="lcdp-box-formulaire__options";
+      ligne.className="lcdp-box-formulaire__options lcdp-box-formulaire__options--lecture";
       const description=document.createElement("span");
       description.className="lcdp-text-muted";
       const mois = /^\d{4}-\d{2}-01$/.test(String(demande.mois_cible||""))
