@@ -1357,7 +1357,7 @@
     const terminerAttenteDa = () => masqueDa.remove();
     try {
       if (typeof window.LCDP_ouvrirPremiereDaMembre !== "function") {
-        await chargerScriptMembreUneFois("/ESPACE-MEMBRE/da-membre.js?v=20261130-dialogues-choix");
+        await chargerScriptMembreUneFois("/ESPACE-MEMBRE/da-membre.js?v=20261202-coordonnees-lecture-seule-v1");
       }
       if (typeof window.LCDP_ouvrirPremiereDaMembre !== "function") {
         throw new Error("Le formulaire de demande d'abonnement est indisponible.");
