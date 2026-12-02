@@ -815,7 +815,8 @@
         transfertConfirme = reponse.ok && resultat?.success === true;
         await afficherAlerte(resultat?.message || "La réponse n’a pas pu être confirmée. Réessayez plus tard.", { profil: transfertConfirme ? "information" : "erreur" });
         if (transfertConfirme) {
-          await demanderGeolocalisationApresTransfert();
+          // Le Worker mis à jour centralise le renouvellement dans Ma clé.
+          if (resultat.geoOptinHandledByPage !== true) await demanderGeolocalisationApresTransfert();
           await gererBoutonAccueilMembre("ma_cle");
         }
       } catch {
