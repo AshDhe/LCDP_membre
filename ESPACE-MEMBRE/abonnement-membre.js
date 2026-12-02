@@ -539,6 +539,33 @@
     }
   }
 
+  async function initialiserFaqUtiliteAbonnement() {
+    const racine = document.getElementById("lcdp-faq-utilite-abonnement");
+    if (!racine) return;
+    try {
+      const config = window.SITE_CONFIG || {};
+      const api = String(config.workerEditingAdminUrl || config.WORKER_EDITING_ADMIN_URL ||
+        (typeof config.apiUrl === "function" ? config.apiUrl("editing-admin-api") : "") ||
+        "https://editing-admin-api.lacleduparc.fr").replace(/\/+$/, "");
+      const response = await fetch(api + "/membre/faq", {
+        credentials: "include", cache: "no-store", headers: { Accept: "application/json" }
+      });
+      const data = await response.json();
+      if (!response.ok || data.success !== true || data.code !== "faq-membre" ||
+          data.espace !== "membre" || !Array.isArray(data.blocs)) throw new Error("FAQ indisponible.");
+      const normaliser = valeur => String(valeur || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase().replace(/[’']/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
+      const bloc = data.blocs.find(item => normaliser(item.titre) === "a quoi sert un abonnement");
+      if (!bloc || typeof window.LCDP_FAQ?.afficher !== "function") throw new Error("Question FAQ indisponible.");
+      window.LCDP_FAQ.afficher(racine, [bloc], { ouvrirPremier: true });
+    } catch (error) {
+      racine.textContent = "Cette question de la FAQ est momentanément indisponible.";
+      console.warn("FAQ abonnement :", error);
+    } finally {
+      racine.removeAttribute("aria-busy");
+    }
+  }
+
   function initialiserExemplesAbonnements() {
     const racine = document.getElementById("lcdp-exemples-abonnements");
     if (!racine || typeof window.LCDP_FAQ?.afficher !== "function") return;
@@ -618,6 +645,7 @@
   appliquerRoutesSite(document);
   initialiserTableauxAbonnements();
   initialiserExemplesAbonnements();
+  void initialiserFaqUtiliteAbonnement();
   initialiserActionsMembre();
   const navigationPrete = Promise.allSettled([
     initialiserBandeau(), initialiserFooter()
