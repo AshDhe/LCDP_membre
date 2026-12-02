@@ -230,17 +230,12 @@
     return lectureOffresEnCours;
   }
 
-  // UA : une personne sur un accès. DUO+ est le plafond DUO total
-  // appliqué par lcdp_enregistrer_invites_abonnement, et non un supplément.
+  // UA commerciales : l'abonné, le DUO de base et FAMILLE pour chaque accès,
+  // plus le DUO+ multiplié par sa fréquence, selon la convention commerciale.
   function calculerUaMax(offre) {
     const base = 1 + 1 + offre.famille;
-    const jour = 5 * base;
-    if (offre.groupeabo === "1J") {
-      if (offre.duoplus === 0 || offre.freqduoplus === 0) return {jour, mois:null};
-    }
     if (offre.duoplus == null || offre.freqduoplus == null) return {jour:null, mois:null};
-    const supplement = Math.max(0, Math.min(offre.maxduo, offre.duoplus) - 1);
-    const ua = n => n * base + Math.min(n, offre.freqduoplus) * supplement;
+    const ua = n => n * base + Math.min(n, offre.freqduoplus) * offre.duoplus;
     return {jour:ua(5), mois:offre.groupeabo === "1J" ? null : ua(60)};
   }
 
