@@ -15,7 +15,7 @@
   <script src="../config.js?v=20261202-css-dialogues-v2"></script>
   <script>
     ["/CSSBASE/lcdp-central-mobile-first.css?v=20261202-attente-lot9-2",
-     "/CSSBASE/lcdp-offre-abonnement.css?v=20261126-couts-sous-titre-v29"].forEach(chemin => {
+     "/CSSBASE/lcdp-offre-abonnement.css?v=20261202-privileges-standard-v1"].forEach(chemin => {
       document.write('<link rel="stylesheet" href="' + window.SITE_CONFIG.objetUrl(chemin) + '">');
     });
   </script>
@@ -114,7 +114,7 @@
     <div id="lcdp-footer-slot"></div>
     <template id="lcdp-tableaux-abonnements">
       <div class="lcdp-offre-abonnement">
-        <p class="lcdp-offre-abonnement__intro">Le club vous propose cinq abonnements d’accès aux parcs et leurs possibilités d’extension.</p>
+        <p class="lcdp-offre-abonnement__intro">Privilèges standard sur invitations</p>
         <p class="lcdp-offre-abonnement__etat" role="status" aria-live="polite">Chargement des offres…</p>
         <div class="lcdp-offre-abonnement__scroll" hidden role="region" aria-label="Offres d’abonnement" tabindex="0">
           <div class="lcdp-offre-abonnement__table" role="table" aria-label="Offres d’abonnement">
@@ -123,9 +123,9 @@
                 <div class="lcdp-offre-abonnement__abonnement" role="columnheader">Abonnement</div>
                 <div class="lcdp-offre-abonnement__demarrage" role="columnheader">Démarrage</div>
                 <div class="lcdp-offre-abonnement__privileges" role="presentation">
-                  <div class="lcdp-offre-abonnement__intitule">Privilèges invité</div>
+                  <div class="lcdp-offre-abonnement__intitule">Privilèges standard sur invitations</div>
                   <div class="lcdp-offre-abonnement__quotas" role="presentation">
-                    <div role="columnheader">Duo</div><div role="columnheader">Famille</div><div role="columnheader">MaxDuo</div>
+                    <div role="columnheader">DUO</div><div role="columnheader">FAMILLE</div><div role="columnheader">Max Duo</div>
                   </div>
                 </div>
               </div>
@@ -144,6 +144,6 @@
     document.write('<script src="' + window.SITE_CONFIG.objetUrl("/JSBASE/documents-legaux.js") + '"><\/script>');
     document.write('<script src="' + window.SITE_CONFIG.publicUrl("/ESPACE-PUBLIC/faq-accordeon.js?v=20261126-exemples") + '"><\/script>');
   </script>
-  <script src="./abonnement-membre.js?v=20261202-attente-v8"></script>
+  <script src="./abonnement-membre.js?v=20261202-privileges-standard-v1"></script>
 </body>
 </html>
