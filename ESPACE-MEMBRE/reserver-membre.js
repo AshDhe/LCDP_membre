@@ -85,13 +85,14 @@
   let retourBoutiqueAboReza = null;
   let origineRetourAboReza = null;
   function destinationRetourBoutiqueAboReza(vue) {
+    if (origineRetourAboReza === "tabloabo") return construireUrlMembre("/ESPACE-MEMBRE/abonnement-membre.html#lcdp-afficher-tableaux-abonnements");
     if (origineRetourAboReza === "abonnement") return construireUrlMembre("/ESPACE-MEMBRE/abonnement-membre.html#lcdp-faq-bienfaiteur");
     const retour = vue === "dfa" ? "bienfaiteur" : "abonnement";
     return construireUrlPublic("/ESPACE-PUBLIC/boutique.html?retour=" + retour + "#" + (retour === "bienfaiteur" ? "dfa" : "abonnement"));
   }
   function quitterVersBoutiqueAboReza() {
     if (!retourBoutiqueAboReza) return false;
-    window.LCDP_ATTENTE_PLANIFIER?.commencer(origineRetourAboReza === "abonnement" ? "Retour aux abonnements" : "Retour à la boutique");
+    window.LCDP_ATTENTE_PLANIFIER?.commencer(["abonnement","tabloabo"].includes(origineRetourAboReza) ? "Retour aux abonnements" : "Retour à la boutique");
     window.location.replace(destinationRetourBoutiqueAboReza(retourBoutiqueAboReza));
     return true;
   }
@@ -261,7 +262,10 @@
     const urlEntree = new URL(window.location.href);
     const entreeAboReza = urlEntree.searchParams.get("mode") === "aboreza";
     origineRetourAboReza = urlEntree.searchParams.get("origine");
-    if (origineRetourAboReza === "boutique" || (origineRetourAboReza === "abonnement" && urlEntree.searchParams.get("vue") === "dfa")) {
+    const entreeTabloabo = entreeAboReza && origineRetourAboReza === "tabloabo";
+    if (entreeTabloabo) {
+      retourBoutiqueAboReza = "abonnement";
+    } else if (origineRetourAboReza === "boutique" || (origineRetourAboReza === "abonnement" && urlEntree.searchParams.get("vue") === "dfa")) {
       retourBoutiqueAboReza = urlEntree.searchParams.get("vue") === "dfa" ? "dfa" : "abonnement";
     }
     let observerEntree = null;
@@ -272,6 +276,7 @@
         const url = new URL(window.location.href);
         if (url.searchParams.get("mode") === "aboreza") {
           url.searchParams.delete("mode");
+          if (entreeTabloabo) url.searchParams.delete("formule");
           // Conserver l’origine de la boutique jusqu’à la fermeture du tunnel.
           if (!retourBoutiqueAboReza) url.searchParams.delete("vue");
           window.history.replaceState(window.history.state,"",url.href);
@@ -322,7 +327,10 @@
       if (entreeAboReza) {
         const origineBoutique = urlOuverture.searchParams.get("origine") === "boutique";
         const retourExterne = Boolean(retourBoutiqueAboReza);
-        const vueRetour = urlOuverture.searchParams.get("vue") === "dfa" ? "dfa" : "abonnement";
+        const vueRetour = !entreeTabloabo && urlOuverture.searchParams.get("vue") === "dfa" ? "dfa" : "abonnement";
+        const formuleDemandee = urlOuverture.searchParams.get("formule");
+        const formuleSouhaitee = entreeTabloabo && ["1J","1M","3M","5M","1A","12M"].includes(formuleDemandee)
+          ? (formuleDemandee === "1A" ? "12M" : formuleDemandee) : null;
         const daValidee = etatMembre.statudaConnue === true &&
           normaliserStatudaReservation(etatMembre.statuda) === "oui";
         // Un impayé prime sur les autres motifs de blocage de la souscription.
@@ -358,7 +366,7 @@
             message: "Votre demande d'abonnement doit être validée pour souscrire un abonnement."
           });
         } else {
-          const resultat = await ouvrirAbonnementDepuisPlanning({ origine: bienfaiteur ? "bienfaiteur" : "sans_abonnement" });
+          const resultat = await ouvrirAbonnementDepuisPlanning({ origine: bienfaiteur ? "bienfaiteur" : "sans_abonnement", ...(formuleSouhaitee ? {formuleSouhaitee} : {}) });
           if (resultat === "navigation_paiement") return;
           if (retourExterne && (resultat === "horaires_fermes" || !window.LCDP_ABOREZA?.actif())) {
             quitterEntreeAboReza(destinationRetourBoutiqueAboReza(vueRetour));
