@@ -757,7 +757,7 @@
       ],
       boutons: [
         { id: "bouton-transmettre-da", type: "submit", label: "Transmettre", style: "lcdp-button-primary" },
-        { id: "bouton-annuler-da", type: "button", label: "Annuler", style: "lcdp-button-secondary" }
+        { id: "bouton-annuler-da", type: "button", label: "Fermer demande de DA", style: "lcdp-button-secondary lcdp-button--haut-etroit" }
       ],
       noteHtml: `Ce formulaire est soumis au <a href="${construireUrlPublic(PAGE_REGLEMENT_APPLICATION)}" target="_blank" rel="noopener noreferrer">règlement de l’application</a>.`
     };

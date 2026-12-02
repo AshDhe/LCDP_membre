@@ -1243,7 +1243,7 @@
   async function ouvrirPremiereDaDepuisBurger(contexte, boutonBurger, navBurger) {
     try {
       if (typeof window.LCDP_ouvrirPremiereDaMembre !== "function") {
-        await chargerScriptMembreUneFois("/ESPACE-MEMBRE/da-membre.js?v=20261202-formulaire-commun-v1", { forcer: true });
+        await chargerScriptMembreUneFois("/ESPACE-MEMBRE/da-membre.js?v=20261202-da-bouton-fermer-v1", { forcer: true });
       }
 
       if (typeof window.LCDP_ouvrirPremiereDaMembre !== "function") {
