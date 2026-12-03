@@ -368,7 +368,7 @@
   }
 
   async function initialiserPage() {
-    if (pageInitialisee) return;
+    if (pageInitialisee || !document.getElementById("lcdp-mes-informations-slot")) return;
     pageInitialisee = true;
 
     try {
@@ -2886,7 +2886,7 @@
     if (boutonDepartement) boutonDepartement.addEventListener("click", ouvrirDialogueDepartementMembre);
     if (boutonTelephone) boutonTelephone.addEventListener("click", ouvrirDialogueTelephoneMembre);
     actionsAdresseFacturation.forEach((action) => {
-      action.bouton.addEventListener("click", ouvrirDialogueAdresseFacturationMembre);
+      action.bouton.addEventListener("click", () => ouvrirDialogueAdresseFacturationMembre());
     });
     if (boutonFactures) boutonFactures.addEventListener("click", ouvrirPageFacturesMembre);
     if (boutonIban) boutonIban.addEventListener("click", () => ouvrirDialogueCoordonneeRemboursementMembre("iban", "IBAN"));
@@ -3578,7 +3578,9 @@ function afficherResumePointsPassion(compte) {
     window.location.href = PAGE_FACTURES_MEMBRE;
   }
 
-  async function ouvrirDialogueAdresseFacturationMembre() {
+  window.LCDP_ouvrirDialogueAdresseFacturationMembre = ouvrirDialogueAdresseFacturationMembre;
+  async function ouvrirDialogueAdresseFacturationMembre(compte = compteMembreActuel) {
+    const depuisCompte = compte === compteMembreActuel;
     const champsAdresse = ["adresse1", "adresse2", "adresse3"];
 
     const resultat = await ouvrirDialogueChamp({
@@ -3594,7 +3596,7 @@ function afficherResumePointsPassion(compte) {
           autocomplete: "address-line" + champ.slice(-1),
           type: "text",
           required: champ !== "adresse3",
-          value: compteMembreActuel?.[champ] || "",
+          value: compte?.[champ] || "",
           nettoyer: nettoyerTexteSimple,
           messageRequis: label + " est obligatoire.",
           valider: (valeur) => messageValidationAdresseFacturation(champ, valeur)
@@ -3619,7 +3621,7 @@ function afficherResumePointsPassion(compte) {
       return;
     }
 
-    await envoyerModificationAdresseFacturation(donnees);
+    return envoyerModificationAdresseFacturation(donnees, depuisCompte);
   }
 
   function normaliserChampAdresseFacturation(champ) {
@@ -3650,15 +3652,18 @@ function afficherResumePointsPassion(compte) {
     return "";
   }
 
-  async function envoyerModificationAdresseFacturation(donnees) {
+  async function envoyerModificationAdresseFacturation(donnees, depuisCompte = true) {
     if (!ENDPOINT_MON_COMPTE_MEMBRE) {
+      if (!depuisCompte) throw new Error("Le service du compte membre n’est pas configuré.");
       await afficherAlerte("Le service du compte membre n’est pas configuré.");
       return;
     }
 
     try {
       const resultat = await posterJson(ENDPOINT_MON_COMPTE_MEMBRE + "/adresse-facturation", donnees);
-      const compte = resultat?.compte || {};
+      const compte = resultat?.compte;
+      if (!compte) throw new Error("Adresse de facturation non enregistrée.");
+      if (!depuisCompte) return compte;
 
       compteMembreActuel = {
         ...compteMembreActuel,
@@ -3672,8 +3677,10 @@ function afficherResumePointsPassion(compte) {
       remplirChamp("champ-adresse3-membre", compteMembreActuel.adresse3);
 
       await afficherInformationMembre(messageErreurApi(resultat, "Votre adresse de facturation est mise à jour."));
+      return compte;
     } catch (error) {
       if (error.redirection === true) return;
+      if (!depuisCompte) throw error;
       await afficherAlerte(error.message || "Erreur technique. Merci de réessayer.");
     }
   }
