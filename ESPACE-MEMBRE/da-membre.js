@@ -1185,12 +1185,20 @@
 
   function afficherAttenteTransmissionDa() {
     const attente = document.createElement("div");
-    attente.className = "lcdp-da-transmission-attente";
+    attente.className = "lcdp-attente-plein-ecran";
     attente.setAttribute("role", "status");
     attente.setAttribute("aria-label", "Transmission de votre demande de DA en cours");
     const roue = creerRoueAttenteDa();
     attente.appendChild(roue);
-    return monterHoteDa(attente);
+    const wrapper = document.querySelector(".lcdp-site-page.lcdp-app-wrapper");
+    const inertInitial = wrapper?.inert;
+    if (wrapper) wrapper.inert = true;
+    document.body.appendChild(attente);
+    return () => {
+      if (!attente.isConnected) return;
+      attente.remove();
+      if (wrapper) wrapper.inert = inertInitial;
+    };
   }
 
   async function transmettreDaDepuisFormulaire(form, options) {
