@@ -16,21 +16,37 @@
   let gardeRetourNavigateur = false;
   let urlTunnel = null;
   let etatTunnel = null;
+  let historiqueArmeAvecActivation = false;
   let tunnelOuvert = false;
   let vueEtapes = null;
   function protegerRetourNavigateur() {
     urlTunnel = window.location.href;
     etatTunnel = { ...window.history.state, lcdpAboreza: true };
+    historiqueArmeAvecActivation = !window.navigator?.userActivation || window.navigator.userActivation.hasBeenActive;
     if (!gardeRetourNavigateur) {
+      const rearmerApresActivation = evenement => {
+        if (!tunnelOuvert || historiqueArmeAvecActivation || !evenement.isTrusted ||
+            !window.navigator?.userActivation?.hasBeenActive) return;
+        // Une entrée créée avant un geste utilisateur peut être ignorée par le navigateur.
+        // Réarmer une seule fois après le premier geste réel dans le document.
+        historiqueArmeAvecActivation = true;
+        urlTunnel = window.location.href;
+        etatTunnel = { ...window.history.state, lcdpAboreza: true };
+        window.history.pushState(etatTunnel, '', urlTunnel);
+      };
+      window.addEventListener('click', rearmerApresActivation, true);
       window.addEventListener('popstate', evenement => {
         if (!tunnelOuvert) return;
-        // Réarmer l'entrée du tunnel, pas une destination issue du retour.
         evenement.stopImmediatePropagation();
         window.history.pushState(etatTunnel, '', urlTunnel);
       }, true);
-      // Capturer Échap même lorsque le focus est hors de l'étape.
       window.addEventListener('keydown', evenement => {
-        if (!tunnelOuvert || evenement.key !== 'Escape') return;
+        if (!tunnelOuvert) return;
+        rearmerApresActivation(evenement);
+        const retour = evenement.key === 'BrowserBack' ||
+          (evenement.altKey && evenement.key === 'ArrowLeft') ||
+          (evenement.metaKey && evenement.key === '[');
+        if (evenement.key !== 'Escape' && !retour) return;
         evenement.preventDefault();
         evenement.stopImmediatePropagation();
       }, true);
@@ -1521,7 +1537,13 @@
       card.setAttribute('aria-label',date+' · Accès provisoire ABO-RÉZA, plage '+String(acces.plagebookd).slice(5));
     }
   }
-  window.LCDP_ABOREZA={actif:()=>Boolean(courant),tunnelActif:()=>tunnelOuvert,panier:()=>courant,demarrer,quitter:quitterTunnel,selectionnerAcces,datePossible,accesDejaChoisi,marquerAccesProvisoires,afficherPrivilegesAbonnement};
+  // La fermeture du planning n'est pas une action de sortie du formulaire de commande.
+  // Seul Annuler, via sortieEtapeConfirmee, résout l'étape générique avec null.
+  async function quitterDepuisPlanning(){
+    if(tunnelOuvert && vueEtapes?.workflow?.classList.contains('lcdp-aboreza-recapitulatif'))return false;
+    return quitterTunnel();
+  }
+  window.LCDP_ABOREZA={actif:()=>Boolean(courant),tunnelActif:()=>tunnelOuvert,panier:()=>courant,demarrer,quitter:quitterDepuisPlanning,selectionnerAcces,datePossible,accesDejaChoisi,marquerAccesProvisoires,afficherPrivilegesAbonnement};
   window.LCDP_ouvrirAboReza=demarrer;
 
   // Présentation de l'étape 2 : seul le texte défile. Le bouton PLANIFIER et

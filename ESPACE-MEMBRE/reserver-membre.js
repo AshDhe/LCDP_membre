@@ -87,9 +87,19 @@
   let contexteRetourCommandePlanning = null;
   // Comme les tunnels autonomes, le parcours commande n'affiche pas la navigation du site.
   function afficherCadreCommande(actif) {
+    // Seule la fin du tunnel peut restaurer la navigation. Un panier absent
+    // n'est pas un tunnel fermé (notamment identité / ABO / DFA bienfaiteur).
+    if (!actif && window.LCDP_ABOREZA?.tunnelActif()) return;
+    const sansNavigation = Boolean(actif);
+    const wrapper = document.querySelector(".lcdp-planifier-wrapper");
+    // Variante propriétaire déjà utilisée par DFA : ses CSS imposent display:none.
+    wrapper?.classList.toggle("lcdp-app-wriper--sans", sansNavigation);
     for (const id of ['lcdp-bandeau-slot','lcdp-footer-slot']) {
       const slot = document.getElementById(id);
-      if (slot) slot.hidden = Boolean(actif);
+      if (slot) {
+        slot.hidden = sansNavigation;
+        slot.inert = sansNavigation;
+      }
     }
   }
   function retirerOriginePlanningCommande() {
@@ -454,7 +464,7 @@
           return;
         }
         restaurerPlanningEntreeAboReza?.();
-        if (!window.LCDP_ABOREZA?.actif()) afficherCadreCommande(false);
+        if (!window.LCDP_ABOREZA?.tunnelActif()) afficherCadreCommande(false);
         revelerEntree();
       }
       // RECHERCHE EXPRESS : même wrapper et mêmes fiches, liste conservée.
@@ -525,7 +535,7 @@
           return;
         }
         restaurerPlanningEntreeAboReza?.();
-        if (!window.LCDP_ABOREZA?.actif()) afficherCadreCommande(false);
+        if (!window.LCDP_ABOREZA?.tunnelActif()) afficherCadreCommande(false);
         revelerEntree();
       } else {
         masquerAttenteInitialePlanifier();
