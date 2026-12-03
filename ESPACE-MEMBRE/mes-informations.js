@@ -1861,7 +1861,7 @@
     action.classList.toggle("lcdp-ui-badge--amber", daValidee);
     action.textContent = daValidee ? "Nouvel abonnement" : "Être invité(e)";
     action.href = construireUrlMembre(daValidee
-      ? "/ESPACE-MEMBRE/reserver-membre.html?mode=aboreza"
+      ? "/ESPACE-MEMBRE/reserver-membre.html?mode=aboreza&origine=mon-compte"
       : "/ESPACE-MEMBRE/reserver-membre.html");
     action.hidden = false;
   }
@@ -1938,7 +1938,7 @@
       remplirHistoriqueAbonnementsCompte(liste, tries);
       action.classList.add("lcdp-ui-badge--amber");
       action.textContent = "Nouvel abonnement";
-      action.href = construireUrlMembre("/ESPACE-MEMBRE/reserver-membre.html?mode=aboreza");
+      action.href = construireUrlMembre("/ESPACE-MEMBRE/reserver-membre.html?mode=aboreza&origine=mon-compte");
       action.hidden = false;
     } catch (erreur) {
       if (version !== versionChargementAbonnementsCompte) return;
