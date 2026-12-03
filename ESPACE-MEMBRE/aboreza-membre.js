@@ -1462,7 +1462,19 @@
           const confirmer=actions.querySelector('[data-lcdp-dialogue-action="confirmer"]');
           const annuler=actions.querySelector('[data-lcdp-dialogue-action="annuler"]');
           if(!confirmer||!annuler)throw Error('Actions de commande indisponibles.');
-          const actualiser=()=>{confirmer.disabled=!accepte||!adresseValide()||Boolean(fields.querySelector('input[type="text"]'));};
+          const indication=elem('p','lcdp-box-formulaire__note lcdp-legal-lightbox__status--error');
+          indication.setAttribute('role','status');
+          indication.hidden=true;
+          actions.before(indication);
+          const actualiser=()=>{
+            const messages=[];
+            if(!adresseValide())messages.push('Vous devez renseigner votre adresse de facturation.');
+            else if(fields.querySelector('input[type="text"]'))messages.push('Vous devez enregistrer votre adresse de facturation.');
+            if(!accepte)messages.push('Vous devez accepter la déclaration.');
+            confirmer.disabled=messages.length>0;
+            indication.textContent=messages.join(' ');
+            indication.hidden=!messages.length;
+          };
           afficherRecapitulatif(fields,true,actualiser);
           confirmer.addEventListener('click',()=>{if(!confirmer.disabled)transition(finir,'confirmation_finale');});
           annuler.addEventListener('click',()=>finir(null));
