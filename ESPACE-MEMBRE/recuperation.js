@@ -159,6 +159,17 @@
   form.addEventListener('submit',async e=>{e.preventDefault();const coda=a.fields.map(v=>v.value).join('');if(!/^\d{4}$/.test(coda)||coda!==b.fields.map(v=>v.value).join('')){status.textContent='Les deux CODA doivent être identiques.';return;}submit.disabled=true;try{const r=await request('/finish',{coda});if(r.ok&&r.body.success){render('Compte récupéré','Votre nouveau CODA est enregistré. Vous pouvez vous reconnecter.');root.append(button('Me connecter',()=>location.assign('https://lacleduparc.fr/ESPACE-PUBLIC/connexion-membre.html')));return;}if(r.body.reason==='account_blocked')return blocked();status.textContent=r.body.reason==='invalid_coda'?'Ce CODA ne respecte pas les règles de sécurité.':'Impossible de confirmer ce CODA.';}catch{status.textContent='Service momentanément indisponible.';}finally{submit.disabled=false;}});a.fields[0].focus();}
  async function init(){
   try{
+   const verification=new URLSearchParams(location.hash.slice(1)).get('verification');
+   if(verification!==null){
+    if(!/^[a-f0-9]{64}$/.test(verification)){render('Récupération de votre compte','Lien invalide ou expiré.');root.append(button('Annuler',()=>location.replace(connexion)));return;}
+    const r=await request('/verification-open',{token:verification});
+    if(!r.ok||r.body.success!==true){render('Récupération de votre compte','Lien invalide ou expiré.');root.append(button('Annuler',()=>location.replace(connexion)));return;}
+    // Étape 1 seulement : ne jamais accepter de secrets historiques avant que
+    // le contrôle du triplet historique et sa limitation atomique soient opérationnels.
+    render('Récupération de votre compte','Adresse e-mail vérifiée. La validation des identifiants historiques n’est pas encore disponible.');
+    const annuler=button('Annuler',()=>location.replace(connexion));annuler.className='lcdp-button lcdp-button-secondary';root.append(annuler);
+    return;
+   }
    const r=await request('/status');
    if(r.body.reason==='gate_expired'){location.replace(connexion);return;}
    if(r.body.reason==='recovery_or_blocked'){waiting();return;}
