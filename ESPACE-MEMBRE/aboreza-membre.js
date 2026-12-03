@@ -1362,8 +1362,8 @@
           });
           liste(fields,[['Abonnement',offre.nom+' (1A) – 1 an',detail],['Période de l’abonnement',dateLibelle(offre.dateDebut)+' – '+dateLibelle(offre.dateFin)],['Tarif TTC (TVA '+offre.tauxTva+' %)',euroBienfaiteur(offre.prix)]]);
           navigation(actions,finir);
-          const mention=elem('p','lcdp-text-muted lcdp-text-center');
-          const cgv=elem('a','lcdp-link-secondary','CGV');
+          const mention=elem('p','lcdp-box-formulaire__note lcdp-box-formulaire__note--after-control');
+          const cgv=elem('a','','CGV');
           cgv.href=window.LCDP_urlMembre('/ESPACE-MEMBRE/cgv-lcdp.html')+'#article-10';
           cgv.target='_blank';cgv.rel='noopener noreferrer';
           mention.append(cgv,' applicable');
