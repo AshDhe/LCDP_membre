@@ -19,6 +19,8 @@
       window.addEventListener('popstate', () => {
         const slot = document.getElementById('lcdp-aboreza-workflow-slot');
         if (occupe || courant || (slot && !slot.hidden && slot.childElementCount)) {
+          // Un tunnel ouvert depuis une autre page revient à cette page.
+          if (bridge()?.retourBoutique?.() === true) return;
           window.history.pushState({ lcdpAboreza: true }, '', window.location.href);
         }
       });
