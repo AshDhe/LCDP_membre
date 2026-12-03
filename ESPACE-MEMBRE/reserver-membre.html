@@ -87,9 +87,9 @@
       // Le spinner de PLANIFIER est un SVG inline, comme celui de l’accueil membre.
 
       const feuillesCssObjet = [
-        "/CSSBASE/lcdp-central-mobile-first.css?v=20261203-commande-densite-v1",
+        "/CSSBASE/lcdp-central-mobile-first.css?v=20261203-card-abo-v3",
         // Conservé provisoirement en fin de cascade : variantes hors COMMANDE.
-        "/CSSBASE/lcdp-objets-specifiques.css?v=20261203-cartes-produits-v2"
+        "/CSSBASE/lcdp-objets-specifiques.css?v=20261203-card-abo-v3"
       ];
 
       feuillesCssObjet.forEach((chemin) => {
@@ -218,6 +218,7 @@
   <script src="./reserver-membre.js?v=20261203-aboreza-entree-v1"></script>
   <script src="./paiement-membre.js?v=20261203-origine-commande-v3"></script>
   <script>document.write('<script src="' + window.LCDP_urlObjet('/JSBASE/03-formulaire.js?v=20261203-bienfaiteur-dense-v1') + '"><\/script>');</script>
-  <script src="./aboreza-membre.js?v=20261203-cartes-produits-v2"></script>
+  <script>document.write('<script src="' + window.LCDP_urlObjet('/JSBASE/04-card-abo-standard-detail.js?v=20261203-card-abo-v3') + '"><\/script>');</script>
+  <script src="./aboreza-membre.js?v=20261203-card-abo-v3"></script>
 </body>
 </html>

@@ -126,13 +126,13 @@
         lireObjet('/HTMLBASE/objet-bon-de-commande.html','[data-lcdp-box-card-recaporder]'),
         lireObjet('/HTMLBASE/02-dialogue-question-choix.html','[data-lcdp-dialogue-reference="choix"]'),
         lireObjet('/HTMLBASE/01-box-carrousel.html','[data-lcdp-box-carousel]'),
-        lireObjet('/HTMLBASE/04-card-abonnement.html?v=20261203-cartes-produits-v2','template[data-lcdp-card-abonnement-souscrit]'),
+        lireObjet('/HTMLBASE/04-card-abo-souscrit.html?v=20261203-card-abo-v3','[data-lcdp-box-card-abo-souscrit]'),
         lireObjet('/HTMLBASE/04-card-dfa.html?v=20261203-cartes-produits-v2','template[data-lcdp-card-dfa-produit]'),
         lireObjet('/HTMLBASE/04-card-prix.html?v=20261203-cartes-produits-v2','[data-lcdp-box-card-prix]'),
         lireObjet('/HTMLBASE/04-card-paiement.html?v=20261203-cartes-produits-v2','[data-lcdp-box-card-paiement]')
       ]).then(([communs,bon,choix,carrousel,abonnement,dfa,prix,paiement])=>{
-        const carteAbonnement=abonnement.content.firstElementChild, carteDfa=dfa.content.firstElementChild;
-        if(!carteAbonnement?.matches('[data-lcdp-box-card-abonnement]')||!carteDfa?.matches('[data-lcdp-box-card-dfa]'))throw Error('Variantes de carte de consultation indisponibles.');
+        const carteAbonnement=abonnement, carteDfa=dfa.content.firstElementChild;
+        if(!carteAbonnement?.matches('[data-lcdp-box-card-abo-souscrit]')||!carteDfa?.matches('[data-lcdp-box-card-dfa]'))throw Error('Variantes de carte de consultation indisponibles.');
         return [bon,communs.champ,choix,carrousel,carteAbonnement,carteDfa,prix,paiement];
       })
         .catch(erreur=>{composantsBienfaiteur=null;throw erreur;});
@@ -1011,104 +1011,9 @@
       dialogue.removeAttribute('aria-describedby');
       dialogue.querySelector('.lcdp-dialogue-ref__icone')?.remove();
       titre.textContent='Détail de votre abonnement';
-      const calculerUaMax=o=>({valeur:o.duoplus==null||o.freqduoplus==null?null:60*(2+o.famille)+o.duoplus*o.freqduoplus,unite:'mois'});
-        const code="1A", duree="12 mois", debut=periodeBienfaiteur(offre), detail="Paiement en 1X";
-        const creer = (tag, classe, valeur, role) => {
-          const el = document.createElement(tag);
-          if (classe) el.className = "lcdp-offre-abonnement__" + classe;
-          if (valeur != null) el.textContent = String(valeur);
-          if (role) el.setAttribute("role", role);
-          return el;
-        };
-        const ligne = creer("article","ligne");
-        ligne.classList.add("lcdp-boxtext","lcdp-boxtext--cartouche-compact");
-        const abo = creer("div","abonnement");
-        const identite = creer("div","identite");
-        identite.append(creer("span","nom",o.nomabo.toLocaleUpperCase("fr-FR")),creer("span","code","("+code+")"));
-        const pastilleDuree = creer("span",null,duree);
-        pastilleDuree.className = "lcdp-ui-badge lcdp-ui-badge--green lcdp-ui-badge--compact";
-        identite.append(pastilleDuree);
-        abo.append(identite);
-        const ua = calculerUaMax(o);
-        const meta = creer("div","meta");
-        const pastilleUa = creer("span",null,(ua.valeur == null ? "–" : ua.valeur)+" UA max / "+ua.unite);
-        pastilleUa.className = "lcdp-ui-badge lcdp-ui-badge--blue lcdp-ui-badge--compact";
-        meta.append(pastilleUa,creer("span","detail",detail));
-        const debutCell = creer("div","demarrage");
-        debutCell.append(creer("span","debut",debut));
-        const privileges = creer("div","privileges");
-        const quotas = creer("table",null);
-        quotas.className = "lcdp-tabloabo__grille";
-        quotas.setAttribute("aria-label","Extension possible des privilèges d’invitation");
-        const labels = ["DUO","DUO+","FAMILLE","Max Duo"];
-        const colgroup = creer("colgroup",null);
-        for (let i=0;i<5;i++) colgroup.append(creer("col",null));
-        const thead = creer("thead",null), tbody = creer("tbody",null);
-        const entete = creer("tr",null);
-        const th = (libelle,classe,scope) => {
-          const cellule = creer("th",classe,libelle);
-          cellule.setAttribute("scope",scope);
-          return cellule;
-        };
-        entete.append(th("Invité","libelle","col"));
-        labels.forEach(label=>entete.append(th(label,"label-mobile","col")));
-        thead.append(entete);
-        function ajouterLigneQuotas(libelle, valeurs, unite) {
-          const rang = creer("tr",null);
-          rang.append(th(libelle,"libelle","row"));
-          valeurs.forEach((valeur,i)=>{
-            const cellule = creer("td",null);
-            const description = i === 1 && libelle === "par accès" && valeur !== null
-              ? (o.duoplus ?? "non renseigné") + " invité(s) supplémentaires / " + (o.freqduoplus ?? "non renseigné") + " fois par mois"
-              : valeur === null ? "non applicable ou non renseigné" : valeur+" "+unite;
-            cellule.setAttribute("aria-label",labels[i]+" : "+description);
-            if (valeur !== null) {
-              const pastille = creer("span",null,valeur);
-              pastille.className = "lcdp-pastille-compteur lcdp-pastille-compteur--compacte";
-              cellule.append(pastille);
-            } else {
-              const tiret = creer("span",null,"–");
-              tiret.className = "lcdp-text-muted";
-              cellule.append(tiret);
-            }
-            rang.append(cellule);
-          });
-          tbody.append(rang);
-        }
-        const duoPlus = o.duoplus === 0 || o.freqduoplus === 0 || (o.duoplus == null && o.freqduoplus == null)
-          ? null : `${o.duoplus ?? "–"}/${o.freqduoplus ?? "–"}`;
-        ajouterLigneQuotas("par accès",[1,duoPlus,o.famille,null],"invité(s) par accès");
-        ajouterLigneQuotas("par abonnement",[null,null,null,o.maxduo],"invités DUO différents par abonnement");
-        const extension = creer("tr",null);
-        const libelleExtension = th("Extension","libelle","row");
-        libelleExtension.classList.add("lcdp-offre-abonnement__extension");
-        extension.append(libelleExtension);
-        labels.forEach(label=>{
-          const cellule = creer("td","extension","Oui");
-          cellule.append("*");
-          cellule.setAttribute("aria-label","Extension "+label+" : oui, commandée séparément si besoin");
-          extension.append(cellule);
-        });
-        tbody.append(extension);
-        const autres = code === "1A"
-          ? "Recherche paramétrée, recherche IA, IG COACH"
-          : ["3M","5M"].includes(code) ? "Recherche paramétrée" : "";
-        const autre = creer("tr","autre");
-        const libelleAutre = th("Autre :","libelle","row");
-        libelleAutre.classList.add("lcdp-offre-abonnement__extension");
-        autre.append(libelleAutre);
-        const contenuAutre = creer("td","extension",autres || "–");
-        contenuAutre.setAttribute("colspan","4");
-        if (!autres) {
-          contenuAutre.classList.add("lcdp-offre-abonnement__autre--vide");
-          contenuAutre.setAttribute("aria-label","Aucun autre privilège");
-        }
-        autre.append(contenuAutre);
-        tbody.append(autre);
-        quotas.append(colgroup,thead,tbody);
-        privileges.append(quotas);
-        ligne.append(abo,meta,debutCell,privileges);
-
+      const ligne=await window.LCDP_creerCardAboStandardDetail(o,{
+        code:'1A',duree:'12 mois',debut:periodeBienfaiteur(offre),detail:'Paiement en 1X',avecSouscription:false
+      });
       const contenu=elem('div','lcdp-offre-abonnement');
       const note=elem('p','lcdp-box-formulaire__note lcdp-box-formulaire__note--after-control');
       note.append('* Les extensions d’invitation sont commandées séparément si besoin.');
@@ -1453,7 +1358,7 @@
       // Mêmes cartes produits en confirmation et en récapitulatif.
       const carteAbonnement=(parent,miseEnAvant=false,avecDetail=false)=>{
         const carte=modeleAbonnement.cloneNode(true);
-        carte.classList.toggle('lcdp-box-card-abonnement--mise-en-avant',miseEnAvant);
+        carte.classList.toggle('lcdp-box-card-abo-souscrit--mise-en-avant',miseEnAvant);
         carte.querySelector('[data-lcdp-card-abonnement-type]').textContent=offre.nom+' (1A) – 1 an';
         carte.querySelector('[data-lcdp-card-abonnement-periode]').textContent=periodeBienfaiteur(offre);
         const detail=carte.querySelector('[data-lcdp-card-abonnement-detail]');
