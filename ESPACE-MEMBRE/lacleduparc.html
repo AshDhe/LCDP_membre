@@ -84,7 +84,7 @@
 
       [
         "/CSSBASE/cssbase.css",
-        "/CSSBASE/lcdp-central-mobile-first.css?v=20261203-macle-proprietaires-v1",
+        "/CSSBASE/lcdp-central-mobile-first.css?v=20261203-progression-appel-v1",
       ].forEach((chemin) => {
         document.write('<link rel="stylesheet" href="' + window.LCDP_urlObjet(chemin) + '">');
       });
@@ -97,7 +97,7 @@
   <script>
     // Sources uniques partagées avec les autres espaces, cascade historique conservée.
     [
-      "/CSSBASE/lcdp-ma-cle.css?v=20261203-macle-proprietaires-v1"
+      "/CSSBASE/lcdp-ma-cle.css?v=20261203-progression-appel-v1"
     ].forEach(path => {
       const href = window.LCDP_urlObjet(path);
       document.write('<link rel="stylesheet" href="' + href.replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '">');
@@ -257,8 +257,8 @@
     </form>
   </dialog>
 
-  <script src="./controle-acces-ui.js?v=20261201-appel-majorite-v3"></script>
-  <script src="./ma-cle-parcours.js?v=20261123-codr-etape-v1"></script>
+  <script src="./controle-acces-ui.js?v=20261203-progression-appel-v1"></script>
+  <script src="./ma-cle-parcours.js?v=20261203-progression-appel-v1"></script>
   <script src="./lacleduparc.js?v=20261202-geo-optin-trace-v1"></script>
 </body>
 </html>

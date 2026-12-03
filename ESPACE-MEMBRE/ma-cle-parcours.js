@@ -25,14 +25,15 @@
     return el;
   }
 
-  const timeline = element("nav", "lcdp-ma-cle-timeline");
+  const timeline = element("nav", "lcdp-ma-cle-timeline lcdp-step-progress--jalons");
   timeline.setAttribute("aria-label", "Progression Ma clé");
+  timeline.style.setProperty("--lcdp-step-progress-count", String(NOM_ETAPES.length));
   timeline.hidden = true;
-  const jalonsListe = element("ol", "lcdp-ma-cle-timeline__liste");
+  const jalonsListe = element("ol", "lcdp-ma-cle-timeline__liste lcdp-step-progress__liste");
   const jalons = NOM_ETAPES.map((titre, indice) => {
-    const item = element("li", "lcdp-ma-cle-timeline__etape");
-    item.append(element("span", "lcdp-ma-cle-timeline__numero", String(indice + 1)),
-      element("span", "lcdp-ma-cle-timeline__libelle", titre));
+    const item = element("li", "lcdp-ma-cle-timeline__etape lcdp-step-progress__etape");
+    item.append(element("span", "lcdp-ma-cle-timeline__numero lcdp-step-progress__numero", String(indice + 1)),
+      element("span", "lcdp-ma-cle-timeline__libelle lcdp-step-progress__libelle", titre));
     jalonsListe.appendChild(item);
     return item;
   });

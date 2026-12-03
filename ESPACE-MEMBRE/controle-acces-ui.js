@@ -108,18 +108,19 @@
               contenu.appendChild(element("p","lcdp-box-formulaire__note","Aucun invité dans cette liste."));
               continue;
             }
-            const tableau=element("table","lcdp-acces-appel-tableau");
+            const tableau=element("table","lcdp-acces-appel-tableau lcdp-table-formulaire");
             tableau.setAttribute("aria-labelledby",tab.id);
             const entete=element("thead"),ligneEntete=element("tr");
-            for(const texte of (groupe.mineurs?["Invité","Présent","Majeur"]:["Invité","Présent"])){
-              const th=element("th","",texte);th.scope="col";ligneEntete.appendChild(th);
+            for(const [indexColonne,texte] of (groupe.mineurs?["Invité","Présent","Majeur"]:["Invité","Présent"]).entries()){
+              const classe=indexColonne===1?"lcdp-table-formulaire__controle":indexColonne===2?"lcdp-table-formulaire__controle--compact":"";
+              const th=element("th",classe,texte);th.scope="col";ligneEntete.appendChild(th);
             }
             entete.appendChild(ligneEntete);tableau.appendChild(entete);
             const corps=element("tbody");tableau.appendChild(corps);
             for(const g of groupe.invites){
               const ligne=element("tr"),identite=element("th","",g.name);identite.scope="row";
               const deja=g.present===true;
-              const presence=element("td");
+              const presence=element("td","lcdp-table-formulaire__controle");
               const switchLabel=element("label","lcdp-box-card-listinvites-oui-non__switch");
               const casePresence=element("input","lcdp-box-card-listinvites-oui-non__switch-input");
               casePresence.type="checkbox";casePresence.name="guest";casePresence.value=g.id;
@@ -129,8 +130,8 @@
               slider.setAttribute("aria-hidden","true");switchLabel.append(casePresence,slider);presence.appendChild(switchLabel);
               ligne.append(identite,presence);
               if(groupe.mineurs){
-                const majorite=element("td");
-                const caseMajeur=element("input");caseMajeur.type="checkbox";caseMajeur.name="majorite";caseMajeur.value=g.id;
+                const majorite=element("td","lcdp-table-formulaire__controle--compact");
+                const caseMajeur=element("input","lcdp-table-formulaire__case");caseMajeur.type="checkbox";caseMajeur.name="majorite";caseMajeur.value=g.id;
                 caseMajeur.checked=false;caseMajeur.disabled=deja || !casePresence.checked;
                 caseMajeur.setAttribute("aria-label","Attester la majorité : "+g.name);
                 majorite.appendChild(caseMajeur);ligne.appendChild(majorite);
