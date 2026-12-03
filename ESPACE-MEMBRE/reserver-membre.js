@@ -85,6 +85,7 @@
   let retourBoutiqueAboReza = null;
   let origineRetourAboReza = null;
   function destinationRetourBoutiqueAboReza(vue) {
+    if (origineRetourAboReza === "membre-bienfaiteur") return construireUrlPublic("/ESPACE-PUBLIC/membre-bienfaiteur.html");
     if (origineRetourAboReza === "tabloabo") return construireUrlMembre("/ESPACE-MEMBRE/abonnement-membre.html#lcdp-afficher-tableaux-abonnements");
     if (origineRetourAboReza === "abonnement") return construireUrlMembre("/ESPACE-MEMBRE/abonnement-membre.html#lcdp-faq-bienfaiteur");
     const retour = vue === "dfa" ? "bienfaiteur" : "abonnement";
@@ -92,7 +93,7 @@
   }
   function quitterVersBoutiqueAboReza() {
     if (!retourBoutiqueAboReza) return false;
-    window.LCDP_ATTENTE_PLANIFIER?.commencer(["abonnement","tabloabo"].includes(origineRetourAboReza) ? "Retour aux abonnements" : "Retour à la boutique");
+    window.LCDP_ATTENTE_PLANIFIER?.commencer(origineRetourAboReza === "membre-bienfaiteur" ? "Retour à la page membre bienfaiteur" : ["abonnement","tabloabo"].includes(origineRetourAboReza) ? "Retour aux abonnements" : "Retour à la boutique");
     window.location.replace(destinationRetourBoutiqueAboReza(retourBoutiqueAboReza));
     return true;
   }
@@ -244,6 +245,25 @@
   async function initialiserPage() {
     if (pageInitialisee) return;
     pageInitialisee = true;
+    // L'origine de commande est un identifiant interne, jamais une URL libre.
+    // Le marqueur reste dans l'URL de l'entrée courante jusqu'à sa fermeture.
+    const entreeCommande = new URL(window.location.href);
+    const sourceCommande = entreeCommande.searchParams.get("origine");
+    const modeCommande = entreeCommande.searchParams.get("mode");
+    const sourceExterne = sourceCommande === "membre-bienfaiteur" || sourceCommande === "boutique" ||
+      sourceCommande === "tabloabo" || (sourceCommande === "abonnement" && entreeCommande.searchParams.get("vue") === "dfa");
+    if (sourceExterne && !entreeCommande.searchParams.has("paiement") &&
+        (modeCommande === "aboreza" || !modeCommande)) {
+      origineRetourAboReza = sourceCommande;
+      retourBoutiqueAboReza = sourceCommande === "membre-bienfaiteur" || entreeCommande.searchParams.get("vue") === "dfa" ? "dfa" : "abonnement";
+      const navigation = performance.getEntriesByType?.("navigation")?.[0]?.type;
+      if (entreeCommande.searchParams.get("tunnel") === "aboreza" || !modeCommande || navigation === "reload") {
+        quitterVersBoutiqueAboReza();
+        return;
+      }
+      entreeCommande.searchParams.set("tunnel","aboreza");
+      window.history.replaceState(window.history.state,"",entreeCommande.href);
+    }
     // Compatibilité des anciens liens boutique : aucun calendrier à initialiser.
     if (new URL(window.location.href).searchParams.get("mode") === "impaye") {
       window.location.replace(construireUrlMembre("/ESPACE-MEMBRE/paiements-en-attente.html?origine=boutique"));
@@ -265,8 +285,8 @@
     const entreeTabloabo = entreeAboReza && origineRetourAboReza === "tabloabo";
     if (entreeTabloabo) {
       retourBoutiqueAboReza = "abonnement";
-    } else if (origineRetourAboReza === "boutique" || (origineRetourAboReza === "abonnement" && urlEntree.searchParams.get("vue") === "dfa")) {
-      retourBoutiqueAboReza = urlEntree.searchParams.get("vue") === "dfa" ? "dfa" : "abonnement";
+    } else if (origineRetourAboReza === "membre-bienfaiteur" || origineRetourAboReza === "boutique" || (origineRetourAboReza === "abonnement" && urlEntree.searchParams.get("vue") === "dfa")) {
+      retourBoutiqueAboReza = origineRetourAboReza === "membre-bienfaiteur" || urlEntree.searchParams.get("vue") === "dfa" ? "dfa" : "abonnement";
     }
     let observerEntree = null;
     const revelerEntree = () => {
@@ -274,11 +294,9 @@
       // Tant que l’écran n’est pas prêt, une relance conserve le mode ABO-RÉZA.
       if (entreeAboReza) {
         const url = new URL(window.location.href);
-        if (url.searchParams.get("mode") === "aboreza") {
+        if (url.searchParams.get("mode") === "aboreza" && !retourBoutiqueAboReza) {
           url.searchParams.delete("mode");
-          if (entreeTabloabo) url.searchParams.delete("formule");
-          // Conserver l’origine de la boutique jusqu’à la fermeture du tunnel.
-          if (!retourBoutiqueAboReza) url.searchParams.delete("vue");
+          url.searchParams.delete("vue");
           window.history.replaceState(window.history.state,"",url.href);
         }
       }
