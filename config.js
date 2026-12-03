@@ -422,6 +422,10 @@
       await corpsDisponible();
       document.querySelector("#lcdp-compte-bloque")?.remove();
       document.documentElement.classList.add("lcdp-session-cle-revoquee");
+      const slot=document.getElementById("lcdp-lightbox-slot");
+      if(slot && slot.parentElement!==document.body)document.body.appendChild(slot);
+      // Le serveur a déjà révoqué la session ; ce GET supprime son cookie s'il reste présent.
+      void fetchBrut(WORKERS.connexionMembre+"/session-state",{credentials:"include",cache:"no-store"}).catch(()=>{});
       try { await afficherAlerteSessionRemplacee("Vous êtes déconnecté",messageCle,false); }
       catch { window.alert(messageCle); }
       window.location.replace(nettoyerBaseUrl(active.publicBase)+"/");
@@ -730,8 +734,10 @@
     window.fetch = async function LCDP_fetchAvecVerificationSession(input, init) {
       if (requeteFetchDoitVerifierSessionMembre(input, init)) {
         await verifierSiNecessaire({ avantFetch: true });
+        if(window.LCDP_etatTerminalCle){
+          return new Response(JSON.stringify({success:false,reason:window.LCDP_etatTerminalCle,signalOnly:window.LCDP_etatTerminalCle==="key_recovery"}),{status:423,headers:{"Content-Type":"application/json"}});
+        }
       }
-
       return fetchNatif(input, init);
     };
   }
