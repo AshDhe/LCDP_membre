@@ -1,6 +1,6 @@
 /* La Clé du Parc — Paiement, étape 1 : lecture du bon de commande.
- * Composition exclusive de 04-box-workflow-abonnement.html et
- * 04-box-card-recaporder.html (OBJET/BOX).
+ * Composition du workflow abonnement et de l’objet canonique
+ * objet-bon-de-commande.html (OBJET/HTMLBASE).
  * Les prix et la validation proviennent exclusivement de w-paiement.js.
  */
 (() => {

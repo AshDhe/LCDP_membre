@@ -1028,9 +1028,10 @@
     protegerRetourNavigateur();
     try{
       afficherAttenteFormules('Chargement du parcours bienfaiteur');
-      const [modele,identite,offre]=await Promise.all([
+      const [modele,identite,offre,modeleBon]=await Promise.all([
         lireObjet('/HTMLBASE/03-formulaire.html','[data-lcdp-box-formulaire-page]'),
-        lireIdentiteBienfaiteur(),lireTarifBienfaiteur()
+        lireIdentiteBienfaiteur(),lireTarifBienfaiteur(),
+        lireObjet('/HTMLBASE/objet-bon-de-commande.html','[data-lcdp-box-card-recaporder]')
       ]);
       const dfa=15000,total=offre.prix+dfa;
       const ht=Math.round(offre.prix*100/110),tva=offre.prix-ht;
@@ -1070,8 +1071,11 @@
         }else{
           suite=await ecranBienfaiteur(modele,4,'Récapitulatif de commande',(fields,actions,finir)=>{
             // Même structure de présentation que le bon de commande de paiement-membre.js.
-            const recap=elem('div','lcdp-box-card-recaporder lcdp-paiement-refonte');
-            const carte=elem('section','lcdp-box-card-recaporder__card');
+            const recap=modeleBon.cloneNode(true);
+            recap.className='lcdp-box-card-recaporder lcdp-paiement-refonte';
+            recap.removeAttribute('role');recap.removeAttribute('aria-modal');recap.removeAttribute('data-lcdp-box-card-recaporder');
+            const carte=recap.querySelector('.lcdp-box-card-recaporder__card');
+            if(!carte)throw Error('Bon de commande incomplet.');
             const contenu=elem('div','lcdp-paiement-refonte__contenu');
             const rubrique=(titre,lignes,totalFinal=false)=>{
               const section=elem('section','lcdp-paiement-refonte__section');
@@ -1098,7 +1102,7 @@
             const texte=elem('span','');
             engagement.split('\n\n').forEach(p=>texte.append(elem('p','',p)));
             label.append(check,texte);section.append(label);contenu.append(section);
-            carte.append(contenu);recap.append(carte);fields.append(recap);
+            carte.replaceChildren(contenu);recap.replaceChildren(carte);fields.append(recap);
             const payer=bouton('Payer',true),retour=bouton('Précédent');
             payer.classList.add('lcdp-button--haut-etroit');retour.classList.add('lcdp-button--haut-etroit');
             payer.disabled=!accepte;
