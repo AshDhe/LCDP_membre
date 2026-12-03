@@ -1421,13 +1421,14 @@
         }
         return groupe;
       };
-      const prix=(parent,lignes)=>{
+      const prix=(parent,lignes,variant)=>{
         const bloc=elem('div','lcdp-paiement-refonte__prix lcdp-paiement-refonte__prix--ventilation');
         const dl=elem('dl','lcdp-box-card-recaporder__list');
         lignes.forEach(([nom,valeur],i)=>{
-          const row=elem('div','lcdp-box-card-recaporder__row');
+          const row=elem('div','lcdp-box-card-recaporder__row'+(i===0&&variant==='total'?' lcdp-box-card-recaporder__row--total':''));
           const dt=elem('dt','',nom),dd=elem('dd','',valeur);
-          if(i===0){dt.replaceChildren(elem('strong','',nom));}
+          if(variant==='paiement'){dt.replaceChildren(elem('span','lcdp-box-formulaire__note',nom));dd.replaceChildren(elem('span','lcdp-box-formulaire__note',valeur));}
+          else if(i===0){dt.replaceChildren(elem('strong','',nom));}
           else{dt.replaceChildren(elem('small','',nom));dd.replaceChildren(elem('small','',valeur));}
           row.append(dt,dd);dl.append(row);
         });
@@ -1552,9 +1553,10 @@
         const dotation=rubrique('DFA personnelle versée');
         prix(dotation.groupe,[['Montant versé',euroBienfaiteur(dfa)],['TVA non applicable','—'],['Montant HT',euroBienfaiteur(dfa)]]);
         const somme=rubrique('Total de la commande');
-        prix(somme.groupe,[['Total TTC à payer',euroBienfaiteur(total)],['TVA '+offre.tauxTva+' %',euroBienfaiteur(tva)],['Total HT',euroBienfaiteur(ht+dfa)]]);
+        somme.heading.className='lcdp-text-strong-left';
+        prix(somme.groupe,[['Total TTC à payer',euroBienfaiteur(total)],['TVA '+offre.tauxTva+' %',euroBienfaiteur(tva)],['Total HT',euroBienfaiteur(ht+dfa)]],'total');
         const paiement=rubrique('Conditions de paiement');
-        prix(paiement.groupe,[['À la commande','1X']]);
+        prix(paiement.groupe,[['À la commande','1X']],'paiement');
         const label=elem('label','lcdp-box-champ-formulaire__checkbox-line');
         const check=elem('input');check.type='checkbox';check.required=true;check.checked=accepte;check.disabled=!modifiable;
         const texte=elem('span');engagement.split('\n\n').forEach(p=>texte.append(elem('p','',p)));
