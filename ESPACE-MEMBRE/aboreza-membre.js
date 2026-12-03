@@ -28,6 +28,12 @@
     return roue;
   }
   function afficherAttenteFormules(libelle = 'Chargement des abonnements') {
+    // L'écran blanc initial reste unique jusqu'au montage de la première vue.
+    const attenteInitiale=document.getElementById('lcdp-planifier-attente-initiale');
+    if(attenteInitiale){
+      attenteInitiale.setAttribute('aria-label',libelle);
+      return;
+    }
     if (attenteFormules?.isConnected) {
       attenteFormules.setAttribute('aria-label', libelle);
       return;
@@ -36,7 +42,7 @@
     masque.setAttribute('role', 'status');
     masque.setAttribute('aria-label', libelle);
     masque.append(creerSpinnerAboReza());
-    (document.getElementById('lcdp-planifier-dialogues-slot') || document.querySelector('.lcdp-planifier-wrapper')).append(masque);
+    document.body.append(masque);
     attenteFormules = masque;
   }
   function masquerAttenteFormules() {
@@ -1360,7 +1366,7 @@
       const reference=offre.reprise?.idpanier||crypto.randomUUID();
       const engagement="Je déclare répondre aux conditions d’inscription en qualité de membre bienfaiteur du club La Clé du Parc.\n\nMon inscription en qualité de membre bienfaiteur implique la souscription d’un abonnement permanent PASSION (1A), douze mois, sans possibilité de rétractation et le versement d’une dotation financière annuelle (DFA) personnelle de 150 €, sans possibilité de rétractation.";
       let accepte=true;
-      const transition=(finir,valeur)=>{afficherAttenteFormules('Chargement de l’étape');finir(valeur);};
+      const transition=(finir,valeur)=>finir(valeur);
       const navigation=(actions,finir)=>{
         const suivant=actions.querySelector('[data-lcdp-dialogue-action="confirmer"]'),annuler=actions.querySelector('[data-lcdp-dialogue-action="annuler"]');
         if(!suivant||!annuler)throw Error('Actions de commande indisponibles.');
