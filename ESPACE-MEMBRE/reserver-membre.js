@@ -200,7 +200,62 @@
     shiftDetailParc: null
   };
 
+  // Même priorité des motifs que dans la Boutique : impayé, fermeture, suspension.
+  // Le statut fonctionnel global de l'index prévaut sur le statut de l'abonnement.
+  function situationComptePourCommande(etat) {
+    if (etat?.sessionConfirmee !== true) return "inconnu";
+    const causes = etat.causesSuspension;
+    if (causes?.includes("impaye") || etat.abonnementSuspendu === true ||
+        echeancesPaiementSuspension(etat.paiementSuspension).length > 0) return "impaye";
+    if (causes?.includes("fermeture_volontaire")) return "compte-ferme";
+    if (etat.compteSuspendu === true || etat.statutCompte === "suspendu" ||
+        (Array.isArray(causes) && causes.length > 0)) return "compte-suspendu";
+    if (etat.statutCompte !== "actif" || etat.ecritureAutorisee !== true ||
+        !Array.isArray(causes)) return "inconnu";
+    return "actif";
+  }
+
+  async function verifierComptePourCommande(onAffiche) {
+    const etat = await chargerEtatMembre();
+    const situation = situationComptePourCommande(etat);
+    if (situation === "actif") return "autorise";
+    let choix;
+    if (situation === "impaye") {
+      choix = await afficherDialogueInformationPlanifier({
+        titre: "Abonnement impayé",
+        message: "Vous avez un impayé sur un abonnement. Vous devez le régulariser pour poursuivre.",
+        libelleAction: "Payer", valeurAction: "payer", profil: "abonnement-impaye",
+        annulable: true, onAffiche
+      });
+    } else if (situation === "compte-ferme") {
+      choix = await afficherDialogueInformationPlanifier({
+        titre: "Compte en cours de fermeture", message: null,
+        libelleAction: "Réouvrir", valeurAction: "rouvrir", profil: "compte-ferme",
+        annulable: true, onAffiche
+      });
+    } else {
+      await afficherDialogueInformationPlanifier({
+        titre: situation === "compte-suspendu" ? "Compte suspendu" : "Information",
+        message: situation === "compte-suspendu"
+          ? "Votre compte est actuellement suspendu. Vous ne pouvez pas souscrire un abonnement ni devenir membre bienfaiteur."
+          : "Impossible de vérifier que votre compte permet de poursuivre cette commande.",
+        libelleAction: "Fermer", onAffiche
+      });
+    }
+    if (choix === "payer" || choix === "rouvrir") {
+      const origine = window.LCDP_origineCommande?.lire?.()?.origine;
+      const destination = choix === "rouvrir"
+        ? "/ESPACE-MEMBRE/mes-informations.html?mode=rouvrir"
+        : "/ESPACE-MEMBRE/paiements-en-attente.html?origine=" + (origine === "boutique" ? "boutique" : "planifier");
+      window.LCDP_ATTENTE_PLANIFIER?.commencer("Chargement de la page");
+      window.location.replace(construireUrlMembre(destination));
+      return "navigation_sortie";
+    }
+    return "bloque";
+  }
+
   window.LCDP_PLANIFIER_ABOREZA = {
+    verifierComptePourCommande,
     allerMois: cle => etatPage.allerMoisAboReza?.(cle),
     actualiser: () => etatPage.actualiserPlanningPrincipal?.(),
     fermerJour: () => fermerVueChoixPlagePlanifier(),
@@ -372,7 +427,6 @@
       // La vue ABO-RÉZA reste intégrée au wrapper PLANIFIER, sans contourner ses APIs.
       const urlOuverture = urlEntree;
       if (entreeAboReza) {
-        const origineBoutique = urlOuverture.searchParams.get("origine") === "boutique";
         const retourExterne = Boolean(retourBoutiqueAboReza);
         const vueRetour = !entreeTabloabo && urlOuverture.searchParams.get("vue") === "dfa" ? "dfa" : "abonnement";
         const formuleDemandee = urlOuverture.searchParams.get("formule");
@@ -380,28 +434,11 @@
           ? (formuleDemandee === "1A" ? "12M" : formuleDemandee) : null;
         const daValidee = etatMembre.statudaConnue === true &&
           normaliserStatudaReservation(etatMembre.statuda) === "oui";
-        // Un impayé prime sur les autres motifs de blocage de la souscription.
-        const impaye = etatMembre.causesSuspension?.includes("impaye") ||
-          etatMembre.abonnementSuspendu === true ||
-          echeancesPaiementSuspension(etatMembre.paiementSuspension).length > 0;
         const bienfaiteur = retourExterne && vueRetour === "dfa";
-        if (bienfaiteur && (etatMembre.compteSuspendu === true || etatMembre.statutCompte === "suspendu")) {
-          await afficherDialogueInformationPlanifier({
-            titre: "Compte suspendu", message: "Votre compte est actuellement suspendu. Vous ne pouvez pas devenir membre bienfaiteur."
-          });
-        } else if (bienfaiteur && (etatMembre.sessionConfirmee !== true || etatMembre.statutCompte !== "actif" || etatMembre.ecritureAutorisee !== true || !Array.isArray(etatMembre.causesSuspension) || etatMembre.causesSuspension.length !== 0)) {
-          await afficherDialogueInformationPlanifier({
-            titre: "Information", message: "Impossible de vérifier que votre compte permet de devenir membre bienfaiteur."
-          });
-        } else if (impaye) {
-          const choix = await afficherDialogueInformationPlanifier({
-            titre:"Abonnement impayé", message:"Vous avez un impayé sur un abonnement. Vous devez le régulariser pour souscrire un nouvel abonnement.",
-            libelleAction:"Payer", valeurAction:"payer", profil:"abonnement-impaye", annulable:true
-          });
-          if (choix === "payer") {
-            quitterEntreeAboReza(construireUrlMembre("/ESPACE-MEMBRE/paiements-en-attente.html?origine=" + (origineBoutique ? "boutique" : "planifier")));
-            return;
-          }
+        const compteActif = situationComptePourCommande(etatMembre) === "actif";
+        if (!compteActif) {
+          const resultat = await ouvrirAbonnementDepuisPlanning({ origine: bienfaiteur ? "bienfaiteur" : "sans_abonnement", ...(formuleSouhaitee ? {formuleSouhaitee} : {}) });
+          if (resultat === "navigation_paiement" || resultat === "navigation_sortie") return;
         } else if (!bienfaiteur && !etatMembre.statudaConnue) {
           await afficherDialogueInformationPlanifier({
             titre: "Abonnement",
@@ -6408,9 +6445,11 @@
       if (classe === 'lcdp-aboreza-privileges-information' || classe === 'lcdp-aboreza-confirmation-information')
         dialogue.classList.add('lcdp-aboreza-dialogue-transition');
       titre.textContent = libelleTitre;
-      const phrases = String(contenu ?? "").split(/(?<=[.!?])\s+(?=[A-ZÀÂÄÉÈÊËÎÏÔÖÙÛÜÇŒ])/u);
-      message.replaceChildren(...phrases.flatMap((phrase, index) =>
-        index ? [document.createElement("br"), document.createTextNode(phrase)] : [document.createTextNode(phrase)]));
+      if (profil !== "compte-ferme" || contenu !== null) {
+        const phrases = String(contenu ?? "").split(/(?<=[.!?])\s+(?=[A-ZÀÂÄÉÈÊËÎÏÔÖÙÛÜÇŒ])/u);
+        message.replaceChildren(...phrases.flatMap((phrase, index) =>
+          index ? [document.createElement("br"), document.createTextNode(phrase)] : [document.createTextNode(phrase)]));
+      }
       if (Array.isArray(lignes) && lignes.length) {
         // Chaque ligne reçoit le véritable pictogramme LCDP, sans puce CSS.
         const logoPrivileges = typeof window.LCDP_urlObjet === 'function'

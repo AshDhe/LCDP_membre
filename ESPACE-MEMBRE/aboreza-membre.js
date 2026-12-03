@@ -1314,23 +1314,29 @@
     try{
       bridge()?.afficherCadreCommande?.(true);
       protegerRetourNavigateur();
-      afficherAttenteFormules('Vérification de la commande en cours');
-      const preparation=await preparerCommandeExistante(contexte);
-      if(preparation.suite==='nouvelle'||preparation.suite==='reprendre'){
-        resultat=contexte.origine==='bienfaiteur'
-          ? await demarrerBienfaiteur()
-          : await demarrerAbonnement(contexte,preparation.panier);
-      }else resultat=preparation.suite;
+      afficherAttenteFormules('Vérification de votre compte');
+      const autorisation=await bridge()?.verifierComptePourCommande?.(masquerAttenteFormules);
+      if(autorisation!=='autorise'){
+        resultat=autorisation==='navigation_sortie'?'navigation_sortie':'compte_non_autorise';
+      }else{
+        afficherAttenteFormules('Vérification de la commande en cours');
+        const preparation=await preparerCommandeExistante(contexte);
+        if(preparation.suite==='nouvelle'||preparation.suite==='reprendre'){
+          resultat=contexte.origine==='bienfaiteur'
+            ? await demarrerBienfaiteur()
+            : await demarrerAbonnement(contexte,preparation.panier);
+        }else resultat=preparation.suite;
+      }
     }catch(e){
       masquerAttenteFormules();
       await bridge()?.alerter?.(e.message||'Erreur ABO-RÉZA.');
     }finally{
       occupe=false;
-      if(resultat!=='navigation_paiement'&&!courant){
+      if(resultat!=='navigation_paiement'&&resultat!=='navigation_sortie'&&!courant){
         const sortie=await quitterTunnel();
         masquerAttenteFormules();
         if(sortie==='navigation_sortie')resultat=sortie;
-      }else if(resultat!=='navigation_paiement'){
+      }else if(resultat!=='navigation_paiement'&&resultat!=='navigation_sortie'){
         masquerAttenteFormules();
       }
     }
