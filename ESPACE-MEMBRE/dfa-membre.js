@@ -1,6 +1,14 @@
 (async () => {
   "use strict";
   const config = window.SITE_CONFIG || {};
+  const origine=window.LCDP_origineCommande;
+  const source=origine.lire()||{origine:"boutique",vue:"versement"};
+  const paramsEntree=new URLSearchParams(location.search);
+  // Une confirmation bancaire reste consultable ; un simple rafraîchissement
+  // du tunnel de saisie revient à sa source sans annuler la dotation.
+  if(origine.rafraichissement()&&paramsEntree.get("retour")!=="verification"){
+    origine.quitter(source);return;
+  }
   const endpoint = String(config.workerDfaUrl || config.WORKER_DFA_URL || (typeof config.apiUrl === "function" ? config.apiUrl("dfa-api") : "")).replace(/\/+$/, "");
   // La carte est l'objet HTMLBASE commun ; son montage précède les liaisons métier.
   const slot = document.getElementById("dfa-card-slot");
@@ -42,7 +50,7 @@
   function erreur(e) { message(e?.message || "Impossible de poursuivre la dotation.", true); }
   function pagePaiement(d) {
     if (!uuid.test(d?.iddfa || "")) throw Error("Référence de dotation indisponible.");
-    location.assign("./paiement-dfa.html?iddfa="+encodeURIComponent(d.iddfa));
+    location.assign(origine.transmettre("./paiement-dfa.html?iddfa="+encodeURIComponent(d.iddfa),source));
   }
   function afficherOperation(d, retourVerification = false) {
     if (!d || !uuid.test(d.iddfa || "")) throw Error("Référence de dotation indisponible.");
@@ -76,8 +84,11 @@
     reprendre.disabled = occupe;
     annuler.disabled = occupe;
   }
-  retour.href = window.LCDP_urlPublic("/ESPACE-PUBLIC/boutique.html");
-  el("dfa-lien-accueil").href = window.LCDP_urlMembre("/ESPACE-MEMBRE/accueil-membre.html");
+  retour.href = origine.destination(source);
+  const libelleRetour=retour.querySelector("span");
+  if(libelleRetour)libelleRetour.textContent="Retour à la page d’origine";
+  el("dfa-lien-accueil").href = origine.destination(source);
+  el("dfa-lien-accueil").textContent="Retour à la page d’origine";
   reprendre.addEventListener("click",()=>{try{pagePaiement(operation);}catch(e){erreur(e);}});
   annuler.addEventListener("click",async()=>{
     if (occupe || !operation) return;
