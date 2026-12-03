@@ -1464,6 +1464,7 @@
         facturation.heading.append(requis);
         const libellesAdresse=['Ligne un','Ligne deux','Ligne trois'];
         const adresse=liste(facturation.groupe,['adresse1','adresse2','adresse3'].map((k,i)=>[libellesAdresse[i],identite[k]||'—']));
+        [...adresse.children].forEach(champ=>champ.querySelector('[data-lcdp-champ-label-zone]')?.remove());
         if(modifiable){
           [...adresse.children].forEach((champ,i)=>{
             const controle=champ.querySelector('[data-lcdp-champ-control]');
