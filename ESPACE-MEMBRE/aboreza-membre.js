@@ -365,7 +365,7 @@
               ? 'DUO+ ' + nombre(p.freqduoplus) + ' x par mois (' + nombre(p.duoplus) + ' invités simultanés)'
               : 'DUO+ non inclus',
             nombre(p.famille) + ' invités FAMILLE',
-            bienfaiteur ? 'Paiement en une fois' : 'Payable en ' + nombre(p.ech) + (Number(p.ech) === 1 ? ' échéance' : ' échéances')
+            bienfaiteur ? 'Paiement en 1X' : 'Payable en ' + nombre(p.ech) + (Number(p.ech) === 1 ? ' échéance' : ' échéances')
           ];
         }
       }
