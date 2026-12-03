@@ -1428,7 +1428,7 @@
                 if(!donnees.adresse1||!donnees.adresse2)return;
                 sauver.disabled=quitter.disabled=true;
                 try{
-                  const base=String(cfg.workerMonCompteMembreUrl||cfg.WORKER_MON_COMPTE_MEMBRE_URL||(typeof cfg.apiUrl==='function'?cfg.apiUrl('mon-compte-membre-api'):'')).replace(/\\/+$/,'');
+                  const base=String(cfg.workerMonCompteMembreUrl||cfg.WORKER_MON_COMPTE_MEMBRE_URL||(typeof cfg.apiUrl==='function'?cfg.apiUrl('mon-compte-membre-api'):'')).replace(/\/+$/,'');
                   const r=await fetch(base+'/adresse-facturation',{method:'POST',credentials:'include',headers:{Accept:'application/json','Content-Type':'application/json'},body:JSON.stringify(donnees)});
                   const v=await r.json();
                   if(!r.ok||v.ok!==true||!v.compte)throw Error(v.message||'Adresse non enregistrée.');
@@ -1463,7 +1463,7 @@
       if(!bon)return 'navigation_paiement';
       let numero=bon.commande.numeroCommande;
       if(!numero){
-        const endpoint=String(cfg.workerPaiementUrl||cfg.WORKER_PAIEMENT_URL||(typeof cfg.apiUrl==='function'?cfg.apiUrl('paiement-api'):'https://paiement-api.lacleduparc.fr')).replace(/\\/+$/,'');
+        const endpoint=String(cfg.workerPaiementUrl||cfg.WORKER_PAIEMENT_URL||(typeof cfg.apiUrl==='function'?cfg.apiUrl('paiement-api'):'https://paiement-api.lacleduparc.fr')).replace(/\/+$/,'');
         const r=await fetch(endpoint+'/numero-commande',{method:'POST',credentials:'include',headers:{Accept:'application/json','Content-Type':'application/json'},body:JSON.stringify({idpanier:reference})});
         const v=await r.json();if(!r.ok||!v.ok||!v.numeroCommande)throw Error('Numéro de commande indisponible.');numero=v.numeroCommande;
       }
