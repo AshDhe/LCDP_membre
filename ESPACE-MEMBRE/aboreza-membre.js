@@ -19,8 +19,8 @@
       window.addEventListener('popstate', () => {
         const slot = document.getElementById('lcdp-aboreza-workflow-slot');
         if (occupe || courant || (slot && !slot.hidden && slot.childElementCount)) {
-          // Un tunnel ouvert depuis une autre page revient à cette page.
-          if (bridge()?.retourBoutique?.() === true) return;
+          // Retour navigateur : conserver le tunnel. Seule sa fermeture explicite
+          // utilise le retour à l'origine ; le rafraîchissement reste inchangé.
           window.history.pushState({ ...window.history.state, lcdpAboreza: true }, '', window.location.href);
         }
       });
@@ -158,31 +158,40 @@
     contenu.append(objet);
     return { workflow, objet };
   }
-  function modalComposant(type, titre, installer) {
+  // Même comportement clavier pour toutes les étapes de commande.
+  function neutraliserEchap(evenement) {
+    if (evenement.key === 'Escape') {
+      evenement.preventDefault();
+      evenement.stopPropagation();
+    }
+  }
+  function modalComposant(type, titre, installer, modelePersonnalise = null) {
     return new Promise((resolve, reject) => {
       // Toutes les étapes ABO-RÉZA restent dans le wrapper de PLANIFIER.
-      // Le calendrier est masqué, jamais démonté ; header et footer restent visibles.
+      // Le calendrier est masqué, jamais démonté ; le cadre de navigation
+      // est géré par le point d'entrée commun de PLANIFIER.
       const slot = document.getElementById('lcdp-aboreza-workflow-slot');
       const conteneur = slot?.closest('.lcdp-planifier-wrapper .lcdp-page-content');
       if (!slot || !conteneur) {
         reject(new Error('Vue ABO-RÉZA du wrapper PLANIFIER introuvable.'));
         return;
       }
-      const modele = type === 'calendrier' ? composants.calendrier : composants.dialogue;
+      const personnalise = Boolean(modelePersonnalise);
+      const modele = modelePersonnalise || (type === 'calendrier' ? composants.calendrier : composants.dialogue);
       const { workflow, objet } = monterWorkflow(modele,
-        type === 'calendrier' ? 'calendrier-an' : 'confirmation', titre);
+        personnalise ? type : type === 'calendrier' ? 'calendrier-an' : 'confirmation', titre);
       workflow.classList.add('lcdp-aboreza-workflow-interne');
       workflow.setAttribute('role', 'region');
       workflow.removeAttribute('aria-modal');
-      const titreElement = objet.querySelector(type === 'calendrier'
+      const titreElement = personnalise ? null : objet.querySelector(type === 'calendrier'
         ? '[data-lcdp-calendrier-an-title]' : '[data-lcdp-dialogue-title]');
-      const fermeture = objet.querySelector(type === 'calendrier'
+      const fermeture = personnalise ? null : objet.querySelector(type === 'calendrier'
         ? '[data-lcdp-calendrier-an-close]' : '[data-lcdp-dialogue-close]');
-      if (!titreElement || !fermeture) {
+      if (!personnalise && (!titreElement || !fermeture)) {
         reject(new Error('Structure du dialogue ABO-RÉZA incomplète.'));
         return;
       }
-      titreElement.textContent = titre;
+      if (titreElement) titreElement.textContent = titre;
       if (type === 'dialogue') objet.classList.add('lcdp-workflow-abonnement-box--confirmation');
       let clos = false;
       const precedent = document.activeElement;
@@ -203,22 +212,25 @@
         if (precedent?.isConnected && typeof precedent.focus === 'function') precedent.focus();
         resolve(valeur);
       };
-      const esc = evenement => {
-        if (evenement.key === 'Escape') { evenement.preventDefault(); finir(null); }
-      };
-      fermeture.addEventListener('click', () => finir(null));
+      const esc = neutraliserEchap;
+      fermeture?.addEventListener('click', () => finir(null));
       workflow.addEventListener('keydown', esc);
       try {
-        installer(objet, finir);
+        installer(objet, finir, workflow);
         masques.forEach(({ element }) => { element.hidden = true; });
         slot.hidden = false;
         slot.replaceChildren(workflow);
         // Ne retirer le spinner qu'après installation de la nouvelle étape.
         masquerAttenteFormules();
         conteneur.closest('.lcdp-site-main')?.scrollTo?.({ top: 0 });
-        titreElement.tabIndex=-1;
-        titreElement.focus({preventScroll:true});
+        if (titreElement) {
+          titreElement.tabIndex=-1;
+          titreElement.focus({preventScroll:true});
+        } else {
+          workflow.focus({preventScroll:true});
+        }
       } catch (erreur) {
+        workflow.removeEventListener('keydown', esc);
         slot.replaceChildren();
         slot.hidden = true;
         masques.forEach(({ element, hidden }) => { element.hidden = hidden; });
@@ -256,9 +268,7 @@
         if (precedent?.isConnected && typeof precedent.focus === 'function') precedent.focus();
         resolve(valeur);
       };
-      const clavier = evenement => {
-        if (evenement.key === 'Escape') { evenement.preventDefault(); fermer(null); }
-      };
+      const clavier = neutraliserEchap;
       for (const choixAction of [...choix].sort((a, b) => Number(Boolean(a.primaire)) - Number(Boolean(b.primaire)))) {
         const action = elem('button', 'lcdp-dialogue-ref__bouton ' +
           (choixAction.primaire ? 'lcdp-dialogue-ref__bouton--principal' : 'lcdp-dialogue-ref__bouton--secondaire'),
@@ -983,15 +993,10 @@
     return identite;
   }
   // Même coque et même montage que les étapes ABO-RÉZA, sans formulaire enveloppant.
+  // Le bienfaiteur ne fournit que le contenu de l'étape au moteur ABO-RÉZA.
   function ecranBienfaiteur(modeleBon,modeleChoix,modeleCarrousel,contexteCommande,etape,etapeMax,titre,installer){
-    return new Promise((resolve,reject)=>{
-      const slot=document.getElementById('lcdp-aboreza-workflow-slot');
-      const conteneur=slot?.closest('.lcdp-planifier-wrapper .lcdp-page-content');
-      if(!slot||!conteneur){reject(Error('Wrapper de commande ABO-RÉZA introuvable.'));return;}
-      const {workflow,objet:recap}=monterWorkflow(modeleBon,'recapitulatif','Commande — '+contexteCommande);
-      workflow.classList.add('lcdp-aboreza-workflow-interne','lcdp-aboreza-recapitulatif');
-      workflow.setAttribute('role','region');
-      workflow.removeAttribute('aria-modal');
+    return modalComposant('recapitulatif','Commande — '+contexteCommande,(recap,finir,workflow)=>{
+      workflow.classList.add('lcdp-aboreza-recapitulatif');
       recap.classList.add('lcdp-workflow-abonnement-box--recapitulatif','lcdp-paiement-refonte');
       const carte=recap.querySelector('.lcdp-box-card-recaporder__card');
       // Les actions intermédiaires ne sont pas celles du règlement du bon.
@@ -1000,7 +1005,7 @@
       const precedent=navigation.querySelector('[data-lcdp-carousel-prev]');
       const suivant=navigation.querySelector('[data-lcdp-carousel-next]');
       const centre=navigation.querySelector('[data-lcdp-carousel-dots]');
-      if(!carte||!actions||!centre||!precedent||!suivant){reject(Error('Composants de commande incomplets.'));return;}
+      if(!carte||!actions||!centre||!precedent||!suivant)throw Error('Composants de commande incomplets.');
       const titreElement=elem('h2','lcdp-boxtext__title lcdp-boxtext__title--center','COMMANDE');
       const etiquette=elem('span','lcdp-etiquette-statut-membre',contexteCommande.toUpperCase());
       // L'en-tête du bon réserve une place à la croix ; ici la navigation est symétrique.
@@ -1042,30 +1047,10 @@
       contenu.append(sousTitre);
       pied.append(actions);
       carte.replaceChildren(entete,contenu,pied);
-      const masques=[...conteneur.children].filter(element=>element!==slot).map(element=>({element,hidden:element.hidden}));
-      const focusAvant=document.activeElement;
-      let clos=false;
-      const finir=valeur=>{
-        if(clos)return;clos=true;
-        workflow.removeEventListener('keydown',esc);
-        slot.replaceChildren();slot.hidden=true;
-        masques.forEach(({element,hidden})=>{element.hidden=hidden;});
-        if(focusAvant?.isConnected&&typeof focusAvant.focus==='function')focusAvant.focus();
-        resolve(valeur);
-      };
-      const esc=e=>{if(e.key==='Escape'){e.preventDefault();finir(null);}};
-      try{
-        precedent.addEventListener('click',()=>{if(etape>1&&!precedent.disabled)finir('retour');});
-        suivant.addEventListener('click',()=>{if(etape<etapeMax&&etape<4&&!suivant.disabled)finir('avance');});
-        workflow.addEventListener('keydown',esc);
-        installer(contenu,actions,finir);
-        masques.forEach(({element})=>{element.hidden=true;});
-        slot.hidden=false;slot.replaceChildren(workflow);
-        masquerAttenteFormules();
-        conteneur.closest('.lcdp-site-main')?.scrollTo?.({top:0});
-        workflow.focus({preventScroll:true});
-      }catch(e){workflow.removeEventListener('keydown',esc);slot.replaceChildren();slot.hidden=true;masques.forEach(({element,hidden})=>{element.hidden=hidden;});reject(e);}
-    });
+      precedent.addEventListener('click',()=>{if(etape>1&&!precedent.disabled)finir('retour');});
+      suivant.addEventListener('click',()=>{if(etape<etapeMax&&etape<4&&!suivant.disabled)finir('avance');});
+      installer(contenu,actions,finir);
+    },modeleBon);
   }
   // Les flèches ne valident jamais une nouvelle étape.
   function transitionEtapeBienfaiteur(etape,etapeMax,action){
