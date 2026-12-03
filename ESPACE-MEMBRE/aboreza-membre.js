@@ -1209,7 +1209,8 @@
       const centre=navigation.querySelector('[data-lcdp-carousel-dots]');
       if(!carte||!actions||!centre||!precedent||!suivant)throw Error('Composants de commande incomplets.');
       const titreElement=elem('h2','lcdp-boxtext__title lcdp-boxtext__title--center','COMMANDE');
-      const enteteCompact=contexteCommande==='Membre bienfaiteur'&&etape>1&&actionPrincipale!=='bon';
+      const recapBienfaiteur=contexteCommande==='Membre bienfaiteur'&&(actionPrincipale==='bon'||etape===nombreEtapes&&titre==='Récapitulatif de votre commande');
+      const enteteCompact=contexteCommande==='Membre bienfaiteur'&&(etape>1||actionPrincipale==='bon');
       const etiquette=elem('span',enteteCompact?'lcdp-etiquette-statut-membre lcdp-etiquette-statut-membre--compacte':'lcdp-etiquette-statut-membre',contexteCommande.toUpperCase());
       if(enteteCompact)titreElement.className='lcdp-box-formulaire__title';
       // L'en-tête du bon réserve une place à la croix ; ici la navigation est symétrique.
@@ -1248,7 +1249,15 @@
       const contenu=elem('div','lcdp-paiement-refonte__contenu');
       const pied=elem('footer','lcdp-paiement-refonte__pied');
       // Le composant CHOIX possède deux colonnes de largeur identique.
-      contenu.append(sousTitre);
+      if(recapBienfaiteur){
+        titreElement.textContent=actionPrincipale==='bon'?'BON DE COMMANDE':titre;
+        const note=elem('p','lcdp-box-formulaire__note');
+        const cgv=elem('a','','CGV');
+        cgv.href=window.LCDP_urlMembre('/ESPACE-MEMBRE/cgv-lcdp.html');
+        cgv.target='_blank';cgv.rel='noopener noreferrer';
+        note.append('Selon ',cgv,' applicables');
+        contenu.append(note);
+      }else contenu.append(sousTitre);
       pied.append(actions);
       carte.replaceChildren(...(contexteCommande==='Membre bienfaiteur'?[bandeauCommandeMembre()]:[]),entete,contenu,pied);
       precedent.addEventListener('click',()=>{if(etape>1&&!precedent.disabled)finir('retour');});
@@ -1332,8 +1341,8 @@
       const dfa=offre.dfa,total=offre.prix+dfa;
       const ht=Math.round(offre.prix*100/(100+offre.tauxTva)),tva=offre.prix-ht;
       const reference=offre.reprise?.idpanier||crypto.randomUUID();
-      const engagement="Je déclare répondre aux conditions d’adhésion en qualité de membre bienfaiteur de l’association La Clé du Parc.\n\nCes conditions impliquent, d’une part, la souscription d’un abonnement permanent d’un an, sans possibilité de rétractation, et, d’autre part, le versement d’une dotation financière annuelle (DFA) personnelle de 150 €, sans possibilité de rétractation.";
-      let accepte=Boolean(offre.reprise);
+      const engagement="Je déclare répondre aux conditions d’inscription en qualité de membre bienfaiteur du club La Clé du Parc.\n\nMon inscription en qualité de membre bienfaiteur implique la souscription d’un abonnement permanent PASSION (1A), douze mois, sans possibilité de rétractation et le versement d’une dotation financière annuelle (DFA) personnelle de 150 €, sans possibilité de rétractation.";
+      let accepte=true;
       const transition=(finir,valeur)=>{afficherAttenteFormules('Chargement de l’étape');finir(valeur);};
       const navigation=(actions,finir)=>{
         const suivant=actions.querySelector('[data-lcdp-dialogue-action="confirmer"]'),annuler=actions.querySelector('[data-lcdp-dialogue-action="annuler"]');
@@ -1408,12 +1417,22 @@
         }}
       ];
       function afficherRecapitulatif(fields,modifiable,actualiser){
-        const rubrique=(titre,lignes)=>{
-          fields.append(elem('h3','lcdp-text-strong-left',titre));
-          return liste(fields,lignes);
+        const rubrique=(titre)=>{
+          const section=elem('section','lcdp-box-formulaire--lecture-compacte lcdp-paiement-refonte__section');
+          const groupe=elem('div','lcdp-box-formulaire__fields');
+          const heading=elem('h3','lcdp-box-champ-formulaire__heading',titre);
+          groupe.append(heading);section.append(groupe);fields.append(section);
+          return {section,groupe,heading};
         };
-        rubrique('Bénéficiaire',[['Nom',identite.nom],['Prénom',identite.prenom],['Email',identite.email]]);
-        const adresse=rubrique('Adresse de facturation',['adresse1','adresse2','adresse3'].map((k,i)=>['Ligne '+(i+1),identite[k]||'—']));
+        const beneficiaire=rubrique('Bénéficiaire');
+        liste(beneficiaire.groupe,[['Nom',identite.nom],['Prénom',identite.prenom],['Email',identite.email]]);
+        const facturation=rubrique('Adresse de facturation');
+        const requis=elem('span','lcdp-box-champ-formulaire__required','*');
+        requis.setAttribute('aria-label','Obligatoire');
+        requis.hidden=!modifiable||Boolean(identite.adresse1&&identite.adresse2);
+        facturation.heading.append(requis);
+        const libellesAdresse=['Ligne un','Ligne deux','Ligne trois'];
+        const adresse=liste(facturation.groupe,['adresse1','adresse2','adresse3'].map((k,i)=>[libellesAdresse[i],identite[k]||'—']));
         if(modifiable){
           [...adresse.children].forEach((champ,i)=>{
             const controle=champ.querySelector('[data-lcdp-champ-control]');
@@ -1430,14 +1449,14 @@
               const anciens=controles.map(c=>[...c.childNodes]);
               const entrees=controles.map((c,j)=>{
                 const input=elem('input');input.type='text';input.value=identite[cles[j]];
-                input.required=j<2;input.setAttribute('aria-label','Ligne '+(j+1));c.replaceChildren(input);return input;
+                input.required=j<2;input.setAttribute('aria-label',libellesAdresse[j]);c.replaceChildren(input);return input;
               });
               const actions=elem('div','lcdp-actions-centrees');
               const sauver=elem('button','lcdp-button lcdp-button-primary','Enregistrer');
               const quitter=elem('button','lcdp-button lcdp-button-secondary','Annuler');
               sauver.type=quitter.type='button';actions.append(quitter,sauver);adresse.append(actions);
               actualiser(false);
-              const restaurer=()=>{controles.forEach((c,j)=>{anciens[j][0].querySelector('strong').textContent=identite[cles[j]]||'—';c.replaceChildren(...anciens[j]);});actions.remove();actualiser();};
+              const restaurer=()=>{controles.forEach((c,j)=>{anciens[j][0].querySelector('strong').textContent=identite[cles[j]]||'—';c.replaceChildren(...anciens[j]);});actions.remove();requis.hidden=Boolean(identite.adresse1&&identite.adresse2);actualiser();};
               quitter.addEventListener('click',restaurer);
               sauver.addEventListener('click',async()=>{
                 if(entrees.some(e=>!e.reportValidity()))return;
@@ -1458,20 +1477,35 @@
             });
           });
         }
-        fields.append(elem('h3','lcdp-text-strong-left','Objet de votre commande'));
-        rubrique('Souscription PASSION (1A) – 1 an',[['Période',dateLibelle(offre.dateDebut)+' – '+dateLibelle(offre.dateFin)],['Montant HT',euroBienfaiteur(ht)],['TVA ('+offre.tauxTva+' %)',euroBienfaiteur(tva)],['Montant TTC',euroBienfaiteur(offre.prix)]]);
-        rubrique('Versement de la DFA personnelle',[['Montant hors TVA',euroBienfaiteur(dfa)],['TVA (non applicable)',euroBienfaiteur(0)],['Montant à verser',euroBienfaiteur(dfa)]]);
-        rubrique('Total de votre commande',[['Total hors TVA',euroBienfaiteur(ht+dfa)],['Total TVA',euroBienfaiteur(tva)],['Total à régler',euroBienfaiteur(total)]]);
-        fields.append(elem('h3','lcdp-text-strong-left','Conditions générales de vente applicables'));
-        const note=elem('p','lcdp-box-formulaire__note');
-        const cgv=elem('a','','Consulter les CGV');cgv.href=window.LCDP_urlMembre('/ESPACE-MEMBRE/cgv-lcdp.html');cgv.target='_blank';cgv.rel='noopener noreferrer';note.append(cgv);fields.append(note);
-        fields.append(elem('h3','lcdp-text-strong-left','Engagement de non-rétractation'));
+        const prix=(parent,lignes)=>{
+          const bloc=elem('div','lcdp-paiement-refonte__prix');
+          const dl=elem('dl','lcdp-box-card-recaporder__list');
+          lignes.forEach(([nom,valeur],i)=>{
+            const row=elem('div','lcdp-box-card-recaporder__row');
+            const dt=elem('dt','',nom),dd=elem('dd','',valeur);
+            if(i===0){dt.replaceChildren(elem('strong','',nom));dd.replaceChildren(elem('strong','',valeur));}
+            else{dt.replaceChildren(elem('small','',nom));dd.replaceChildren(elem('small','',valeur));}
+            row.append(dt,dd);dl.append(row);
+          });
+          bloc.append(dl);parent.append(bloc);
+        };
+        const abonnement=rubrique('Abonnement souscrit');
+        const produit=liste(abonnement.groupe,[['Abonnement',offre.nom+' (1A) – 1 an']]).firstElementChild;
+        produit.classList.add('lcdp-aboreza-preparation__regle--alerte');
+        const lectureProduit=produit.querySelector('.lcdp-box-champ-formulaire__lecture');
+        lectureProduit.append(elem('br'),elem('span','lcdp-paiement-refonte__periode',dateLibelle(offre.dateDebut)+' – '+dateLibelle(offre.dateFin)));
+        prix(abonnement.groupe,[['Montant TTC',euroBienfaiteur(offre.prix)],['TVA '+offre.tauxTva+' %',euroBienfaiteur(tva)],['Montant hors taxes',euroBienfaiteur(ht)]]);
+        const dotation=rubrique('DFA personnelle versée');
+        prix(dotation.groupe,[['Montant versé',euroBienfaiteur(dfa)],['TVA non applicable','—'],['Montant hors TVA',euroBienfaiteur(dfa)]]);
+        const somme=rubrique('Total de la commande');
+        prix(somme.groupe,[['Total TTC à payer',euroBienfaiteur(total)],['TVA '+offre.tauxTva+' %',euroBienfaiteur(tva)],['Total hors taxes',euroBienfaiteur(ht+dfa)]]);
+        const paiement=rubrique('Conditions de paiement');
+        liste(paiement.groupe,[['','Une fois à la commande']]);
         const label=elem('label','lcdp-box-champ-formulaire__checkbox-line');
         const check=elem('input');check.type='checkbox';check.required=true;check.checked=accepte;check.disabled=!modifiable;
         const texte=elem('span');engagement.split('\n\n').forEach(p=>texte.append(elem('p','',p)));
         label.append(check,texte);fields.append(label);
         check.addEventListener('change',()=>{accepte=check.checked;actualiser();});
-        rubrique('Modalités de règlement',[['Règlement','À la commande, en une fois']]);
       }
       const preparation=offre.reprise?'confirme':await parcourirEtapesCommande({modeleBon,modeleChoix,modeleCarrousel,contexteCommande,etapes});
       if(preparation!=='confirme')return preparation;
@@ -1491,6 +1525,8 @@
           const payer=actions.querySelector('[data-lcdp-dialogue-action="confirmer"]');
           const annuler=actions.querySelector('[data-lcdp-dialogue-action="annuler"]');
           payer.textContent='Payer';annuler.textContent='Annuler';
+          payer.classList.remove('lcdp-button-accueil-blue','lcdp-dialogue-ref__bouton--principal');
+          payer.classList.add('lcdp-button-accueil-orange');
           payer.addEventListener('click',()=>finir('paiement'));
           annuler.addEventListener('click',()=>finir('annuler_bon'));
         },'bon',true);
