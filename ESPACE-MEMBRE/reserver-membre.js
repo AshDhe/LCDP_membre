@@ -81,7 +81,10 @@
   const DEBUT_ATTENTE_INITIALE_PLANIFIER = performance.now();
   const DUREE_MIN_ATTENTE_INITIALE_MS = 300;
   let pageInitialisee = false;
-  let etatEntreeBienfaiteur = null;
+  let etatEntreeAboReza = null;
+  let promessePlanningGeneral = null;
+  let promesseBandeauCommande = Promise.resolve();
+  let promesseFooterCommande = Promise.resolve();
   let restaurerPlanningEntreeAboReza = null;
   let retourBoutiqueAboReza = null;
   let origineRetourAboReza = null;
@@ -252,10 +255,13 @@
 
   window.LCDP_PLANIFIER_ABOREZA = {
     verifierComptePourCommande: onAffiche => {
-      const etat = etatEntreeBienfaiteur;
-      etatEntreeBienfaiteur = null;
+      const etat = etatEntreeAboReza;
+      etatEntreeAboReza = null;
       return verifierComptePourCommande(onAffiche, etat);
     },
+    preparerPlanning: assurerPlanningGeneral,
+    preparerRetourPlanning: () => Promise.all([assurerPlanningGeneral(), promesseBandeauCommande, promesseFooterCommande]),
+    attendreBandeauCommande: () => promesseBandeauCommande,
     allerMois: cle => etatPage.allerMoisAboReza?.(cle),
     actualiser: () => etatPage.actualiserPlanningPrincipal?.(),
     fermerJour: () => fermerVueChoixPlagePlanifier(),
@@ -370,6 +376,8 @@
     const footerPret = entreeBienfaiteurDirecte ? Promise.resolve() : initialiserFooter().catch(erreur => {
       console.warn("Footer indisponible sur la page Planifier.", erreur);
     });
+    promesseBandeauCommande = bandeauPret;
+    promesseFooterCommande = footerPret;
     const urlEntree = new URL(window.location.href);
     const entreeAboReza = urlEntree.searchParams.get("mode") === "aboreza";
     origineRetourAboReza = urlEntree.searchParams.get("origine");
@@ -427,30 +435,26 @@
       }
       etatMembre = etat;
       if (entreeBienfaiteurDirecte) {
-        await bandeauPret;
         // Réutiliser uniquement la coque PLANIFIER, jamais ses données de réservation.
         const verifierEcran = () => {
           if (document.querySelector("#lcdp-aboreza-workflow-slot:not([hidden]) > [data-lcdp-box-workflow-abonnement], #lcdp-planifier-dialogues-slot [data-lcdp-dialogue-reference], #lcdp-planifier-dialogues-slot .lcdp-box-alerte, #lcdp-lightbox-slot [data-lcdp-dialogue-reference], #lcdp-lightbox-slot .lcdp-box-alerte")) revelerEntree();
         };
         observerEntree = new MutationObserver(verifierEcran);
         observerEntree.observe(document.querySelector(".lcdp-planifier-wrapper"),{childList:true,subtree:true,attributes:true,attributeFilter:["hidden"]});
-        etatEntreeBienfaiteur = etat;
+        etatEntreeAboReza = etat;
         try {
           const resultat = await ouvrirAbonnementDepuisPlanning({origine:"bienfaiteur"});
           if (resultat !== "navigation_paiement" && resultat !== "navigation_sortie") quitterVersBoutiqueAboReza();
         } finally {
-          etatEntreeBienfaiteur = null;
+          etatEntreeAboReza = null;
           observerEntree?.disconnect();
         }
         return;
       }
-      await ouvrirPlanningGeneralVierge();
-      afficherEtatMembre(etatMembre);
-      document.querySelectorAll(".lcdp-planifier-filtre--coach").forEach(bouton => {
-        bouton.setAttribute("aria-disabled", String(!abonnementPermanentActifCoach(etatMembre)));
-      });
+      // Une entrée directe dans le tunnel n'a pas besoin du calendrier ni du footer.
+      // Le planning est construit une seule fois, à la transition vers les accès ou au retour.
+      if (!entreeAboReza) await assurerPlanningGeneral();
       if (entreeAboReza) {
-        await Promise.all([bandeauPret,footerPret]);
         const verifierEcran = () => {
           if (document.querySelector("#lcdp-aboreza-workflow-slot:not([hidden]) > [data-lcdp-box-workflow-abonnement], #lcdp-aboreza-workflow-slot:not([hidden]) > [data-lcdp-box-formulaire-page], #lcdp-planifier-dialogues-slot [data-lcdp-dialogue-reference], #lcdp-lightbox-slot [data-lcdp-dialogue-reference]")) revelerEntree();
         };
@@ -472,7 +476,7 @@
         const bienfaiteur = retourExterne && vueRetour === "dfa";
         const compteActif = situationComptePourCommande(etatMembre) === "actif";
         if (!compteActif) {
-          const resultat = await ouvrirAbonnementDepuisPlanning({ origine: bienfaiteur ? "bienfaiteur" : "sans_abonnement", ...(formuleSouhaitee ? {formuleSouhaitee} : {}) });
+          const resultat = await ouvrirAbonnementDepuisPlanning({ origine: bienfaiteur ? "bienfaiteur" : "sans_abonnement", ...(formuleSouhaitee ? {formuleSouhaitee} : {}) }, etatMembre);
           if (resultat === "navigation_paiement" || resultat === "navigation_sortie") return;
         } else if (!bienfaiteur && !etatMembre.statudaConnue) {
           await afficherDialogueInformationPlanifier({
@@ -485,7 +489,7 @@
             message: "Votre demande d'abonnement doit être validée pour souscrire un abonnement."
           });
         } else {
-          const resultat = await ouvrirAbonnementDepuisPlanning({ origine: bienfaiteur ? "bienfaiteur" : "sans_abonnement", ...(formuleSouhaitee ? {formuleSouhaitee} : {}) });
+          const resultat = await ouvrirAbonnementDepuisPlanning({ origine: bienfaiteur ? "bienfaiteur" : "sans_abonnement", ...(formuleSouhaitee ? {formuleSouhaitee} : {}) }, etatMembre);
           if (resultat === "navigation_paiement" || resultat === "navigation_sortie") return;
           if (retourExterne && (resultat === "horaires_fermes" || !window.LCDP_ABOREZA?.actif())) {
             quitterEntreeAboReza(destinationRetourBoutiqueAboReza(vueRetour));
@@ -498,6 +502,7 @@
           quitterEntreeAboReza(destinationRetourBoutiqueAboReza(vueRetour));
           return;
         }
+        if (!window.LCDP_ABOREZA?.actif()) await Promise.all([assurerPlanningGeneral(), bandeauPret, footerPret]);
         restaurerPlanningEntreeAboReza?.();
         if (!window.LCDP_ABOREZA?.tunnelActif()) afficherCadreCommande(false);
         revelerEntree();
@@ -1483,7 +1488,7 @@
     await ouvrirAbonnementDepuisPlanning({origine:"sans_abonnement", formule:null});
   }
 
-  async function ouvrirAbonnementDepuisPlanning(contexte) {
+  async function ouvrirAbonnementDepuisPlanning(contexte, etatVerifie = null) {
     // Point de transfert unique. ABO-RÉZA n'existe pas encore : ne pas ouvrir
     // l'ancien panier et ne pas simuler une souscription.
     if (typeof window.LCDP_ouvrirAboReza === "function") {
@@ -1494,9 +1499,11 @@
       }
       let resultat;
       try {
+        if (etatVerifie) etatEntreeAboReza = etatVerifie;
         resultat = await window.LCDP_ouvrirAboReza({...contexte});
         return resultat;
       } finally {
+        etatEntreeAboReza = null;
         // Le moteur ABO-RÉZA gère le cadre et la fermeture. Le contexte du
         // planning reste disponible pendant la navigation de retour.
         if (interne && !["navigation_paiement","navigation_sortie"].includes(resultat) &&
@@ -1542,6 +1549,18 @@
     }
   }
 
+  // Une seule initialisation, également partagée avec la transition ABO-RÉZA.
+  function assurerPlanningGeneral() {
+    if (!promessePlanningGeneral) {
+      promessePlanningGeneral = ouvrirPlanningGeneralVierge().then(() => {
+        afficherEtatMembre(etatMembre);
+        document.querySelectorAll(".lcdp-planifier-filtre--coach").forEach(bouton => {
+          bouton.setAttribute("aria-disabled", String(!abonnementPermanentActifCoach(etatMembre)));
+        });
+      }).catch(erreur => { promessePlanningGeneral = null; throw erreur; });
+    }
+    return promessePlanningGeneral;
+  }
   // Un calendrier général reste affiché, avant et après sélection d'un parc.
   async function ouvrirPlanningGeneralVierge() {
     const slot = document.getElementById("lcdp-planifier-calendrier-slot");
