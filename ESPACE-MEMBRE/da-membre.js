@@ -196,6 +196,7 @@
     const main = document.querySelector(".lcdp-site-page .lcdp-site-main");
     if (!main) throw new Error("Wrapper de l'espace membre introuvable.");
 
+    const libererTunnel = window.LCDP_verrouTunnel.activer(main.closest(".lcdp-app-wrapper"));
     const precedents = Array.from(main.children).map(element => ({
       element, hidden: element.hidden
     }));
@@ -214,7 +215,6 @@
     conteneur.appendChild(contenu);
     section.appendChild(conteneur);
     main.appendChild(section);
-    const libererTunnel = window.LCDP_verrouTunnel.activer(main.closest(".lcdp-app-wrapper"));
     vueDaInitiale = { section, precedents, libererTunnel };
     main.scrollTo?.({ top: 0 });
     return slot;
@@ -343,8 +343,15 @@
 
   // Mon compte charge directement les feuilles propriétaires. Les anciens
   // consommateurs de la DA conservent leur socle de compatibilité.
+  let chargementVerrouDa = null;
   async function chargerSocleDa() {
-    if (!window.LCDP_verrouTunnel) await chargerScriptObjetUneFois("/JSBASE/04-verrouillage-tunnel.js?v=20261203-v1");
+    if (!window.LCDP_verrouTunnel) {
+      if (!chargementVerrouDa) {
+        chargementVerrouDa = chargerScriptObjetUneFois("/JSBASE/04-verrouillage-tunnel.js?v=20261203-v1")
+          .catch(erreur => { chargementVerrouDa = null; throw erreur; });
+      }
+      await chargementVerrouDa;
+    }
     if (!window.LCDP_verrouTunnel) throw new Error("Verrouillage du tunnel indisponible.");
     if (!document.documentElement.hasAttribute("data-lcdp-css-proprietaires")) {
       await chargerCssObjetUneFois("/CSSBASE/lcdp-central-mobile-first.css");
