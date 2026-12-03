@@ -961,12 +961,12 @@
     const v=await r.json().catch(()=>null);
     if(!r.ok||v?.ok!==true||v.commande?.idpanier!==demandeId)throw Error(v?.message||'Impossible de préparer le paiement bienfaiteur.');
     if(v.termine&&v.commande?.statut==='paye'){
-      window.location.assign(window.LCDP_urlMembre('/ESPACE-MEMBRE/accueil-membre.html'));return;
+      if(!window.LCDP_origineCommande.quitter())window.location.assign(window.LCDP_urlMembre('/ESPACE-MEMBRE/accueil-membre.html'));return;
     }
     const url=new URL(v.paymentPageUrl||'',window.location.href);
     const attendue=new URL(window.LCDP_urlMembre('/ESPACE-MEMBRE/paiement-stripe-membre.html'),window.location.href);
     if(url.origin!==attendue.origin||url.pathname!==attendue.pathname||url.searchParams.get('idpanier')!==demandeId)throw Error('Adresse de paiement inattendue.');
-    window.location.assign(url.href);
+    window.location.assign(window.LCDP_origineCommande.transmettre(url.href));
   }
   // Formulaire propriétaire en page, sans boîte de dialogue imbriquée.
   async function lireIdentiteBienfaiteur(){
