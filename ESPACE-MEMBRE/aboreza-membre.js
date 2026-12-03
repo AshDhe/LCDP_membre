@@ -917,6 +917,9 @@
     else hote.prepend(bandeau);
   }
   async function entrerDansCalendrier(p){
+    // Le planning n'est nécessaire qu'à cette transition, pas à l'ouverture du catalogue.
+    afficherAttenteFormules('Chargement du planning');
+    await bridge()?.preparerPlanning?.();
     fermerVueEtapes();
     courant=p;
     bridge()?.changerMode?.(true);
@@ -928,6 +931,8 @@
     // Une sortie explicite conserve le panier et sa source.
     tunnelOuvert=false;
     if (bridge()?.retourBoutique?.() === true) return 'navigation_sortie';
+    // Ne révéler la navigation et la grille que lorsqu'elles sont disponibles.
+    await bridge()?.preparerRetourPlanning?.();
     fermerVueEtapes();
     const avaitPanier=Boolean(courant);
     courant=null;
@@ -1384,7 +1389,10 @@
     try{
       afficherAttenteFormules('Chargement du parcours bienfaiteur');
       const contexteCommande='Membre bienfaiteur';
-      const [modeleBon,modeleChamp,modeleChoix,modeleCarrousel]=await chargerTemplatesBienfaiteur();
+      // Le bandeau d'identité est requis uniquement au montage de cet écran.
+      const [[modeleBon,modeleChamp,modeleChoix,modeleCarrousel]]=await Promise.all([
+        chargerTemplatesBienfaiteur(),bridge()?.attendreBandeauCommande?.()
+      ]);
       const dfa=offre.dfa,total=offre.prix+dfa;
       const ht=Math.round(offre.prix*100/(100+offre.tauxTva)),tva=offre.prix-ht;
       const reference=offre.reprise?.idpanier||crypto.randomUUID();
