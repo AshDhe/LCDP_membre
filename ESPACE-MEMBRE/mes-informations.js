@@ -321,7 +321,7 @@
       section: "Adresse de facturation",
       id: "champ-adresse1-membre",
       name: "adresse1",
-      label: "Ligne un",
+      label: "Numéro et voie",
       type: "text",
       key: "adresse1",
       action: {
@@ -335,7 +335,7 @@
       section: "Adresse de facturation",
       id: "champ-adresse2-membre",
       name: "adresse2",
-      label: "Ligne deux",
+      label: "Code postal et ville",
       type: "text",
       key: "adresse2",
       action: {
@@ -349,7 +349,7 @@
       section: "Adresse de facturation",
       id: "champ-adresse3-membre",
       name: "adresse3",
-      label: "Ligne trois",
+      label: "Complément (facultatif)",
       type: "text",
       key: "adresse3",
       action: {
@@ -454,6 +454,10 @@
         }
 
         input.value = "Chargement...";
+        if (/^adresse[123]$/.test(champ.name)) {
+          input.setAttribute("aria-label", champ.label);
+          input.closest("[data-lcdp-box-champ-formulaire]")?.querySelector("[data-lcdp-champ-label-zone]")?.remove();
+        }
       }
 
       marquerChampLectureSeuleInfo(champ.id);
@@ -2866,9 +2870,9 @@
     const boutonDepartement = document.getElementById("modifier-departement-membre");
     const boutonTelephone = document.getElementById("modifier-telephone-membre");
     const actionsAdresseFacturation = [
-      { bouton: document.getElementById("modifier-adresse1-membre"), champ: "adresse1", label: "Ligne un" },
-      { bouton: document.getElementById("modifier-adresse2-membre"), champ: "adresse2", label: "Ligne deux" },
-      { bouton: document.getElementById("modifier-adresse3-membre"), champ: "adresse3", label: "Ligne trois" }
+      { bouton: document.getElementById("modifier-adresse1-membre"), champ: "adresse1", label: "Numéro et voie" },
+      { bouton: document.getElementById("modifier-adresse2-membre"), champ: "adresse2", label: "Code postal et ville" },
+      { bouton: document.getElementById("modifier-adresse3-membre"), champ: "adresse3", label: "Complément (facultatif)" }
     ].filter((action) => action.bouton);
     const boutonFactures = document.getElementById("voir-factures-membre");
     const boutonIban = document.getElementById("modifier-iban-membre");
@@ -3586,6 +3590,8 @@ function afficherResumePointsPassion(compte) {
           id: "nouvelle-" + champ + "-membre",
           name: champ,
           label,
+          placeholder: label,
+          autocomplete: "address-line" + champ.slice(-1),
           type: "text",
           required: champ !== "adresse3",
           value: compteMembreActuel?.[champ] || "",
@@ -3622,9 +3628,9 @@ function afficherResumePointsPassion(compte) {
   }
 
   function libelleChampAdresseFacturation(champ) {
-    if (champ === "adresse1") return "Ligne un";
-    if (champ === "adresse2") return "Ligne deux";
-    if (champ === "adresse3") return "Ligne trois";
+    if (champ === "adresse1") return "Numéro et voie";
+    if (champ === "adresse2") return "Code postal et ville";
+    if (champ === "adresse3") return "Complément (facultatif)";
 
     return "Adresse";
   }
@@ -4738,7 +4744,10 @@ function afficherResumePointsPassion(compte) {
       input.autocomplete = configurationChamp.autocomplete;
     }
 
-    zoneLabel.appendChild(label);
+    if (/^adresse[123]$/.test(configurationChamp.name)) {
+      input.setAttribute("aria-label", configurationChamp.label);
+      zoneLabel.remove();
+    } else zoneLabel.appendChild(label);
     zoneControl.appendChild(input);
 
     return champ;
@@ -5269,13 +5278,15 @@ function afficherResumePointsPassion(compte) {
   }
 
   function remplirChamp(id, valeur, texteSiVide = "Non renseigné") {
-    if (/^champ-(adresse[123]|iban|swift|rib)-membre$/.test(id)) texteSiVide = "–";
+    const adresse = /^champ-(adresse[123])-membre$/.exec(id);
+    if (adresse) texteSiVide = libelleChampAdresseFacturation(adresse[1]);
+    else if (/^champ-(iban|swift|rib)-membre$/.test(id)) texteSiVide = "–";
     const element = document.getElementById(id);
 
     if (!element) return;
 
     const texte = valeur || texteSiVide;
-    element.classList.toggle("lcdp-text-muted", !valeur && texteSiVide === "–");
+    element.classList.toggle("lcdp-text-muted", !valeur && (Boolean(adresse) || texteSiVide === "–"));
 
     if ("value" in element) {
       element.value = texte;
