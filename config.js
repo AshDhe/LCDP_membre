@@ -364,7 +364,8 @@
     let affiche = false;
     let resultatControlePage = null;
     let etatTerminal = null, suiviEtatEnCours = null, suiviEtatTimer = null;
-    const messageCle = "Vous avez été déconnecté du compte. MA CLÉ est en cours d’utilisation.";
+    const messageCle = "Vous avez été déconnecté. MA CLÉ est en cours d’utilisation.";
+    const messageRecovery = "Vous avez été déconnecté. Votre compte est en cours de récupération.";
     const endpoint = String(WORKERS.laCleDuParc || "").replace(/\/+$/, "");
     const deconnexion = WORKERS.deconnexionMembre || "https://deconnexion-membre-api.lacleduparc.fr";
     const corpsDisponible = () => document.body ? Promise.resolve() : new Promise(r=>document.addEventListener("DOMContentLoaded",r,{once:true}));
@@ -416,8 +417,9 @@
       document.documentElement.classList.remove(CLASSE_CONTROLE_CLE,"lcdp-compte-bloque");
       return true;
     }
-    async function deconnexionCle() {
-      if(!etatTerminalCle("key_in_use"))return false;
+    async function deconnexionCle(motif="key_in_use") {
+      if(!etatTerminalCle(motif))return false;
+      const message=motif==="account_recovery"?messageRecovery:messageCle;
       supprimerCookiePartage(COOKIE_SESSION_MEMBRE_NEXT_REFRESH);
       await corpsDisponible();
       document.querySelector("#lcdp-compte-bloque")?.remove();
@@ -429,8 +431,8 @@
       }
       // Le serveur a déjà révoqué la session ; ce GET supprime son cookie s'il reste présent.
       void fetchBrut(WORKERS.connexionMembre+"/session-state",{credentials:"include",cache:"no-store"}).catch(()=>{});
-      try { await afficherAlerteSessionRemplacee("Vous êtes déconnecté",messageCle,false); }
-      catch { window.alert(messageCle); }
+      try { await afficherAlerteSessionRemplacee("Information",message,false); }
+      catch { window.alert(message); }
       window.location.replace(nettoyerBaseUrl(active.publicBase)+"/");
       return false;
     }
@@ -458,7 +460,7 @@
         try {
           const r=await fetchBrut(WORKERS.connexionMembre+"/session-state",{credentials:"include",cache:"no-store",headers:{Accept:"application/json"}});
           const d=await r.json().catch(()=>null);
-          if(d?.state==="key_in_use"){void deconnexionCle();return false;}
+          if(["key_in_use","account_recovery"].includes(d?.state)){void deconnexionCle(d.state);return false;}
           if(d?.state==="key_recovery"&&d.signalOnly===true){void infractionRecovery();return false;}
           return !etatTerminal;
         }catch{return !etatTerminal;}
@@ -506,7 +508,7 @@
            }
           const r=await fetchBrut(endpoint+"/lock-status",{credentials:"include",cache:"no-store",headers:{Accept:"application/json"}});
           const d=await r.json();
-          if(d?.reason === "key_in_use") {void deconnexionCle();resultatControlePage=false;return false;}
+          if (["key_in_use","account_recovery"].includes(d?.reason)) {void deconnexionCle(d.reason);resultatControlePage=false;return false;}
           if(d?.reason === "key_recovery" && d.signalOnly===true) {void infractionRecovery();resultatControlePage=false;return false;}
           if (!r.ok && r.status !== 401 && r.status !== 403) throw new Error("Contrôle indisponible");
           if (!r.ok && (r.status === 401 || r.status === 403)) { resultatControlePage=true; return true; }
@@ -533,7 +535,7 @@
       const r = await fetchBrut(input, init);
       if ([401,403,423].includes(r.status)) {
         const d = await r.clone().json().catch(() => null);
-        if (d?.reason === "key_in_use") { resultatControlePage=false;void deconnexionCle(); }
+        if (["key_in_use","account_recovery"].includes(d?.reason)) { resultatControlePage=false;void deconnexionCle(d.reason); }
         else if(d?.reason==="key_recovery"&&d.signalOnly===true){resultatControlePage=false;void infractionRecovery();}
         else if(r.status===401||r.status===423){await suivreEtatCle();}
       } else if(r.ok && estPageMaCle(window.location.href)) {
@@ -676,7 +678,7 @@
           if(data?.reason==="key_recovery"&&data.signalOnly===true){void window.LCDP_afficherInfractionRecovery?.();return false;}
           if (reponse.status === 401) {
             supprimerCookiePartage(COOKIE_SESSION_MEMBRE_NEXT_REFRESH);
-            if(data?.reason==="key_in_use"){void window.LCDP_afficherCompteUtilise?.();return false;}
+            if(["key_in_use","account_recovery"].includes(data?.reason)){void window.LCDP_afficherCompteUtilise?.(data.reason);return false;}
 
             if (String(data?.reason || "") === "session_replaced") {
               await gererSessionRemplacee();
