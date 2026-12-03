@@ -1345,6 +1345,14 @@
           groupe.append(champ);
         }
       };
+      const mentionCGV=(actions,article,objet)=>{
+        const mention=elem('p','lcdp-box-formulaire__note lcdp-box-formulaire__note--after-control');
+        const cgv=elem('a','','CGV');
+        cgv.href=window.LCDP_urlMembre('/ESPACE-MEMBRE/cgv-lcdp.html')+'#article-'+article;
+        cgv.target='_blank';cgv.rel='noopener noreferrer';
+        mention.append(cgv,' applicables ('+objet+')');
+        actions.after(mention);
+      };
       const etapes=[
         {titre:'Informations personnelles',actionPrincipale:'confirmer',installer:(fields,actions,finir)=>{
           liste(fields,[['Nom',identite.nom],['Prénom',identite.prenom],['Email',identite.email]]);
@@ -1362,16 +1370,12 @@
           });
           liste(fields,[['Abonnement',offre.nom+' (1A) – 1 an',detail],['Période de l’abonnement',dateLibelle(offre.dateDebut)+' – '+dateLibelle(offre.dateFin)],['Tarif TTC (TVA '+offre.tauxTva+' %)',euroBienfaiteur(offre.prix)]]);
           navigation(actions,finir);
-          const mention=elem('p','lcdp-box-formulaire__note lcdp-box-formulaire__note--after-control');
-          const cgv=elem('a','','CGV');
-          cgv.href=window.LCDP_urlMembre('/ESPACE-MEMBRE/cgv-lcdp.html')+'#article-10';
-          cgv.target='_blank';cgv.rel='noopener noreferrer';
-          mention.append(cgv,' applicable');
-          actions.after(mention);
+          mentionCGV(actions,10,'souscription d’un abonnement');
         }},
         {titre:'DFA personnelle',actionPrincipale:'confirmer',installer:(fields,actions,finir)=>{
           liste(fields,[['Dotation financière annuelle personnelle',euroBienfaiteur(dfa)]]);
           navigation(actions,finir);
+          mentionCGV(actions,12,'DFA personnelle');
         }},
         {titre:'Récapitulatif de commande',actionPrincipale:'paiement',installer:(fields,actions,finir)=>{
           const contenu=fields;
