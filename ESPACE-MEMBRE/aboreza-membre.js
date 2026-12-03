@@ -127,7 +127,7 @@
         lireObjet('/HTMLBASE/02-dialogue-question-choix.html','[data-lcdp-dialogue-reference="choix"]'),
         lireObjet('/HTMLBASE/01-box-carrousel.html','[data-lcdp-box-carousel]'),
         lireObjet('/HTMLBASE/04-card-abo-souscrit.html?v=20261203-card-abo-v3','[data-lcdp-box-card-abo-souscrit]'),
-        lireObjet('/HTMLBASE/04-card-dfa.html?v=20261203-cartes-produits-v2','template[data-lcdp-card-dfa-produit]'),
+        lireObjet('/HTMLBASE/04-card-dfa.html?v=20261203-cartes-standard-v1','template[data-lcdp-card-dfa-produit]'),
         lireObjet('/HTMLBASE/04-card-prix.html?v=20261203-cartes-produits-v2','[data-lcdp-box-card-prix]'),
         lireObjet('/HTMLBASE/04-card-paiement.html?v=20261203-cartes-produits-v2','[data-lcdp-box-card-paiement]')
       ]).then(([communs,bon,choix,carrousel,abonnement,dfa,prix,paiement])=>{
@@ -1396,12 +1396,12 @@
           navigation(actions,finir);
         }},
         {titre:"Souscription",actionPrincipale:'confirmer',installer:(fields,actions,finir)=>{
-          carteAbonnement(fields,true,true);
+          carteAbonnement(fields,false,true);
           prixAbonnement(fields);
           navigation(actions,finir);
         }},
         {titre:'DFA personnelle',actionPrincipale:'confirmer',installer:(fields,actions,finir)=>{
-          carteDfa(fields,true);
+          carteDfa(fields);
           prixDfa(fields);
           navigation(actions,finir);
         }},
