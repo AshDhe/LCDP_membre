@@ -257,6 +257,8 @@
     const entreeCommande = new URL(window.location.href);
     const sourceCommande = entreeCommande.searchParams.get("origine");
     const modeCommande = entreeCommande.searchParams.get("mode");
+    // Le premier retour bancaire est traité normalement ; un rafraîchissement quitte le conteneur.
+    if (entreeCommande.searchParams.get("paiement")==="retour" && window.LCDP_origineCommande.rafraichissement() && window.LCDP_origineCommande.quitter()) return;
     const sourceExterne = sourceCommande === "membre-bienfaiteur" || sourceCommande === "boutique" ||
       ["tabloabo","abonnement","mes-acces","mon-compte","accueil-public","accueil-membre","accessoires-acces","accessoires-cadeau"].includes(sourceCommande);
     if (sourceExterne && !entreeCommande.searchParams.has("paiement") &&
