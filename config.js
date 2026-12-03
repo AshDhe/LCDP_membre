@@ -477,7 +477,7 @@
       }
       function activer(){
         if(!eligible())return;
-        if(timer===null)timer=window.setInterval(()=>{if(eligible())void signaler();else arreterTimer();},60000);
+        if(timer===null)timer=window.setInterval(()=>{if(eligible())void signaler();else arreterTimer();},300000);
         void signaler();void maintenir();
       }
       document.addEventListener("visibilitychange",()=>{if(eligible())activer();else{arreterTimer();void liberer();}});
