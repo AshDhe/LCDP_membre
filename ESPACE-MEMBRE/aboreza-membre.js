@@ -980,29 +980,28 @@
     if(!identite.nom||!identite.prenom||!identite.email)throw Error('Vos informations personnelles sont incomplètes.');
     return identite;
   }
-  function ecranBienfaiteur(modele,modeleBarre,modeleFleches,etape,etapeMax,titre,installer){
+  // Même coque et même montage que les étapes ABO-RÉZA, sans formulaire enveloppant.
+  function ecranBienfaiteur(modeleBon,modeleBarre,modeleFleches,etape,etapeMax,titre,installer){
     return new Promise((resolve,reject)=>{
       const slot=document.getElementById('lcdp-aboreza-workflow-slot');
       const conteneur=slot?.closest('.lcdp-planifier-wrapper .lcdp-page-content');
-      if(!slot||!conteneur){reject(Error('Emplacement du formulaire indisponible.'));return;}
-      const page=modele.cloneNode(true);
-      page.classList.add('lcdp-box-formulaire-page--compact');
-      const entete=page.querySelector('.lcdp-box-formulaire__header');
-      const titreElement=page.querySelector('[data-lcdp-formulaire-title]');
-      const sousTitre=page.querySelector('[data-lcdp-formulaire-subtitle]');
-      const form=page.querySelector('[data-lcdp-box-formulaire]');
-      const fields=page.querySelector('[data-lcdp-formulaire-fields]');
-      const actions=page.querySelector('[data-lcdp-formulaire-actions]');
-      if(!entete||!titreElement||!sousTitre||!form||!fields||!actions){reject(Error('Formulaire propriétaire incomplet.'));return;}
-      titreElement.textContent='Souscription membre bienfaiteur';
-      sousTitre.textContent=titre;
-      sousTitre.hidden=false;
-      form.classList.add('lcdp-box-formulaire--lecture-compacte');
+      if(!slot||!conteneur){reject(Error('Wrapper de commande ABO-RÉZA introuvable.'));return;}
+      const {workflow,objet:recap}=monterWorkflow(modeleBon,'recapitulatif','Souscription membre bienfaiteur');
+      workflow.classList.add('lcdp-aboreza-workflow-interne','lcdp-aboreza-recapitulatif');
+      workflow.setAttribute('role','region');
+      workflow.removeAttribute('aria-modal');
+      recap.classList.add('lcdp-workflow-abonnement-box--recapitulatif','lcdp-paiement-refonte');
+      const carte=recap.querySelector('.lcdp-box-card-recaporder__card');
+      const titreElement=recap.querySelector('.lcdp-box-card-recaporder__title');
+      const actions=recap.querySelector('.lcdp-box-card-recaporder__actions');
       const barre=modeleBarre.cloneNode(true);
       const nav=barre.querySelector('[data-lcdp-commande-bar-actions]');
       const precedent=modeleFleches.querySelector('[data-lcdp-calendrier-mois-prev]')?.cloneNode(true);
       const suivant=modeleFleches.querySelector('[data-lcdp-calendrier-mois-next]')?.cloneNode(true);
-      if(!nav||!precedent||!suivant){reject(Error('Navigation propriétaire incomplète.'));return;}
+      if(!carte||!titreElement||!actions||!nav||!precedent||!suivant){reject(Error('Structure du bon de commande incomplète.'));return;}
+      titreElement.textContent='Souscription membre bienfaiteur';
+      const entete=elem('header','lcdp-paiement-refonte__entete');
+      const sousTitre=elem('p','lcdp-paiement-refonte__periode',titre);
       precedent.removeAttribute('data-lcdp-calendrier-mois-prev');
       suivant.removeAttribute('data-lcdp-calendrier-mois-next');
       precedent.setAttribute('aria-label','Étape précédente');
@@ -1013,25 +1012,35 @@
       progression.setAttribute('aria-live','polite');
       nav.append(precedent,progression,suivant);
       barre.setAttribute('aria-label','Navigation entre les étapes');
-      entete.append(barre);
-      form.addEventListener('submit',e=>e.preventDefault());
-      const masques=[...conteneur.children].filter(e=>e!==slot).map(e=>[e,e.hidden]);
+      entete.append(titreElement,sousTitre,barre);
+      const contenu=elem('div','lcdp-paiement-refonte__contenu');
+      const pied=elem('footer','lcdp-paiement-refonte__pied');
+      // Les boutons canoniques sont conservés pour chaque étape.
+      pied.append(actions);
+      carte.replaceChildren(entete,contenu,pied);
+      const masques=[...conteneur.children].filter(element=>element!==slot).map(element=>({element,hidden:element.hidden}));
+      const focusAvant=document.activeElement;
       let clos=false;
       const finir=valeur=>{
         if(clos)return;clos=true;
+        workflow.removeEventListener('keydown',esc);
         slot.replaceChildren();slot.hidden=true;
-        masques.forEach(([e,h])=>{e.hidden=h;});
+        masques.forEach(({element,hidden})=>{element.hidden=hidden;});
+        if(focusAvant?.isConnected&&typeof focusAvant.focus==='function')focusAvant.focus();
         resolve(valeur);
       };
+      const esc=e=>{if(e.key==='Escape'){e.preventDefault();finir(null);}};
       try{
         precedent.addEventListener('click',()=>finir('retour'));
         suivant.addEventListener('click',()=>finir('suivant'));
-        installer(fields,actions,finir);
-        masques.forEach(([e])=>{e.hidden=true;});
-        slot.hidden=false;slot.replaceChildren(page);
+        workflow.addEventListener('keydown',esc);
+        installer(contenu,actions,finir);
+        masques.forEach(({element})=>{element.hidden=true;});
+        slot.hidden=false;slot.replaceChildren(workflow);
         masquerAttenteFormules();
+        conteneur.closest('.lcdp-site-main')?.scrollTo?.({top:0});
         titreElement.tabIndex=-1;titreElement.focus({preventScroll:true});
-      }catch(e){reject(e);}
+      }catch(e){workflow.removeEventListener('keydown',esc);slot.replaceChildren();slot.hidden=true;masques.forEach(({element,hidden})=>{element.hidden=hidden;});reject(e);}
     });
   }
   // Le serveur crée et notifie la commande avant d'ouvrir Stripe.
@@ -1039,12 +1048,10 @@
     if(occupe)return;
     occupe=true;
     protegerRetourNavigateur();
-    const formulaireUnifieActif=document.body.classList.contains('lcdp-formulaire-unifie');
-    document.body.classList.add('lcdp-formulaire-unifie');
     try{
       afficherAttenteFormules('Chargement du parcours bienfaiteur');
-      const [modele,identite,offre,modeleBon,modeleChamp,modeleBarre,modeleFleches]=await Promise.all([
-        lireObjet('/HTMLBASE/03-formulaire.html','[data-lcdp-box-formulaire-page]'),
+      await chargerTemplates();
+      const [identite,offre,modeleBon,modeleChamp,modeleBarre,modeleFleches]=await Promise.all([
         lireIdentiteBienfaiteur(),lireOffreBienfaiteur(),
         lireObjet('/HTMLBASE/objet-bon-de-commande.html','[data-lcdp-box-card-recaporder]'),
         lireObjet('/HTMLBASE/03-champ-formulaire.html','[data-lcdp-box-champ-formulaire]'),
@@ -1058,12 +1065,17 @@
       let etape=offre.reprise?4:1,etapeMax=etape,accepte=Boolean(offre.reprise);
       const transition=(finir,valeur)=>{afficherAttenteFormules('Chargement de l’étape');finir(valeur);};
       const navigation=(actions,finir)=>{
-        const suivant=bouton('Continuer',true),annuler=bouton(offre.reprise?'Fermer':'Annuler');
+        const suivant=actions.querySelector('[data-lcdp-recaporder-pay]'),annuler=actions.querySelector('[data-lcdp-recaporder-cancel]');
+        if(!suivant||!annuler)throw Error('Actions de commande indisponibles.');
+        suivant.textContent='Continuer';annuler.textContent=offre.reprise?'Fermer':'Annuler';
         suivant.addEventListener('click',()=>transition(finir,'suivant'));
         annuler.addEventListener('click',()=>finir(null));
-        actions.append(suivant,annuler);
+        actions.replaceChildren(suivant,annuler);
       };
       const liste=(fields,lignes)=>{
+        const lectureCompacte=elem('div','lcdp-box-formulaire--lecture-compacte');
+        const groupe=elem('div','lcdp-box-formulaire__fields');
+        lectureCompacte.append(groupe);fields.append(lectureCompacte);
         for(const [nom,valeur] of lignes){
           const champ=modeleChamp.cloneNode(true);
           const zone=champ.querySelector('[data-lcdp-champ-label-zone]');
@@ -1073,35 +1085,29 @@
           const lecture=elem('span','lcdp-box-champ-formulaire__lecture',valeur);
           zone.append(libelle);
           controle.append(lecture);
-          fields.append(champ);
+          groupe.append(champ);
         }
       };
       while(etape){
         let suite;
         if(etape===1){
-          suite=await ecranBienfaiteur(modele,modeleBarre,modeleFleches,1,etapeMax,'Informations personnelles',(fields,actions,finir)=>{
+          suite=await ecranBienfaiteur(modeleBon,modeleBarre,modeleFleches,1,etapeMax,'Informations personnelles',(fields,actions,finir)=>{
             liste(fields,[['Nom',identite.nom],['Prénom',identite.prenom],['Email',identite.email]]);
             navigation(actions,finir);
           });
         }else if(etape===2){
-          suite=await ecranBienfaiteur(modele,modeleBarre,modeleFleches,2,etapeMax,'Abonnement permanent',(fields,actions,finir)=>{
+          suite=await ecranBienfaiteur(modeleBon,modeleBarre,modeleFleches,2,etapeMax,'Abonnement permanent',(fields,actions,finir)=>{
             liste(fields,[['Abonnement',offre.nom||'1A'],['Durée','1 an'],['Période',dateLibelle(offre.dateDebut)+' – '+dateLibelle(offre.dateFin)],['Tarif TTC',euroBienfaiteur(offre.prix)]]);
             navigation(actions,finir);
           });
         }else if(etape===3){
-          suite=await ecranBienfaiteur(modele,modeleBarre,modeleFleches,3,etapeMax,'DFA personnelle',(fields,actions,finir)=>{
+          suite=await ecranBienfaiteur(modeleBon,modeleBarre,modeleFleches,3,etapeMax,'DFA personnelle',(fields,actions,finir)=>{
             liste(fields,[['Dotation financière annuelle personnelle',euroBienfaiteur(dfa)]]);
             navigation(actions,finir);
           });
         }else{
-          suite=await ecranBienfaiteur(modele,modeleBarre,modeleFleches,4,etapeMax,'Récapitulatif de commande',(fields,actions,finir)=>{
-            // Même structure de présentation que le bon de commande de paiement-membre.js.
-            const recap=modeleBon.cloneNode(true);
-            recap.className='lcdp-box-card-recaporder lcdp-paiement-refonte';
-            recap.removeAttribute('role');recap.removeAttribute('aria-modal');recap.removeAttribute('data-lcdp-box-card-recaporder');
-            const carte=recap.querySelector('.lcdp-box-card-recaporder__card');
-            if(!carte)throw Error('Bon de commande incomplet.');
-            const contenu=elem('div','lcdp-paiement-refonte__contenu');
+          suite=await ecranBienfaiteur(modeleBon,modeleBarre,modeleFleches,4,etapeMax,'Récapitulatif de commande',(fields,actions,finir)=>{
+            const contenu=fields;
             const rubrique=(titre,lignes,totalFinal=false)=>{
               const section=elem('section','lcdp-paiement-refonte__section');
               section.append(elem('h3','lcdp-paiement-refonte__rubrique',titre));
@@ -1127,13 +1133,15 @@
             const texte=elem('span','');
             engagement.split('\n\n').forEach(p=>texte.append(elem('p','',p)));
             label.append(check,texte);section.append(label);contenu.append(section);
-            carte.replaceChildren(contenu);recap.replaceChildren(carte);fields.append(recap);
-            const payer=bouton('Payer',true),retour=bouton('Précédent');
+            const payer=actions.querySelector('[data-lcdp-recaporder-pay]');
+            const retour=actions.querySelector('[data-lcdp-recaporder-cancel]');
+            if(!payer||!retour)throw Error('Actions de commande indisponibles.');
+            payer.textContent='Payer';retour.textContent=offre.reprise?'Fermer':'Annuler';
             payer.disabled=!accepte;
             check.addEventListener('change',()=>{accepte=check.checked;payer.disabled=!accepte;});
             payer.addEventListener('click',()=>{if(accepte)transition(finir,'paiement');});
-            retour.addEventListener('click',()=>transition(finir,'retour'));
-            actions.append(payer,retour);
+            retour.addEventListener('click',()=>finir(null));
+            actions.replaceChildren(payer,retour);
           });
           if(suite==='paiement'){
             afficherAttenteFormules('Enregistrement de la commande et préparation du paiement');
@@ -1152,7 +1160,7 @@
       }
     }catch(e){
       await bridge()?.informer?.(e.message||'Le parcours membre bienfaiteur est indisponible.',{titre:'Information',libelleBouton:'Fermer',onAffiche:masquerAttenteFormules});
-    }finally{if(!formulaireUnifieActif)document.body.classList.remove('lcdp-formulaire-unifie');masquerAttenteFormules();occupe=false;}
+    }finally{masquerAttenteFormules();occupe=false;}
   }
 
   async function demarrer(contexte={}){
