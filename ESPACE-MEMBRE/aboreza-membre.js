@@ -1162,8 +1162,7 @@
       const enteteCompact=contexteCommande==='Membre bienfaiteur'&&(etape>1||actionPrincipale==='bon');
       const etiquette=elem('span',enteteCompact?'lcdp-etiquette-statut-membre lcdp-etiquette-statut-membre--compacte':'lcdp-etiquette-statut-membre',contexteCommande.toUpperCase());
       if(actionPrincipale==='bon'&&enteteCompact)titreElement.className='lcdp-box-formulaire__title';
-      else if(enteteCompact&&!recapBienfaiteur)titreElement.classList.add('lcdp-boxtext__title--compact');
-      if(recapBienfaiteur&&actionPrincipale!=='bon')titreElement.className='lcdp-text-strong-lead lcdp-text-muted';
+      else if(enteteCompact)titreElement.classList.add('lcdp-boxtext__title--compact');
       // L'en-tête du bon réserve une place à la croix ; ici la navigation est symétrique.
       const entete=elem('header','lcdp-paiement-refonte__contenu');
       const sousTitre=elem('h3','lcdp-text-strong-left',titre);
@@ -1198,7 +1197,6 @@
       statut.append(etiquette);
       if(contexteCommande==='Membre bienfaiteur'&&actionPrincipale!=='bon'){
         const identification=elem('div','lcdp-paiement-refonte__identification');
-        if(recapBienfaiteur)identification.classList.add('lcdp-editorial-page-heading');
         identification.append(titreElement,statut);
         navigation.classList.add('lcdp-box-carousel--progression');
         progression.classList.add('lcdp-step-progress__badge--texte');
@@ -1211,12 +1209,13 @@
       if(contexteCommande==='Membre bienfaiteur'){
         recap.classList.add('lcdp-paiement-refonte--bienfaiteur');
         contenu.classList.add('lcdp-box-formulaire--lecture-compacte','lcdp-box-formulaire--lecture-dense');
+        if(recapBienfaiteur&&actionPrincipale!=='bon')contenu.classList.add('lcdp-commande-recap-final');
       }
       const pied=elem('footer','lcdp-paiement-refonte__pied');
       // Le composant CHOIX possède deux colonnes de largeur identique.
       if(recapBienfaiteur){
         if(actionPrincipale==='bon')titreElement.textContent='BON DE COMMANDE';
-        else titreElement.replaceChildren(document.createTextNode('RÉCAPITULATIF DE'),elem('br'),document.createTextNode('VOTRE COMMANDE'));
+        else titreElement.textContent='RÉCAPITULATIF';
         const note=elem('p','lcdp-box-formulaire__note');
         const cgv=elem('a','','CGV');
         cgv.href=window.LCDP_urlMembre('/ESPACE-MEMBRE/cgv-lcdp.html');
@@ -1413,12 +1412,12 @@
           const confirmer=actions.querySelector('[data-lcdp-dialogue-action="confirmer"]');
           const annuler=actions.querySelector('[data-lcdp-dialogue-action="annuler"]');
           if(!confirmer||!annuler)throw Error('Actions de commande indisponibles.');
-          const indication=elem('p','lcdp-box-formulaire__note');
+          const indication=elem('p','lcdp-box-formulaire__note lcdp-commande-indication');
           const texteIndication=elem('span','lcdp-legal-lightbox__status--error');
           indication.append(texteIndication);
           indication.setAttribute('role','status');
           indication.hidden=true;
-          actions.before(indication);
+          actions.after(indication);
           const actualiser=()=>{
             const messages=[];
             if(!adresseValide())messages.push('Vous devez renseigner votre adresse de facturation.');
@@ -1449,6 +1448,7 @@
         const beneficiaire=rubrique('Bénéficiaire','beneficiaire');
         liste(beneficiaire.groupe,[['Nom',identite.nom],['Prénom',identite.prenom],['Email',identite.email]]);
         const facturation=rubrique('Adresse de facturation','facturation');
+        facturation.section.classList.add('lcdp-commande-adresse');
         const requis=elem('span','lcdp-box-champ-formulaire__required','*');
         requis.setAttribute('aria-label','Obligatoire');
         requis.hidden=!modifiable||adresseValide();
