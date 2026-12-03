@@ -256,7 +256,7 @@
     return sessionRemplaceePromise;
   }
 
-  async function afficherAlerteSessionRemplacee() {
+  async function afficherAlerteSessionRemplacee(titreDialogue="Session remplacée",messageDialogue=MESSAGE_SESSION_REMPLACEE,fermerSurFond=true) {
     await attendreBodyDisponible();
     await assurerCssAlerteSessionRemplacee();
 
@@ -284,8 +284,8 @@
       slot.replaceChildren();
       throw new Error("Structure ERREUR session remplacée incomplète.");
     }
-    titre.textContent = "Session remplacée";
-    texte.textContent = MESSAGE_SESSION_REMPLACEE;
+    titre.textContent = titreDialogue;
+    texte.textContent = messageDialogue;
     boutonOk.textContent = "OK";
 
     // Toute fermeture de cet écran doit continuer à rediriger l'ancien navigateur.
@@ -300,7 +300,7 @@
       };
       boutonOk.addEventListener("click", fermer, { once: true });
       dialogue.addEventListener("click", event => {
-        if (event.target === dialogue) fermer();
+        if (fermerSurFond && event.target === dialogue) fermer();
       });
       boutonOk.focus();
     });
@@ -362,7 +362,9 @@
     let controleEnCours = null;
     let bloque = false;
     let affiche = false;
-    let resultatControlePage = null; // Conservé durant la navigation courante, sans sondage périodique.
+    let resultatControlePage = null;
+    let etatTerminal = null, suiviEtatEnCours = null, suiviEtatTimer = null;
+    const messageCle = "Vous avez été déconnecté du compte. MA CLÉ est en cours d’utilisation.";
     const endpoint = String(WORKERS.laCleDuParc || "").replace(/\/+$/, "");
     const deconnexion = WORKERS.deconnexionMembre || "https://deconnexion-membre-api.lacleduparc.fr";
     const corpsDisponible = () => document.body ? Promise.resolve() : new Promise(r=>document.addEventListener("DOMContentLoaded",r,{once:true}));
@@ -405,19 +407,73 @@
       });
       const actions=document.createElement("div");actions.className="lcdp-compte-bloque-actions";actions.append(quitter,securiser);ecran.append(texte,actions);document.body.appendChild(ecran);quitter.focus();
     }
+    // Une session révoquée ne peut pas retrouver les écrans ordinaires.
+    function etatTerminalCle(etat) {
+      if (etatTerminal) return false;
+      etatTerminal=etat;bloque=true;resultatControlePage=false;
+      window.LCDP_etatTerminalCle=etat;
+      window.clearInterval(suiviEtatTimer);
+      document.documentElement.classList.remove(CLASSE_CONTROLE_CLE,"lcdp-compte-bloque");
+      return true;
+    }
+    async function deconnexionCle() {
+      if(!etatTerminalCle("key_in_use"))return false;
+      supprimerCookiePartage(COOKIE_SESSION_MEMBRE_NEXT_REFRESH);
+      await corpsDisponible();
+      document.querySelector("#lcdp-compte-bloque")?.remove();
+      document.documentElement.classList.add("lcdp-session-cle-revoquee");
+      try { await afficherAlerteSessionRemplacee("Vous êtes déconnecté",messageCle,false); }
+      catch { window.alert(messageCle); }
+      window.location.replace(nettoyerBaseUrl(active.publicBase)+"/");
+      return false;
+    }
+    async function infractionRecovery() {
+      if(!etatTerminalCle("key_recovery"))return false;
+      if(!estPageMaCle(window.location.href)){
+        window.location.replace(buildUrl(active.membreBase,"/ESPACE-MEMBRE/lacleduparc.html"));return false;
+      }
+      await corpsDisponible();
+      document.querySelector("#lcdp-compte-bloque")?.remove();
+      document.documentElement.classList.add("lcdp-cle-recovery-exclue");
+      const ecran=document.createElement("main");ecran.id="lcdp-cle-recovery-infraction";
+      ecran.setAttribute("role","alert");ecran.className="lcdp-acces";ecran.dataset.screen="expired";
+      const titre=document.createElement("h1");titre.className="lcdp-acces-titre";titre.textContent="INFRACTION";
+      ecran.append(titre);document.body.append(ecran);
+      return false;
+    }
+    async function suivreEtatCle() {
+      if(etatTerminal)return false;
+      if(suiviEtatEnCours)return suiviEtatEnCours;
+      suiviEtatEnCours=(async()=>{
+        try {
+          const r=await fetchBrut(WORKERS.connexionMembre+"/session-state",{credentials:"include",cache:"no-store",headers:{Accept:"application/json"}});
+          const d=await r.json().catch(()=>null);
+          if(d?.state==="key_in_use"){void deconnexionCle();return false;}
+          if(d?.state==="key_recovery"&&d.signalOnly===true){void infractionRecovery();return false;}
+          return !etatTerminal;
+        }catch{return !etatTerminal;}
+        finally{suiviEtatEnCours=null;}
+      })();
+      return suiviEtatEnCours;
+    }
     // Ce style critique est également livré dans cssbase.css : évite le flash du contenu.
     const style=document.createElement("style");
     style.textContent="html.lcdp-controle-cle-en-cours body{visibility:hidden!important}html.lcdp-controle-cle-en-cours body>:is(#lcdp-accueil-attente,#lcdp-attente-arrivee,#lcdp-planning-attente,#lcdp-mon-compte-attente-initiale,#lcdp-attente-page-membre,#lcdp-alerte-page-attente-initiale,#lcdp-planifier-attente-initiale,#lcdp-attente-da-public):not([hidden]){visibility:visible!important}html.lcdp-compte-bloque{background:#000!important}html.lcdp-compte-bloque body{background:#000!important;color:#fff!important}html.lcdp-compte-bloque body>*:not(#lcdp-compte-bloque){display:none!important}#lcdp-compte-bloque{position:fixed;inset:0;z-index:2147483647;overflow:auto;background:#000;color:#fff;padding:24px;box-sizing:border-box;display:flex;flex-direction:column}#lcdp-compte-bloque p{color:#fff!important}#lcdp-compte-bloque .lcdp-compte-bloque-actions{margin-top:auto;padding-top:24px;padding-bottom:env(safe-area-inset-bottom)}#lcdp-compte-bloque button{display:block;margin-top:16px}";
+    style.textContent += "html.lcdp-session-cle-revoquee body>*:not(#lcdp-lightbox-slot){visibility:hidden!important}html.lcdp-cle-recovery-exclue,html.lcdp-cle-recovery-exclue body{background:#E90505!important}html.lcdp-cle-recovery-exclue body>*:not(#lcdp-cle-recovery-infraction){display:none!important}#lcdp-cle-recovery-infraction{position:fixed!important;inset:0!important;z-index:2147483647!important;width:100%!important;height:100dvh!important;margin:0!important;border-radius:0!important;background:#E90505!important;color:#fff!important;display:grid!important;place-items:center!important;text-align:center!important}#lcdp-cle-recovery-infraction h1{color:#fff!important;font-size:clamp(1.7rem,8vw,3rem)!important;margin:0!important}";
     document.head.appendChild(style);
-    window.LCDP_afficherCompteUtilise=afficher;
+    window.LCDP_afficherCompteUtilise=deconnexionCle;
+    window.LCDP_afficherInfractionRecovery=infractionRecovery;
+    window.LCDP_suivreEtatCle=suivreEtatCle;
     window.LCDP_verifierExclusiviteCle = verifier;
     async function verifier(options = {}) {
       if (estPageMembreSansSession(window.location.href)) return true;
+      if (etatTerminal) return false;
       if (options.force === true) resultatControlePage = null;
       if (controleEnCours) return controleEnCours;
       if (resultatControlePage !== null) return resultatControlePage;
       controleEnCours=(async()=>{
         try {
+           if(await suivreEtatCle()===false){resultatControlePage=false;return false;}
            // Contrôle central du statut de récupération avant le verrou Ma Clé.
            // Les pages de récupération et de blocage sont exclues de ce contrôle.
            const etatReponse = await fetchBrut(WORKERS.recuperationCompte + "/status", {
@@ -428,6 +484,9 @@
              throw new Error("Statut de récupération indisponible");
            }
            const routeMembre = (nom) => buildUrl(active.membreBase, "/ESPACE-MEMBRE/" + nom);
+           if (etatCompte.state === "porteur_exclu") {
+             void infractionRecovery();resultatControlePage=false;return false;
+           }
            if (etatCompte.state === "bloque") {
              window.location.replace(routeMembre("compte-bloque.html"));
              resultatControlePage=false; return false;
@@ -438,7 +497,8 @@
            }
           const r=await fetchBrut(endpoint+"/lock-status",{credentials:"include",cache:"no-store",headers:{Accept:"application/json"}});
           const d=await r.json();
-          if(d?.reason === "key_in_use") {await afficher();resultatControlePage=false;return false;}
+          if(d?.reason === "key_in_use") {void deconnexionCle();resultatControlePage=false;return false;}
+          if(d?.reason === "key_recovery" && d.signalOnly===true) {void infractionRecovery();resultatControlePage=false;return false;}
           if (!r.ok && r.status !== 401 && r.status !== 403) throw new Error("Contrôle indisponible");
           if (!r.ok && (r.status === 401 || r.status === 403)) { resultatControlePage=true; return true; }
           if (d?.success !== true) throw new Error("Réponse du contrôle invalide");
@@ -462,19 +522,27 @@
     // Aucun nouveau /lock-status n'est déclenché par les appels fetch ordinaires.
     window.fetch = async function(input, init) {
       const r = await fetchBrut(input, init);
-      if (r.status === 423) {
+      if ([401,403,423].includes(r.status)) {
         const d = await r.clone().json().catch(() => null);
-        if (d?.reason === "key_in_use") {
-          resultatControlePage = false;
-          await afficher();
+        if (d?.reason === "key_in_use") { resultatControlePage=false;void deconnexionCle(); }
+        else if(d?.reason==="key_recovery"&&d.signalOnly===true){resultatControlePage=false;void infractionRecovery();}
+        else if(r.status===401||r.status===423){await suivreEtatCle();}
+      } else if(r.ok && estPageMaCle(window.location.href)) {
+        // Le Worker MA CLÉ réutilise le signal existant sans autoriser une action.
+        const url=typeof input==="string"?input:input?.url||"";
+        if(String(url).startsWith(endpoint+"/")){
+          const d=await r.clone().json().catch(()=>null);
+          if(d?.screen==="recovery_excluded"&&d.signalOnly===true)void infractionRecovery();
         }
       }
       return r;
     };
     if (!endpoint || estPageMembreSansSession(window.location.href)) return;
-    // Une vérification par entrée dans la page ; nouveau contrôle uniquement en restauration BFCache.
+    // Révocation serveur immédiate ; notification des pages visibles au plus tard au prochain contrôle.
     document.documentElement.classList.add(CLASSE_CONTROLE_CLE);
     verifier();
+    suiviEtatTimer=window.setInterval(()=>{if(document.visibilityState==="visible")void suivreEtatCle();},15000);
+    document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")void suivreEtatCle();});
     window.addEventListener("pageshow", (event) => {
       if (event.persisted) verifier({ force: true });
     });
@@ -527,6 +595,7 @@
           return;
         }
         if (!data.connected) {
+          if(await window.LCDP_suivreEtatCle?.()===false)return;
           const destination = data.reason === "security_setup_required"
             ? buildUrl(active.publicBase,"/ESPACE-PUBLIC/hello.html")
             : buildUrl(active.publicBase,"/ESPACE-PUBLIC/connexion-membre.html");
@@ -595,8 +664,10 @@
           const data = await reponse.json().catch(() => null);
 
           if (deconnexionEnCours) return true;
+          if(data?.reason==="key_recovery"&&data.signalOnly===true){void window.LCDP_afficherInfractionRecovery?.();return false;}
           if (reponse.status === 401) {
             supprimerCookiePartage(COOKIE_SESSION_MEMBRE_NEXT_REFRESH);
+            if(data?.reason==="key_in_use"){void window.LCDP_afficherCompteUtilise?.();return false;}
 
             if (String(data?.reason || "") === "session_replaced") {
               await gererSessionRemplacee();
