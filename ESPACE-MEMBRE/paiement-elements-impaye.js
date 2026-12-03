@@ -20,7 +20,7 @@
   }
   function preparer() {
     if(!chargement)chargement=Promise.all([
-      window.LCDP_chargerCssProprietaireUneFois(objet("/CSSBASE/lcdp-paiement.css?v=20261202-paiement-convergence-v1")),
+      window.LCDP_chargerCssProprietaireUneFois(objet("/CSSBASE/lcdp-wrapper.css?v=20261203-paiement-wrapper-v1")),
       window.LCDP_chargerCssProprietaireUneFois(objet("/CSSBASE/lcdp-attente.css?v=20261126-v1")),
       typeof window.Stripe==="function"?Promise.resolve():ressource("script","https://js.stripe.com/endive/stripe.js")
     ]).catch(e=>{chargement=null;throw e;});
