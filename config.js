@@ -187,7 +187,6 @@
   const CLASSE_CONTROLE_CLE = "lcdp-controle-cle-en-cours";
   const ID_STYLE_CONTROLE_CLE = "lcdp-style-controle-cle-en-cours";
   const MESSAGE_SESSION_REMPLACEE = "Vous avez été déconnecté de votre session.";
-    "Ce compte vient d'être connecté sur un autre appareil. Votre session a été fermée.";
   let verificationVerrouillageClePromise = null;
   let sessionRemplaceePromise = null;
 
@@ -271,7 +270,7 @@
       buildUrl(objetBase, "/HTMLBASE/02-dialogue-reference-information.html"),
       { method: "GET", credentials: "omit", cache: "no-cache" }
     );
-    if (!reponse.ok) throw new Error("Dialogue ERREUR de session indisponible.");
+    if (!reponse.ok) throw new Error("Dialogue d’information de session indisponible.");
     const template = document.createElement("template");
     template.innerHTML = (await reponse.text()).trim();
     slot.appendChild(template.content.cloneNode(true));
@@ -282,7 +281,7 @@
     const boutonOk = slot.querySelector('[data-lcdp-dialogue-action="compris"]');
     if (!dialogue || !titre || !texte || !boutonOk) {
       slot.replaceChildren();
-      throw new Error("Structure ERREUR session remplacée incomplète.");
+      throw new Error("Structure du dialogue de session incomplète.");
     }
     titre.textContent = titreDialogue;
     texte.textContent = messageDialogue;
