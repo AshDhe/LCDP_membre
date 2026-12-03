@@ -1427,8 +1427,7 @@
         lignes.forEach(([nom,valeur],i)=>{
           const row=elem('div','lcdp-box-card-recaporder__row');
           const dt=elem('dt','',nom),dd=elem('dd','',valeur);
-          if(variant==='paiement'){dt.replaceChildren(elem('span','lcdp-box-formulaire__note',nom));dd.replaceChildren(elem('span','lcdp-box-formulaire__note',valeur));}
-          else if(i===0){dt.replaceChildren(elem('strong',variant==='total'?'lcdp-text-strong-left':'',nom));}
+          if(i===0){dt.replaceChildren(elem('strong',variant==='total'?'lcdp-text-strong-left':'',nom));}
           else{dt.replaceChildren(elem('small','',nom));dd.replaceChildren(elem('small','',valeur));}
           row.append(dt,dd);dl.append(row);
         });
@@ -1556,7 +1555,6 @@
         }
         const abonnement=rubrique('Abonnement souscrit');
         const produit=liste(abonnement.groupe,[['Abonnement',offre.nom+' (1A) – 1 an']]).firstElementChild;
-        produit.classList.add('lcdp-aboreza-preparation__regle--alerte');
         const lectureProduit=produit.querySelector('.lcdp-box-champ-formulaire__lecture');
         const texteProduit=elem('span');
         texteProduit.append(...lectureProduit.childNodes,elem('span','lcdp-paiement-refonte__periode',periodeBienfaiteur(offre)));
@@ -1568,7 +1566,7 @@
         somme.heading.className='lcdp-text-strong-left';
         prix(somme.groupe,[['Total TTC à payer',euroBienfaiteur(total)],['TVA '+offre.tauxTva+' %',euroBienfaiteur(tva)],['Total HT',euroBienfaiteur(ht+dfa)]],'total');
         const paiement=rubrique('Conditions de paiement');
-        prix(paiement.groupe,[['À la commande','1X']],'paiement');
+        paiement.groupe.append(elem('p','lcdp-paiement-refonte__acces-sousligne','En 1X à la commande'));
         const label=elem('label','lcdp-box-champ-formulaire__checkbox-line');
         const check=elem('input');check.type='checkbox';check.required=true;check.checked=accepte;check.disabled=!modifiable;
         const texte=elem('span');engagement.split('\n\n').forEach(p=>texte.append(elem('p','',p)));
