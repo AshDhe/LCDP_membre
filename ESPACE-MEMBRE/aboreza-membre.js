@@ -1349,13 +1349,11 @@
     }
   }
   // Le serveur crée et notifie la commande avant d'ouvrir Stripe.
-  async function demarrerBienfaiteur(){
+  async function demarrerBienfaiteur(offre,identite){
     try{
       afficherAttenteFormules('Chargement du parcours bienfaiteur');
       const contexteCommande='Membre bienfaiteur';
-      const [identite,offre,[modeleBon,modeleChamp,modeleChoix,modeleCarrousel]]=await Promise.all([
-        lireIdentiteBienfaiteur(),lireOffreBienfaiteur(),chargerTemplatesBienfaiteur()
-      ]);
+      const [modeleBon,modeleChamp,modeleChoix,modeleCarrousel]=await chargerTemplatesBienfaiteur();
       const dfa=offre.dfa,total=offre.prix+dfa;
       const ht=Math.round(offre.prix*100/(100+offre.tauxTva)),tva=offre.prix-ht;
       const reference=offre.reprise?.idpanier||crypto.randomUUID();
@@ -1611,6 +1609,24 @@
     return {suite:'nouvelle'};
   }
 
+  // ÉLIGIBILITÉ : une lecture métier à l'entrée commune, sans nouvelle route.
+  // Les reprises classiques conservent le devis existant ; le bienfaiteur
+  // récupère son devis ou sa reprise via le même service qu'auparavant.
+  async function chargerEligibilite(contexte,preparation){
+    afficherAttenteFormules('Vérification de votre éligibilité');
+    if(contexte.origine==='bienfaiteur'){
+      const [offre,identite]=await Promise.all([lireOffreBienfaiteur(),lireIdentiteBienfaiteur()]);
+      return {suite:preparation.suite,offre,identite};
+    }
+    if(preparation.suite==='reprendre')return {suite:'reprendre',panier:preparation.panier};
+    if(!await verifierHorairesNouvelleCommande())return {suite:'horaires_fermes'};
+    const parametres=new URLSearchParams({origine:contexte.origine});
+    if(contexte.origine==='jour_hors_couverture')parametres.set('dateCible',contexte.date||'');
+    if(contexte.origine==='horizon')parametres.set('moisCible',contexte.moisCible||'');
+    const catalogue=await api('/catalogue?'+parametres.toString());
+    if(!Array.isArray(catalogue.offres))throw Error('Catalogue des abonnements indisponible.');
+    return {suite:'nouvelle',catalogue};
+  }
   // Point d'entrée unique : le métier ne pilote ni le cadre ni la sortie du tunnel.
   async function demarrer(contexte={}){
     if(!['bienfaiteur','sans_abonnement','jour_hors_couverture','horizon'].includes(contexte.origine)){
@@ -1633,9 +1649,12 @@
         afficherAttenteFormules('Vérification de la commande en cours');
         const preparation=await preparerCommandeExistante(contexte);
         if(preparation.suite==='nouvelle'||preparation.suite==='reprendre'){
-          resultat=contexte.origine==='bienfaiteur'
-            ? await demarrerBienfaiteur()
-            : await demarrerAbonnement(contexte,preparation.panier);
+          const eligibilite=await chargerEligibilite(contexte,preparation);
+          if(eligibilite.suite==='nouvelle'||eligibilite.suite==='reprendre'){
+            resultat=contexte.origine==='bienfaiteur'
+              ? await demarrerBienfaiteur(eligibilite.offre,eligibilite.identite)
+              : await demarrerAbonnement(contexte,eligibilite.panier,eligibilite.catalogue);
+          }else resultat=eligibilite.suite;
         }else resultat=preparation.suite;
       }
     }catch(e){
@@ -1653,7 +1672,7 @@
     }
     return resultat;
   }
-  async function demarrerAbonnement(contexte,enCours=null){
+  async function demarrerAbonnement(contexte,enCours=null,catalogue=null){
     let navigationPaiementEnCours = false;
     try{
       if(enCours){
@@ -1685,12 +1704,6 @@
         }
         return;
       }
-      afficherAttenteFormules('Chargement des abonnements');
-      if (!await verifierHorairesNouvelleCommande()) return 'horaires_fermes';
-      const parametres=new URLSearchParams({origine:contexte.origine});
-      if(contexte.origine==='jour_hors_couverture')parametres.set('dateCible',contexte.date||'');
-      if(contexte.origine==='horizon')parametres.set('moisCible',contexte.moisCible||'');
-      const catalogue=await api('/catalogue?'+parametres.toString());
       const offres=catalogue.offres;
       optionsChoisies.clear();
       // Préparation ABO : même moteur de navigation que le bienfaiteur,
