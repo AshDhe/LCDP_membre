@@ -214,7 +214,8 @@
     conteneur.appendChild(contenu);
     section.appendChild(conteneur);
     main.appendChild(section);
-    vueDaInitiale = { section, precedents };
+    const libererTunnel = window.LCDP_verrouTunnel.activer(main.closest(".lcdp-app-wrapper"));
+    vueDaInitiale = { section, precedents, libererTunnel };
     main.scrollTo?.({ top: 0 });
     return slot;
   }
@@ -226,6 +227,7 @@
     vueDaInitiale = null;
     if (vue) {
       vue.section.remove();
+      vue.libererTunnel();
       vue.precedents.forEach(({ element, hidden }) => {
         if (element.isConnected) element.hidden = hidden;
       });
@@ -342,6 +344,8 @@
   // Mon compte charge directement les feuilles propriétaires. Les anciens
   // consommateurs de la DA conservent leur socle de compatibilité.
   async function chargerSocleDa() {
+    if (!window.LCDP_verrouTunnel) await chargerScriptObjetUneFois("/JSBASE/04-verrouillage-tunnel.js?v=20261203-v1");
+    if (!window.LCDP_verrouTunnel) throw new Error("Verrouillage du tunnel indisponible.");
     if (!document.documentElement.hasAttribute("data-lcdp-css-proprietaires")) {
       await chargerCssObjetUneFois("/CSSBASE/lcdp-central-mobile-first.css");
     }

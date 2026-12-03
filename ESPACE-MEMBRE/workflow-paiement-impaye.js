@@ -71,12 +71,14 @@
     contenu.id=id;
     contenu.setAttribute("data-lcdp-compte-parcours-contenu","");
     conteneur.appendChild(contenu);section.appendChild(conteneur);
+    const libererTunnel=window.LCDP_verrouTunnel.activer(main.closest(".lcdp-app-wrapper"));
     anciens.forEach(({element})=>{element.hidden=true;});
     main.appendChild(section);main.scrollTop=0;
     let ferme=false;
     return {contenu,fermer(){
       if(ferme)return;
       ferme=true;section.remove();
+      libererTunnel();
       anciens.forEach(({element,hidden})=>{if(element.isConnected)element.hidden=hidden;});
       main.scrollTop=scroll;if(focus?.isConnected)focus.focus();
       options.quitter?.();

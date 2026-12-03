@@ -13,47 +13,8 @@
   let occupe = false;
   let bandeau = null;
   let attenteFormules = null;
-  let gardeRetourNavigateur = false;
-  let urlTunnel = null;
-  let etatTunnel = null;
-  let historiqueArmeAvecActivation = false;
   let tunnelOuvert = false;
   let vueEtapes = null;
-  function protegerRetourNavigateur() {
-    urlTunnel = window.location.href;
-    etatTunnel = { ...window.history.state, lcdpAboreza: true };
-    historiqueArmeAvecActivation = !window.navigator?.userActivation || window.navigator.userActivation.hasBeenActive;
-    if (!gardeRetourNavigateur) {
-      const rearmerApresActivation = evenement => {
-        if (!tunnelOuvert || historiqueArmeAvecActivation || !evenement.isTrusted ||
-            !window.navigator?.userActivation?.hasBeenActive) return;
-        // Une entrée créée avant un geste utilisateur peut être ignorée par le navigateur.
-        // Réarmer une seule fois après le premier geste réel dans le document.
-        historiqueArmeAvecActivation = true;
-        urlTunnel = window.location.href;
-        etatTunnel = { ...window.history.state, lcdpAboreza: true };
-        window.history.pushState(etatTunnel, '', urlTunnel);
-      };
-      window.addEventListener('click', rearmerApresActivation, true);
-      window.addEventListener('popstate', evenement => {
-        if (!tunnelOuvert) return;
-        evenement.stopImmediatePropagation();
-        window.history.pushState(etatTunnel, '', urlTunnel);
-      }, true);
-      window.addEventListener('keydown', evenement => {
-        if (!tunnelOuvert) return;
-        rearmerApresActivation(evenement);
-        const retour = evenement.key === 'BrowserBack' ||
-          (evenement.altKey && evenement.key === 'ArrowLeft') ||
-          (evenement.metaKey && evenement.key === '[');
-        if (evenement.key !== 'Escape' && !retour) return;
-        evenement.preventDefault();
-        evenement.stopImmediatePropagation();
-      }, true);
-      gardeRetourNavigateur = true;
-    }
-    window.history.pushState(etatTunnel, '', urlTunnel);
-  }
 
   // Spinner HTML commun à PLANIFIER : aucun fichier GIF/SVG d'attente externe.
   function creerSpinnerAboReza() {
@@ -1329,7 +1290,6 @@
     let resultat;
     try{
       bridge()?.afficherCadreCommande?.(true);
-      protegerRetourNavigateur();
       afficherAttenteFormules('Vérification de votre compte');
       const autorisation=await bridge()?.verifierComptePourCommande?.(masquerAttenteFormules);
       if(autorisation!=='autorise'){

@@ -113,9 +113,8 @@
       <span class="lcdp-loading-spinner__dot"></span>
     </div>
   </div>
-  <div class="lcdp-site-page lcdp-app-wrapper lcdp-ma-cle-wrapper">
+  <div class="lcdp-site-page lcdp-app-wrapper lcdp-ma-cle-wrapper lcdp-app-wriper--sans" data-lcdp-tunnel>
 
-    <div id="lcdp-bandeau-slot"></div>
     <!-- Sous-header MA CLÉ : sous le bandeau, hors de la zone défilante. -->
     <div id="lcdp-ma-cle-navigation-slot" class="lcdp-ma-cle-navigation-slot" hidden></div>
 
@@ -240,7 +239,6 @@
       </section>
     </main>
 
-    <div id="lcdp-footer-slot"></div>
     <div id="lcdp-lightbox-slot"></div>
 
   </div>
@@ -259,6 +257,7 @@
 
   <script src="./controle-acces-ui.js?v=20261203-progression-appel-v1"></script>
   <script src="./ma-cle-parcours.js?v=20261203-progression-appel-v1"></script>
-  <script src="./lacleduparc.js?v=20261202-geo-optin-trace-v1"></script>
+  <script>document.write('<script src="' + window.SITE_CONFIG.objetUrl('/JSBASE/04-verrouillage-tunnel.js?v=20261203-v1') + '"><\/script>');</script>
+  <script src="./lacleduparc.js?v=20261203-verrou-commun-v1"></script>
 </body>
 </html>

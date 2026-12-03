@@ -28,7 +28,6 @@
   let code1 = "";
   let code2 = "";
   let cleActive = false;
-  let navigationVerrouillee = false;
   let timeoutEtatPresence = null;
   let timeoutExpirationVerrouillage = null;
   let depassementPresenceA = 0;
@@ -83,7 +82,7 @@
         throw new Error(ouverture?.message || "Le droit d'accès MA CLÉ n'est pas confirmé.");
       }
       exclusiviteCle = true;
-      verrouillerNavigation();
+      
       if(boutonAnnuler) boutonAnnuler.hidden=true;
       if (ouverture.geoOptin?.required === true) {
         masquerAttenteInitiale();
@@ -135,7 +134,6 @@
     document.querySelector("[data-lcdp-cle-park-alert]")?.addEventListener("click", ouvrirAlerteParc);
     boutonInvites?.addEventListener("click", () => { void ouvrirAppelInvites(); });
 
-    window.addEventListener("popstate", gererRetourNavigateur);
     window.addEventListener("beforeunload", gererFermeturePage);
   }
 
@@ -218,7 +216,7 @@
           window.clearTimeout(timeoutExpirationVerrouillage);
           timeoutExpirationVerrouillage = null;
         }
-        deverrouillerNavigation();
+        
 
         if (resultat.braceletOff) {
           try {
@@ -335,7 +333,7 @@
           timeoutExpirationVerrouillage = null;
         }
 
-        deverrouillerNavigation();
+        
         await afficherAlerte("Cette visite est déjà terminée.");
         window.location.replace(PAGE_ACCUEIL_MEMBRE);
         return;
@@ -358,7 +356,7 @@
       ecranCheckin.hidden = false;
       document.body.classList.remove("is-cle-active", "is-cle-overstay");
       document.body.classList.add("is-cle-checkout");
-      verrouillerNavigation();
+      
       window.LCDP_ParcoursMaCle?.indiquerEtape(5);
     } catch (error) {
       if (error?.sessionRemplaceeTraitee === true) return;
@@ -385,7 +383,7 @@
     document.body.classList.remove("is-cle-checkout");
     document.body.classList.add("is-cle-active");
     actualiserEtatPresence(false);
-    verrouillerNavigation();
+    
     window.LCDP_ParcoursMaCle?.indiquerEtape(4);
   }
 
@@ -440,7 +438,7 @@
     ecranActif.hidden = true;
     document.body.classList.remove("is-cle-active", "is-cle-checkout", "is-cle-overstay");
     arreterTransitionPresence();
-    deverrouillerNavigation();
+    
     afficherWorkflowCle();
     window.LCDP_ParcoursMaCle?.indiquerEtape(3);
   }
@@ -454,7 +452,7 @@
     document.body.classList.remove("is-cle-checkout");
     definirEtatPresence(overstayAt, presenceState);
     // Aucun délai de sortie du verrou n’est défini à ce stade.
-    verrouillerNavigation();
+    
     afficherWorkflowCle();
     window.LCDP_ParcoursMaCle?.indiquerEtape(4);
   }
@@ -498,22 +496,6 @@
     code2 = "";
     afficherValeurCode(valeurCode1, "");
     afficherValeurCode(valeurCode2, "");
-  }
-
-  function verrouillerNavigation() {
-    if (navigationVerrouillee) return;
-    navigationVerrouillee = true;
-    window.history.pushState({ lcdpCleActive: true }, "", window.location.href);
-  }
-
-  function deverrouillerNavigation() {
-    if (exclusiviteCle) {verrouillerNavigation();return;}
-    navigationVerrouillee = false;
-  }
-
-  function gererRetourNavigateur() {
-    if (!exclusiviteCle || !navigationVerrouillee) return;
-    window.history.pushState({ lcdpCleActive: true }, "", window.location.href);
   }
 
   function gererFermeturePage(event) {
@@ -1418,7 +1400,7 @@
     if(!root || !window.LCDP_ControleAccesUI) throw new Error("Écran du contrôle d’accès indisponible.");
     workflowCle.hidden=true;root.hidden=false;
     actualiserSuiviVideo(etat);
-    if(etat.unlocked===true){exclusiviteCle=false;deverrouillerNavigation();window.clearInterval(controleAccesTimer);}
+    if(etat.unlocked===true){exclusiviteCle=false;window.clearInterval(controleAccesTimer);}
     // Après libération confirmée par le Worker, afficher la fin du parcours
     // dans le wrapper. Le retour à l’accueil reste volontaire (onClosed).
     window.LCDP_ControleAccesUI.render(root,etat,{

@@ -34,7 +34,7 @@
   <script defer src="./paiement-dfa.js?v=20261203-origine-commande-v2"></script>
 </head>
 <body class="lcdp-app-page lcdp-page-reserver lcdp-stripe-page">
-  <div class="lcdp-app-wrapper lcdp-app-wriper--sans">
+  <div class="lcdp-app-wrapper lcdp-app-wriper--sans" data-lcdp-tunnel>
     <main class="lcdp-stripe lcdp-site-main" aria-labelledby="paiement-titre">
     <header class="lcdp-stripe__entete">
       <span class="lcdp-stripe__logo">
@@ -69,5 +69,6 @@
     <footer class="lcdp-stripe__pied">Paiement traité par Stripe</footer>
     </main>
   </div>
+  <script>document.write('<script src="' + window.SITE_CONFIG.objetUrl('/JSBASE/04-verrouillage-tunnel.js?v=20261203-v1') + '"><\/script>');</script>
 </body>
 </html>

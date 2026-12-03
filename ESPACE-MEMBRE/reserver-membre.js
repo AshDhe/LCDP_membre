@@ -86,20 +86,15 @@
   let origineRetourAboReza = null;
   let contexteRetourCommandePlanning = null;
   // Comme les tunnels autonomes, le parcours commande n'affiche pas la navigation du site.
+  let libererCadreCommande = null;
+  let libererCadreRezabo = null;
   function afficherCadreCommande(actif) {
-    // Seule la fin du tunnel peut restaurer la navigation. Un panier absent
-    // n'est pas un tunnel fermé (notamment identité / ABO / DFA bienfaiteur).
     if (!actif && window.LCDP_ABOREZA?.tunnelActif()) return;
-    const sansNavigation = Boolean(actif);
-    const wrapper = document.querySelector(".lcdp-planifier-wrapper");
-    // Variante propriétaire déjà utilisée par DFA : ses CSS imposent display:none.
-    wrapper?.classList.toggle("lcdp-app-wriper--sans", sansNavigation);
-    for (const id of ['lcdp-bandeau-slot','lcdp-footer-slot']) {
-      const slot = document.getElementById(id);
-      if (slot) {
-        slot.hidden = sansNavigation;
-        slot.inert = sansNavigation;
-      }
+    if (actif) {
+      if (!libererCadreCommande) libererCadreCommande = window.LCDP_verrouTunnel.activer(document.querySelector(".lcdp-planifier-wrapper"));
+    } else {
+      libererCadreCommande?.();
+      libererCadreCommande = null;
     }
   }
   function retirerOriginePlanningCommande() {
@@ -5838,6 +5833,8 @@
   // Retour à la grille mensuelle sans la démonter : parc, mois et sélections sont préservés.
   // Le slot est permanent dans le wrapper ; seul son contenu est vidé.
   function fermerVueChoixPlagePlanifier() {
+    libererCadreRezabo?.();
+    libererCadreRezabo = null;
     const slot = document.getElementById("lcdp-planifier-jour-overlay-slot");
     const retourExpress=Boolean(resultatsExpressActifs&&slot&&!slot.hidden&&!window.LCDP_ABOREZA?.actif());
     if (slot) {
@@ -5991,6 +5988,7 @@
       });
       grille.after(legendeHoraires);
     }
+    if (!libererCadreRezabo) libererCadreRezabo = window.LCDP_verrouTunnel.activer(document.querySelector(".lcdp-planifier-wrapper"));
     slot.hidden = false;
     document.body.classList.add("lcdp-planifier-vue-jour-active");
     // Revenir au haut de la nouvelle vue, sans faire défiler le calendrier conservé.
@@ -6550,7 +6548,9 @@
   async function traiterChoixReservationDepuisFicheParc(choix) {
     if(choixPlanningEnCours)return false;
     choixPlanningEnCours=true;
+    let libererConfirmation;
     try {
+    libererConfirmation = window.LCDP_verrouTunnel.activer(document.querySelector(".lcdp-planifier-wrapper"));
     if (!choix?.parc || !choix.dateIso || !choix.heure || !choix.heureFin || !choix.plagebookd) {
       throw new Error("Plage, date ou parc manquant.");
     }
@@ -6637,7 +6637,7 @@
     await afficherDialogueAbonnementPlanning("jour", etatPage.droitsPlanningParcActifs,
       {dateIso:choix.dateIso});
     return false;
-    } finally {choixPlanningEnCours=false;}
+    } finally {libererConfirmation?.();choixPlanningEnCours=false;}
   }
 
   function cleReservationPanierPlanning(choix) {

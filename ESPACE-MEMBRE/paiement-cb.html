@@ -68,8 +68,7 @@
 </head>
 
 <body data-lcdp-suivi-vt-abo="vt-paiement-cb" class="lcdp-page-mon-compte lcdp-app-page">
-  <div class="lcdp-site-page lcdp-app-wrapper">
-    <div id="lcdp-bandeau-slot"></div>
+  <div class="lcdp-site-page lcdp-app-wrapper lcdp-app-wriper--sans" data-lcdp-tunnel>
     <main class="lcdp-site-main">
       <section class="lcdp-page-section" data-lcdp-compte-parcours aria-label="Paiement CB">
         <div class="lcdp-page-container">
@@ -79,9 +78,9 @@
         </div>
       </section>
     </main>
-    <div id="lcdp-footer-slot"></div>
     <div id="lcdp-lightbox-slot"></div>
   </div>
   <script src="./paiement-cb.js?v=20261202-paiement-convergence-v1"></script>
+  <script>document.write('<script src="' + window.SITE_CONFIG.objetUrl('/JSBASE/04-verrouillage-tunnel.js?v=20261203-v1') + '"><\/script>');</script>
 </body>
 </html>
