@@ -1391,7 +1391,7 @@
       let accepte=true;
       const nettoyerAdresse=valeur=>String(valeur||'').trim().replace(/\s+/g,' ');
       const clesAdresse=['adresse1','adresse2','adresse3'];
-      const libellesAdresse=['Ligne un','Ligne deux','Ligne trois'];
+      const libellesAdresse=['Numéro et voie','Code postal et ville','Complément (facultatif)'];
       const erreurAdresse=(valeur,i)=>{const texte=nettoyerAdresse(valeur);return !texte&&i<2?libellesAdresse[i]+' est obligatoire.':texte&&!/[0-9A-Za-zÀ-ÿ]/.test(texte)?libellesAdresse[i]+' doit contenir au moins une lettre ou un chiffre.':'';};
       const adresseValide=()=>clesAdresse.every((k,i)=>!erreurAdresse(identite[k],i));
       const transition=(finir,valeur)=>finir(valeur);
@@ -1425,10 +1425,10 @@
         const bloc=elem('div','lcdp-paiement-refonte__prix lcdp-paiement-refonte__prix--ventilation');
         const dl=elem('dl','lcdp-box-card-recaporder__list');
         lignes.forEach(([nom,valeur],i)=>{
-          const row=elem('div','lcdp-box-card-recaporder__row'+(i===0&&variant==='total'?' lcdp-box-card-recaporder__row--total':''));
+          const row=elem('div','lcdp-box-card-recaporder__row');
           const dt=elem('dt','',nom),dd=elem('dd','',valeur);
           if(variant==='paiement'){dt.replaceChildren(elem('span','lcdp-box-formulaire__note',nom));dd.replaceChildren(elem('span','lcdp-box-formulaire__note',valeur));}
-          else if(i===0){dt.replaceChildren(elem('strong','',nom));}
+          else if(i===0){dt.replaceChildren(elem('strong',variant==='total'?'lcdp-text-strong-left':'',nom));}
           else{dt.replaceChildren(elem('small','',nom));dd.replaceChildren(elem('small','',valeur));}
           row.append(dt,dd);dl.append(row);
         });
@@ -1500,8 +1500,8 @@
         requis.setAttribute('aria-label','Obligatoire');
         requis.hidden=!modifiable||adresseValide();
         facturation.heading.append(requis);
-        const adresse=liste(facturation.groupe,clesAdresse.map((k,i)=>[libellesAdresse[i],identite[k]||'–']));
-        [...adresse.children].forEach((champ,i)=>champ.querySelector('.lcdp-box-champ-formulaire__lecture strong').classList.toggle('lcdp-text-muted',!identite[clesAdresse[i]]));
+        const adresse=liste(facturation.groupe,clesAdresse.map((k,i)=>[libellesAdresse[i],identite[k]||libellesAdresse[i]]));
+        [...adresse.children].forEach((champ,i)=>{champ.querySelector('[data-lcdp-champ-label-zone]')?.remove();const valeur=champ.querySelector('.lcdp-box-champ-formulaire__lecture strong');valeur.setAttribute('aria-label',libellesAdresse[i]);valeur.classList.toggle('lcdp-text-muted',!identite[clesAdresse[i]]);});
         if(modifiable){
           [...adresse.children].forEach((champ,i)=>{
             const controle=champ.querySelector('[data-lcdp-champ-control]');
@@ -1518,7 +1518,7 @@
               const anciens=controles.map(c=>[...c.childNodes]);
               const entrees=controles.map((c,j)=>{
                 const input=elem('input');input.type='text';input.value=identite[cles[j]];
-                input.name=cles[j];input.autocomplete='address-line'+(j+1);input.required=j<2;input.setAttribute('aria-label',libellesAdresse[j]);
+                input.name=cles[j];input.autocomplete='address-line'+(j+1);input.placeholder=libellesAdresse[j];input.required=j<2;input.setAttribute('aria-label',libellesAdresse[j]);
                 input.addEventListener('input',()=>input.setCustomValidity(''));
                 c.replaceChildren(input);return input;
               });
@@ -1527,7 +1527,7 @@
               const quitter=elem('button','lcdp-button lcdp-button-secondary','Annuler');
               sauver.type=quitter.type='button';actions.append(quitter,sauver);adresse.append(actions);
               actualiser(false);
-              const restaurer=()=>{controles.forEach((c,j)=>{const valeur=anciens[j][0].querySelector('strong');valeur.textContent=identite[cles[j]]||'–';valeur.classList.toggle('lcdp-text-muted',!identite[cles[j]]);c.replaceChildren(...anciens[j]);});actions.remove();requis.hidden=adresseValide();actualiser();};
+              const restaurer=()=>{controles.forEach((c,j)=>{const valeur=anciens[j][0].querySelector('strong');valeur.textContent=identite[cles[j]]||libellesAdresse[j];valeur.classList.toggle('lcdp-text-muted',!identite[cles[j]]);c.replaceChildren(...anciens[j]);});actions.remove();requis.hidden=adresseValide();actualiser();};
               quitter.addEventListener('click',restaurer);
               sauver.addEventListener('click',async()=>{
                 const donnees=Object.fromEntries(cles.map((k,j)=>[k,nettoyerAdresse(entrees[j].value)]));
