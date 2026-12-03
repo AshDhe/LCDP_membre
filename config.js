@@ -435,6 +435,32 @@
       window.location.replace(nettoyerBaseUrl(active.publicBase)+"/");
       return false;
     }
+    // Wake Lock exclusivement pour le porteur MA CLÉ exclu par RECOVERY.
+    function maintenirEcranRecovery(ecran) {
+      if (!navigator.wakeLock || typeof navigator.wakeLock.request !== "function") return;
+      let verrou=null, demande=false, pageActive=true;
+      const eligible=()=>pageActive && etatTerminal==="key_recovery" && ecran.isConnected && document.visibilityState==="visible";
+      async function liberer() {
+        const ancien=verrou;verrou=null;
+        if(ancien && !ancien.released){try{await ancien.release();}catch{}}
+      }
+      async function maintenir() {
+        if(!eligible() || demande || (verrou && !verrou.released)) return;
+        demande=true;
+        try {
+          const nouveau=await navigator.wakeLock.request("screen");
+          if(!eligible()){if(!nouveau.released)await nouveau.release();return;}
+          if(nouveau.released)return;
+          verrou=nouveau;
+          nouveau.addEventListener("release",()=>{if(verrou===nouveau)verrou=null;},{once:true});
+        } catch { /* Le refus système ne modifie pas le blocage RECOVERY. */ }
+        finally {demande=false;}
+      }
+      document.addEventListener("visibilitychange",()=>{if(eligible())void maintenir();else void liberer();});
+      window.addEventListener("pagehide",()=>{pageActive=false;void liberer();});
+      window.addEventListener("pageshow",()=>{pageActive=true;void maintenir();});
+      void maintenir();
+    }
     async function infractionRecovery() {
       if(!etatTerminalCle("key_recovery"))return false;
       if(!estPageMaCle(window.location.href)){
@@ -450,6 +476,7 @@
       ecran.setAttribute("role","alert");ecran.className="lcdp-acces";ecran.dataset.screen="expired";ecran.dataset.recoveryScreen="true";
       const titre=document.createElement("h1");titre.className="lcdp-acces-titre";titre.textContent="COMPTE RÉCUPÉRÉ";
       ecran.append(titre);document.body.append(ecran);
+      maintenirEcranRecovery(ecran);
       return false;
     }
     async function suivreEtatCle() {
