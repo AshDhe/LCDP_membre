@@ -126,13 +126,14 @@
         lireObjet('/HTMLBASE/objet-bon-de-commande.html','[data-lcdp-box-card-recaporder]'),
         lireObjet('/HTMLBASE/02-dialogue-question-choix.html','[data-lcdp-dialogue-reference="choix"]'),
         lireObjet('/HTMLBASE/01-box-carrousel.html','[data-lcdp-box-carousel]'),
-        lireObjet('/HTMLBASE/04-card-abonnement.html?v=20261203-cartes-commande-v1','template[data-lcdp-card-abonnement-mise-en-avant]'),
-        lireObjet('/HTMLBASE/04-card-dfa.html?v=20261203-cartes-commande-v1','template[data-lcdp-card-dfa-mise-en-avant]'),
-        lireObjet('/HTMLBASE/04-card-prix.html?v=20261203-cartes-commande-v1','[data-lcdp-box-card-prix]')
-      ]).then(([communs,bon,choix,carrousel,abonnement,dfa,prix])=>{
+        lireObjet('/HTMLBASE/04-card-abonnement.html?v=20261203-cartes-produits-v2','template[data-lcdp-card-abonnement-souscrit]'),
+        lireObjet('/HTMLBASE/04-card-dfa.html?v=20261203-cartes-produits-v2','template[data-lcdp-card-dfa-produit]'),
+        lireObjet('/HTMLBASE/04-card-prix.html?v=20261203-cartes-produits-v2','[data-lcdp-box-card-prix]'),
+        lireObjet('/HTMLBASE/04-card-paiement.html?v=20261203-cartes-produits-v2','[data-lcdp-box-card-paiement]')
+      ]).then(([communs,bon,choix,carrousel,abonnement,dfa,prix,paiement])=>{
         const carteAbonnement=abonnement.content.firstElementChild, carteDfa=dfa.content.firstElementChild;
         if(!carteAbonnement?.matches('[data-lcdp-box-card-abonnement]')||!carteDfa?.matches('[data-lcdp-box-card-dfa]'))throw Error('Variantes de carte de consultation indisponibles.');
-        return [bon,communs.champ,choix,carrousel,carteAbonnement,carteDfa,prix];
+        return [bon,communs.champ,choix,carrousel,carteAbonnement,carteDfa,prix,paiement];
       })
         .catch(erreur=>{composantsBienfaiteur=null;throw erreur;});
     }
@@ -1398,7 +1399,7 @@
       afficherAttenteFormules('Chargement du parcours bienfaiteur');
       const contexteCommande='Membre bienfaiteur';
       // Le bandeau d'identité est requis uniquement au montage de cet écran.
-      const [[modeleBon,modeleChamp,modeleChoix,modeleCarrousel,modeleAbonnement,modeleDfa,modelePrix]]=await Promise.all([
+      const [[modeleBon,modeleChamp,modeleChoix,modeleCarrousel,modeleAbonnement,modeleDfa,modelePrix,modelePaiement]]=await Promise.all([
         chargerTemplatesBienfaiteur(),bridge()?.attendreBandeauCommande?.()
       ]);
       const dfa=offre.dfa,total=offre.prix+dfa;
@@ -1449,32 +1450,54 @@
         });
         parent.append(bloc);
       };
+      // Mêmes cartes produits en confirmation et en récapitulatif.
+      const carteAbonnement=(parent,miseEnAvant=false,avecDetail=false)=>{
+        const carte=modeleAbonnement.cloneNode(true);
+        carte.classList.toggle('lcdp-box-card-abonnement--mise-en-avant',miseEnAvant);
+        carte.querySelector('[data-lcdp-card-abonnement-type]').textContent=offre.nom+' (1A) – 1 an';
+        carte.querySelector('[data-lcdp-card-abonnement-periode]').textContent=periodeBienfaiteur(offre);
+        const detail=carte.querySelector('[data-lcdp-card-abonnement-detail]');
+        detail.hidden=!avecDetail;
+        if(avecDetail)detail.addEventListener('click',async()=>{
+          if(detail.disabled)return;
+          detail.disabled=true;
+          try{await ouvrirDetailBienfaiteur(offre,detail);}
+          finally{detail.disabled=false;if(detail.isConnected)detail.focus();}
+        });
+        parent.append(carte);
+      };
+      const carteDfa=(parent,miseEnAvant=false)=>{
+        const carte=modeleDfa.cloneNode(true);
+        carte.classList.toggle('lcdp-box-card-dfa--mise-en-avant',miseEnAvant);
+        carte.querySelector('[data-lcdp-card-dfa-montant]').textContent=new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',minimumFractionDigits:0,maximumFractionDigits:2}).format(dfa/100);
+        // Année N+1 de l'offre bienfaiteur : même année civile que l'abonnement souscrit.
+        carte.querySelector('[data-lcdp-card-dfa-attribution]').textContent=offre.dateDebut.slice(0,4);
+        parent.append(carte);
+      };
+      const prixAbonnement=parent=>prix(parent,[['Montant TTC',euroBienfaiteur(offre.prix)],['TVA '+offre.tauxTva+' %',euroBienfaiteur(tva)],['Montant HT',euroBienfaiteur(ht)]]);
+      const prixDfa=parent=>prix(parent,[['Montant versé',euroBienfaiteur(dfa)],['TVA non applicable','—'],['Montant HT',euroBienfaiteur(dfa)]]);
+      const cartePaiement=(parent,echeances)=>{
+        const carte=modelePaiement.cloneNode(true);
+        const liste=carte.querySelector('[data-lcdp-card-paiement-echeances]');
+        const ligne=liste.querySelector('[data-lcdp-card-paiement-echeance]');
+        liste.replaceChildren(...echeances.map(texte=>{
+          const item=ligne.cloneNode(true);item.textContent=texte;return item;
+        }));
+        parent.append(carte);
+      };
       const etapes=[
         {titre:'Informations personnelles',actionPrincipale:'confirmer',installer:(fields,actions,finir)=>{
           liste(fields,[['Nom',identite.nom],['Prénom',identite.prenom],['Email',identite.email]]);
           navigation(actions,finir);
         }},
         {titre:"Souscription",actionPrincipale:'confirmer',installer:(fields,actions,finir)=>{
-          const carte=modeleAbonnement.cloneNode(true);
-          carte.querySelector('[data-lcdp-card-abonnement-type]').textContent=offre.nom+' (1A) – 1 an';
-          carte.querySelector('[data-lcdp-card-abonnement-periode]').textContent=periodeBienfaiteur(offre);
-          const detail=carte.querySelector('[data-lcdp-card-abonnement-detail]');
-          detail.hidden=false;
-          detail.addEventListener('click',async()=>{
-            if(detail.disabled)return;
-            detail.disabled=true;
-            try{await ouvrirDetailBienfaiteur(offre,detail);}
-            finally{detail.disabled=false;if(detail.isConnected)detail.focus();}
-          });
-          fields.append(carte);
-          prix(fields,[['Montant TTC',euroBienfaiteur(offre.prix)],['TVA '+offre.tauxTva+' %',euroBienfaiteur(tva)],['Montant HT',euroBienfaiteur(ht)]]);
+          carteAbonnement(fields,true,true);
+          prixAbonnement(fields);
           navigation(actions,finir);
         }},
         {titre:'DFA personnelle',actionPrincipale:'confirmer',installer:(fields,actions,finir)=>{
-          const carte=modeleDfa.cloneNode(true);
-          carte.querySelector('[data-lcdp-card-dfa-montant]').textContent=euroBienfaiteur(dfa);
-          fields.append(carte);
-          prix(fields,[['Montant versé',euroBienfaiteur(dfa)],['TVA non applicable','—'],['Montant HT',euroBienfaiteur(dfa)]]);
+          carteDfa(fields,true);
+          prixDfa(fields);
           navigation(actions,finir);
         }},
         {titre:'Récapitulatif de votre commande',actionPrincipale:'confirmer',installer:(fields,actions,finir)=>{
@@ -1579,21 +1602,16 @@
 
         }
         const abonnement=rubrique('Abonnement souscrit');
-        const produit=liste(abonnement.groupe,[['',offre.nom+' (1A)']]).firstElementChild;
-        produit.querySelector('[data-lcdp-champ-label-zone]')?.remove();
-        const lectureProduit=produit.querySelector('.lcdp-box-champ-formulaire__lecture');
-        lectureProduit.append(document.createTextNode('  '),elem('span','lcdp-paiement-refonte__point','•'),document.createTextNode(' '+periodeBienfaiteur(offre)));
-        prix(abonnement.groupe,[['Montant TTC',euroBienfaiteur(offre.prix)],['TVA '+offre.tauxTva+' %',euroBienfaiteur(tva)],['Montant HT',euroBienfaiteur(ht)]]);
+        carteAbonnement(abonnement.groupe);
+        prixAbonnement(abonnement.groupe);
         const dotation=rubrique('DFA personnelle versée');
-        prix(dotation.groupe,[['Montant versé',euroBienfaiteur(dfa)],['TVA non applicable','—'],['Montant HT',euroBienfaiteur(dfa)]]);
+        carteDfa(dotation.groupe);
+        prixDfa(dotation.groupe);
         const somme=rubrique('Total de la commande');
         somme.heading.className='lcdp-box-champ-formulaire__heading';
         somme.heading.replaceChildren(elem('span','lcdp-panier-existant__valeur','TOTAL DE LA COMMANDE'));
         prix(somme.groupe,[['Total TTC à payer',euroBienfaiteur(total)],['TVA '+offre.tauxTva+' %',euroBienfaiteur(tva)],['Total HT',euroBienfaiteur(ht+dfa)]],'total');
-        const paiement=rubrique('Conditions de paiement');
-        const conditions=elem('div','lcdp-paiement-refonte__prix lcdp-paiement-refonte__prix--ventilation');
-        conditions.append(elem('p','lcdp-paiement-refonte__acces-sousligne','En 1X à la commande'));
-        paiement.groupe.append(conditions);
+        cartePaiement(fields,['Paiement une fois à la commande']);
         const label=elem('label','lcdp-box-champ-formulaire__checkbox-line');
         const check=elem('input');check.type='checkbox';check.required=true;check.checked=accepte;check.disabled=!modifiable;
         const texte=elem('span');engagement.split('\n\n').forEach(p=>texte.append(elem('p','',p)));
