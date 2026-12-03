@@ -630,10 +630,9 @@
         throw new Error('Le numéro de commande ne peut pas être attribué.');
       const paiement = { termine:false };
       const bonPrepare = monterBon(modeleWorkflow, modeleRecap, panier, devis, paiement, attribution.numeroCommande);
-      // Récapitulatif intégré à la même zone ABO-RÉZA que les autres écrans :
-      // aucun dialogue flottant hors du wrapper PLANIFIER.
+      // Le bon rejoint la vue COMMANDE, sœur de PLANNING dans le main commun.
       const slot = document.getElementById('lcdp-aboreza-workflow-slot');
-      const conteneur = slot?.closest('.lcdp-planifier-wrapper .lcdp-page-content');
+      const conteneur = slot?.parentElement?.matches('.lcdp-site-main') ? slot.parentElement : null;
       if (!slot || !conteneur) throw new Error('Wrapper de commande ABO-RÉZA introuvable.');
       const workflow = bonPrepare;
       workflow.classList.add('lcdp-aboreza-workflow-interne', 'lcdp-aboreza-recapitulatif');

@@ -87,7 +87,7 @@
       // Le spinner de PLANIFIER est un SVG inline, comme celui de l’accueil membre.
 
       const feuillesCssObjet = [
-        "/CSSBASE/lcdp-central-mobile-first.css?v=20261203-tunnels-interieurs-v1",
+        "/CSSBASE/lcdp-central-mobile-first.css?v=20261204-planning-commande-v1",
         // Conservé provisoirement en fin de cascade : variantes hors COMMANDE.
         "/CSSBASE/lcdp-objets-specifiques.css?v=20261203-wrapper-tunnels-v1"
       ];
@@ -154,7 +154,7 @@
     <div id="lcdp-bandeau-slot"></div>
 
     <main class="lcdp-site-main">
-      <section class="lcdp-page-section" aria-label="Réserver une date">
+      <section class="lcdp-page-section lcdp-box-workflow-planning" aria-label="Réserver une date" data-lcdp-workflow-planning>
         <div class="lcdp-page-container">
           <div class="lcdp-page-content lcdp-page-content--avec-entete lcdp-stack-large">
 
@@ -165,9 +165,6 @@
 
             <!-- Calendrier permanent : dans le corps du wrapper, jamais dans le slot des dialogues. -->
             <div id="lcdp-planifier-calendrier-slot" aria-label="Planning mensuel"></div>
-
-            <!-- ABO-RÉZA : étapes internes au wrapper permanent ; header/footer conservés. -->
-            <div id="lcdp-aboreza-workflow-slot" aria-label="Parcours abonnement ABO-RÉZA" hidden></div>
 
             <!-- Vue Parcs : même wrapper, même largeur, calendrier toujours monté. -->
             <div id="lcdp-planifier-parcs-vue" aria-label="Parcs du département" hidden></div>
@@ -201,6 +198,8 @@
           </div>
         </div>
       </section>
+      <!-- COMMANDE et PLANNING sont deux vues alternatives du même wrapper. -->
+      <div id="lcdp-aboreza-workflow-slot" aria-label="Workflow commande" hidden></div>
     </main>
 
     <div id="lcdp-footer-slot"></div>
@@ -215,10 +214,10 @@
   <script src="./origine-commande.js?v=20261203-v1"></script>
   <script>document.write('<script src="' + window.LCDP_urlObjet('/JSBASE/04-controle-statut.js?v=20261203-v2') + '"><\/script>');</script>
   <script>document.write('<script src="' + window.SITE_CONFIG.objetUrl('/JSBASE/04-verrouillage-sortie.js?v=20261203-v1') + '"><\/script>');</script>
-  <script src="./reserver-membre.js?v=20261203-workflow-commande-v1"></script>
-  <script src="./paiement-membre.js?v=20261203-workflow-commande-v1"></script>
+  <script src="./reserver-membre.js?v=20261204-planning-commande-v1"></script>
+  <script src="./paiement-membre.js?v=20261204-planning-commande-v1"></script>
   <script>document.write('<script src="' + window.LCDP_urlObjet('/JSBASE/03-formulaire.js?v=20261203-bienfaiteur-dense-v1') + '"><\/script>');</script>
   <script>document.write('<script src="' + window.LCDP_urlObjet('/JSBASE/04-card-abo-standard-detail.js?v=20261203-card-abo-v3') + '"><\/script>');</script>
-  <script src="./aboreza-membre.js?v=20261203-workflow-commande-v1"></script>
+  <script src="./aboreza-membre.js?v=20261204-planning-commande-v1"></script>
 </body>
 </html>

@@ -435,7 +435,7 @@
       }
       etatMembre = etat;
       if (entreeBienfaiteurDirecte) {
-        // Réutiliser uniquement la coque PLANIFIER, jamais ses données de réservation.
+        // Entrée COMMANDE directe dans le wrapper commun, sans données de planning.
         const verifierEcran = () => {
           if (document.querySelector("#lcdp-aboreza-workflow-slot:not([hidden]) > [data-lcdp-box-workflow-commande], #lcdp-planifier-dialogues-slot [data-lcdp-dialogue-reference], #lcdp-planifier-dialogues-slot .lcdp-box-alerte, #lcdp-lightbox-slot [data-lcdp-dialogue-reference], #lcdp-lightbox-slot .lcdp-box-alerte")) revelerEntree();
         };
@@ -463,7 +463,7 @@
         verifierEcran();
       } else masquerAttenteInitialePlanifier();
       // Ouverture directe du catalogue ABO-RÉZA depuis un droit membre vérifié.
-      // La vue ABO-RÉZA reste intégrée au wrapper PLANIFIER, sans contourner ses APIs.
+      // La vue COMMANDE alterne avec PLANNING dans le wrapper commun.
       const urlOuverture = urlEntree;
       if (entreeAboReza) {
         const retourExterne = Boolean(retourBoutiqueAboReza);

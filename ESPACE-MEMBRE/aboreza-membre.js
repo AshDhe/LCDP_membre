@@ -197,11 +197,10 @@
   }
   function modalComposant(type, titre, installer, modelePersonnalise = null) {
     return new Promise((resolve, reject) => {
-      // Toutes les étapes ABO-RÉZA restent dans le wrapper de PLANIFIER.
-      // Le calendrier est masqué, jamais démonté ; le cadre de navigation
-      // est géré par le point d'entrée commun de PLANIFIER.
+      // COMMANDE et PLANNING sont des vues sœurs du main commun.
+      // Masquer la vue PLANNING entière, sans démonter son calendrier.
       const slot = document.getElementById('lcdp-aboreza-workflow-slot');
-      const conteneur = slot?.closest('.lcdp-planifier-wrapper .lcdp-page-content');
+      const conteneur = slot?.parentElement?.matches('.lcdp-site-main') ? slot.parentElement : null;
       if (!slot || !conteneur) {
         reject(new Error('Vue ABO-RÉZA du wrapper PLANIFIER introuvable.'));
         return;
