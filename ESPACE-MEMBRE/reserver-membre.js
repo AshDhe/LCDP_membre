@@ -425,7 +425,7 @@
         await bandeauPret;
         // Réutiliser uniquement la coque PLANIFIER, jamais ses données de réservation.
         const verifierEcran = () => {
-          if (document.querySelector("#lcdp-aboreza-workflow-slot:not([hidden]) > [data-lcdp-box-workflow-abonnement], #lcdp-planifier-dialogues-slot > *, #lcdp-lightbox-slot > *")) revelerEntree();
+          if (document.querySelector("#lcdp-aboreza-workflow-slot:not([hidden]) > [data-lcdp-box-workflow-abonnement], #lcdp-planifier-dialogues-slot [data-lcdp-dialogue-reference], #lcdp-planifier-dialogues-slot .lcdp-box-alerte, #lcdp-lightbox-slot [data-lcdp-dialogue-reference], #lcdp-lightbox-slot .lcdp-box-alerte")) revelerEntree();
         };
         observerEntree = new MutationObserver(verifierEcran);
         observerEntree.observe(document.querySelector(".lcdp-planifier-wrapper"),{childList:true,subtree:true,attributes:true,attributeFilter:["hidden"]});
