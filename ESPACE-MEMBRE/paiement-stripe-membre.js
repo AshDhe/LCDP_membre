@@ -3,6 +3,10 @@
   'use strict';
   const idpanier = new URLSearchParams(location.search).get('idpanier') || '';
   const config = window.SITE_CONFIG || {};
+  const origine=window.LCDP_origineCommande;
+  const source=origine.lire();
+  if(source&&origine.rafraichissement()&&!new URLSearchParams(location.search).has('redirect_status')){origine.quitter(source);return;}
+  document.getElementById('commande-abandon')?.addEventListener('click',()=>{if(!origine.quitter(source))location.replace('./reserver-membre.html');});
   const endpoint = String(config.workerPaiementUrl || config.WORKER_PAIEMENT_URL ||
     (typeof config.apiUrl === 'function' ? config.apiUrl('paiement-api') : 'https://paiement-api.lacleduparc.fr')).replace(/\/+$/, '');
   const el = id => document.getElementById(id);
@@ -42,7 +46,7 @@
             (data.commande?.idpanier && data.commande.idpanier !== idpanier))
           throw new Error(data?.message || 'Impossible de reprendre la session de paiement.');
         if (data.commande?.statut === 'paye') {
-          location.assign('./reserver-membre.html?paiement=retour&retour=verification&idpanier=' + encodeURIComponent(idpanier));
+          location.assign(origine.transmettre('./reserver-membre.html?paiement=retour&retour=verification&idpanier=' + encodeURIComponent(idpanier),source));
           return;
         }
         const cible = data.paymentPageUrl || data.checkoutUrl;
@@ -52,7 +56,7 @@
             destination.pathname !== new URL('./paiement-stripe-membre.html', location.href).pathname ||
             destination.searchParams.get('idpanier') !== idpanier)
           throw new Error('Adresse de reprise inattendue.');
-        location.assign(destination.href);
+        location.assign(origine.transmettre(destination.href,source));
       } catch (e) {
         afficherErreur(e.message || 'Impossible de reprendre le paiement.');
         boutonReprise.disabled = false;
@@ -282,7 +286,7 @@
           synchroniser();
         } else {
           // Le statut définitif provient du webhook, jamais du navigateur.
-          location.assign(retour.href);
+          location.assign(origine.transmettre(retour.href,source));
         }
       } catch (e) { afficherErreur(e.message); synchroniser(); }
     });
