@@ -1039,7 +1039,7 @@
   }
   // Même coque et même montage que les étapes ABO-RÉZA, sans formulaire enveloppant.
   // Le bienfaiteur ne fournit que le contenu de l'étape au moteur ABO-RÉZA.
-  function ecranCommande(modeleBon,modeleChoix,modeleCarrousel,contexteCommande,etape,etapeMax,nombreEtapes,titre,installer){
+  function ecranCommande(modeleBon,modeleChoix,modeleCarrousel,contexteCommande,etape,etapeMax,nombreEtapes,titre,installer,actionPrincipale,confirmee){
     return modalComposant('recapitulatif','Commande — '+contexteCommande,(recap,finir,workflow)=>{
       workflow.classList.add('lcdp-aboreza-recapitulatif');
       recap.classList.add('lcdp-workflow-abonnement-box--recapitulatif','lcdp-paiement-refonte');
@@ -1080,7 +1080,7 @@
       progression.setAttribute('aria-live','polite');
       centre.replaceChildren(progression);
       centre.setAttribute('aria-label','Progression de la commande');
-      nav.append(precedent,centre,suivant);
+      nav.append(precedent.disabled?elem('span'):precedent,centre,suivant.disabled?elem('span'):suivant);
       nav.setAttribute('aria-label','Navigation entre les étapes');
       navigation.replaceChildren(nav);
       const statut=elem('div','lcdp-actions-centrees');
@@ -1094,12 +1094,22 @@
       carte.replaceChildren(entete,contenu,pied);
       precedent.addEventListener('click',()=>{if(etape>1&&!precedent.disabled)finir('retour');});
       suivant.addEventListener('click',()=>{if(etape<etapeMax&&etape<nombreEtapes&&!suivant.disabled)finir('avance');});
-      installer(contenu,actions,sortieEtapeConfirmee(workflow,finir));
+      const sortir=sortieEtapeConfirmee(workflow,finir);
+      installer(contenu,actions,valeur=>{
+        if(actionPrincipale==='confirmer'&&confirmee&&valeur==='confirmer')return;
+        sortir(valeur);
+      });
+      if(actionPrincipale==='confirmer'||actionPrincipale==='suivant'){
+        const principal=actions.querySelector('[data-lcdp-dialogue-action="confirmer"]');
+        if(!principal)throw Error('Action principale de commande indisponible.');
+        principal.textContent=actionPrincipale==='confirmer'?'Confirmer':'Suivant';
+        if(actionPrincipale==='confirmer'&&confirmee)principal.disabled=true;
+      }
     },modeleBon);
   }
   // Les flèches ne valident jamais une nouvelle étape.
   function transitionEtapeCommande(etape,etapeMax,action,nombreEtapes){
-    if(action==='continuer'&&etape<nombreEtapes){
+    if((action==='suivant'||action==='confirmer')&&etape<nombreEtapes){
       etape++;
       etapeMax=Math.max(etapeMax,etape);
     }else if(action==='avance'){
@@ -1116,10 +1126,11 @@
     const nombreEtapes=etapes.length;
     if(!Number.isInteger(depart)||depart<1||depart>nombreEtapes)throw Error('Étape de départ invalide.');
     let etape=depart,etapeMax=depart;
+    const confirmations=new Set(etapes.slice(0,depart-1).flatMap((definition,index)=>definition.actionPrincipale==='confirmer'?[index+1]:[]));
     while(etape){
       const definition=etapes[etape-1];
       const suite=await ecranCommande(modeleBon,modeleChoix,modeleCarrousel,contexteCommande,
-        etape,etapeMax,nombreEtapes,definition.titre,definition.installer);
+        etape,etapeMax,nombreEtapes,definition.titre,definition.installer,definition.actionPrincipale,confirmations.has(etape));
       if(suite==='paiement'&&etape===nombreEtapes&&typeof surPaiement==='function'){
         afficherAttenteFormules('Enregistrement de la commande et préparation du paiement');
         try{
@@ -1130,6 +1141,10 @@
           continue;
         }
       }
+      if(suite==='confirmer'){
+        if(definition.actionPrincipale!=='confirmer'||confirmations.has(etape))continue;
+        confirmations.add(etape);
+      }else if(suite==='suivant'&&definition.actionPrincipale!=='suivant')continue;
       ({etape,etapeMax}=transitionEtapeCommande(etape,etapeMax,suite,nombreEtapes));
     }
   }
@@ -1155,8 +1170,8 @@
       const navigation=(actions,finir)=>{
         const suivant=actions.querySelector('[data-lcdp-dialogue-action="confirmer"]'),annuler=actions.querySelector('[data-lcdp-dialogue-action="annuler"]');
         if(!suivant||!annuler)throw Error('Actions de commande indisponibles.');
-        suivant.textContent='Continuer';annuler.textContent=offre.reprise?'Fermer':'Annuler';
-        suivant.addEventListener('click',()=>transition(finir,'continuer'));
+        annuler.textContent=offre.reprise?'Fermer':'Annuler';
+        suivant.addEventListener('click',()=>{if(!suivant.disabled)transition(finir,'confirmer');});
         annuler.addEventListener('click',()=>finir(null));
         actions.replaceChildren(annuler,suivant);
       };
@@ -1178,19 +1193,19 @@
         }
       };
       const etapes=[
-        {titre:'Informations personnelles',installer:(fields,actions,finir)=>{
+        {titre:'Informations personnelles',actionPrincipale:'confirmer',installer:(fields,actions,finir)=>{
           liste(fields,[['Nom',identite.nom],['Prénom',identite.prenom],['Email',identite.email]]);
           navigation(actions,finir);
         }},
-        {titre:'Abonnement permanent',installer:(fields,actions,finir)=>{
+        {titre:'Abonnement permanent',actionPrincipale:'confirmer',installer:(fields,actions,finir)=>{
           liste(fields,[['Abonnement',offre.nom||'1A'],['Durée','1 an'],['Période',dateLibelle(offre.dateDebut)+' – '+dateLibelle(offre.dateFin)],['Tarif TTC',euroBienfaiteur(offre.prix)]]);
           navigation(actions,finir);
         }},
-        {titre:'DFA personnelle',installer:(fields,actions,finir)=>{
+        {titre:'DFA personnelle',actionPrincipale:'confirmer',installer:(fields,actions,finir)=>{
           liste(fields,[['Dotation financière annuelle personnelle',euroBienfaiteur(dfa)]]);
           navigation(actions,finir);
         }},
-        {titre:'Récapitulatif de commande',installer:(fields,actions,finir)=>{
+        {titre:'Récapitulatif de commande',actionPrincipale:'paiement',installer:(fields,actions,finir)=>{
           const contenu=fields;
           const rubrique=(titre,lignes,totalFinal=false)=>{
             const section=elem('section','lcdp-paiement-refonte__section');
