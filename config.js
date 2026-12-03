@@ -447,8 +447,8 @@
         enfant.hidden=true;enfant.inert=true;
       }
       const ecran=document.createElement("main");
-      ecran.setAttribute("role","alert");ecran.className="lcdp-acces";ecran.dataset.screen="expired";
-      const titre=document.createElement("h1");titre.className="lcdp-acces-titre";titre.textContent="INFRACTION";
+      ecran.setAttribute("role","alert");ecran.className="lcdp-acces";ecran.dataset.screen="expired";ecran.dataset.recoveryScreen="true";
+      const titre=document.createElement("h1");titre.className="lcdp-acces-titre";titre.textContent="COMPTE RÉCUPÉRÉ";
       ecran.append(titre);document.body.append(ecran);
       return false;
     }
