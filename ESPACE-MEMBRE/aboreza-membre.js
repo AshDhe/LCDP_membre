@@ -973,7 +973,7 @@
     const prix=centimesBienfaiteur(q.prixAbonnementTtc);
     if(reponse.reprise&&(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(q.idpanier||'')||Number(q.totalCentimes)!==prix+15000))
       throw Error('La commande bienfaiteur est à vérifier.');
-    return {dateDebut:q.dateDebut,dateFin:q.dateFin,prix,nom:'PASSION',dfa:15000,reprise:reponse.reprise||null};
+    return {dateDebut:q.dateDebut,dateFin:q.dateFin,prix,nom:'PASSION',tauxTva:Number(q.tauxTva),dfa:15000,reprise:reponse.reprise||null};
   }
   async function payerBienfaiteur(demandeId,options,totalCentimes,engagement){
     const endpoint=String(cfg.workerPaiementUrl||cfg.WORKER_PAIEMENT_URL||(typeof cfg.apiUrl==='function'?cfg.apiUrl('paiement-api'):'https://paiement-api.lacleduparc.fr')).replace(/\/+$/,'');
@@ -1222,8 +1222,8 @@
           liste(fields,[['Nom',identite.nom],['Prénom',identite.prenom],['Email',identite.email]]);
           navigation(actions,finir);
         }},
-        {titre:'Abonnement permanent',actionPrincipale:'confirmer',installer:(fields,actions,finir)=>{
-          liste(fields,[['Abonnement',offre.nom||'1A'],['Durée','1 an'],['Période',dateLibelle(offre.dateDebut)+' – '+dateLibelle(offre.dateFin)],['Tarif TTC',euroBienfaiteur(offre.prix)]]);
+        {titre:"Souscription à l’abonnement "+offre.nom+" 1A",actionPrincipale:'confirmer',installer:(fields,actions,finir)=>{
+          liste(fields,[['Abonnement',offre.nom+' (1A) – 1 an'],['Période de l’abonnement',dateLibelle(offre.dateDebut)+' – '+dateLibelle(offre.dateFin)],['Tarif TTC (TVA '+offre.tauxTva+' %)',euroBienfaiteur(offre.prix)]]);
           navigation(actions,finir);
         }},
         {titre:'DFA personnelle',actionPrincipale:'confirmer',installer:(fields,actions,finir)=>{
