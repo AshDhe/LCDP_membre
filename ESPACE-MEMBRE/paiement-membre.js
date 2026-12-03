@@ -500,12 +500,12 @@
           body:JSON.stringify({idpanier:panier.idpanier,echeancier})});
         if (retour.termine && retour.commande?.statut === 'paye') {
           paiement.termine = true;
-          window.location.assign(urlMembre('/ESPACE-MEMBRE/accueil-membre.html'));
+          if(!window.LCDP_origineCommande.quitter())window.location.assign(urlMembre('/ESPACE-MEMBRE/accueil-membre.html'));
           return;
         }
         if (!/^https:\/\//.test((retour.paymentPageUrl || retour.checkoutUrl) || ''))
           throw new Error('Adresse de paiement sécurisée indisponible.');
-        window.location.assign((retour.paymentPageUrl || retour.checkoutUrl));
+        window.location.assign(window.LCDP_origineCommande.transmettre(retour.paymentPageUrl || retour.checkoutUrl));
       } catch(erreur) {
         // Afficher la raison de l'échec à proximité immédiate du paiement.
         let alerte = recap.querySelector('.lcdp-paiement-refonte__erreur-paiement');
@@ -587,7 +587,7 @@
   async function reprendrePaiementTransmis(idpanier) {
     const etat = await apiPaiement('/etat?idpanier=' + encodeURIComponent(idpanier));
     if (etat.commande?.statut === 'paye') {
-      window.location.assign(urlMembre('/ESPACE-MEMBRE/accueil-membre.html'));
+      if(!window.LCDP_origineCommande.quitter())window.location.assign(urlMembre('/ESPACE-MEMBRE/accueil-membre.html'));
       return 'paye';
     }
     if (etat.commande?.statut === 'annule') {
@@ -598,13 +598,13 @@
       body: JSON.stringify({ idpanier, echeancier: 'comptant' })
     });
     if (retour.termine && retour.commande?.statut === 'paye') {
-      window.location.assign(urlMembre('/ESPACE-MEMBRE/accueil-membre.html'));
+      if(!window.LCDP_origineCommande.quitter())window.location.assign(urlMembre('/ESPACE-MEMBRE/accueil-membre.html'));
       return 'paye';
     }
     if (!/^https:\/\//.test((retour.paymentPageUrl || retour.checkoutUrl) || '')) {
       throw new Error(retour.message || 'La session Stripe ne peut pas encore être reprise. Votre commande est conservée.');
     }
-    window.location.assign((retour.paymentPageUrl || retour.checkoutUrl));
+    window.location.assign(window.LCDP_origineCommande.transmettre(retour.paymentPageUrl || retour.checkoutUrl));
     return 'checkout';
   }
 
@@ -728,7 +728,7 @@
       await new Promise(resolve=>setTimeout(resolve,1500));
     }
     const dialogue = await afficherRetourEnAttente(
-      'Merci pour votre règlement. Nous attendons sa confirmation définitive. Vous pouvez retrouver votre accueil pendant cette vérification.'
+      'Merci pour votre règlement. Nous attendons sa confirmation définitive. Vous pouvez quitter ce parcours pendant cette vérification.'
     );
     // Continuer la vérification sans bloquer le membre ni proposer un second paiement.
     for (let tentative=0; tentative<30 && dialogue?.racine?.isConnected; tentative++) {
@@ -761,7 +761,7 @@
       texte.textContent = message;
       const fermer = () => {
         racine.remove();
-        window.location.replace(urlMembre('/ESPACE-MEMBRE/accueil-membre.html'));
+        if(!window.LCDP_origineCommande.quitter())window.location.replace(urlMembre('/ESPACE-MEMBRE/accueil-membre.html'));
       };
       if (panierAReprendre) {
         bouton.textContent = 'Reprendre le paiement';
@@ -774,7 +774,7 @@
             });
             if ((reponse.paymentPageUrl || reponse.checkoutUrl) &&
                 /^https:\/\//.test((reponse.paymentPageUrl || reponse.checkoutUrl))) {
-              window.location.assign(reponse.paymentPageUrl || reponse.checkoutUrl);
+              window.location.assign(window.LCDP_origineCommande.transmettre(reponse.paymentPageUrl || reponse.checkoutUrl));
             } else if (reponse.commande?.statut === 'paye') {
               fermer();
             } else {
