@@ -347,7 +347,7 @@
   async function chargerSocleDa() {
     if (!window.LCDP_verrouTunnel) {
       if (!chargementVerrouDa) {
-        chargementVerrouDa = chargerScriptObjetUneFois("/JSBASE/04-verrouillage-tunnel.js?v=20261203-v1")
+        chargementVerrouDa = chargerScriptObjetUneFois("/JSBASE/04-verrouillage-sortie.js?v=20261203-v1")
           .catch(erreur => { chargementVerrouDa = null; throw erreur; });
       }
       await chargementVerrouDa;
@@ -411,7 +411,7 @@
   async function verifierOuvertureDa() {
     if (!window.LCDP_controleCommande?.verifierOuverture) {
       if (!chargementControleDa) {
-        chargementControleDa = chargerScriptObjetUneFois("/JSBASE/04-controle-commande.js?v=20261203-v2")
+        chargementControleDa = chargerScriptObjetUneFois("/JSBASE/04-controle-statut.js?v=20261203-v2")
           .catch(erreur => { chargementControleDa = null; throw erreur; });
       }
       await chargementControleDa;
