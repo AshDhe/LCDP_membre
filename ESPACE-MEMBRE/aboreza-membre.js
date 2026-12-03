@@ -28,9 +28,8 @@
       });
       gardeRetourNavigateur = true;
     }
-    if (!window.history.state?.lcdpAboreza) {
-      window.history.pushState({ ...window.history.state, lcdpAboreza: true }, '', window.location.href);
-    }
+    // Une entrée par ouverture, même si une ancienne entrée porte déjà le marqueur.
+    window.history.pushState({ ...window.history.state, lcdpAboreza: true }, '', window.location.href);
   }
 
   // Spinner HTML commun à PLANIFIER : aucun fichier GIF/SVG d'attente externe.
@@ -1232,17 +1231,17 @@
       resultat=contexte.origine==='bienfaiteur'
         ? await demarrerBienfaiteur()
         : await demarrerAbonnement(contexte);
-      return resultat;
     }finally{
       occupe=false;
       if(resultat!=='navigation_paiement'&&!courant){
         const sortie=await quitterTunnel();
         masquerAttenteFormules();
-        if(sortie==='navigation_sortie')return sortie;
+        if(sortie==='navigation_sortie')resultat=sortie;
       }else if(resultat!=='navigation_paiement'){
         masquerAttenteFormules();
       }
     }
+    return resultat;
   }
   async function demarrerAbonnement(contexte){
     let navigationPaiementEnCours = false;
