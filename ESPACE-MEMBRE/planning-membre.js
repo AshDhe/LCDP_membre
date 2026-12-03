@@ -3731,7 +3731,7 @@
     try {
     // Afficher le formulaire DUO/FAMILLE indépendamment du déploiement Worker.
     // Une route absente ne doit plus ramener à l'ancien formulaire.
-    await Promise.all(["/CSSBASE/lcdp-objets-specifiques.css?v=20261203-card-membre-v1","/CSSBASE/lcdp-formulaire.css?v=20261203-card-membre-v1","/CSSBASE/lcdp-bouton-lien-picto.css?v=20261203-card-membre-v1","/CSSBASE/lcdp-boite-dialogue.css?v=20261203-card-membre-v1"].map(chargerCssObjetUneFois));
+    await Promise.all(["/CSSBASE/lcdp-objets-specifiques.css?v=20261203-card-membre-v1","/CSSBASE/lcdp-formulaire.css?v=20261203-card-membre-v1","/CSSBASE/lcdp-bouton-lien-picto.css","/CSSBASE/lcdp-boite-dialogue.css?v=20261203-card-membre-v1"].map(chargerCssObjetUneFois));
     await chargerScriptMembreUneFois("/ESPACE-MEMBRE/invites-abonnement.js?interface=spinner-officiel&v=20261203-card-membre-v1");
     const [fragment, fragmentCarteMembre] = await Promise.all([
       chargerFragmentObjet("/HTMLBASE/04-card-invites-abonnement.html?formulaire=inviter-invites&v=20261113-invites-ux-v5"),
@@ -3831,7 +3831,7 @@
     if (!invitations) return null;
     // Cette page utilise planning-membre.js, et non mes-acces-membre.js :
     // attendre le CSS du formulaire AVANT d'ouvrir la vue pleine page.
-    await Promise.all(["/CSSBASE/lcdp-objets-specifiques.css?v=20261203-card-membre-v1","/CSSBASE/lcdp-formulaire.css?v=20261203-card-membre-v1","/CSSBASE/lcdp-bouton-lien-picto.css?v=20261203-card-membre-v1","/CSSBASE/lcdp-boite-dialogue.css?v=20261203-card-membre-v1"].map(chargerCssObjetUneFois));
+    await Promise.all(["/CSSBASE/lcdp-objets-specifiques.css?v=20261203-card-membre-v1","/CSSBASE/lcdp-formulaire.css?v=20261203-card-membre-v1","/CSSBASE/lcdp-bouton-lien-picto.css","/CSSBASE/lcdp-boite-dialogue.css?v=20261203-card-membre-v1"].map(chargerCssObjetUneFois));
     const surface = ouvrirSurfaceInvitationPleinePage();
     if (!surface) return null;
     const conteneur = surface.conteneur;
