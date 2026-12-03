@@ -1380,12 +1380,12 @@
         actions.after(mention);
       };
       const prix=(parent,lignes)=>{
-        const bloc=elem('div','lcdp-paiement-refonte__prix');
+        const bloc=elem('div','lcdp-paiement-refonte__prix lcdp-paiement-refonte__prix--ventilation');
         const dl=elem('dl','lcdp-box-card-recaporder__list');
         lignes.forEach(([nom,valeur],i)=>{
           const row=elem('div','lcdp-box-card-recaporder__row');
           const dt=elem('dt','',nom),dd=elem('dd','',valeur);
-          if(i===0){dt.replaceChildren(elem('strong','',nom));dd.replaceChildren(elem('strong','',valeur));}
+          if(i===0){dt.replaceChildren(elem('strong','',nom));}
           else{dt.replaceChildren(elem('small','',nom));dd.replaceChildren(elem('small','',valeur));}
           row.append(dt,dd);dl.append(row);
         });
