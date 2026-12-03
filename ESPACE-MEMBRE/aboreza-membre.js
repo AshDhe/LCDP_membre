@@ -8,6 +8,7 @@
     (typeof cfg.apiUrl === 'function' ? cfg.apiUrl('aboreza-api') : 'https://aboreza-api.lacleduparc.fr')).replace(/\/+$/, '');
   const bridge = () => window.LCDP_PLANIFIER_ABOREZA;
   let composants = null;
+  let composantsBienfaiteur = null;
   let courant = null;
   const optionsChoisies = new Map();
   let occupe = false;
@@ -109,6 +110,18 @@
       }).catch(erreur => { composants = null; throw erreur; });
     }
     return composants;
+  }
+  function chargerTemplatesBienfaiteur() {
+    if (!composantsBienfaiteur) {
+      composantsBienfaiteur = Promise.all([
+        chargerTemplates(),
+        lireObjet('/HTMLBASE/objet-bon-de-commande.html','[data-lcdp-box-card-recaporder]'),
+        lireObjet('/HTMLBASE/02-dialogue-question-choix.html','[data-lcdp-dialogue-reference="choix"]'),
+        lireObjet('/HTMLBASE/01-box-carrousel.html','[data-lcdp-box-carousel]')
+      ]).then(([communs,bon,choix,carrousel])=>[bon,communs.champ,choix,carrousel])
+        .catch(erreur=>{composantsBienfaiteur=null;throw erreur;});
+    }
+    return composantsBienfaiteur;
   }
   function elem(tag, classe, texte) {
     const x = document.createElement(tag);
@@ -1329,14 +1342,9 @@
   async function demarrerBienfaiteur(){
     try{
       afficherAttenteFormules('Chargement du parcours bienfaiteur');
-      await chargerTemplates();
       const contexteCommande='Membre bienfaiteur';
-      const [identite,offre,modeleBon,modeleChamp,modeleChoix,modeleCarrousel]=await Promise.all([
-        lireIdentiteBienfaiteur(),lireOffreBienfaiteur(),
-        lireObjet('/HTMLBASE/objet-bon-de-commande.html','[data-lcdp-box-card-recaporder]'),
-        lireObjet('/HTMLBASE/03-champ-formulaire.html','[data-lcdp-box-champ-formulaire]'),
-        lireObjet('/HTMLBASE/02-dialogue-question-choix.html','[data-lcdp-dialogue-reference="choix"]'),
-        lireObjet('/HTMLBASE/01-box-carrousel.html','[data-lcdp-box-carousel]')
+      const [identite,offre,[modeleBon,modeleChamp,modeleChoix,modeleCarrousel]]=await Promise.all([
+        lireIdentiteBienfaiteur(),lireOffreBienfaiteur(),chargerTemplatesBienfaiteur()
       ]);
       const dfa=offre.dfa,total=offre.prix+dfa;
       const ht=Math.round(offre.prix*100/(100+offre.tauxTva)),tva=offre.prix-ht;
@@ -1544,8 +1552,8 @@
 
   // Une seule lecture du panier à l'ouverture, avant la séparation ABO / bienfaiteur.
   async function preparerCommandeExistante(contexte) {
-    await chargerTemplates();
-    const enCours=(await api('/panier')).panier;
+    const [,reponsePanier]=await Promise.all([chargerTemplates(),api('/panier')]);
+    const enCours=reponsePanier.panier;
     if(!enCours)return {suite:'nouvelle'};
     const bienfaiteur=contexte.origine==='bienfaiteur';
     const panierBienfaiteur=enCours.origine==='bienfaiteur';
@@ -1598,6 +1606,9 @@
     try{
       bridge()?.afficherCadreCommande?.(true);
       afficherAttenteFormules('Vérification de votre compte');
+      // Les fragments publics, sans données personnelles, peuvent être lus pendant le contrôle du compte.
+      if(contexte.origine==='bienfaiteur')chargerTemplatesBienfaiteur().catch(()=>{});
+      else chargerTemplates().catch(()=>{});
       const autorisation=await bridge()?.verifierComptePourCommande?.(masquerAttenteFormules);
       if(autorisation!=='autorise'){
         resultat=autorisation==='navigation_sortie'?'navigation_sortie':'compte_non_autorise';
