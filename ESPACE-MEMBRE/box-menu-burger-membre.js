@@ -1380,6 +1380,11 @@
         href: "/ESPACE-PUBLIC/temoignages.html?source=menu-burger-membre"
       },
       {
+        label: "Membre bienfaiteur",
+        espace: "public",
+        href: "/ESPACE-PUBLIC/membre-bienfaiteur.html?source=menu-burger-membre"
+      },
+      {
         label: "Boutique club",
         espace: "public",
         href: "/ESPACE-PUBLIC/boutique.html?source=menu-burger-membre"
