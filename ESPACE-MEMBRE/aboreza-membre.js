@@ -980,20 +980,40 @@
     if(!identite.nom||!identite.prenom||!identite.email)throw Error('Vos informations personnelles sont incomplètes.');
     return identite;
   }
-  function ecranBienfaiteur(modele,etape,titre,installer){
+  function ecranBienfaiteur(modele,modeleBarre,modeleFleches,etape,etapeMax,titre,installer){
     return new Promise((resolve,reject)=>{
       const slot=document.getElementById('lcdp-aboreza-workflow-slot');
       const conteneur=slot?.closest('.lcdp-planifier-wrapper .lcdp-page-content');
       if(!slot||!conteneur){reject(Error('Emplacement du formulaire indisponible.'));return;}
       const page=modele.cloneNode(true);
+      page.classList.add('lcdp-box-formulaire-page--compact');
       const entete=page.querySelector('.lcdp-box-formulaire__header');
       const titreElement=page.querySelector('[data-lcdp-formulaire-title]');
+      const sousTitre=page.querySelector('[data-lcdp-formulaire-subtitle]');
       const form=page.querySelector('[data-lcdp-box-formulaire]');
       const fields=page.querySelector('[data-lcdp-formulaire-fields]');
       const actions=page.querySelector('[data-lcdp-formulaire-actions]');
-      if(!entete||!titreElement||!form||!fields||!actions){reject(Error('Formulaire propriétaire incomplet.'));return;}
-      titreElement.textContent=titre;
-      entete.append(elem('span','lcdp-step-progress__badge','Étape '+etape+' / 4'));
+      if(!entete||!titreElement||!sousTitre||!form||!fields||!actions){reject(Error('Formulaire propriétaire incomplet.'));return;}
+      titreElement.textContent='Souscription membre bienfaiteur';
+      sousTitre.textContent=titre;
+      sousTitre.hidden=false;
+      form.classList.add('lcdp-box-formulaire--lecture-compacte');
+      const barre=modeleBarre.cloneNode(true);
+      const nav=barre.querySelector('[data-lcdp-commande-bar-actions]');
+      const precedent=modeleFleches.querySelector('[data-lcdp-calendrier-mois-prev]')?.cloneNode(true);
+      const suivant=modeleFleches.querySelector('[data-lcdp-calendrier-mois-next]')?.cloneNode(true);
+      if(!nav||!precedent||!suivant){reject(Error('Navigation propriétaire incomplète.'));return;}
+      precedent.removeAttribute('data-lcdp-calendrier-mois-prev');
+      suivant.removeAttribute('data-lcdp-calendrier-mois-next');
+      precedent.setAttribute('aria-label','Étape précédente');
+      suivant.setAttribute('aria-label','Étape suivante déjà parcourue');
+      precedent.disabled=etape<=1;
+      suivant.disabled=etape>=etapeMax||etape>=4;
+      const progression=elem('span','lcdp-step-progress__badge','Étape '+etape+' / 4');
+      progression.setAttribute('aria-live','polite');
+      nav.append(precedent,progression,suivant);
+      barre.setAttribute('aria-label','Navigation entre les étapes');
+      entete.append(barre);
       form.addEventListener('submit',e=>e.preventDefault());
       const masques=[...conteneur.children].filter(e=>e!==slot).map(e=>[e,e.hidden]);
       let clos=false;
@@ -1004,6 +1024,8 @@
         resolve(valeur);
       };
       try{
+        precedent.addEventListener('click',()=>finir('retour'));
+        suivant.addEventListener('click',()=>finir('suivant'));
         installer(fields,actions,finir);
         masques.forEach(([e])=>{e.hidden=true;});
         slot.hidden=false;slot.replaceChildren(page);
@@ -1017,50 +1039,62 @@
     if(occupe)return;
     occupe=true;
     protegerRetourNavigateur();
+    const formulaireUnifieActif=document.body.classList.contains('lcdp-formulaire-unifie');
+    document.body.classList.add('lcdp-formulaire-unifie');
     try{
       afficherAttenteFormules('Chargement du parcours bienfaiteur');
-      const [modele,identite,offre,modeleBon]=await Promise.all([
+      const [modele,identite,offre,modeleBon,modeleChamp,modeleBarre,modeleFleches]=await Promise.all([
         lireObjet('/HTMLBASE/03-formulaire.html','[data-lcdp-box-formulaire-page]'),
         lireIdentiteBienfaiteur(),lireOffreBienfaiteur(),
-        lireObjet('/HTMLBASE/objet-bon-de-commande.html','[data-lcdp-box-card-recaporder]')
+        lireObjet('/HTMLBASE/objet-bon-de-commande.html','[data-lcdp-box-card-recaporder]'),
+        lireObjet('/HTMLBASE/03-champ-formulaire.html','[data-lcdp-box-champ-formulaire]'),
+        lireObjet('/HTMLBASE/04-commande-bar.html','[data-lcdp-box-commande-bar]'),
+        lireObjet('/HTMLBASE/04-calendrier-mois.html','.lcdp-box-calendrier-mois__navigation')
       ]);
       const dfa=offre.dfa,total=offre.prix+dfa;
       const ht=Math.round(offre.prix*100/110),tva=offre.prix-ht;
       const reference=offre.reprise?.idpanier||crypto.randomUUID();
       const engagement="Je déclare répondre aux conditions d’adhésion en qualité de membre bienfaiteur de l’association La Clé du Parc.\n\nCes conditions impliquent, d’une part, la souscription d’un abonnement permanent d’un an, sans possibilité de rétractation, et, d’autre part, le versement d’une dotation financière annuelle (DFA) personnelle de 150 €, sans possibilité de rétractation.";
-      let etape=offre.reprise?4:1,accepte=Boolean(offre.reprise);
+      let etape=offre.reprise?4:1,etapeMax=etape,accepte=Boolean(offre.reprise);
       const transition=(finir,valeur)=>{afficherAttenteFormules('Chargement de l’étape');finir(valeur);};
-      const navigation=(actions,finir,precedente)=>{
-        const retour=bouton(precedente?'Précédent':'Annuler'),suivant=bouton('Continuer',true);
-        retour.classList.add('lcdp-button--haut-etroit');suivant.classList.add('lcdp-button--haut-etroit');
+      const navigation=(actions,finir)=>{
+        const suivant=bouton('Continuer',true),annuler=bouton(offre.reprise?'Fermer':'Annuler');
         suivant.addEventListener('click',()=>transition(finir,'suivant'));
-        retour.addEventListener('click',()=>precedente?transition(finir,'retour'):finir(null));
-        actions.append(retour,suivant);
+        annuler.addEventListener('click',()=>finir(null));
+        actions.append(suivant,annuler);
       };
       const liste=(fields,lignes)=>{
-        const dl=elem('dl','lcdp-box-card-recaporder__list');
-        for(const [nom,valeur] of lignes)ligneBienfaiteur(dl,nom,valeur);
-        fields.append(dl);
+        for(const [nom,valeur] of lignes){
+          const champ=modeleChamp.cloneNode(true);
+          const zone=champ.querySelector('[data-lcdp-champ-label-zone]');
+          const controle=champ.querySelector('[data-lcdp-champ-control]');
+          if(!zone||!controle)throw Error('Champ de formulaire propriétaire incomplet.');
+          const libelle=elem('span','lcdp-box-champ-formulaire__label',nom);
+          const lecture=elem('span','lcdp-box-champ-formulaire__lecture',valeur);
+          zone.append(libelle);
+          controle.append(lecture);
+          fields.append(champ);
+        }
       };
       while(etape){
         let suite;
         if(etape===1){
-          suite=await ecranBienfaiteur(modele,1,'Informations personnelles',(fields,actions,finir)=>{
+          suite=await ecranBienfaiteur(modele,modeleBarre,modeleFleches,1,etapeMax,'Informations personnelles',(fields,actions,finir)=>{
             liste(fields,[['Nom',identite.nom],['Prénom',identite.prenom],['Email',identite.email]]);
-            navigation(actions,finir,false);
+            navigation(actions,finir);
           });
         }else if(etape===2){
-          suite=await ecranBienfaiteur(modele,2,'Abonnement permanent',(fields,actions,finir)=>{
+          suite=await ecranBienfaiteur(modele,modeleBarre,modeleFleches,2,etapeMax,'Abonnement permanent',(fields,actions,finir)=>{
             liste(fields,[['Abonnement',offre.nom||'1A'],['Durée','1 an'],['Période',dateLibelle(offre.dateDebut)+' – '+dateLibelle(offre.dateFin)],['Tarif TTC',euroBienfaiteur(offre.prix)]]);
-            navigation(actions,finir,true);
+            navigation(actions,finir);
           });
         }else if(etape===3){
-          suite=await ecranBienfaiteur(modele,3,'DFA personnelle',(fields,actions,finir)=>{
+          suite=await ecranBienfaiteur(modele,modeleBarre,modeleFleches,3,etapeMax,'DFA personnelle',(fields,actions,finir)=>{
             liste(fields,[['Dotation financière annuelle personnelle',euroBienfaiteur(dfa)]]);
-            navigation(actions,finir,true);
+            navigation(actions,finir);
           });
         }else{
-          suite=await ecranBienfaiteur(modele,4,'Récapitulatif de commande',(fields,actions,finir)=>{
+          suite=await ecranBienfaiteur(modele,modeleBarre,modeleFleches,4,etapeMax,'Récapitulatif de commande',(fields,actions,finir)=>{
             // Même structure de présentation que le bon de commande de paiement-membre.js.
             const recap=modeleBon.cloneNode(true);
             recap.className='lcdp-box-card-recaporder lcdp-paiement-refonte';
@@ -1095,12 +1129,11 @@
             label.append(check,texte);section.append(label);contenu.append(section);
             carte.replaceChildren(contenu);recap.replaceChildren(carte);fields.append(recap);
             const payer=bouton('Payer',true),retour=bouton('Précédent');
-            payer.classList.add('lcdp-button--haut-etroit');retour.classList.add('lcdp-button--haut-etroit');
             payer.disabled=!accepte;
             check.addEventListener('change',()=>{accepte=check.checked;payer.disabled=!accepte;});
             payer.addEventListener('click',()=>{if(accepte)transition(finir,'paiement');});
             retour.addEventListener('click',()=>transition(finir,'retour'));
-            actions.append(retour,payer);
+            actions.append(payer,retour);
           });
           if(suite==='paiement'){
             afficherAttenteFormules('Enregistrement de la commande et préparation du paiement');
@@ -1114,11 +1147,12 @@
             }
           }
         }
-        etape=suite==='suivant'?etape+1:suite==='retour'?etape-1:0;
+        etape=suite==='suivant'?Math.min(4,etape+1):suite==='retour'?Math.max(1,etape-1):0;
+        etapeMax=Math.max(etapeMax,etape);
       }
     }catch(e){
       await bridge()?.informer?.(e.message||'Le parcours membre bienfaiteur est indisponible.',{titre:'Information',libelleBouton:'Fermer',onAffiche:masquerAttenteFormules});
-    }finally{masquerAttenteFormules();occupe=false;}
+    }finally{if(!formulaireUnifieActif)document.body.classList.remove('lcdp-formulaire-unifie');masquerAttenteFormules();occupe=false;}
   }
 
   async function demarrer(contexte={}){
