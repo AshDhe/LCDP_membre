@@ -435,31 +435,55 @@
       window.location.replace(nettoyerBaseUrl(active.publicBase)+"/");
       return false;
     }
-    // Wake Lock exclusivement pour le porteur MA CLÉ exclu par RECOVERY.
+    // Signal applicatif et Wake Lock exclusivement pour le porteur MA CLÉ exclu par RECOVERY.
     function maintenirEcranRecovery(ecran) {
-      if (!navigator.wakeLock || typeof navigator.wakeLock.request !== "function") return;
-      let verrou=null, demande=false, pageActive=true;
-      const eligible=()=>pageActive && etatTerminal==="key_recovery" && ecran.isConnected && document.visibilityState==="visible";
+      let verrou=null, demande=false, pageActive=true, timer=null, envoi=false, arrete=false, relance=false;
+      const eligible=()=>!arrete && pageActive && etatTerminal==="key_recovery" && ecran.isConnected && document.visibilityState==="visible";
       async function liberer() {
         const ancien=verrou;verrou=null;
         if(ancien && !ancien.released){try{await ancien.release();}catch{}}
       }
+      function arreterTimer(){if(timer!==null){window.clearInterval(timer);timer=null;}}
+      async function signaler() {
+        if(!eligible())return;
+        if(envoi){relance=true;return;}
+        envoi=true;
+        const controle=new AbortController();
+        const delai=window.setTimeout(()=>controle.abort(),10000);
+        try {
+          const r=await fetchBrut(WORKERS.connexionMembre+"/recovery-screen-signal",{
+            method:"POST",credentials:"include",cache:"no-store",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({wakeLock:!!verrou&&!verrou.released}),
+            signal:controle.signal
+          });
+          if(r.status===410||r.status===403){arrete=true;arreterTimer();void liberer();}
+        }catch{/* Le signal est facultatif : le blocage reste effectif. */}
+        finally{window.clearTimeout(delai);envoi=false;if(relance){relance=false;void signaler();}}
+      }
       async function maintenir() {
-        if(!eligible() || demande || (verrou && !verrou.released)) return;
+        if(!eligible() || demande || (verrou && !verrou.released) ||
+          !navigator.wakeLock || typeof navigator.wakeLock.request !== "function") return;
         demande=true;
         try {
           const nouveau=await navigator.wakeLock.request("screen");
           if(!eligible()){if(!nouveau.released)await nouveau.release();return;}
           if(nouveau.released)return;
           verrou=nouveau;
-          nouveau.addEventListener("release",()=>{if(verrou===nouveau)verrou=null;},{once:true});
+          nouveau.addEventListener("release",()=>{if(verrou===nouveau){verrou=null;void signaler();}},{once:true});
+          void signaler();
         } catch { /* Le refus système ne modifie pas le blocage RECOVERY. */ }
         finally {demande=false;}
       }
-      document.addEventListener("visibilitychange",()=>{if(eligible())void maintenir();else void liberer();});
-      window.addEventListener("pagehide",()=>{pageActive=false;void liberer();});
-      window.addEventListener("pageshow",()=>{pageActive=true;void maintenir();});
-      void maintenir();
+      function activer(){
+        if(!eligible())return;
+        if(timer===null)timer=window.setInterval(()=>{if(eligible())void signaler();else arreterTimer();},60000);
+        void signaler();void maintenir();
+      }
+      document.addEventListener("visibilitychange",()=>{if(eligible())activer();else{arreterTimer();void liberer();}});
+      window.addEventListener("pagehide",()=>{pageActive=false;arreterTimer();void liberer();});
+      window.addEventListener("pageshow",()=>{pageActive=true;activer();});
+      activer();
     }
     async function infractionRecovery() {
       if(!etatTerminalCle("key_recovery"))return false;
