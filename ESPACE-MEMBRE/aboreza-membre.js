@@ -1245,6 +1245,7 @@
       const enteteCompact=contexteCommande==='Membre bienfaiteur'&&(etape>1||actionPrincipale==='bon');
       const etiquette=elem('span',enteteCompact?'lcdp-etiquette-statut-membre lcdp-etiquette-statut-membre--compacte':'lcdp-etiquette-statut-membre',contexteCommande.toUpperCase());
       if(actionPrincipale==='bon'&&enteteCompact)titreElement.className='lcdp-box-formulaire__title';
+      else if(enteteCompact&&!recapBienfaiteur)titreElement.classList.add('lcdp-boxtext__title--compact');
       if(recapBienfaiteur&&actionPrincipale!=='bon')titreElement.className='lcdp-text-strong-lead lcdp-text-muted';
       // L'en-tête du bon réserve une place à la croix ; ici la navigation est symétrique.
       const entete=elem('header','lcdp-paiement-refonte__contenu');
