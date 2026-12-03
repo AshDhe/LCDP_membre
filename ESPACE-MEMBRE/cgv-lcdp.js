@@ -168,7 +168,7 @@
       status.hidden = true;
       if (/^#article-\d+$/.test(location.hash)) {
         const cible=document.getElementById(location.hash.slice(1));
-        if(cible && (location.hash!=='#article-10' || data.blocs[9]?.id==='bloc-15-15')) requestAnimationFrame(()=>cible.scrollIntoView({block:'start'}));
+        if(cible && (location.hash!=='#article-10' || data.blocs[9]?.id==='bloc-15-15') && (location.hash!=='#article-12' || data.blocs[11]?.id==='bloc-16')) requestAnimationFrame(()=>cible.scrollIntoView({block:'start'}));
       }
 
       (window.LCDP_affichagesLegauxEnAttente ||= []).push('cgv');
