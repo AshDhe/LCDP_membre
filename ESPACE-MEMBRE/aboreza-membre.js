@@ -1277,6 +1277,10 @@
         if(actionPrincipale!=='bon')entete.append(navigation);else titreElement.textContent='BON DE COMMANDE';
       }
       const contenu=elem('div','lcdp-paiement-refonte__contenu');
+      if(contexteCommande==='Membre bienfaiteur'){
+        recap.classList.add('lcdp-paiement-refonte--bienfaiteur');
+        contenu.classList.add('lcdp-box-formulaire--lecture-compacte','lcdp-box-formulaire--lecture-dense');
+      }
       const pied=elem('footer','lcdp-paiement-refonte__pied');
       // Le composant CHOIX possède deux colonnes de largeur identique.
       if(recapBienfaiteur){
@@ -1376,9 +1380,8 @@
         actions.replaceChildren(annuler,suivant);
       };
       const liste=(fields,lignes)=>{
-        const lectureCompacte=elem('div','lcdp-box-formulaire--lecture-compacte');
         const groupe=elem('div','lcdp-box-formulaire__fields');
-        lectureCompacte.append(groupe);fields.append(lectureCompacte);
+        fields.append(groupe);
         for(const [nom,valeur,action] of lignes){
           const champ=modeleChamp.cloneNode(true);
           const zone=champ.querySelector('[data-lcdp-champ-label-zone]');
@@ -1394,13 +1397,13 @@
         }
         return groupe;
       };
-      const mentionCGV=(actions,article,objet)=>{
-        const mention=elem('p','lcdp-box-formulaire__note lcdp-box-formulaire__note--after-control');
+      const mentionCGV=(fields,article,objet)=>{
+        const mention=elem('p','lcdp-box-formulaire__note');
         const cgv=elem('a','','CGV');
         cgv.href=window.LCDP_urlMembre('/ESPACE-MEMBRE/cgv-lcdp.html')+'#article-'+article;
         cgv.target='_blank';cgv.rel='noopener noreferrer';
         mention.append(cgv,' applicables ('+objet+')');
-        actions.after(mention);
+        fields.append(mention);
       };
       const prix=(parent,lignes)=>{
         const bloc=elem('div','lcdp-paiement-refonte__prix lcdp-paiement-refonte__prix--ventilation');
@@ -1433,12 +1436,12 @@
           groupe.firstElementChild.classList.add('lcdp-aboreza-preparation__regle--alerte');
           prix(fields,[['Montant TTC',euroBienfaiteur(offre.prix)],['TVA '+offre.tauxTva+' %',euroBienfaiteur(tva)],['Montant HT',euroBienfaiteur(ht)]]);
           navigation(actions,finir);
-          mentionCGV(actions,10,'souscription d’un abonnement');
+          mentionCGV(fields,10,'souscription d’un abonnement');
         }},
         {titre:'DFA personnelle',actionPrincipale:'confirmer',installer:(fields,actions,finir)=>{
           prix(fields,[['Montant versé',euroBienfaiteur(dfa)],['TVA non applicable','—'],['Montant HT',euroBienfaiteur(dfa)]]);
           navigation(actions,finir);
-          mentionCGV(actions,12,'DFA personnelle');
+          mentionCGV(fields,12,'DFA personnelle');
         }},
         {titre:'Récapitulatif de votre commande',actionPrincipale:'confirmer',installer:(fields,actions,finir)=>{
           const confirmer=actions.querySelector('[data-lcdp-dialogue-action="confirmer"]');
@@ -1457,14 +1460,9 @@
           const repliable=modifiable&&Boolean(idRepli);
           const section=elem('section','lcdp-box-formulaire--lecture-compacte lcdp-paiement-refonte__section');
           const groupe=elem('div','lcdp-box-formulaire__fields');
-          const heading=elem('h3',repliable?'lcdp-boxtext__title':'lcdp-box-champ-formulaire__heading',titre);
-          if(repliable){
-            section.classList.add('lcdp-box-formulaire');
-            heading.id='lcdp-bienfaiteur-'+idRepli;
-            section.append(heading,groupe);
-          }else{
-            groupe.append(heading);section.append(groupe);
-          }
+          const heading=elem('h3','lcdp-box-champ-formulaire__heading',titre);
+          if(repliable)heading.id='lcdp-bienfaiteur-'+idRepli;
+          section.append(heading,groupe);
           fields.append(section);
           return {section,groupe,heading};
         };
