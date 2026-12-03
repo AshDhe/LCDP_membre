@@ -1258,7 +1258,16 @@
       navigation.replaceChildren(nav);
       const statut=elem('div','lcdp-actions-centrees');
       statut.append(etiquette);
-      entete.append(titreElement,statut);if(actionPrincipale!=='bon')entete.append(navigation);else titreElement.textContent='BON DE COMMANDE';
+      if(contexteCommande==='Membre bienfaiteur'&&actionPrincipale!=='bon'){
+        const identification=elem('div','lcdp-paiement-refonte__identification');
+        identification.append(titreElement,statut);
+        navigation.classList.add('lcdp-box-carousel--progression');
+        progression.classList.add('lcdp-step-progress__badge--texte');
+        entete.append(identification,navigation);
+      }else{
+        entete.append(titreElement,statut);
+        if(actionPrincipale!=='bon')entete.append(navigation);else titreElement.textContent='BON DE COMMANDE';
+      }
       const contenu=elem('div','lcdp-paiement-refonte__contenu');
       const pied=elem('footer','lcdp-paiement-refonte__pied');
       // Le composant CHOIX possède deux colonnes de largeur identique.
