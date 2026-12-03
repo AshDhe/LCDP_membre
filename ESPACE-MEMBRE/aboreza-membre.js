@@ -1470,10 +1470,10 @@
           const actualiser=()=>{
             const messages=[];
             if(!adresseValide())messages.push('Vous devez renseigner votre adresse de facturation.');
-            else if(fields.querySelector('input[type="text"]'))messages.push('Vous devez enregistrer votre adresse de facturation.');
+            else if(fields.querySelector('input[type="text"]'))messages.push('Vous devez renseigner votre adresse de facturation.');
             if(!accepte)messages.push('Vous devez accepter la déclaration.');
             confirmer.disabled=messages.length>0;
-            texteIndication.textContent=messages.join(' ');
+            texteIndication.replaceChildren(...messages.flatMap((message,i)=>i?[elem('br'),document.createTextNode(message)]:[document.createTextNode(message)]));
             indication.hidden=!messages.length;
           };
           afficherRecapitulatif(fields,true,actualiser);
