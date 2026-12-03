@@ -13,11 +13,22 @@
   let occupe = false;
   let bandeau = null;
   let attenteFormules = null;
+  let gardeRetourNavigateur = false;
   function protegerRetourNavigateur() {
-    window.LCDP_origineCommande.verrouiller();
-  }
-  function libererNavigationSiFerme() {
-    if(!occupe&&!courant)window.LCDP_origineCommande.deverrouiller();
+    if (!gardeRetourNavigateur) {
+      window.addEventListener('popstate', () => {
+        const slot = document.getElementById('lcdp-aboreza-workflow-slot');
+        if (occupe || courant || (slot && !slot.hidden && slot.childElementCount)) {
+          // Un tunnel ouvert depuis une autre page revient à cette page.
+          if (bridge()?.retourBoutique?.() === true) return;
+          window.history.pushState({ ...window.history.state, lcdpAboreza: true }, '', window.location.href);
+        }
+      });
+      gardeRetourNavigateur = true;
+    }
+    if (!window.history.state?.lcdpAboreza) {
+      window.history.pushState({ ...window.history.state, lcdpAboreza: true }, '', window.location.href);
+    }
   }
 
   // Spinner HTML commun à PLANIFIER : aucun fichier GIF/SVG d'attente externe.
@@ -193,7 +204,7 @@
         resolve(valeur);
       };
       const esc = evenement => {
-        if (evenement.key === 'Escape') { evenement.preventDefault(); evenement.stopPropagation(); }
+        if (evenement.key === 'Escape') { evenement.preventDefault(); finir(null); }
       };
       fermeture.addEventListener('click', () => finir(null));
       workflow.addEventListener('keydown', esc);
@@ -246,7 +257,7 @@
         resolve(valeur);
       };
       const clavier = evenement => {
-        if (evenement.key === 'Escape') { evenement.preventDefault(); evenement.stopPropagation(); }
+        if (evenement.key === 'Escape') { evenement.preventDefault(); fermer(null); }
       };
       for (const choixAction of [...choix].sort((a, b) => Number(Boolean(a.primaire)) - Number(Boolean(b.primaire)))) {
         const action = elem('button', 'lcdp-dialogue-ref__bouton ' +
@@ -885,7 +896,6 @@
     // Fermer depuis le calendrier de commande ne supprime pas le panier.
     if (bridge()?.retourBoutique?.() === true) return;
     courant=null;bridge()?.changerMode?.(false);miseAJourBandeau();bridge()?.viderCache?.();
-    libererNavigationSiFerme();
     const parts=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit'}).formatToParts(new Date());
     const v=x=>parts.find(p=>p.type===x)?.value;
     await bridge()?.allerMois?.(v('year')+'-'+v('month'));
@@ -1043,7 +1053,7 @@
         if(focusAvant?.isConnected&&typeof focusAvant.focus==='function')focusAvant.focus();
         resolve(valeur);
       };
-      const esc=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();}};
+      const esc=e=>{if(e.key==='Escape'){e.preventDefault();finir(null);}};
       try{
         precedent.addEventListener('click',()=>{if(etape>1&&!precedent.disabled)finir('retour');});
         suivant.addEventListener('click',()=>{if(etape<etapeMax&&etape<4&&!suivant.disabled)finir('avance');});
@@ -1189,7 +1199,7 @@
       }
     }catch(e){
       await bridge()?.informer?.(e.message||'Le parcours membre bienfaiteur est indisponible.',{titre:'Information',libelleBouton:'Fermer',onAffiche:masquerAttenteFormules});
-    }finally{masquerAttenteFormules();occupe=false;libererNavigationSiFerme();}
+    }finally{masquerAttenteFormules();occupe=false;}
   }
 
   async function demarrer(contexte={}){
@@ -1316,7 +1326,7 @@
       masquerAttenteFormules();
       await bridge()?.alerter?.(e.message||'Erreur ABO-RÉZA.');
     }
-    finally{if (!navigationPaiementEnCours) masquerAttenteFormules();occupe=false;if(!navigationPaiementEnCours)libererNavigationSiFerme();}
+    finally{if (!navigationPaiementEnCours) masquerAttenteFormules();occupe=false;}
   }
   async function selectionnerAcces(choix){
     if(!courant||occupe)return;
@@ -1359,7 +1369,7 @@
         await miseAJour;
         await dialogue;
       }
-    }finally{masquerAttenteFormules();occupe=false;libererNavigationSiFerme();}
+    }finally{masquerAttenteFormules();occupe=false;}
   }
   async function afficherRecap(p) {
     if (typeof window.LCDP_PAIEMENT?.ouvrirBonCommande !== 'function') {
