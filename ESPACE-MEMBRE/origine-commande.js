@@ -67,56 +67,5 @@
   }
   function quitter(source=lire()){const u=destination(source);if(!u)return false;location.replace(u);return true;}
   function rafraichissement(){return performance.getEntriesByType?.('navigation')?.[0]?.type==='reload';}
-  // Verrou de navigation de l'application, indépendant du panier et du paiement.
-  // Les slots restent visibles : inert neutralise les clics et le focus, y compris
-  // pour les fragments chargés ultérieurement dans le bandeau et le footer.
-  const navigationGenerale="#lcdp-bandeau-slot,#lcdp-footer-slot";
-  let verrouActif=false,etatSlots=new Map(),etatHistorique=null;
-  function neutraliserNavigation(){
-    for(const slot of document.querySelectorAll(navigationGenerale)){
-      if(!etatSlots.has(slot))etatSlots.set(slot,slot.inert);
-      slot.inert=true;
-    }
-  }
-  function bloquerNavigation(event){
-    if(!verrouActif)return;
-    const element=event.target?.closest?.(navigationGenerale);
-    if(element){event.preventDefault();event.stopImmediatePropagation();}
-  }
-  function bloquerEchap(event){
-    if(!verrouActif||event.key!=="Escape")return;
-    event.preventDefault();event.stopImmediatePropagation();
-  }
-  function garderHistorique(){
-    if(!verrouActif)return;
-    // Le navigateur reste libre de fermer son onglet ou de recharger la page.
-    // Dans le document courant, Retour/Avance ne constitue pas une action métier.
-    history.pushState({...etatHistorique,...history.state,lcdpCommandeVerrou:true},"",location.href);
-  }
-  function verrouiller(){
-    if(verrouActif){neutraliserNavigation();return;}
-    verrouActif=true;
-    neutraliserNavigation();
-    etatHistorique={...history.state};
-    document.addEventListener("click",bloquerNavigation,true);
-    document.addEventListener("auxclick",bloquerNavigation,true);
-    window.addEventListener("keydown",bloquerEchap,true);
-    window.addEventListener("popstate",garderHistorique);
-    if(!history.state?.lcdpCommandeVerrou)
-      history.pushState({...history.state,lcdpCommandeVerrou:true},"",location.href);
-  }
-  function deverrouiller(){
-    if(!verrouActif)return;
-    verrouActif=false;
-    for(const [slot,inert] of etatSlots)slot.inert=inert;
-    etatSlots.clear();
-    document.removeEventListener("click",bloquerNavigation,true);
-    document.removeEventListener("auxclick",bloquerNavigation,true);
-    window.removeEventListener("keydown",bloquerEchap,true);
-    window.removeEventListener("popstate",garderHistorique);
-    const etat={...history.state};delete etat.lcdpCommandeVerrou;
-    history.replaceState(etat,"",location.href);
-    etatHistorique=null;
-  }
-  window.LCDP_origineCommande=Object.freeze({lire,transmettre,destination,quitter,rafraichissement,verrouiller,deverrouiller});
+  window.LCDP_origineCommande=Object.freeze({lire,transmettre,destination,quitter,rafraichissement});
 })();
