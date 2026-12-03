@@ -606,7 +606,7 @@
         throw Error('Structure du calendrier de démarrage ABO-RÉZA incomplète.');
       }
 
-      const badge = elem('span', 'lcdp-aboreza-demarrage__badge', 'Abonnement ' + nomFormule(offre.formule));
+      const badge = elem('span', 'lcdp-ui-badge lcdp-ui-badge--amber lcdp-ui-badge--demarrage lcdp-aboreza-demarrage__badge', 'Abonnement ' + nomFormule(offre.formule));
       entete.prepend(badge);
       meta.textContent = 'Choisissez le début de votre abonnement.';
       const dates = Array.isArray(offre.debuts) ? offre.debuts : [];
