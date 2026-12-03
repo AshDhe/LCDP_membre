@@ -703,7 +703,7 @@
     try {
       const situation = await lireSituationDaSouscription();
       if (situation.type === "validee") {
-        const params = new URLSearchParams({mode:"aboreza"});
+        const params = new URLSearchParams({mode:"aboreza",origine:"abonnement"});
         if (CODES_OFFRES_AFFICHEES.includes(formuleSouhaitee)) {
           params.set("origine","tabloabo");
           params.set("formule",formuleSouhaitee);
