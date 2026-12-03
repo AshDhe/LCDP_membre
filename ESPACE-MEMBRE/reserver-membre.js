@@ -210,8 +210,8 @@
     return window.LCDP_controleCommande?.situation(etat) || "inconnu";
   }
 
-  async function verifierComptePourCommande(onAffiche) {
-    const etat = await chargerEtatMembre();
+  async function verifierComptePourCommande(onAffiche, etatVerifie = null) {
+    const etat = etatVerifie || await chargerEtatMembre();
     const situation = situationComptePourCommande(etat);
     if (situation === "actif") return "autorise";
     let choix;
@@ -399,12 +399,22 @@
     }
 
     try {
-      // Vérification de session et construction de la grille indépendantes.
-      const [etat] = await Promise.all([
-        chargerEtatMembre(),
-        ouvrirPlanningGeneralVierge()
-      ]);
+      // PLANIFIER lui-même exige un compte actif, avant toute lecture de planning.
+      // Le cadre de consultation garde sa navigation ; seuls les sous-tunnels la masquent.
+      const etat = await chargerEtatMembre();
+      if (situationComptePourCommande(etat) !== "actif") {
+        const main = document.querySelector(".lcdp-planifier-wrapper > .lcdp-site-main");
+        if (main) { main.hidden = true; main.inert = true; }
+        const resultat = await verifierComptePourCommande(revelerEntree, etat);
+        if (resultat !== "navigation_sortie") {
+          quitterEntreeAboReza(retourBoutiqueAboReza
+            ? destinationRetourBoutiqueAboReza(retourBoutiqueAboReza)
+            : construireUrlMembre("/ESPACE-MEMBRE/accueil-membre.html"));
+        }
+        return;
+      }
       etatMembre = etat;
+      await ouvrirPlanningGeneralVierge();
       afficherEtatMembre(etatMembre);
       document.querySelectorAll(".lcdp-planifier-filtre--coach").forEach(bouton => {
         bouton.setAttribute("aria-disabled", String(!abonnementPermanentActifCoach(etatMembre)));

@@ -121,6 +121,19 @@
     pageInitialisee = true;
 
     try {
+      // Même autorisation d'ouverture que PLANIFIER, y compris par URL directe.
+      const controle = window.LCDP_controleCommande;
+      if (!controle?.verifierOuverture) throw Error("Contrôle du compte indisponible.");
+      const resultat = await controle.verifierOuverture({
+        origine:"planifier",
+        onAffiche:()=>document.documentElement.classList.add("lcdp-planning-membre-ready")
+      });
+      if (resultat !== "autorise") {
+        if (resultat !== "navigation_sortie") {
+          window.location.replace(construireUrlMembre("/ESPACE-MEMBRE/accueil-membre.html"));
+        }
+        return;
+      }
       await initialiserBandeau();
       await initialiserFooter();
 
