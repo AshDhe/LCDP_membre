@@ -983,41 +983,62 @@
     return identite;
   }
   // Même coque et même montage que les étapes ABO-RÉZA, sans formulaire enveloppant.
-  function ecranBienfaiteur(modeleBon,modeleBarre,modeleFleches,etape,etapeMax,titre,installer){
+  function ecranBienfaiteur(modeleBon,modeleChoix,modeleCarrousel,contexteCommande,etape,etapeMax,titre,installer){
     return new Promise((resolve,reject)=>{
       const slot=document.getElementById('lcdp-aboreza-workflow-slot');
       const conteneur=slot?.closest('.lcdp-planifier-wrapper .lcdp-page-content');
       if(!slot||!conteneur){reject(Error('Wrapper de commande ABO-RÉZA introuvable.'));return;}
-      const {workflow,objet:recap}=monterWorkflow(modeleBon,'recapitulatif','Souscription membre bienfaiteur');
+      const {workflow,objet:recap}=monterWorkflow(modeleBon,'recapitulatif','Commande — '+contexteCommande);
       workflow.classList.add('lcdp-aboreza-workflow-interne','lcdp-aboreza-recapitulatif');
       workflow.setAttribute('role','region');
       workflow.removeAttribute('aria-modal');
       recap.classList.add('lcdp-workflow-abonnement-box--recapitulatif','lcdp-paiement-refonte');
       const carte=recap.querySelector('.lcdp-box-card-recaporder__card');
-      const titreElement=recap.querySelector('.lcdp-box-card-recaporder__title');
-      const actions=recap.querySelector('.lcdp-box-card-recaporder__actions');
-      const barre=modeleBarre.cloneNode(true);
-      const nav=barre.querySelector('[data-lcdp-commande-bar-actions]');
-      const precedent=modeleFleches.querySelector('[data-lcdp-calendrier-mois-prev]')?.cloneNode(true);
-      const suivant=modeleFleches.querySelector('[data-lcdp-calendrier-mois-next]')?.cloneNode(true);
-      if(!carte||!titreElement||!actions||!nav||!precedent||!suivant){reject(Error('Structure du bon de commande incomplète.'));return;}
-      titreElement.textContent='Souscription membre bienfaiteur';
+      // Les actions intermédiaires ne sont pas celles du règlement du bon.
+      const actions=modeleChoix.querySelector('.lcdp-dialogue-ref__actions--choix')?.cloneNode(true);
+      const navigation=modeleCarrousel.cloneNode(true);
+      const precedent=navigation.querySelector('[data-lcdp-carousel-prev]');
+      const suivant=navigation.querySelector('[data-lcdp-carousel-next]');
+      const centre=navigation.querySelector('[data-lcdp-carousel-dots]');
+      if(!carte||!actions||!centre||!precedent||!suivant){reject(Error('Composants de commande incomplets.'));return;}
+      const titreElement=elem('h2','lcdp-mention-connexion','COMMANDE');
+      const etiquette=elem('span','lcdp-etiquette-statut-membre',contexteCommande.toUpperCase());
       const entete=elem('header','lcdp-paiement-refonte__entete');
-      const sousTitre=elem('p','lcdp-paiement-refonte__periode',titre);
-      precedent.removeAttribute('data-lcdp-calendrier-mois-prev');
-      suivant.removeAttribute('data-lcdp-calendrier-mois-next');
+      const sousTitre=elem('h3','lcdp-text-strong-left',titre);
+      const nav=elem('div','lcdp-box-carousel__navigation');
+      // Reprendre exactement le chevron compact de 01-carrousel.js.
+      function chevron(bouton,direction){
+        const ns='http://www.w3.org/2000/svg';
+        const svg=document.createElementNS(ns,'svg');
+        for(const [k,v] of Object.entries({viewBox:'0 0 12 12',width:'10',height:'10','aria-hidden':'true',focusable:'false'}))svg.setAttribute(k,v);
+        svg.classList.add('lcdp-box-carousel__chevron');
+        const trace=document.createElementNS(ns,'path');
+        for(const [k,v] of Object.entries({d:direction==='prev'?'M 8 2 L 4 6 L 8 10':'M 4 2 L 8 6 L 4 10',fill:'none',stroke:'currentColor','stroke-width':'1.7','stroke-linecap':'round','stroke-linejoin':'round'}))trace.setAttribute(k,v);
+        svg.append(trace);bouton.replaceChildren(svg);
+      }
+      chevron(precedent,'prev');chevron(suivant,'next');
+      precedent.removeAttribute('data-lcdp-carousel-prev');
+      suivant.removeAttribute('data-lcdp-carousel-next');
+      navigation.removeAttribute('aria-roledescription');
+      navigation.setAttribute('data-lcdp-carousel-initialise','true');
       precedent.setAttribute('aria-label','Étape précédente');
       suivant.setAttribute('aria-label','Étape suivante déjà parcourue');
       precedent.disabled=etape<=1;
       suivant.disabled=etape>=etapeMax||etape>=4;
       const progression=elem('span','lcdp-step-progress__badge','Étape '+etape+' / 4');
       progression.setAttribute('aria-live','polite');
-      nav.append(precedent,progression,suivant);
-      barre.setAttribute('aria-label','Navigation entre les étapes');
-      entete.append(titreElement,sousTitre,barre);
+      centre.replaceChildren(progression);
+      centre.setAttribute('aria-label','Progression de la commande');
+      nav.append(precedent,centre,suivant);
+      nav.setAttribute('aria-label','Navigation entre les étapes');
+      navigation.replaceChildren(nav);
+      const statut=elem('div','lcdp-actions-centrees');
+      statut.append(etiquette);
+      entete.append(titreElement,statut,navigation);
       const contenu=elem('div','lcdp-paiement-refonte__contenu');
       const pied=elem('footer','lcdp-paiement-refonte__pied');
-      // Les boutons canoniques sont conservés pour chaque étape.
+      // Le composant CHOIX possède deux colonnes de largeur identique.
+      contenu.append(sousTitre);
       pied.append(actions);
       carte.replaceChildren(entete,contenu,pied);
       const masques=[...conteneur.children].filter(element=>element!==slot).map(element=>({element,hidden:element.hidden}));
@@ -1053,12 +1074,13 @@
     try{
       afficherAttenteFormules('Chargement du parcours bienfaiteur');
       await chargerTemplates();
-      const [identite,offre,modeleBon,modeleChamp,modeleBarre,modeleFleches]=await Promise.all([
+      const contexteCommande='Membre bienfaiteur';
+      const [identite,offre,modeleBon,modeleChamp,modeleChoix,modeleCarrousel]=await Promise.all([
         lireIdentiteBienfaiteur(),lireOffreBienfaiteur(),
         lireObjet('/HTMLBASE/objet-bon-de-commande.html','[data-lcdp-box-card-recaporder]'),
         lireObjet('/HTMLBASE/03-champ-formulaire.html','[data-lcdp-box-champ-formulaire]'),
-        lireObjet('/HTMLBASE/04-commande-bar.html','[data-lcdp-box-commande-bar]'),
-        lireObjet('/HTMLBASE/04-calendrier-mois.html','.lcdp-box-calendrier-mois__navigation')
+        lireObjet('/HTMLBASE/02-dialogue-question-choix.html','[data-lcdp-dialogue-reference="choix"]'),
+        lireObjet('/HTMLBASE/01-box-carrousel.html','[data-lcdp-box-carousel]')
       ]);
       const dfa=offre.dfa,total=offre.prix+dfa;
       const ht=Math.round(offre.prix*100/110),tva=offre.prix-ht;
@@ -1067,7 +1089,7 @@
       let etape=offre.reprise?4:1,etapeMax=etape,accepte=Boolean(offre.reprise);
       const transition=(finir,valeur)=>{afficherAttenteFormules('Chargement de l’étape');finir(valeur);};
       const navigation=(actions,finir)=>{
-        const suivant=actions.querySelector('[data-lcdp-recaporder-pay]'),annuler=actions.querySelector('[data-lcdp-recaporder-cancel]');
+        const suivant=actions.querySelector('[data-lcdp-dialogue-action="confirmer"]'),annuler=actions.querySelector('[data-lcdp-dialogue-action="annuler"]');
         if(!suivant||!annuler)throw Error('Actions de commande indisponibles.');
         suivant.textContent='Continuer';annuler.textContent=offre.reprise?'Fermer':'Annuler';
         suivant.addEventListener('click',()=>transition(finir,'suivant'));
@@ -1084,7 +1106,8 @@
           const controle=champ.querySelector('[data-lcdp-champ-control]');
           if(!zone||!controle)throw Error('Champ de formulaire propriétaire incomplet.');
           const libelle=elem('span','lcdp-box-champ-formulaire__label',nom);
-          const lecture=elem('span','lcdp-box-champ-formulaire__lecture',valeur);
+          const lecture=elem('span','lcdp-box-champ-formulaire__lecture');
+          lecture.append(elem('strong','',valeur));
           zone.append(libelle);
           controle.append(lecture);
           groupe.append(champ);
@@ -1093,22 +1116,22 @@
       while(etape){
         let suite;
         if(etape===1){
-          suite=await ecranBienfaiteur(modeleBon,modeleBarre,modeleFleches,1,etapeMax,'Informations personnelles',(fields,actions,finir)=>{
+          suite=await ecranBienfaiteur(modeleBon,modeleChoix,modeleCarrousel,contexteCommande,1,etapeMax,'Informations personnelles',(fields,actions,finir)=>{
             liste(fields,[['Nom',identite.nom],['Prénom',identite.prenom],['Email',identite.email]]);
             navigation(actions,finir);
           });
         }else if(etape===2){
-          suite=await ecranBienfaiteur(modeleBon,modeleBarre,modeleFleches,2,etapeMax,'Abonnement permanent',(fields,actions,finir)=>{
+          suite=await ecranBienfaiteur(modeleBon,modeleChoix,modeleCarrousel,contexteCommande,2,etapeMax,'Abonnement permanent',(fields,actions,finir)=>{
             liste(fields,[['Abonnement',offre.nom||'1A'],['Durée','1 an'],['Période',dateLibelle(offre.dateDebut)+' – '+dateLibelle(offre.dateFin)],['Tarif TTC',euroBienfaiteur(offre.prix)]]);
             navigation(actions,finir);
           });
         }else if(etape===3){
-          suite=await ecranBienfaiteur(modeleBon,modeleBarre,modeleFleches,3,etapeMax,'DFA personnelle',(fields,actions,finir)=>{
+          suite=await ecranBienfaiteur(modeleBon,modeleChoix,modeleCarrousel,contexteCommande,3,etapeMax,'DFA personnelle',(fields,actions,finir)=>{
             liste(fields,[['Dotation financière annuelle personnelle',euroBienfaiteur(dfa)]]);
             navigation(actions,finir);
           });
         }else{
-          suite=await ecranBienfaiteur(modeleBon,modeleBarre,modeleFleches,4,etapeMax,'Récapitulatif de commande',(fields,actions,finir)=>{
+          suite=await ecranBienfaiteur(modeleBon,modeleChoix,modeleCarrousel,contexteCommande,4,etapeMax,'Récapitulatif de commande',(fields,actions,finir)=>{
             const contenu=fields;
             const rubrique=(titre,lignes,totalFinal=false)=>{
               const section=elem('section','lcdp-paiement-refonte__section');
@@ -1135,8 +1158,8 @@
             const texte=elem('span','');
             engagement.split('\n\n').forEach(p=>texte.append(elem('p','',p)));
             label.append(check,texte);section.append(label);contenu.append(section);
-            const payer=actions.querySelector('[data-lcdp-recaporder-pay]');
-            const retour=actions.querySelector('[data-lcdp-recaporder-cancel]');
+            const payer=actions.querySelector('[data-lcdp-dialogue-action="confirmer"]');
+            const retour=actions.querySelector('[data-lcdp-dialogue-action="annuler"]');
             if(!payer||!retour)throw Error('Actions de commande indisponibles.');
             payer.textContent='Payer';retour.textContent=offre.reprise?'Fermer':'Annuler';
             payer.disabled=!accepte;
