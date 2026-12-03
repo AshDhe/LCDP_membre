@@ -24,7 +24,36 @@
  function blocked(){render('Compte indisponible','Ce compte nécessite une intervention de l’administrateur du club.');}
  function waiting(){render('Compte en cours de récupération','L’accès à ce compte est momentanément réservé à la personne ayant lancé sa récupération.');}
  const connexion='https://lacleduparc.fr/ESPACE-PUBLIC/connexion-membre.html';
- function attenteSuite(){render('Récupération de votre compte','Compte récupéré.');}
+ function attenteSuite(){
+  root.replaceChildren();
+  const header=document.createElement('header');header.className='lcdp-box-formulaire__header';
+  const h=document.createElement('h1');h.textContent='Récupération de votre compte';header.append(h);
+  const form=document.createElement('form');form.className='lcdp-box-formulaire__fields';
+  const champ=document.createElement('div');champ.className='lcdp-box-champ-formulaire';
+  const label=document.createElement('p');label.textContent='Nouvelle adresse e-mail';
+  const email=document.createElement('input');email.type='email';email.id='lcdp-recovery-email';email.autocomplete='email';email.maxLength=254;email.required=true;email.setAttribute('aria-label','Nouvelle adresse e-mail');email.className='lcdp-box-champ-formulaire__control';champ.append(label,email);
+  const confirmation=document.createElement('p');confirmation.className='lcdp-box-champ-formulaire__checkbox-line';
+  const ck=document.createElement('input');ck.type='checkbox';ck.id='lcdp-recovery-email-unique';ck.required=true;
+  const texte=document.createElement('label');texte.htmlFor=ck.id;texte.textContent='Je confirme être l’unique utilisateur de cette adresse e-mail.';confirmation.append(ck,texte);
+  const note=document.createElement('p');note.textContent='Un lien de sécurisation est envoyé à votre nouvelle adresse e-mail.';
+  const statut=document.createElement('p');statut.setAttribute('role','status');statut.hidden=true;
+  const actions=document.createElement('div');actions.className='lcdp-box-formulaire__actions';
+  const submit=document.createElement('button');submit.type='submit';submit.className='lcdp-button lcdp-button-primary';submit.textContent='Valider';
+  actions.append(submit);form.append(header,champ,confirmation,note,statut,actions);root.append(form);
+  let enCours=false;
+  form.addEventListener('submit',async e=>{
+   e.preventDefault();if(enCours||!form.reportValidity())return;
+   enCours=true;submit.disabled=true;email.disabled=true;ck.disabled=true;statut.hidden=true;
+   let succes=false;
+   try{
+    const r=await fetch('https://maj-email-membre-api.lacleduparc.fr/recovery',{...opts,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({emailmembre:email.value.trim(),unikuser:ck.checked}),signal:AbortSignal.timeout(20000)});
+    const d=await r.json().catch(()=>null);
+    if(!r.ok||d?.ok!==true)throw Error(d?.message||'Envoi non confirmé.');
+    succes=true;email.value='';render('Récupération de votre compte',d.message);
+   }catch(error){statut.textContent=error.message||'Envoi non confirmé.';statut.hidden=false;}
+   finally{enCours=false;if(!succes){submit.disabled=false;email.disabled=false;ck.disabled=false;}}
+  });
+ }
  async function informationIncorrecte(message){
   let dialogue=null;
   try{
