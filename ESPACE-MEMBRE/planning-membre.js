@@ -1128,17 +1128,8 @@
     surfaceFicheMesAcces = surface;
     declencheurFicheMesAcces = declencheur;
 
-    const attente = document.createElement("div");
-    attente.className = "lcdp-mes-acces-calque-attente";
-    attente.setAttribute("role", "status");
-    attente.setAttribute("aria-label", "Chargement du parc");
-    const spinnerOriginal = document.querySelector("#lcdp-planning-attente .lcdp-loading-spinner");
-    if (spinnerOriginal) {
-      attente.appendChild(spinnerOriginal.cloneNode(true));
-    } else {
-      attente.textContent = "Chargement du parc…";
-    }
-    hote.replaceChildren(attente);
+    const arreterAttente = afficherAttenteOuvertureInvites("Chargement du parc");
+    hote.replaceChildren();
     hote.hidden = false;
 
     try {
@@ -1200,12 +1191,13 @@
       shift.classList.add("lcdp-box-shift-detail-parc--visible");
       shift.removeAttribute("aria-hidden");
       shift.inert = false;
-      attente.remove();
       const main = hote.closest(".lcdp-site-main");
       if (main) main.scrollTop = 0;
     } catch (error) {
       if (generation === ouvertureFicheMesAcces) fermerVueFicheDansMesAcces();
       throw error;
+    } finally {
+      arreterAttente();
     }
   }
 
@@ -1804,21 +1796,30 @@
     }
   }
 
-  function afficherAttenteOuvertureInvites() {
-    // Réutiliser LE spinner pleine page de MES ACCÈS, sans créer d'overlay.
+  // Réutiliser le seul masque pleine page, déjà hors du wrapper MES ACCÈS.
+  const attentesMesAcces = new Map();
+  let etatAttenteMesAcces = null;
+  function afficherAttenteOuvertureInvites(libelle = "Chargement des invités") {
     const attente = document.getElementById("lcdp-planning-attente");
     if (!attente) return () => {};
-    const attenteDejaActive = attente.classList.contains("lcdp-attente--active");
-    const libelleInitial = attente.getAttribute("aria-label");
-    attente.setAttribute("aria-label", "Chargement des invités");
+    if (!attentesMesAcces.size) etatAttenteMesAcces = {
+      active: attente.classList.contains("lcdp-attente--active"),
+      libelle: attente.getAttribute("aria-label")
+    };
+    const id = Symbol();
+    attentesMesAcces.set(id, libelle);
+    attente.setAttribute("aria-label", libelle);
     attente.classList.add("lcdp-attente--active");
-    let terminee = false;
     return () => {
-      if (terminee) return;
-      terminee = true;
-      attente.classList.toggle("lcdp-attente--active", attenteDejaActive);
-      if (libelleInitial === null) attente.removeAttribute("aria-label");
-      else attente.setAttribute("aria-label", libelleInitial);
+      if (!attentesMesAcces.delete(id)) return;
+      if (attentesMesAcces.size) {
+        attente.setAttribute("aria-label", [...attentesMesAcces.values()].at(-1));
+        return;
+      }
+      attente.classList.toggle("lcdp-attente--active", etatAttenteMesAcces.active);
+      if (etatAttenteMesAcces.libelle === null) attente.removeAttribute("aria-label");
+      else attente.setAttribute("aria-label", etatAttenteMesAcces.libelle);
+      etatAttenteMesAcces = null;
     };
   }
 
@@ -2248,19 +2249,11 @@
     conteneur.dataset.lcdpPlanningVueSecondaire = "true";
     // Évite d'afficher une box vide pendant le chargement de son fragment.
     // Le spinner disparaît dès qu'un véritable composant est monté.
-    const attente = document.createElement("div");
-    attente.className = "lcdp-mes-acces-calque-attente";
-    attente.setAttribute("role", "status");
-    attente.setAttribute("aria-label", "Chargement");
-    const spinnerOriginal = document.querySelector("#lcdp-planning-attente .lcdp-loading-spinner");
-    attente.appendChild(spinnerOriginal
-      ? spinnerOriginal.cloneNode(true)
-      : document.createTextNode("Chargement…"));
-    conteneur.appendChild(attente);
+    const arreterAttente = afficherAttenteOuvertureInvites("Chargement");
     const surveillerContenu = new MutationObserver(() => {
-      if (Array.from(conteneur.children).some(element => element !== attente)) {
+      if (conteneur.childElementCount) {
         surveillerContenu.disconnect();
-        attente.remove();
+        arreterAttente();
       }
     });
     surveillerContenu.observe(conteneur, { childList: true });
@@ -2275,6 +2268,7 @@
         if (fermee) return;
         fermee = true;
         surveillerContenu.disconnect();
+        arreterAttente();
         conteneur.remove();
         precedentesVues.forEach(({element, hidden, inert}) => {
           if (element.isConnected) {
@@ -3095,13 +3089,7 @@
     surface.conteneur.replaceChildren(racine);
     const fermer = () => surface.fermer();
     fermerBouton.addEventListener("click",fermer);
-    const attente = document.createElement("div");
-    attente.className = "lcdp-invitation-attente";
-    attente.setAttribute("role","status");
-    attente.setAttribute("aria-label","Chargement des demandes D-ACTIF");
-    const spinner = document.querySelector("#lcdp-planning-attente .lcdp-loading-spinner");
-    if (spinner) attente.appendChild(spinner.cloneNode(true));
-    contenu.replaceChildren(attente);
+    const arreterAttente = afficherAttenteOuvertureInvites("Chargement des demandes D-ACTIF");
     try {
       const reponse = await fetch(ENDPOINT_INVITER_MEMBRE + "/duoactif/liste?idflux=" + encodeURIComponent(idflux),{
         method:"GET",credentials:"include",cache:"no-store",headers:{"Accept":"application/json"}
@@ -3110,6 +3098,7 @@
       if (!reponse.ok || data?.ok !== true || !Array.isArray(data.personnes)) {
         throw new Error(data?.message || "Liste D-ACTIF indisponible.");
       }
+      arreterAttente();
       const description = document.createElement("p");
       description.className = "lcdp-dactif-compteur";
       description.textContent = data.total + " demande(s) D-ACTIF en cours pour ce parc.";
@@ -3188,6 +3177,8 @@
     } catch(erreur) {
       fermer();
       throw erreur;
+    } finally {
+      arreterAttente();
     }
   }
 
@@ -3724,13 +3715,7 @@
     if (!surface) return null;
     // Montrer uniquement le spinner officiel pendant le chargement,
     // sans texte provisoire et sans recouvrir le formulaire une fois monté.
-    const chargement = document.createElement("div");
-    chargement.className = "lcdp-invitation-attente";
-    chargement.setAttribute("role", "status");
-    chargement.setAttribute("aria-label", "Chargement du formulaire Inviter");
-    const spinnerReference = document.querySelector("#lcdp-planning-attente .lcdp-loading-spinner");
-    if (spinnerReference) chargement.appendChild(spinnerReference.cloneNode(true));
-    surface.conteneur.appendChild(chargement);
+    const arreterAttente = afficherAttenteOuvertureInvites("Chargement du formulaire Inviter");
     let terminer;
     let terminee = false;
     const fin = new Promise(resolve => { terminer = resolve; });
@@ -3827,8 +3812,10 @@
         confirmerQuitter: confirmerQuitterInvitationSansEnregistrer,
         fermer
       });
+    arreterAttente();
     return fin;
     } catch (erreur) {
+      arreterAttente();
       fermer();
       throw erreur;
     }
