@@ -21,13 +21,13 @@
         if (occupe || courant || (slot && !slot.hidden && slot.childElementCount)) {
           // Un tunnel ouvert depuis une autre page revient à cette page.
           if (bridge()?.retourBoutique?.() === true) return;
-          window.history.pushState({ lcdpAboreza: true }, '', window.location.href);
+          window.history.pushState({ ...window.history.state, lcdpAboreza: true }, '', window.location.href);
         }
       });
       gardeRetourNavigateur = true;
     }
     if (!window.history.state?.lcdpAboreza) {
-      window.history.pushState({ lcdpAboreza: true }, '', window.location.href);
+      window.history.pushState({ ...window.history.state, lcdpAboreza: true }, '', window.location.href);
     }
   }
 
