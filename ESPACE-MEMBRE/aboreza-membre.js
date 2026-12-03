@@ -352,7 +352,7 @@
       lignes = [erreur?.message || 'Impossible de consulter les privilèges de cet abonnement.'];
     }
     await bridge()?.informer?.('', {
-      titre, libelleBouton: 'Fermer', classe: 'lcdp-aboreza-privileges-information',
+      titre: bienfaiteur ? 'Détail de votre abonnement' : titre, libelleBouton: 'Fermer', classe: 'lcdp-aboreza-privileges-information',
       lignes
     });
   }
@@ -1204,7 +1204,7 @@
         const lectureCompacte=elem('div','lcdp-box-formulaire--lecture-compacte');
         const groupe=elem('div','lcdp-box-formulaire__fields');
         lectureCompacte.append(groupe);fields.append(lectureCompacte);
-        for(const [nom,valeur] of lignes){
+        for(const [nom,valeur,action] of lignes){
           const champ=modeleChamp.cloneNode(true);
           const zone=champ.querySelector('[data-lcdp-champ-label-zone]');
           const controle=champ.querySelector('[data-lcdp-champ-control]');
@@ -1213,6 +1213,7 @@
           const lecture=elem('span','lcdp-box-champ-formulaire__lecture');
           lecture.append(elem('strong','',valeur));
           zone.append(libelle);
+          if(action)zone.append(action);
           controle.append(lecture);
           groupe.append(champ);
         }
@@ -1223,8 +1224,23 @@
           navigation(actions,finir);
         }},
         {titre:"Souscription à l’abonnement "+offre.nom+" 1A",actionPrincipale:'confirmer',installer:(fields,actions,finir)=>{
-          liste(fields,[['Abonnement',offre.nom+' (1A) – 1 an'],['Période de l’abonnement',dateLibelle(offre.dateDebut)+' – '+dateLibelle(offre.dateFin)],['Tarif TTC (TVA '+offre.tauxTva+' %)',euroBienfaiteur(offre.prix)]]);
+          const detail=elem('button','lcdp-ui-badge--action','Détail');
+          detail.type='button';
+          detail.setAttribute('aria-haspopup','dialog');
+          detail.addEventListener('click',async()=>{
+            if(detail.disabled)return;
+            detail.disabled=true;
+            try{await afficherPrivilegesAbonnement('1A',true);}
+            finally{detail.disabled=false;if(detail.isConnected)detail.focus();}
+          });
+          liste(fields,[['Abonnement',offre.nom+' (1A) – 1 an',detail],['Période de l’abonnement',dateLibelle(offre.dateDebut)+' – '+dateLibelle(offre.dateFin)],['Tarif TTC (TVA '+offre.tauxTva+' %)',euroBienfaiteur(offre.prix)]]);
           navigation(actions,finir);
+          const mention=elem('p','lcdp-actions-centrees');
+          const cgv=elem('a','lcdp-link-secondary','CGV');
+          cgv.href=window.LCDP_urlMembre('/ESPACE-MEMBRE/cgv-lcdp.html');
+          cgv.target='_blank';cgv.rel='noopener noreferrer';
+          mention.append(cgv,' applicables');
+          actions.after(mention);
         }},
         {titre:'DFA personnelle',actionPrincipale:'confirmer',installer:(fields,actions,finir)=>{
           liste(fields,[['Dotation financière annuelle personnelle',euroBienfaiteur(dfa)]]);
