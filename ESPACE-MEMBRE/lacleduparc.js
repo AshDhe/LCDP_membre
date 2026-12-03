@@ -124,7 +124,7 @@
     } catch (error) {
       masquerAttenteInitiale();
 
-      if (error?.reason === "key_in_use" || error?.sessionRemplaceeTraitee === true) return;
+      if (["key_in_use","key_recovery"].includes(error?.reason)||window.LCDP_etatTerminalCle||error?.sessionRemplaceeTraitee === true) return;
 
       console.error("Erreur initialisation Ma clé :", error);
 
@@ -950,6 +950,7 @@
   }
 
   async function appelerApi(chemin, options = {}) {
+    if(window.LCDP_etatTerminalCle)throw creerErreurApi({reason:window.LCDP_etatTerminalCle},"Accès interrompu.",423);
     const configuration = {
       method: options.method || "GET",
       credentials: "include",
@@ -981,9 +982,14 @@
       window.clearTimeout(delai);
     }
 
-    if (resultat?.reason === "key_in_use") {
-      window.LCDP_afficherCompteUtilise?.();
-      throw creerErreurApi(resultat,"Compte utilisé sur un autre appareil.",423);
+    if(resultat?.reason==="key_recovery"||resultat?.screen==="recovery_excluded"||window.LCDP_etatTerminalCle==="key_recovery"){
+      void window.LCDP_afficherInfractionRecovery?.();
+      window.clearInterval(controleAccesTimer);window.clearInterval(suiviVideoTimer);
+      throw creerErreurApi({reason:"key_recovery"},"Accès interrompu.",423);
+    }
+    if (resultat?.reason === "key_in_use"||window.LCDP_etatTerminalCle==="key_in_use") {
+      void window.LCDP_afficherCompteUtilise?.();
+      throw creerErreurApi({reason:"key_in_use"},"Compte utilisé sur un autre appareil.",423);
     }
     if (reponse.status === 401) {
       if (
@@ -1472,6 +1478,7 @@
 
   let geolocRequete=false,geolocProchainEssai=0;
   async function verifierGeolocIntermediaire(){
+    if(window.LCDP_etatTerminalCle)return;
     if(geolocRequete || captureControleEnCours || document.visibilityState!=="visible" || Date.now()<geolocProchainEssai
       || !["presence","access_confirmed","guest_list"].includes(controleAccesEtat?.screen) || controleAccesEtat?.simulation)return;
     geolocRequete=true;
@@ -1503,6 +1510,7 @@
     window.clearInterval(suiviVideoTimer);suiviVideoTimer=null;
     if(!["processing","presence","access_confirmed","expired","guest_pending","guest_list","camera_ready","capture_error"].includes(etat.screen) || (etat.screen==="access_confirmed" && !etat.presence))return;
     suiviVideoTimer=window.setInterval(async()=>{
+      if(window.LCDP_etatTerminalCle){window.clearInterval(suiviVideoTimer);return;}
       if(suiviVideoRequete || document.visibilityState!=="visible")return;
       suiviVideoRequete=true;
       try{const chemin=etat.screen==="presence"?"/presence":"/video/status"+(etat.attemptId?"?attempt="+encodeURIComponent(etat.attemptId):"");
@@ -1625,6 +1633,7 @@
   }
 
   function redirigerAccueil() {
+    if(window.LCDP_etatTerminalCle)return;
     if(exclusiviteCle) {
       // Ni une annulation, ni un refus ultérieur, ni un checkout ne libèrent
       // le verrou : les règles de sortie seront définies séparément.
@@ -1635,6 +1644,7 @@
   }
 
   function redirigerConnexion() {
+    if(window.LCDP_etatTerminalCle)return;
     const chemin =
       "/ESPACE-PUBLIC/connexion-membre.html" +
       "?source=" + encodeURIComponent("lacleduparc") +
