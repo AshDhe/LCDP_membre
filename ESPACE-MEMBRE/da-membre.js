@@ -878,9 +878,10 @@
     ];
     const champs = configuration.map(([name, autocomplete, placeholder], index) => {
       const input = form.querySelector(`[name="${name}"]`);
-      if (!input || input.readOnly) return null;
+      if (!input) return null;
       input.autocomplete = autocomplete;
       input.placeholder = placeholder;
+      if (input.readOnly) return null;
       input.enterKeyHint = index < 2 ? "next" : "done";
       return input;
     });
@@ -1048,7 +1049,11 @@
       input.autocomplete = options.autocomplete || "off";
       input.value = options.value || "";
 
-      zoneLabel.appendChild(label);
+      if (/^adresse[123]$/.test(options.name)) {
+        input.placeholder = options.label;
+        input.setAttribute("aria-label", options.label);
+        zoneLabel.remove();
+      } else zoneLabel.appendChild(label);
       zoneControl.appendChild(input);
       zoneContent.appendChild(champFragment);
 
@@ -1403,8 +1408,8 @@ form.dataset.lcdpTransmissionDaEnCours =
     if (!payload.iban) return "L’IBAN de remboursement est obligatoire.";
     if (payload.iban && !/^[A-Z]{2}[0-9A-Z]{13,32}$/.test(payload.iban)) return "Votre IBAN est invalide. Corrigez-le dans ce formulaire.";
     if (payload.swift && !/^[A-Z0-9]{8}([A-Z0-9]{3})?$/.test(payload.swift)) return "Votre BIC / SWIFT est invalide. Corrigez-le dans ce formulaire.";
-    if (!payload.adresse1) return "L’adresse de facturation est obligatoire.";
-    if (!payload.adresse2) return "Le deuxième champ d’adresse de facturation est obligatoire.";
+    if (!payload.adresse1) return "Renseignez le numéro et la voie de votre adresse de facturation.";
+    if (!payload.adresse2) return "Renseignez le code postal et la ville de votre adresse de facturation.";
 
     return "";
   }
