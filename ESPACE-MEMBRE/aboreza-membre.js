@@ -1258,6 +1258,50 @@
     }
   }
 
+  // Une seule lecture du panier à l'ouverture, avant la séparation ABO / bienfaiteur.
+  async function preparerCommandeExistante(contexte) {
+    await chargerTemplates();
+    const enCours=(await api('/panier')).panier;
+    if(!enCours)return {suite:'nouvelle'};
+    const bienfaiteur=contexte.origine==='bienfaiteur';
+    const panierBienfaiteur=enCours.origine==='bienfaiteur';
+    const compatible=bienfaiteur===panierBienfaiteur;
+    const annulable=['en_cours','pret_paiement'].includes(enCours.statut);
+
+    // Reprise bienfaiteur : le devis existant reste lu par son parcours métier.
+    if(compatible&&bienfaiteur)return {suite:'reprendre',panier:enCours};
+    if(compatible){
+      const decision=await reprendreOuRecommencer(enCours);
+      if(decision==='reprendre')return {suite:'reprendre',panier:enCours};
+      if(decision!=='recommencer')return {suite:'stop'};
+    }
+    // Ne traiter ici que les commandes préparatoires ; aucune opération de paiement.
+    if(!annulable){
+      masquerAttenteFormules();
+      if(!compatible&&bienfaiteur)return {suite:'nouvelle'};
+      await bridge()?.informer?.(
+        compatible?'Ce panier ne peut plus être annulé.':'Une commande bienfaiteur est en cours. Reprenez-la depuis la rubrique Devenir membre bienfaiteur de la boutique.',
+        {titre:'Commande en cours',libelleBouton:'Fermer'});
+      return {suite:'stop'};
+    }
+    masquerAttenteFormules();
+    if(!await verifierHorairesNouvelleCommande())return {suite:'horaires_fermes'};
+    // Le même dialogue SUPPRESSION et la même route d'annulation dans les deux sens.
+    const options=compatible?undefined:{
+      titre:'Annuler la commande en cours ?',
+      message:panierBienfaiteur
+        ? 'Une commande membre bienfaiteur est en cours. Pour souscrire un nouvel abonnement, vous devez annuler cette commande.'
+        : 'Un abonnement est en cours de commande. Pour devenir membre bienfaiteur, vous devez annuler cette commande et les accès planifiés qui y sont associés.',
+      conserver:'Conserver la commande',
+      supprimer:'Oui, annuler la commande'
+    };
+    if(await bridge()?.confirmerAnnulationPanier?.(options)!==true)return {suite:'stop'};
+    afficherAttenteFormules('Annulation de la commande en cours');
+    await api('/annuler','POST',{idpanier:enCours.idpanier});
+    if((await api('/panier')).panier)throw Error('Une commande reste en cours. Impossible de commencer une nouvelle commande.');
+    return {suite:'nouvelle'};
+  }
+
   // Point d'entrée unique : le métier ne pilote ni le cadre ni la sortie du tunnel.
   async function demarrer(contexte={}){
     if(!['bienfaiteur','sans_abonnement','jour_hors_couverture','horizon'].includes(contexte.origine)){
@@ -1270,9 +1314,16 @@
     try{
       bridge()?.afficherCadreCommande?.(true);
       protegerRetourNavigateur();
-      resultat=contexte.origine==='bienfaiteur'
-        ? await demarrerBienfaiteur()
-        : await demarrerAbonnement(contexte);
+      afficherAttenteFormules('Vérification de la commande en cours');
+      const preparation=await preparerCommandeExistante(contexte);
+      if(preparation.suite==='nouvelle'||preparation.suite==='reprendre'){
+        resultat=contexte.origine==='bienfaiteur'
+          ? await demarrerBienfaiteur()
+          : await demarrerAbonnement(contexte,preparation.panier);
+      }else resultat=preparation.suite;
+    }catch(e){
+      masquerAttenteFormules();
+      await bridge()?.alerter?.(e.message||'Erreur ABO-RÉZA.');
     }finally{
       occupe=false;
       if(resultat!=='navigation_paiement'&&!courant){
@@ -1285,56 +1336,37 @@
     }
     return resultat;
   }
-  async function demarrerAbonnement(contexte){
+  async function demarrerAbonnement(contexte,enCours=null){
     let navigationPaiementEnCours = false;
     try{
-      afficherAttenteFormules();
-      await chargerTemplates();
-      const enCours=(await api('/panier')).panier;
       if(enCours){
-        if(enCours.origine==='bienfaiteur'){
-          await bridge()?.informer?.('Une commande bienfaiteur est en cours. Reprenez-la depuis la rubrique Devenir membre bienfaiteur de la boutique.',{titre:'Commande en cours',libelleBouton:'Fermer',onAffiche:masquerAttenteFormules});
-          return;
-        }
-        const decision=await reprendreOuRecommencer(enCours);
-        if(decision==='reprendre'){
-          if(enCours.statut==='transmis_paiement'){
-            // Paiement déjà engagé : ne pas recalculer le devis du panier.
-            const action=await modal('Commande en cours',
-              'Votre commande a déjà été transmise au paiement. Vous pouvez reprendre le règlement ou revenir au planning sans perdre votre sélection.',
-              [{texte:'Reprendre le paiement',valeur:'payer',primaire:true},
-               {texte:'Retour au planning',valeur:'planning'}]);
-            if(action==='payer'){
-              afficherAttenteFormules('Vérification de votre commande…');
-              try{
-                const resultat = await window.LCDP_PAIEMENT.reprendrePaiementTransmis(enCours.idpanier);
-                navigationPaiementEnCours = resultat === 'checkout' || resultat === 'paye';
-              }catch(erreur){
-                masquerAttenteFormules();
-                await modal('Paiement à vérifier',
-                  erreur.message||'Le paiement ne peut pas être repris pour le moment. Votre commande est conservée.',
-                  [{texte:'Fermer',valeur:'fermer',primaire:true}]);
-              }finally{if (!navigationPaiementEnCours) masquerAttenteFormules();}
-            }
-            return navigationPaiementEnCours ? 'navigation_paiement' : undefined;
+        if(enCours.statut==='transmis_paiement'){
+          // Paiement déjà engagé : ne pas recalculer le devis du panier.
+          const action=await modal('Commande en cours',
+            'Votre commande a déjà été transmise au paiement. Vous pouvez reprendre le règlement ou revenir au planning sans perdre votre sélection.',
+            [{texte:'Reprendre le paiement',valeur:'payer',primaire:true},
+             {texte:'Retour au planning',valeur:'planning'}]);
+          if(action==='payer'){
+            afficherAttenteFormules('Vérification de votre commande…');
+            try{
+              const resultat = await window.LCDP_PAIEMENT.reprendrePaiementTransmis(enCours.idpanier);
+              navigationPaiementEnCours = resultat === 'checkout' || resultat === 'paye';
+            }catch(erreur){
+              masquerAttenteFormules();
+              await modal('Paiement à vérifier',
+                erreur.message||'Le paiement ne peut pas être repris pour le moment. Votre commande est conservée.',
+                [{texte:'Fermer',valeur:'fermer',primaire:true}]);
+            }finally{if (!navigationPaiementEnCours) masquerAttenteFormules();}
           }
-          if(enCours.complet){
-            courant=enCours;
-            await afficherRecap(enCours);
-          }else{
-            await entrerDansCalendrier(enCours);
-          }
-          return;
+          return navigationPaiementEnCours ? 'navigation_paiement' : undefined;
         }
-        if(decision!=='recommencer')return;
-        masquerAttenteFormules();
-        // Ne pas supprimer un panier existant si une nouvelle commande est interdite.
-        if (!await verifierHorairesNouvelleCommande()) return 'horaires_fermes';
-        // La commande n'est annulée qu'après validation explicite du dialogue SUPPRESSION.
-        const annulationConfirmee = await bridge()?.confirmerAnnulationPanier?.();
-        if(annulationConfirmee !== true)return;
-        afficherAttenteFormules();
-        await api('/annuler','POST',{idpanier:enCours.idpanier});
+        if(enCours.complet){
+          courant=enCours;
+          await afficherRecap(enCours);
+        }else{
+          await entrerDansCalendrier(enCours);
+        }
+        return;
       }
       afficherAttenteFormules('Chargement des abonnements');
       if (!await verifierHorairesNouvelleCommande()) return 'horaires_fermes';

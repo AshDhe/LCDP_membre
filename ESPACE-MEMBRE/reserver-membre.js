@@ -229,7 +229,7 @@
     }),
     choisirPrivileges: options => afficherChoixPrivilegesPlanifier(options),
     confirmerPrivileges: () => afficherChoixPrivilegesPlanifier({ confirmation: true }),
-    confirmerAnnulationPanier: () => afficherConfirmationSuppressionPanier(),
+    confirmerAnnulationPanier: options => afficherConfirmationSuppressionPanier(options),
     viderCache: () => cachePlanningParcLecture.clear(),
     choisirParc: () => ouvrirFiltreParcPlanifier(),
     retourBoutique: quitterVersBoutiqueAboReza,
