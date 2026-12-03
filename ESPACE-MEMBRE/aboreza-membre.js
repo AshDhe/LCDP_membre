@@ -424,7 +424,7 @@
       if (!zoneValidation || !modeleSection?.content.firstElementChild) throw Error('Catalogue incomplet.');
       zoneValidation.remove();
       modeleSection.remove();
-      const continuer = bouton('Continuer avec cet abonnement', true);
+      const continuer = bouton('Suivant', true);
       continuer.classList.add('lcdp-aboreza-catalogue__continuer');
       continuer.disabled = true;
       let selection = null;
@@ -434,7 +434,7 @@
       const souhaitee = formuleSouhaitee ? offres.find(offre => offre.formule === formuleSouhaitee) : null;
       if (formuleSouhaitee) {
         texte.textContent = souhaitee && souhaitee.disponible !== false
-          ? 'Votre abonnement ' + nomFormule(formuleSouhaitee) + ' est présélectionné. Confirmez votre choix.'
+          ? 'Votre abonnement ' + nomFormule(formuleSouhaitee) + ' est présélectionné. Choisissez Suivant pour poursuivre.'
           : 'L’abonnement ' + nomFormule(formuleSouhaitee) + ' demandé est indisponible. ' +
             (disponibles.length ? 'Vous pouvez choisir un autre abonnement compatible.' : 'Aucun autre abonnement compatible n’est disponible.');
       }
@@ -559,7 +559,7 @@
         entree.type = 'date'; entree.min = offre.dateMin; entree.max = offre.dateMax; entree.value = offre.dateMin;
         entree.required = true;
         actions.append(champDialogueCentre('Date de démarrage choisie', entree));
-        const continuer = bouton('Continuer', true);
+        const continuer = bouton('Confirmer', true);
         continuer.addEventListener('click', () => {
           if (!entree.validity.valid) { entree.reportValidity(); return; }
           afficherAttenteFormules('Vérification de la date de démarrage…');
@@ -654,7 +654,7 @@
         suivant.disabled = true;
       }
       precedent.textContent = 'Retour';
-      suivant.textContent = 'Continuer';
+      suivant.textContent = 'Confirmer';
       precedent.addEventListener('click', () => finir(null));
       suivant.addEventListener('click', () => {
         if (!selection) return;
@@ -1129,8 +1129,13 @@
     const confirmations=new Set(etapes.slice(0,depart-1).flatMap((definition,index)=>definition.actionPrincipale==='confirmer'?[index+1]:[]));
     while(etape){
       const definition=etapes[etape-1];
-      const suite=await ecranCommande(modeleBon,modeleChoix,modeleCarrousel,contexteCommande,
-        etape,etapeMax,nombreEtapes,definition.titre,definition.installer,definition.actionPrincipale,confirmations.has(etape));
+      const navigation={etape,etapeMax,nombreEtapes,confirmee:confirmations.has(etape)};
+      const suite=typeof definition.ouvrir==='function'
+        ? await definition.ouvrir(navigation)
+        : await ecranCommande(modeleBon,modeleChoix,modeleCarrousel,contexteCommande,
+          etape,etapeMax,nombreEtapes,definition.titre,definition.installer,definition.actionPrincipale,navigation.confirmee);
+      if(suite==='confirmation_finale'&&definition.actionPrincipale==='confirmer')return 'confirme';
+      if(suite==='horaires_fermes')return suite;
       if(suite==='paiement'&&etape===nombreEtapes&&typeof surPaiement==='function'){
         afficherAttenteFormules('Enregistrement de la commande et préparation du paiement');
         try{
@@ -1373,46 +1378,41 @@
       const catalogue=await api('/catalogue?'+parametres.toString());
       const offres=catalogue.offres;
       optionsChoisies.clear();
-      // modalComposant retire l'attente après montage effectif du catalogue.
+      // Préparation ABO : même moteur de navigation que le bienfaiteur,
+      // avec les écrans historiques conservés jusqu'à leur intégration graphique.
       let demande=null;
       let inclureExistants=false;
+      let formuleChoisie=null;
       let formuleSouhaitee = ['1J','1M','3M','5M','12M'].includes(contexte.formuleSouhaitee) ? contexte.formuleSouhaitee : null;
-      if(catalogue.controleCompatibilite===true || ['jour_hors_couverture','horizon'].includes(contexte.origine)){
-        // K2/K3 : même catalogue et même écran de démarrage, filtrages distincts.
-        while(!demande){
-          const formule=await choisirFormuleCatalogue(offres, formuleSouhaitee);
-          if(!formule)return;
-          if (formuleSouhaitee) formuleSouhaitee = formule;
-          // Recontrôler au moment exact de confirmer l'abonnement.
+      const controleCompatibilite=catalogue.controleCompatibilite===true || ['jour_hors_couverture','horizon'].includes(contexte.origine);
+      const etapes=[
+        {actionPrincipale:'suivant',ouvrir:async()=>{
+          const formule=await choisirFormuleCatalogue(offres,formuleChoisie||formuleSouhaitee);
+          if(!formule)return null;
+          formuleChoisie=formule;
           if (!await verifierHorairesNouvelleCommande()) return 'horaires_fermes';
-          const offre=offres.find(o=>o.formule===formule);
-          while(!demande){
-            const dateDebut=await choisirDateDemarrage(offre);
-            if(!dateDebut)break;
-            const verification=(await api('/verifier-debut','POST',{
-              origine:contexte.origine,dateCible:contexte.date||'',moisCible:contexte.moisCible||'',formule,dateDebut
-            })).verification;
-            if(!verification.compatible){await presenterCompatibilite(verification);continue;}
-            const accord=await presenterCompatibilite(verification);
-            if(accord!==true)continue;
-            demande={formule,dateDebut};inclureExistants=verification.inclusions.length>0;
-          }
-        }
-      }else{
-        // K1 utilise désormais les mêmes écrans 1 (catalogue/options) et 2 (date).
-        // Les règles de calendrier et les contrôles serveur restent inchangés.
-        while(!demande){
-          const formule=await choisirFormuleCatalogue(offres, formuleSouhaitee);
-          if(!formule)return;
-          if (formuleSouhaitee) formuleSouhaitee = formule;
-          // Recontrôler au moment exact de confirmer l'abonnement.
-          if (!await verifierHorairesNouvelleCommande()) return 'horaires_fermes';
-          const offre=offres.find(o=>o.formule===formule);
+          return 'suivant';
+        }},
+        {actionPrincipale:'confirmer',ouvrir:async()=>{
+          const offre=offres.find(o=>o.formule===formuleChoisie);
+          if(!offre)throw Error('Abonnement indisponible.');
           const dateDebut=await choisirDateDemarrage(offre);
-          if(!dateDebut)continue;
-          demande={formule,dateDebut};
-        }
-      }
+          if(!dateDebut)return 'retour';
+          if(controleCompatibilite){
+            const verification=(await api('/verifier-debut','POST',{
+              origine:contexte.origine,dateCible:contexte.date||'',moisCible:contexte.moisCible||'',formule:formuleChoisie,dateDebut
+            })).verification;
+            if(!verification.compatible){await presenterCompatibilite(verification);return 'rester';}
+            if(await presenterCompatibilite(verification)!==true)return 'rester';
+            inclureExistants=verification.inclusions.length>0;
+          }
+          demande={formule:formuleChoisie,dateDebut};
+          return 'confirmation_finale';
+        }}
+      ];
+      const preparation=await parcourirEtapesCommande({etapes});
+      if(preparation==='horaires_fermes')return preparation;
+      if(preparation!=='confirme'||!demande)return;
       // Pendant le POST, le planning ne doit jamais réapparaître entre deux étapes.
       if (!await verifierHorairesNouvelleCommande()) return 'horaires_fermes';
       afficherAttenteFormules('Préparation de vos accès…');
