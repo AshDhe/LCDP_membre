@@ -1045,7 +1045,7 @@
         extension.append(libelleExtension);
         labels.forEach(label=>{
           const cellule = creer("td","extension","Oui");
-          cellule.append(creer("sup",null,"1"));
+          cellule.append(creer("sup",null,"(1)"));
           cellule.setAttribute("aria-label","Extension "+label+" : oui, commandée séparément si besoin");
           extension.append(cellule);
         });
@@ -1071,7 +1071,7 @@
 
       const contenu=elem('div','lcdp-offre-abonnement');
       const note=elem('p','lcdp-box-formulaire__note lcdp-box-formulaire__note--after-control');
-      note.append(elem('sup','','1'),' Les extensions d’invitation sont commandées séparément si besoin.');
+      note.append(elem('sup','','(1)'),' Les extensions d’invitation sont commandées séparément si besoin.');
       contenu.append(ligne,note);
       message.replaceWith(contenu);
       fermer.closest('.lcdp-dialogue-ref__actions')?.remove();
