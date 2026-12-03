@@ -85,6 +85,13 @@
   let retourBoutiqueAboReza = null;
   let origineRetourAboReza = null;
   let contexteRetourCommandePlanning = null;
+  // Comme les tunnels autonomes, le parcours commande n'affiche pas la navigation du site.
+  function afficherCadreCommande(actif) {
+    for (const id of ['lcdp-bandeau-slot','lcdp-footer-slot']) {
+      const slot = document.getElementById(id);
+      if (slot) slot.hidden = Boolean(actif);
+    }
+  }
   function retirerOriginePlanningCommande() {
     const etat = {...window.history.state};
     delete etat.lcdpOriginePlanningCommande;
@@ -229,6 +236,7 @@
     changerMode: actif => {
       if (actif) restaurerPlanningEntreeAboReza?.();
       preparationAbonnementPlanifier = Boolean(actif);
+      afficherCadreCommande(actif);
       document.body.classList.toggle("lcdp-planifier-commande-active", preparationAbonnementPlanifier);
     }
   };
@@ -292,6 +300,7 @@
     document.addEventListener("click", gererClicDocument);
     document.body.classList.add("lcdp-page-reserver");
 
+    if (modeCommande === "aboreza" || (entreeCommande.searchParams.get("paiement") === "retour" && entreeCommande.searchParams.has("idpanier"))) afficherCadreCommande(true);
     // Les éléments non indispensables ne retardent pas l'affichage du calendrier.
     const bandeauPret = initialiserBandeau().catch(erreur => {
       console.warn("Bandeau indisponible sur la page Planifier.", erreur);
@@ -418,6 +427,7 @@
           return;
         }
         restaurerPlanningEntreeAboReza?.();
+        if (!window.LCDP_ABOREZA?.actif()) afficherCadreCommande(false);
         revelerEntree();
       }
       // RECHERCHE EXPRESS : même wrapper et mêmes fiches, liste conservée.
@@ -488,6 +498,7 @@
           return;
         }
         restaurerPlanningEntreeAboReza?.();
+        if (!window.LCDP_ABOREZA?.actif()) afficherCadreCommande(false);
         revelerEntree();
       } else {
         masquerAttenteInitialePlanifier();
@@ -1409,12 +1420,14 @@
         const origine = etatPage.lireOrigineCommande?.();
         if (origine) window.history.replaceState({...window.history.state,lcdpOriginePlanningCommande:origine},"",window.location.href);
       }
+      afficherCadreCommande(true);
       let resultat;
       try {
         resultat = await window.LCDP_ouvrirAboReza({...contexte});
         return resultat;
       } finally {
         if (interne && resultat !== "navigation_paiement" && !window.LCDP_ABOREZA?.actif()) retirerOriginePlanningCommande();
+        if (!retourBoutiqueAboReza && resultat !== "navigation_paiement" && !window.LCDP_ABOREZA?.actif()) afficherCadreCommande(false);
       }
     }
     await afficherDialogueInformationPlanifier({
