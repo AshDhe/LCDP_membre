@@ -827,12 +827,10 @@
     section.className="lcdp-page-section";
     section.setAttribute("data-lcdp-compte-parcours","");
     section.setAttribute("aria-label",libelle);
-    const conteneur=document.createElement("div");
-    conteneur.className="lcdp-page-container";
     const contenu=document.createElement("div");
     contenu.id=id;
     contenu.setAttribute("data-lcdp-compte-parcours-contenu","");
-    conteneur.appendChild(contenu);section.appendChild(conteneur);
+    section.appendChild(contenu);
     anciens.forEach(({element})=>{element.hidden=true;});
     main.appendChild(section);main.scrollTop=0;
     let ferme=false;

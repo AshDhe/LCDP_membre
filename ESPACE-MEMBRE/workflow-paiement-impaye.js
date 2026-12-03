@@ -30,7 +30,7 @@
     if (!chargementCSS) {
       chargementCSS = Promise.all([
         window.LCDP_chargerCssDialogueUneFois(url("objet","/CSSBASE/lcdp-boite-dialogue.css")),
-        window.LCDP_chargerCssProprietaireUneFois(url("objet","/CSSBASE/lcdp-wrapper.css?v=20261203-paiement-wrapper-v1"))
+        window.LCDP_chargerCssProprietaireUneFois(url("objet","/CSSBASE/lcdp-wrapper.css?v=20261203-wrapper-tunnels-v1"))
       ]).catch(erreur=>{chargementCSS=null;throw erreur;});
     }
     return chargementCSS;
@@ -65,12 +65,10 @@
     section.setAttribute("data-lcdp-paiement-impaye-parcours","");
     section.setAttribute("data-lcdp-compte-parcours","");
     section.setAttribute("aria-label",libelle);
-    const conteneur=document.createElement("div");
-    conteneur.className="lcdp-impaye-conteneur";
     const contenu=document.createElement("div");
     contenu.id=id;
     contenu.setAttribute("data-lcdp-compte-parcours-contenu","");
-    conteneur.appendChild(contenu);section.appendChild(conteneur);
+    section.appendChild(contenu);
     const libererTunnel=window.LCDP_verrouTunnel.activer(main.closest(".lcdp-app-wrapper"));
     anciens.forEach(({element})=>{element.hidden=true;});
     main.appendChild(section);main.scrollTop=0;
