@@ -977,7 +977,13 @@
     const inertInitial=workflow?.inert;
     let dialogue,enveloppe;
     try{
-      const data=await api('/offres-abonnements');
+      // Catalogue public : même requête sans cookies que le tableau des abonnements.
+      const reponse=await fetch(ENDPOINT+'/offres-abonnements',{
+        credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(15000),
+        headers:{Accept:'application/json'}
+      });
+      const data=await reponse.json();
+      if(!reponse.ok||data?.ok!==true||!Array.isArray(data.offres))throw Error('Offres indisponibles.');
       const o=data.offres?.find(o=>o.groupeabo==='1A');
       if(!o||o.nomabo.toUpperCase()!==offre.nom||centimesBienfaiteur(o.prixabottc)!==offre.prix)throw Error('Le détail de cette offre est indisponible.');
       dialogue=await lireObjet('/HTMLBASE/02-dialogue-reference-information.html','[data-lcdp-dialogue-reference="information"]');
