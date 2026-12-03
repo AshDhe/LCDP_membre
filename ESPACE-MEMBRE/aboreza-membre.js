@@ -14,11 +14,13 @@
   let bandeau = null;
   let attenteFormules = null;
   let gardeRetourNavigateur = false;
+  let tunnelOuvert = false;
+  let vueEtapes = null;
   function protegerRetourNavigateur() {
     if (!gardeRetourNavigateur) {
       window.addEventListener('popstate', () => {
         const slot = document.getElementById('lcdp-aboreza-workflow-slot');
-        if (occupe || courant || (slot && !slot.hidden && slot.childElementCount)) {
+        if (tunnelOuvert || courant || (slot && !slot.hidden && slot.childElementCount)) {
           // Retour navigateur : conserver le tunnel. Seule sa fermeture explicite
           // utilise le retour à l'origine ; le rafraîchissement reste inchangé.
           window.history.pushState({ ...window.history.state, lcdpAboreza: true }, '', window.location.href);
@@ -144,7 +146,9 @@
     }
   }
   function monterWorkflow(modele, type, titre) {
-    const workflow = composants.workflow.cloneNode(true);
+    const workflow = vueEtapes?.workflow || composants.workflow.cloneNode(true);
+    // Chaque étape conserve la coque ; ses classes propres restent celles de son objet.
+    workflow.className = composants.workflow.className;
     workflow.classList.add('lcdp-box-workflow-abonnement--' + type);
     workflow.setAttribute('aria-label', titre);
     workflow.tabIndex = -1;
@@ -155,7 +159,7 @@
     objet.removeAttribute('role');
     objet.removeAttribute('aria-modal');
     objet.classList.add('lcdp-workflow-abonnement-box');
-    contenu.append(objet);
+    contenu.replaceChildren(objet);
     return { workflow, objet };
   }
   // Même comportement clavier pour toutes les étapes de commande.
@@ -164,6 +168,15 @@
       evenement.preventDefault();
       evenement.stopPropagation();
     }
+  }
+  function fermerVueEtapes() {
+    const vue = vueEtapes;
+    if (!vue) return;
+    vueEtapes = null;
+    vue.slot.replaceChildren();
+    vue.slot.hidden = true;
+    vue.masques.forEach(({element,hidden}) => {if(element.isConnected) element.hidden = hidden;});
+    if(vue.focusAvant?.isConnected) vue.focusAvant.focus({preventScroll:true});
   }
   function modalComposant(type, titre, installer, modelePersonnalise = null) {
     return new Promise((resolve, reject) => {
@@ -194,8 +207,8 @@
       if (titreElement) titreElement.textContent = titre;
       if (type === 'dialogue') objet.classList.add('lcdp-workflow-abonnement-box--confirmation');
       let clos = false;
-      const precedent = document.activeElement;
-      const masques = [...conteneur.children].filter(element => element !== slot)
+      const precedent = vueEtapes?.focusAvant || document.activeElement;
+      const masques = vueEtapes?.masques || [...conteneur.children].filter(element => element !== slot)
         .map(element => ({ element, hidden: element.hidden }));
       const finir = valeur => {
         if (clos) return;
@@ -206,10 +219,8 @@
           afficherAttenteFormules('Vérification de votre commande…');
         }
         workflow.removeEventListener('keydown', esc);
-        slot.replaceChildren();
-        slot.hidden = true;
-        masques.forEach(({ element, hidden }) => { element.hidden = hidden; });
-        if (precedent?.isConnected && typeof precedent.focus === 'function') precedent.focus();
+        // Une étape terminée ne réaffiche pas la page de départ.
+        objet.inert = true;
         resolve(valeur);
       };
       const esc = neutraliserEchap;
@@ -219,7 +230,10 @@
         installer(objet, finir, workflow);
         masques.forEach(({ element }) => { element.hidden = true; });
         slot.hidden = false;
-        slot.replaceChildren(workflow);
+        if(!vueEtapes) {
+          slot.replaceChildren(workflow);
+          vueEtapes = {slot,workflow,masques,focusAvant:precedent};
+        }
         // Ne retirer le spinner qu'après installation de la nouvelle étape.
         masquerAttenteFormules();
         conteneur.closest('.lcdp-site-main')?.scrollTo?.({ top: 0 });
@@ -231,9 +245,12 @@
         }
       } catch (erreur) {
         workflow.removeEventListener('keydown', esc);
-        slot.replaceChildren();
-        slot.hidden = true;
-        masques.forEach(({ element, hidden }) => { element.hidden = hidden; });
+        if(vueEtapes) fermerVueEtapes();
+        else {
+          slot.replaceChildren();
+          slot.hidden = true;
+          masques.forEach(({ element, hidden }) => { element.hidden = hidden; });
+        }
         reject(erreur);
       }
     });
@@ -896,6 +913,7 @@
     else hote.prepend(bandeau);
   }
   async function entrerDansCalendrier(p){
+    fermerVueEtapes();
     courant=p;
     bridge()?.changerMode?.(true);
     miseAJourBandeau();
@@ -903,12 +921,21 @@
     await bridge()?.allerMois?.(p.moisActif);
   }
   async function quitterTunnel(){
-    // Fermer depuis le calendrier de commande ne supprime pas le panier.
-    if (bridge()?.retourBoutique?.() === true) return;
-    courant=null;bridge()?.changerMode?.(false);miseAJourBandeau();bridge()?.viderCache?.();
-    const parts=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit'}).formatToParts(new Date());
-    const v=x=>parts.find(p=>p.type===x)?.value;
-    await bridge()?.allerMois?.(v('year')+'-'+v('month'));
+    // Une sortie explicite conserve le panier et sa source.
+    tunnelOuvert=false;
+    if (bridge()?.retourBoutique?.() === true) return 'navigation_sortie';
+    fermerVueEtapes();
+    const avaitPanier=Boolean(courant);
+    courant=null;
+    bridge()?.changerMode?.(false);
+    miseAJourBandeau();
+    if(avaitPanier){
+      bridge()?.viderCache?.();
+      const parts=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit'}).formatToParts(new Date());
+      const v=x=>parts.find(p=>p.type===x)?.value;
+      await bridge()?.allerMois?.(v('year')+'-'+v('month'));
+    }
+    bridge()?.afficherCadreCommande?.(false);
   }
   async function reprendreOuRecommencer(p) {
     return modalComposant('dialogue', 'Un abonnement est en cours de commande', (objet, finir) => {
@@ -1068,9 +1095,6 @@
   }
   // Le serveur crée et notifie la commande avant d'ouvrir Stripe.
   async function demarrerBienfaiteur(){
-    if(occupe)return;
-    occupe=true;
-    protegerRetourNavigateur();
     try{
       afficherAttenteFormules('Chargement du parcours bienfaiteur');
       await chargerTemplates();
@@ -1184,18 +1208,38 @@
       }
     }catch(e){
       await bridge()?.informer?.(e.message||'Le parcours membre bienfaiteur est indisponible.',{titre:'Information',libelleBouton:'Fermer',onAffiche:masquerAttenteFormules});
-    }finally{masquerAttenteFormules();occupe=false;}
+    }
   }
 
+  // Point d'entrée unique : le métier ne pilote ni le cadre ni la sortie du tunnel.
   async function demarrer(contexte={}){
-    if(contexte.origine==='bienfaiteur')return demarrerBienfaiteur();
-    if(!['sans_abonnement','jour_hors_couverture','horizon'].includes(contexte.origine)){
+    if(!['bienfaiteur','sans_abonnement','jour_hors_couverture','horizon'].includes(contexte.origine)){
       await bridge()?.alerter?.('Cette entrée ABO-RÉZA n’est pas encore raccordée.');return;
     }
-    if(occupe)return;
+    if(occupe||tunnelOuvert)return;
     occupe=true;
+    tunnelOuvert=true;
+    let resultat;
+    try{
+      bridge()?.afficherCadreCommande?.(true);
+      protegerRetourNavigateur();
+      resultat=contexte.origine==='bienfaiteur'
+        ? await demarrerBienfaiteur()
+        : await demarrerAbonnement(contexte);
+      return resultat;
+    }finally{
+      occupe=false;
+      if(resultat!=='navigation_paiement'&&!courant){
+        const sortie=await quitterTunnel();
+        masquerAttenteFormules();
+        if(sortie==='navigation_sortie')return sortie;
+      }else if(resultat!=='navigation_paiement'){
+        masquerAttenteFormules();
+      }
+    }
+  }
+  async function demarrerAbonnement(contexte){
     let navigationPaiementEnCours = false;
-    protegerRetourNavigateur();
     try{
       afficherAttenteFormules();
       await chargerTemplates();
@@ -1311,7 +1355,7 @@
       masquerAttenteFormules();
       await bridge()?.alerter?.(e.message||'Erreur ABO-RÉZA.');
     }
-    finally{if (!navigationPaiementEnCours) masquerAttenteFormules();occupe=false;}
+    finally{if (!navigationPaiementEnCours) masquerAttenteFormules();}
   }
   async function selectionnerAcces(choix){
     if(!courant||occupe)return;
@@ -1357,6 +1401,7 @@
     }finally{masquerAttenteFormules();occupe=false;}
   }
   async function afficherRecap(p) {
+    fermerVueEtapes();
     if (typeof window.LCDP_PAIEMENT?.ouvrirBonCommande !== 'function') {
       await bridge()?.informer?.('Le bon de commande n’est pas disponible. Votre panier reste récupérable.', { titre: 'Information', libelleBouton: 'Fermer' });
       return;
@@ -1391,7 +1436,7 @@
       card.setAttribute('aria-label',date+' · Accès provisoire ABO-RÉZA, plage '+String(acces.plagebookd).slice(5));
     }
   }
-  window.LCDP_ABOREZA={actif:()=>Boolean(courant),panier:()=>courant,demarrer,quitter:quitterTunnel,selectionnerAcces,datePossible,accesDejaChoisi,marquerAccesProvisoires,afficherPrivilegesAbonnement};
+  window.LCDP_ABOREZA={actif:()=>Boolean(courant),tunnelActif:()=>tunnelOuvert,panier:()=>courant,demarrer,quitter:quitterTunnel,selectionnerAcces,datePossible,accesDejaChoisi,marquerAccesProvisoires,afficherPrivilegesAbonnement};
   window.LCDP_ouvrirAboReza=demarrer;
 
   // Présentation de l'étape 2 : seul le texte défile. Le bouton PLANIFIER et
