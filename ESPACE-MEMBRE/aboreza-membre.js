@@ -999,7 +999,7 @@
       dialogue.querySelector('.lcdp-dialogue-ref__icone')?.remove();
       titre.textContent='Détail de votre abonnement';
       const calculerUaMax=o=>({valeur:o.duoplus==null||o.freqduoplus==null?null:60*(2+o.famille)+o.duoplus*o.freqduoplus,unite:'mois'});
-        const code="1A", duree="12 mois", debut=periodeBienfaiteur(offre), detail="Paiement en une fois, membre bienfaiteur";
+        const code="1A", duree="12 mois", debut=periodeBienfaiteur(offre), detail="Paiement en 1X";
         const creer = (tag, classe, valeur, role) => {
           const el = document.createElement(tag);
           if (classe) el.className = "lcdp-offre-abonnement__" + classe;
