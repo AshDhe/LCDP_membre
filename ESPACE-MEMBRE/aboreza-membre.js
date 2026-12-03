@@ -1389,6 +1389,11 @@
       const reference=offre.reprise?.idpanier||crypto.randomUUID();
       const engagement="Je déclare répondre aux conditions d’inscription en qualité de membre bienfaiteur du club La Clé du Parc.\n\nMon inscription en qualité de membre bienfaiteur implique la souscription d’un abonnement permanent PASSION (1A), douze mois, sans possibilité de rétractation et le versement d’une dotation financière annuelle (DFA) personnelle de 150 €, sans possibilité de rétractation.";
       let accepte=true;
+      const nettoyerAdresse=valeur=>String(valeur||'').trim().replace(/\s+/g,' ');
+      const clesAdresse=['adresse1','adresse2','adresse3'];
+      const libellesAdresse=['Ligne un','Ligne deux','Ligne trois'];
+      const erreurAdresse=(valeur,i)=>{const texte=nettoyerAdresse(valeur);return !texte&&i<2?libellesAdresse[i]+' est obligatoire.':texte&&!/[0-9A-Za-zÀ-ÿ]/.test(texte)?libellesAdresse[i]+' doit contenir au moins une lettre ou un chiffre.':'';};
+      const adresseValide=()=>clesAdresse.every((k,i)=>!erreurAdresse(identite[k],i));
       const transition=(finir,valeur)=>finir(valeur);
       const navigation=(actions,finir)=>{
         const suivant=actions.querySelector('[data-lcdp-dialogue-action="confirmer"]'),annuler=actions.querySelector('[data-lcdp-dialogue-action="annuler"]');
@@ -1456,7 +1461,7 @@
           const confirmer=actions.querySelector('[data-lcdp-dialogue-action="confirmer"]');
           const annuler=actions.querySelector('[data-lcdp-dialogue-action="annuler"]');
           if(!confirmer||!annuler)throw Error('Actions de commande indisponibles.');
-          const actualiser=()=>{confirmer.disabled=!accepte||!identite.adresse1||!identite.adresse2||Boolean(fields.querySelector('input[type="text"]'));};
+          const actualiser=()=>{confirmer.disabled=!accepte||!adresseValide()||Boolean(fields.querySelector('input[type="text"]'));};
           afficherRecapitulatif(fields,true,actualiser);
           confirmer.addEventListener('click',()=>{if(!confirmer.disabled)transition(finir,'confirmation_finale');});
           annuler.addEventListener('click',()=>finir(null));
@@ -1480,27 +1485,27 @@
         const facturation=rubrique('Adresse de facturation','facturation');
         const requis=elem('span','lcdp-box-champ-formulaire__required','*');
         requis.setAttribute('aria-label','Obligatoire');
-        requis.hidden=!modifiable||Boolean(identite.adresse1&&identite.adresse2);
+        requis.hidden=!modifiable||adresseValide();
         facturation.heading.append(requis);
-        const libellesAdresse=['Ligne un','Ligne deux','Ligne trois'];
-        const adresse=liste(facturation.groupe,['adresse1','adresse2','adresse3'].map((k,i)=>[libellesAdresse[i],identite[k]||'Non renseigné']));
+        const adresse=liste(facturation.groupe,clesAdresse.map((k,i)=>[libellesAdresse[i],identite[k]||'–']));
+        [...adresse.children].forEach((champ,i)=>champ.querySelector('.lcdp-box-champ-formulaire__lecture strong').classList.toggle('lcdp-text-muted',!identite[clesAdresse[i]]));
         if(modifiable){
           [...adresse.children].forEach((champ,i)=>{
             const controle=champ.querySelector('[data-lcdp-champ-control]');
-            const bouton=elem('button','lcdp-box-champ-formulaire__action-edit');
-            bouton.type='button';bouton.setAttribute('aria-label','Modifier l’adresse de facturation');
+            const bouton=elem('button','lcdp-box-champ-formulaire__action-edit lcdp-box-champ-formulaire__action-edit--rouge');
+            bouton.type='button';bouton.title='Modifier l’adresse de facturation';bouton.setAttribute('aria-label',bouton.title);
             bouton.innerHTML='<svg class="lcdp-box-champ-formulaire__action-edit-icon" aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path d="M4 16.8V20h3.2L17.9 9.3l-3.2-3.2L4 16.8Z"></path><path d="M19.2 8 16 4.8l1.1-1.1a1.7 1.7 0 0 1 2.4 0l.8.8a1.7 1.7 0 0 1 0 2.4L19.2 8Z"></path></svg>';
             champ.classList.add('lcdp-box-champ-formulaire--modifiable');
             controle.classList.add('lcdp-box-champ-formulaire__control--modifiable');
             controle.append(bouton);
             bouton.addEventListener('click',()=>{
               if(adresse.querySelector('input'))return;
-              const cles=['adresse1','adresse2','adresse3'];
+              const cles=clesAdresse;
               const controles=[...adresse.children].map(c=>c.querySelector('[data-lcdp-champ-control]'));
               const anciens=controles.map(c=>[...c.childNodes]);
               const entrees=controles.map((c,j)=>{
                 const input=elem('input');input.type='text';input.value=identite[cles[j]];
-                input.required=j<2;input.setAttribute('aria-label',libellesAdresse[j]);
+                input.name=cles[j];input.autocomplete='address-line'+(j+1);input.required=j<2;input.setAttribute('aria-label',libellesAdresse[j]);
                 input.addEventListener('input',()=>input.setCustomValidity(''));
                 c.replaceChildren(input);return input;
               });
@@ -1509,14 +1514,11 @@
               const quitter=elem('button','lcdp-button lcdp-button-secondary','Annuler');
               sauver.type=quitter.type='button';actions.append(quitter,sauver);adresse.append(actions);
               actualiser(false);
-              const restaurer=()=>{controles.forEach((c,j)=>{anciens[j][0].querySelector('strong').textContent=identite[cles[j]]||'Non renseigné';c.replaceChildren(...anciens[j]);});actions.remove();requis.hidden=Boolean(identite.adresse1&&identite.adresse2);actualiser();};
+              const restaurer=()=>{controles.forEach((c,j)=>{const valeur=anciens[j][0].querySelector('strong');valeur.textContent=identite[cles[j]]||'–';valeur.classList.toggle('lcdp-text-muted',!identite[cles[j]]);c.replaceChildren(...anciens[j]);});actions.remove();requis.hidden=adresseValide();actualiser();};
               quitter.addEventListener('click',restaurer);
               sauver.addEventListener('click',async()=>{
-                const donnees=Object.fromEntries(cles.map((k,j)=>[k,entrees[j].value.trim()]));
-                entrees.forEach((e,j)=>{
-                  const valeur=donnees[cles[j]],libelle=libellesAdresse[j];
-                  e.setCustomValidity(!valeur&&j<2?libelle+' est obligatoire.':valeur&&!/[0-9A-Za-zÀ-ÿ]/.test(valeur)?libelle+' doit contenir au moins une lettre ou un chiffre.':'');
-                });
+                const donnees=Object.fromEntries(cles.map((k,j)=>[k,nettoyerAdresse(entrees[j].value)]));
+                entrees.forEach((e,j)=>e.setCustomValidity(erreurAdresse(donnees[cles[j]],j)));
                 if(entrees.some(e=>!e.reportValidity()))return;
                 sauver.disabled=quitter.disabled=true;
                 try{
@@ -1524,7 +1526,7 @@
                   const r=await fetch(base+'/adresse-facturation',{method:'POST',credentials:'include',headers:{Accept:'application/json','Content-Type':'application/json'},body:JSON.stringify(donnees)});
                   const v=await r.json();
                   if(!r.ok||v.ok!==true||!v.compte)throw Error(v.message||'Adresse non enregistrée.');
-                  cles.forEach(k=>identite[k]=String(v.compte[k]||'').trim());
+                  cles.forEach(k=>identite[k]=nettoyerAdresse(v.compte[k]));
                   restaurer();
                 }catch(e){await bridge()?.informer?.(e.message,{titre:'Adresse de facturation',libelleBouton:'Fermer'});}
                 finally{sauver.disabled=quitter.disabled=false;}
@@ -1536,7 +1538,8 @@
         if(modifiable){
           if(typeof window.LCDP_rendreRubriqueRepliable!=='function')throw Error('Rubriques repliables indisponibles.');
           window.LCDP_rendreRubriqueRepliable(beneficiaire.section,{deployee:false});
-          window.LCDP_rendreRubriqueRepliable(facturation.section,{deployee:false});
+          window.LCDP_rendreRubriqueRepliable(facturation.section,{deployee:!adresseValide()});
+          if(!adresseValide())adresse.children[clesAdresse.findIndex((k,i)=>erreurAdresse(identite[k],i))]?.querySelector('button')?.click();
         }
         const abonnement=rubrique('Abonnement souscrit');
         const produit=liste(abonnement.groupe,[['Abonnement',offre.nom+' (1A) – 1 an']]).firstElementChild;
@@ -1545,11 +1548,11 @@
         const texteProduit=elem('span');
         texteProduit.append(...lectureProduit.childNodes,elem('span','lcdp-paiement-refonte__periode',periodeBienfaiteur(offre)));
         lectureProduit.replaceChildren(texteProduit);
-        prix(abonnement.groupe,[['Montant TTC',euroBienfaiteur(offre.prix)],['TVA '+offre.tauxTva+' %',euroBienfaiteur(tva)],['Montant hors taxes',euroBienfaiteur(ht)]]);
+        prix(abonnement.groupe,[['Montant TTC',euroBienfaiteur(offre.prix)],['TVA '+offre.tauxTva+' %',euroBienfaiteur(tva)],['Montant HT',euroBienfaiteur(ht)]]);
         const dotation=rubrique('DFA personnelle versée');
-        prix(dotation.groupe,[['Montant versé',euroBienfaiteur(dfa)],['TVA non applicable','—'],['Montant hors TVA',euroBienfaiteur(dfa)]]);
+        prix(dotation.groupe,[['Montant versé',euroBienfaiteur(dfa)],['TVA non applicable','—'],['Montant HT',euroBienfaiteur(dfa)]]);
         const somme=rubrique('Total de la commande');
-        prix(somme.groupe,[['Total TTC à payer',euroBienfaiteur(total)],['TVA '+offre.tauxTva+' %',euroBienfaiteur(tva)],['Total hors taxes',euroBienfaiteur(ht+dfa)]]);
+        prix(somme.groupe,[['Total TTC à payer',euroBienfaiteur(total)],['TVA '+offre.tauxTva+' %',euroBienfaiteur(tva)],['Total HT',euroBienfaiteur(ht+dfa)]]);
         const paiement=rubrique('Conditions de paiement');
         prix(paiement.groupe,[['À la commande','1X']]);
         const label=elem('label','lcdp-box-champ-formulaire__checkbox-line');
@@ -1558,8 +1561,9 @@
         label.append(check,texte);fields.append(label);
         check.addEventListener('change',()=>{accepte=check.checked;actualiser();});
       }
-      const preparation=offre.reprise?'confirme':await parcourirEtapesCommande({modeleBon,modeleChoix,modeleCarrousel,contexteCommande,etapes});
+      const preparation=offre.reprise&&adresseValide()?'confirme':await parcourirEtapesCommande({modeleBon,modeleChoix,modeleCarrousel,contexteCommande,etapes,depart:offre.reprise?4:1});
       if(preparation!=='confirme')return preparation;
+      if(!adresseValide())throw Error('Complétez votre adresse de facturation avant de confirmer la commande.');
       afficherAttenteFormules('Enregistrement du bon de commande');
       const bon=await enregistrerBienfaiteur(reference,[],total,engagement);
       if(!bon)return 'navigation_paiement';
