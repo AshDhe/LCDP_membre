@@ -31,7 +31,7 @@
 
 </head>
 <body class="lcdp-app-page lcdp-typographie-editoriale-commune lcdp-page-faq">
-  <div id="lcdp-attente-arrivee" class="lcdp-attente-plein-ecran lcdp-attente-arrivee--simple" hidden role="status" aria-label="Chargement de la page">
+  <div id="lcdp-attente-arrivee" class="lcdp-attente-plein-ecran lcdp-attente-arrivee--simple" role="status" aria-label="Chargement de la page">
     <div class="lcdp-loading-spinner" aria-hidden="true">
       <svg class="lcdp-loading-spinner__track" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"></circle></svg>
       <svg class="lcdp-loading-spinner__arc" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="100" stroke-dashoffset="75"></circle></svg>
@@ -40,7 +40,6 @@
   </div>
   <script>
     (() => {
-      document.getElementById('lcdp-attente-arrivee').hidden = false;
       const terminer = () => document.getElementById('lcdp-attente-arrivee')?.remove();
       window.LCDP_terminerAttenteArrivee = terminer;
       // Sécurité : ne pas bloquer définitivement l'accès en cas d'échec d'un fragment/API.

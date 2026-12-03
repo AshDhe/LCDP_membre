@@ -28,7 +28,7 @@
   <script src="./paiements-en-attente.js?v=20261126-v3" defer></script>
 </head>
 <body class="lcdp-app-page lcdp-page-mon-compte">
-  <div id="lcdp-attente-page-membre" class="lcdp-attente-plein-ecran lcdp-attente-arrivee--masque-page lcdp-attente-arrivee--simple" hidden role="status" aria-label="Chargement des paiements en attente">
+  <div id="lcdp-attente-page-membre" class="lcdp-attente-plein-ecran lcdp-attente-arrivee--masque-page lcdp-attente-arrivee--simple" role="status" aria-label="Chargement des paiements en attente">
     <div id="impaye-attente-picto" class="lcdp-loading-spinner" aria-hidden="true">
       <svg class="lcdp-loading-spinner__track" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"></circle></svg>
       <svg class="lcdp-loading-spinner__arc" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="100" stroke-dashoffset="75"></circle></svg>
@@ -41,7 +41,6 @@
       const attente = document.getElementById("lcdp-attente-page-membre");
       const picto = document.getElementById("impaye-attente-picto");
       const erreur = document.getElementById("impaye-attente-erreur");
-      attente.hidden = false;
       let termine = false;
       const echec = () => {
         if (termine) return;

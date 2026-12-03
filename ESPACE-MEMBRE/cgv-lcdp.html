@@ -43,7 +43,7 @@
 <body data-lcdp-affichage-legal="cgv"
       data-lcdp-affichage-legal-mode="manuel"
       class="lcdp-page-document-legal lcdp-app-page">
-  <div id="lcdp-attente-page-membre" class="lcdp-attente-plein-ecran lcdp-attente-arrivee--simple" hidden role="status" aria-label="Chargement de la page">
+  <div id="lcdp-attente-page-membre" class="lcdp-attente-plein-ecran lcdp-attente-arrivee--simple" role="status" aria-label="Chargement de la page">
     <div class="lcdp-loading-spinner" aria-hidden="true">
       <svg class="lcdp-loading-spinner__track" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"></circle></svg>
       <svg class="lcdp-loading-spinner__arc" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="100" stroke-dashoffset="75"></circle></svg>
@@ -52,7 +52,6 @@
   </div>
   <script>
     (() => {
-      document.getElementById("lcdp-attente-page-membre").hidden = false;
       const terminer = () => document.getElementById("lcdp-attente-page-membre")?.remove();
       window.LCDP_terminerAttentePageMembre = terminer;
       window.setTimeout(terminer, 15000);
