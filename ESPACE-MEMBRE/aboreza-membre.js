@@ -1003,7 +1003,8 @@
       if(!carte||!actions||!centre||!precedent||!suivant){reject(Error('Composants de commande incomplets.'));return;}
       const titreElement=elem('h2','lcdp-mention-connexion','COMMANDE');
       const etiquette=elem('span','lcdp-etiquette-statut-membre',contexteCommande.toUpperCase());
-      const entete=elem('header','lcdp-paiement-refonte__entete');
+      // L'en-tête du bon réserve une place à la croix ; ici la navigation est symétrique.
+      const entete=elem('header','lcdp-paiement-refonte__contenu');
       const sousTitre=elem('h3','lcdp-text-strong-left',titre);
       const nav=elem('div','lcdp-box-carousel__navigation');
       // Reprendre exactement le chevron compact de 01-carrousel.js.
