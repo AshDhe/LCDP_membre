@@ -3,10 +3,8 @@
   const config = window.SITE_CONFIG || {};
   const origine=window.LCDP_origineCommande;
   const source=origine.lire()||{origine:"boutique",vue:"versement"};
-  const paramsEntree=new URLSearchParams(location.search);
-  // Une confirmation bancaire reste consultable ; un simple rafraîchissement
-  // du tunnel de saisie revient à sa source sans annuler la dotation.
-  if(origine.rafraichissement()&&paramsEntree.get("retour")!=="verification"){
+  // Le retour bancaire initial reste consultable ; un rafraîchissement quitte le tunnel.
+  if(origine.rafraichissement()){
     origine.quitter(source);return;
   }
   const endpoint = String(config.workerDfaUrl || config.WORKER_DFA_URL || (typeof config.apiUrl === "function" ? config.apiUrl("dfa-api") : "")).replace(/\/+$/, "");
@@ -88,7 +86,9 @@
   const libelleRetour=retour.querySelector("span");
   if(libelleRetour)libelleRetour.textContent="Retour à la page d’origine";
   el("dfa-lien-accueil").href = origine.destination(source);
-  el("dfa-lien-accueil").textContent="Retour à la page d’origine";
+  const lienConfirmation=el("dfa-lien-accueil");
+  const libelleConfirmation=lienConfirmation.querySelector("strong");
+  if(libelleConfirmation)libelleConfirmation.textContent=source.origine==="boutique"?"la boutique":"la page d’origine";
   reprendre.addEventListener("click",()=>{try{pagePaiement(operation);}catch(e){erreur(e);}});
   annuler.addEventListener("click",async()=>{
     if (occupe || !operation) return;
