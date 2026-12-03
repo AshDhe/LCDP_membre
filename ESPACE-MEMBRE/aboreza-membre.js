@@ -1210,7 +1210,7 @@
       if(!carte||!actions||!centre||!precedent||!suivant)throw Error('Composants de commande incomplets.');
       const titreElement=elem('h2','lcdp-boxtext__title lcdp-boxtext__title--center','COMMANDE');
       const enteteCompact=contexteCommande==='Membre bienfaiteur'&&etape>1&&actionPrincipale!=='bon';
-      const etiquette=elem('span',enteteCompact?'lcdp-ui-badge lcdp-ui-badge--neutral lcdp-ui-badge--context':'lcdp-etiquette-statut-membre',contexteCommande.toUpperCase());
+      const etiquette=elem('span',enteteCompact?'lcdp-etiquette-statut-membre lcdp-etiquette-statut-membre--compacte':'lcdp-etiquette-statut-membre',contexteCommande.toUpperCase());
       if(enteteCompact)titreElement.className='lcdp-box-formulaire__title';
       // L'en-tête du bon réserve une place à la croix ; ici la navigation est symétrique.
       const entete=elem('header','lcdp-paiement-refonte__contenu');
