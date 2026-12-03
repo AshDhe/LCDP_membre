@@ -51,6 +51,8 @@
   }
   const moisLibelle = cle => new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', month: 'long', year: 'numeric' }).format(new Date(cle + '-01T12:00:00Z'));
   const dateLibelle = iso => new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso + 'T12:00:00Z'));
+  const dateNumeriqueBienfaiteur = iso => new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(iso + 'T12:00:00Z'));
+  const periodeBienfaiteur = offre => 'du '+dateNumeriqueBienfaiteur(offre.dateDebut)+' au '+dateNumeriqueBienfaiteur(offre.dateFin);
   const nomFormule = f => ({ '1J': '1 jour', '1M': '1 mois', '3M': '3 mois', '5M': '5 mois', '10M': '10 mois', '11M': '11 mois', '12M': '1 an' }[f] || f);
 
   async function api(path, method = 'GET', body) {
@@ -997,7 +999,7 @@
       dialogue.querySelector('.lcdp-dialogue-ref__icone')?.remove();
       titre.textContent='Détail de votre abonnement';
       const calculerUaMax=o=>({valeur:o.duoplus==null||o.freqduoplus==null?null:60*(2+o.famille)+o.duoplus*o.freqduoplus,unite:'mois'});
-        const code="1A", duree="12 mois", debut=dateLibelle(offre.dateDebut)+" – "+dateLibelle(offre.dateFin), detail="Paiement en une fois, membre bienfaiteur";
+        const code="1A", duree="12 mois", debut=periodeBienfaiteur(offre), detail="Paiement en une fois, membre bienfaiteur";
         const creer = (tag, classe, valeur, role) => {
           const el = document.createElement(tag);
           if (classe) el.className = "lcdp-offre-abonnement__" + classe;
@@ -1238,7 +1240,7 @@
       const enteteCompact=contexteCommande==='Membre bienfaiteur'&&(etape>1||actionPrincipale==='bon');
       const etiquette=elem('span',enteteCompact?'lcdp-etiquette-statut-membre lcdp-etiquette-statut-membre--compacte':'lcdp-etiquette-statut-membre',contexteCommande.toUpperCase());
       if(enteteCompact)titreElement.className='lcdp-box-formulaire__title';
-      if(recapBienfaiteur&&actionPrincipale!=='bon')titreElement.className='lcdp-editorial-page-signature';
+      if(recapBienfaiteur&&actionPrincipale!=='bon')titreElement.className='lcdp-paiement-refonte__rubrique';
       // L'en-tête du bon réserve une place à la croix ; ici la navigation est symétrique.
       const entete=elem('header','lcdp-paiement-refonte__contenu');
       const sousTitre=elem('h3','lcdp-text-strong-left',titre);
@@ -1441,7 +1443,7 @@
             try{await ouvrirDetailBienfaiteur(offre,detail);}
             finally{detail.disabled=false;if(detail.isConnected)detail.focus();}
           });
-          const groupe=liste(fields,[['Abonnement',offre.nom+' (1A) – 1 an',detail],['Période de l’abonnement',dateLibelle(offre.dateDebut)+' – '+dateLibelle(offre.dateFin)]]);
+          const groupe=liste(fields,[['Abonnement',offre.nom+' (1A) – 1 an',detail],['Période de l’abonnement',periodeBienfaiteur(offre)]]);
           groupe.firstElementChild.classList.add('lcdp-aboreza-preparation__regle--alerte');
           prix(fields,[['Montant TTC',euroBienfaiteur(offre.prix)],['TVA '+offre.tauxTva+' %',euroBienfaiteur(tva)],['Montant HT',euroBienfaiteur(ht)]]);
           navigation(actions,finir);
@@ -1541,7 +1543,7 @@
         produit.classList.add('lcdp-aboreza-preparation__regle--alerte');
         const lectureProduit=produit.querySelector('.lcdp-box-champ-formulaire__lecture');
         const texteProduit=elem('span');
-        texteProduit.append(...lectureProduit.childNodes,elem('span','lcdp-paiement-refonte__periode',dateLibelle(offre.dateDebut)+' – '+dateLibelle(offre.dateFin)));
+        texteProduit.append(...lectureProduit.childNodes,elem('span','lcdp-paiement-refonte__periode',periodeBienfaiteur(offre)));
         lectureProduit.replaceChildren(texteProduit);
         prix(abonnement.groupe,[['Montant TTC',euroBienfaiteur(offre.prix)],['TVA '+offre.tauxTva+' %',euroBienfaiteur(tva)],['Montant hors taxes',euroBienfaiteur(ht)]]);
         const dotation=rubrique('DFA personnelle versée');
