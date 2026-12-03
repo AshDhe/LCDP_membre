@@ -3,13 +3,16 @@
   'use strict';
   const iddfa=new URLSearchParams(location.search).get('iddfa')||'';
   const config=window.SITE_CONFIG||{};
+  const origine=window.LCDP_origineCommande;
+  const source=origine.lire()||{origine:'boutique',vue:'versement'};
+  if(origine.rafraichissement()&&!new URLSearchParams(location.search).has('redirect_status')){origine.quitter(source);return;}
   const endpoint=String(config.workerDfaUrl||config.WORKER_DFA_URL||(typeof config.apiUrl==='function'?config.apiUrl('dfa-api'):'')).replace(/\/+$/,'');
   const el=id=>document.getElementById(id),bouton=el('bouton-payer'),erreur=el('paiement-erreur');
-  const retour=()=>location.assign('./dfa-membre.html?iddfa='+encodeURIComponent(iddfa)+'&retour=verification');
+  const retour=()=>location.assign(origine.transmettre('./dfa-membre.html?iddfa='+encodeURIComponent(iddfa)+'&retour=verification',source));
   const logoUrl=typeof window.LCDP_urlObjet==='function'?window.LCDP_urlObjet('/IMAG/LOGO/logo-bouton-navigation-76.webp'):'';
   if(logoUrl){const logo=el('logo-lcdp');logo.addEventListener('load',()=>{logo.hidden=false;el('logo-attente').hidden=true;},{once:true});logo.src=logoUrl;}
   function afficherErreur(message){erreur.textContent=message||'Paiement indisponible.';erreur.hidden=false;}
-  el('dfa-abandon').addEventListener('click',()=>location.assign('./dfa-membre.html'));
+  el('dfa-abandon').addEventListener('click',()=>origine.quitter(source));
   async function demarrer(){
     if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(iddfa)||!endpoint)throw Error('Référence DFA indisponible.');
     const r=await fetch(endpoint+'/elements-session?iddfa='+encodeURIComponent(iddfa),{credentials:'include',cache:'no-store',headers:{Accept:'application/json'}});
