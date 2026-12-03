@@ -1001,7 +1001,7 @@
       const suivant=navigation.querySelector('[data-lcdp-carousel-next]');
       const centre=navigation.querySelector('[data-lcdp-carousel-dots]');
       if(!carte||!actions||!centre||!precedent||!suivant){reject(Error('Composants de commande incomplets.'));return;}
-      const titreElement=elem('h2','lcdp-mention-connexion','COMMANDE');
+      const titreElement=elem('h2','lcdp-boxtext__title lcdp-boxtext__title--center','COMMANDE');
       const etiquette=elem('span','lcdp-etiquette-statut-membre',contexteCommande.toUpperCase());
       // L'en-tête du bon réserve une place à la croix ; ici la navigation est symétrique.
       const entete=elem('header','lcdp-paiement-refonte__contenu');
@@ -1023,7 +1023,7 @@
       navigation.removeAttribute('aria-roledescription');
       navigation.setAttribute('data-lcdp-carousel-initialise','true');
       precedent.setAttribute('aria-label','Étape précédente');
-      suivant.setAttribute('aria-label','Étape suivante déjà parcourue');
+      suivant.setAttribute('aria-label','Étape suivante déjà ouverte');
       precedent.disabled=etape<=1;
       suivant.disabled=etape>=etapeMax||etape>=4;
       const progression=elem('span','lcdp-step-progress__badge','Étape '+etape+' / 4');
@@ -1055,17 +1055,31 @@
       };
       const esc=e=>{if(e.key==='Escape'){e.preventDefault();finir(null);}};
       try{
-        precedent.addEventListener('click',()=>finir('retour'));
-        suivant.addEventListener('click',()=>finir('suivant'));
+        precedent.addEventListener('click',()=>{if(etape>1&&!precedent.disabled)finir('retour');});
+        suivant.addEventListener('click',()=>{if(etape<etapeMax&&etape<4&&!suivant.disabled)finir('avance');});
         workflow.addEventListener('keydown',esc);
         installer(contenu,actions,finir);
         masques.forEach(({element})=>{element.hidden=true;});
         slot.hidden=false;slot.replaceChildren(workflow);
         masquerAttenteFormules();
         conteneur.closest('.lcdp-site-main')?.scrollTo?.({top:0});
-        titreElement.tabIndex=-1;titreElement.focus({preventScroll:true});
+        workflow.focus({preventScroll:true});
       }catch(e){workflow.removeEventListener('keydown',esc);slot.replaceChildren();slot.hidden=true;masques.forEach(({element,hidden})=>{element.hidden=hidden;});reject(e);}
     });
+  }
+  // Les flèches ne valident jamais une nouvelle étape.
+  function transitionEtapeBienfaiteur(etape,etapeMax,action){
+    if(action==='continuer'&&etape<4){
+      etape++;
+      etapeMax=Math.max(etapeMax,etape);
+    }else if(action==='avance'){
+      if(etape<etapeMax&&etape<4)etape++;
+    }else if(action==='retour'){
+      if(etape>1)etape--;
+    }else if(action===null){
+      etape=0;
+    }
+    return {etape,etapeMax};
   }
   // Le serveur crée et notifie la commande avant d'ouvrir Stripe.
   async function demarrerBienfaiteur(){
@@ -1093,9 +1107,9 @@
         const suivant=actions.querySelector('[data-lcdp-dialogue-action="confirmer"]'),annuler=actions.querySelector('[data-lcdp-dialogue-action="annuler"]');
         if(!suivant||!annuler)throw Error('Actions de commande indisponibles.');
         suivant.textContent='Continuer';annuler.textContent=offre.reprise?'Fermer':'Annuler';
-        suivant.addEventListener('click',()=>transition(finir,'suivant'));
+        suivant.addEventListener('click',()=>transition(finir,'continuer'));
         annuler.addEventListener('click',()=>finir(null));
-        actions.replaceChildren(suivant,annuler);
+        actions.replaceChildren(annuler,suivant);
       };
       const liste=(fields,lignes)=>{
         const lectureCompacte=elem('div','lcdp-box-formulaire--lecture-compacte');
@@ -1167,7 +1181,7 @@
             check.addEventListener('change',()=>{accepte=check.checked;payer.disabled=!accepte;});
             payer.addEventListener('click',()=>{if(accepte)transition(finir,'paiement');});
             retour.addEventListener('click',()=>finir(null));
-            actions.replaceChildren(payer,retour);
+            actions.replaceChildren(retour,payer);
           });
           if(suite==='paiement'){
             afficherAttenteFormules('Enregistrement de la commande et préparation du paiement');
@@ -1181,8 +1195,7 @@
             }
           }
         }
-        etape=suite==='suivant'?Math.min(4,etape+1):suite==='retour'?Math.max(1,etape-1):0;
-        etapeMax=Math.max(etapeMax,etape);
+        ({etape,etapeMax}=transitionEtapeBienfaiteur(etape,etapeMax,suite));
       }
     }catch(e){
       await bridge()?.informer?.(e.message||'Le parcours membre bienfaiteur est indisponible.',{titre:'Information',libelleBouton:'Fermer',onAffiche:masquerAttenteFormules});
