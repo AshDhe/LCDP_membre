@@ -956,7 +956,7 @@
   async function ouvrirDetailBienfaiteur(offre, declencheur){
     const workflow=declencheur.closest('[data-lcdp-box-workflow-abonnement]');
     const inertInitial=workflow?.inert;
-    let dialogue;
+    let dialogue,enveloppe;
     try{
       const data=await api('/offres-abonnements');
       const o=data.offres?.find(o=>o.groupeabo==='1A');
@@ -972,7 +972,7 @@
       dialogue.querySelector('.lcdp-dialogue-ref__icone')?.remove();
       titre.textContent='Détail de votre abonnement';
       const calculerUaMax=o=>({valeur:o.duoplus==null||o.freqduoplus==null?null:60*(2+o.famille)+o.duoplus*o.freqduoplus,unite:'mois'});
-        const code="1A", duree="12 mois", debut=dateLibelle(offre.dateDebut)+" – "+dateLibelle(offre.dateFin), detail="Paiement en une fois";
+        const code="1A", duree="12 mois", debut=dateLibelle(offre.dateDebut)+" – "+dateLibelle(offre.dateFin), detail="Paiement en une fois, membre bienfaiteur";
         const creer = (tag, classe, valeur, role) => {
           const el = document.createElement(tag);
           if (classe) el.className = "lcdp-offre-abonnement__" + classe;
@@ -1039,6 +1039,17 @@
           ? null : `${o.duoplus ?? "–"}/${o.freqduoplus ?? "–"}`;
         ajouterLigneQuotas("par accès",[1,duoPlus,o.famille,null],"invité(s) par accès");
         ajouterLigneQuotas("par abonnement",[null,null,null,o.maxduo],"invités DUO différents par abonnement");
+        const extension = creer("tr",null);
+        const libelleExtension = th("Extension","libelle","row");
+        libelleExtension.classList.add("lcdp-offre-abonnement__extension");
+        extension.append(libelleExtension);
+        labels.forEach(label=>{
+          const cellule = creer("td","extension","Oui");
+          cellule.append(creer("sup",null,"1"));
+          cellule.setAttribute("aria-label","Extension "+label+" : oui, commandée séparément si besoin");
+          extension.append(cellule);
+        });
+        tbody.append(extension);
         const autres = code === "1A"
           ? "Recherche paramétrée, recherche IA, IG COACH"
           : ["3M","5M"].includes(code) ? "Recherche paramétrée" : "";
@@ -1059,12 +1070,14 @@
         ligne.append(abo,meta,debutCell,privileges);
 
       const contenu=elem('div','lcdp-offre-abonnement');
-      contenu.append(ligne);
+      const note=elem('p','lcdp-box-formulaire__note lcdp-box-formulaire__note--after-control');
+      note.append(elem('sup','','1'),' Les extensions d’invitation sont commandées séparément si besoin.');
+      contenu.append(ligne,note);
       message.replaceWith(contenu);
       fermer.closest('.lcdp-dialogue-ref__actions')?.remove();
       const croix=elem('button','lcdp-box-dialogue-bouton__close','×');
       croix.type='button';croix.setAttribute('aria-label','Fermer');
-      dialogue.append(croix);
+      dialogue.querySelector('.lcdp-dialogue-ref__card').append(croix);
       const hote=document.getElementById('lcdp-planifier-dialogues-slot');
       if(!hote)throw Error('Emplacement de dialogue indisponible.');
       if(workflow)workflow.inert=true;
@@ -1074,10 +1087,11 @@
         croix.addEventListener('click',clore,{once:true});
         dialogue.addEventListener('keydown',clavier);
         dialogue.addEventListener('click',e=>{if(e.target===dialogue)clore();});
-        hote.append(dialogue);croix.focus();
+        enveloppe=elem('div');
+        enveloppe.append(dialogue);hote.append(enveloppe);croix.focus();
       });
     }catch(e){await bridge()?.informer?.(e.message||'Détail indisponible.',{titre:'Détail de votre abonnement',libelleBouton:'Fermer'});}
-    finally{dialogue?.remove();if(workflow)workflow.inert=inertInitial;}
+    finally{dialogue?.remove();enveloppe?.remove();if(workflow)workflow.inert=inertInitial;}
   }
   // Branche bienfaiteur : quatre étapes, commande et règlement unique.
   // Les tarifs et la compatibilité sont lus dans les services existants.
