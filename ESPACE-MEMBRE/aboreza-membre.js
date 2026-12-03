@@ -1209,7 +1209,9 @@
       const centre=navigation.querySelector('[data-lcdp-carousel-dots]');
       if(!carte||!actions||!centre||!precedent||!suivant)throw Error('Composants de commande incomplets.');
       const titreElement=elem('h2','lcdp-boxtext__title lcdp-boxtext__title--center','COMMANDE');
-      const etiquette=elem('span','lcdp-etiquette-statut-membre',contexteCommande.toUpperCase());
+      const enteteCompact=contexteCommande==='Membre bienfaiteur'&&etape>1&&actionPrincipale!=='bon';
+      const etiquette=elem('span',enteteCompact?'lcdp-ui-badge lcdp-ui-badge--neutral lcdp-ui-badge--context':'lcdp-etiquette-statut-membre',contexteCommande.toUpperCase());
+      if(enteteCompact)titreElement.className='lcdp-box-formulaire__title';
       // L'en-tête du bon réserve une place à la croix ; ici la navigation est symétrique.
       const entete=elem('header','lcdp-paiement-refonte__contenu');
       const sousTitre=elem('h3','lcdp-text-strong-left',titre);
@@ -1383,7 +1385,8 @@
             try{await ouvrirDetailBienfaiteur(offre,detail);}
             finally{detail.disabled=false;if(detail.isConnected)detail.focus();}
           });
-          liste(fields,[['Abonnement',offre.nom+' (1A) – 1 an',detail],['Période de l’abonnement',dateLibelle(offre.dateDebut)+' – '+dateLibelle(offre.dateFin)],['Tarif TTC (TVA '+offre.tauxTva+' %)',euroBienfaiteur(offre.prix)]]);
+          const groupe=liste(fields,[['Abonnement',offre.nom+' (1A) – 1 an',detail],['Période de l’abonnement',dateLibelle(offre.dateDebut)+' – '+dateLibelle(offre.dateFin)],['Tarif TTC (TVA '+offre.tauxTva+' %)',euroBienfaiteur(offre.prix)]]);
+          groupe.firstElementChild.classList.add('lcdp-aboreza-preparation__regle--alerte');
           navigation(actions,finir);
           mentionCGV(actions,10,'souscription d’un abonnement');
         }},
