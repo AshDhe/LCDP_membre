@@ -84,6 +84,12 @@
   let restaurerPlanningEntreeAboReza = null;
   let retourBoutiqueAboReza = null;
   let origineRetourAboReza = null;
+  let contexteRetourCommandePlanning = null;
+  function retirerOriginePlanningCommande() {
+    const etat = {...window.history.state};
+    delete etat.lcdpOriginePlanningCommande;
+    window.history.replaceState(etat,"",window.location.href);
+  }
   function destinationRetourBoutiqueAboReza(vue) {
     if (origineRetourAboReza === "membre-bienfaiteur") return construireUrlPublic("/ESPACE-PUBLIC/membre-bienfaiteur.html");
     if (origineRetourAboReza === "tabloabo") return construireUrlMembre("/ESPACE-MEMBRE/abonnement-membre.html#lcdp-afficher-tableaux-abonnements");
@@ -93,7 +99,12 @@
     return construireUrlPublic("/ESPACE-PUBLIC/boutique.html?retour=" + retour + "#" + (retour === "bienfaiteur" ? "dfa" : "abonnement"));
   }
   function quitterVersBoutiqueAboReza() {
-    if (!retourBoutiqueAboReza) return false;
+    if (!retourBoutiqueAboReza) {
+      if (!window.history.state?.lcdpOriginePlanningCommande) return false;
+      window.LCDP_ATTENTE_PLANIFIER?.commencer("Retour au planning d’origine");
+      window.location.reload();
+      return true;
+    }
     window.LCDP_ATTENTE_PLANIFIER?.commencer(origineRetourAboReza === "membre-bienfaiteur" ? "Retour à la page membre bienfaiteur" : origineRetourAboReza === "mes-acces" ? "Retour à Mes accès" : ["abonnement","tabloabo"].includes(origineRetourAboReza) ? "Retour aux abonnements" : "Retour à la boutique");
     window.location.replace(destinationRetourBoutiqueAboReza(retourBoutiqueAboReza));
     return true;
@@ -264,6 +275,11 @@
       }
       entreeCommande.searchParams.set("tunnel","aboreza");
       window.history.replaceState(window.history.state,"",entreeCommande.href);
+    }
+    // Une commande lancée dans PLANIFIER conserve le contexte de lecture, pas son panier.
+    if (!sourceExterne && window.history.state?.lcdpOriginePlanningCommande) {
+      contexteRetourCommandePlanning = window.history.state.lcdpOriginePlanningCommande;
+      retirerOriginePlanningCommande();
     }
     // Compatibilité des anciens liens boutique : aucun calendrier à initialiser.
     if (new URL(window.location.href).searchParams.get("mode") === "impaye") {
@@ -454,7 +470,7 @@
         .catch(erreur => console.warn("Menu burger indisponible.", erreur));
       // Préparer les parcs en arrière-plan, sans retarder le planning général.
       if(!resultatsAlerteActifs)prechargerListeParcsPlanifier();
-      const contexteAReprendre = lireReprisePlanifier();
+      const contexteAReprendre = contexteRetourCommandePlanning || lireReprisePlanifier();
       if (contexteAReprendre && !resultatsExpressActifs) {
         reprendreContextePlanifier(contexteAReprendre).catch(error => {
           console.warn("Reprise du parc indisponible ; calendrier conservé.", error);
@@ -478,7 +494,15 @@
   }
 
   async function reprendreContextePlanifier(contexte) {
-    if (!contexte.idparc || !contexte.departement || !ENDPOINT_NOUVELLE_DATE_MEMBRE) return;
+    if (!Number.isInteger(contexte.annee) || !Number.isInteger(contexte.mois) || contexte.mois < 1 || contexte.mois > 12) return;
+    if (!contexte.idparc) {
+      const now = new Intl.DateTimeFormat("fr-FR",{timeZone:"Europe/Paris",year:"numeric",month:"2-digit"}).formatToParts(new Date());
+      const moisCourant = Number(now.find(p=>p.type==="year").value)*12+Number(now.find(p=>p.type==="month").value);
+      if (contexte.annee*12+contexte.mois>=moisCourant)
+        await etatPage.allerMoisAboReza?.(contexte.annee+"-"+String(contexte.mois).padStart(2,"0"));
+      return;
+    }
+    if (!contexte.departement || !ENDPOINT_NOUVELLE_DATE_MEMBRE) return;
     const url = ENDPOINT_NOUVELLE_DATE_MEMBRE + "/departement?dptmt=" + encodeURIComponent(contexte.departement);
     const reponse = await fetch(url, {
       method: "GET", credentials: "include", cache: "no-store", headers: { Accept: "application/json" }
@@ -1377,7 +1401,18 @@
     // Point de transfert unique. ABO-RÉZA n'existe pas encore : ne pas ouvrir
     // l'ancien panier et ne pas simuler une souscription.
     if (typeof window.LCDP_ouvrirAboReza === "function") {
-      return await window.LCDP_ouvrirAboReza({...contexte});
+      const interne = !retourBoutiqueAboReza && !new URL(window.location.href).searchParams.has("mode");
+      if (interne && !window.history.state?.lcdpOriginePlanningCommande) {
+        const origine = etatPage.lireOrigineCommande?.();
+        if (origine) window.history.replaceState({...window.history.state,lcdpOriginePlanningCommande:origine},"",window.location.href);
+      }
+      let resultat;
+      try {
+        resultat = await window.LCDP_ouvrirAboReza({...contexte});
+        return resultat;
+      } finally {
+        if (interne && resultat !== "navigation_paiement" && !window.LCDP_ABOREZA?.actif()) retirerOriginePlanningCommande();
+      }
     }
     await afficherDialogueInformationPlanifier({
       titre: "Abonnement",
@@ -1706,6 +1741,11 @@
     }
 
     enregistrerContextePlanning = () => memoriserContextePlanifier(parcSelectionne, etat.annee, etat.mois);
+    etatPage.lireOrigineCommande = () => ({
+      idparc: String(parcSelectionne?.idparc || parcSelectionne?.id || ""),
+      departement: String(parcSelectionne?.dptmt || parcSelectionne?.departement || ""),
+      annee: etat.annee, mois: etat.mois
+    });
     etatPage.reprendrePlanning = async (contexte, parc) => {
       const cible = Number(contexte.annee) * 12 + Number(contexte.mois);
       // Ne pas revenir sur les mois passés ni dépasser l’horizon de consultation.
