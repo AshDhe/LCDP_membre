@@ -1428,7 +1428,8 @@
         lignes.forEach(([nom,valeur],i)=>{
           const row=elem('div','lcdp-box-card-recaporder__row');
           const dt=elem('dt','',nom),dd=elem('dd','',valeur);
-          if(i===0){dt.replaceChildren(elem('strong',variant==='total'?'lcdp-text-strong-left':'',nom));}
+          if(i===0&&variant==='total'){dt.replaceChildren(elem('strong','',nom));dd.replaceChildren(elem('strong','',valeur));}
+          else if(i===0){dt.replaceChildren(elem('strong','',nom));}
           else{dt.replaceChildren(elem('small','',nom));dd.replaceChildren(elem('small','',valeur));}
           row.append(dt,dd);dl.append(row);
         });
@@ -1560,19 +1561,21 @@
 
         }
         const abonnement=rubrique('Abonnement souscrit');
-        const produit=liste(abonnement.groupe,[['Abonnement',offre.nom+' (1A) – 1 an']]).firstElementChild;
+        const produit=liste(abonnement.groupe,[['',offre.nom+' (1A)']]).firstElementChild;
+        produit.querySelector('[data-lcdp-champ-label-zone]')?.remove();
         const lectureProduit=produit.querySelector('.lcdp-box-champ-formulaire__lecture');
-        const texteProduit=elem('span');
-        texteProduit.append(...lectureProduit.childNodes,elem('span','lcdp-paiement-refonte__periode',periodeBienfaiteur(offre)));
-        lectureProduit.replaceChildren(texteProduit);
+        lectureProduit.append(document.createTextNode('  '),elem('span','lcdp-paiement-refonte__point','•'),document.createTextNode(' '+periodeBienfaiteur(offre)));
         prix(abonnement.groupe,[['Montant TTC',euroBienfaiteur(offre.prix)],['TVA '+offre.tauxTva+' %',euroBienfaiteur(tva)],['Montant HT',euroBienfaiteur(ht)]]);
         const dotation=rubrique('DFA personnelle versée');
         prix(dotation.groupe,[['Montant versé',euroBienfaiteur(dfa)],['TVA non applicable','—'],['Montant HT',euroBienfaiteur(dfa)]]);
         const somme=rubrique('Total de la commande');
-        somme.heading.className='lcdp-text-strong-left';
+        somme.heading.className='lcdp-box-champ-formulaire__heading';
+        somme.heading.replaceChildren(elem('strong','','TOTAL DE LA COMMANDE'));
         prix(somme.groupe,[['Total TTC à payer',euroBienfaiteur(total)],['TVA '+offre.tauxTva+' %',euroBienfaiteur(tva)],['Total HT',euroBienfaiteur(ht+dfa)]],'total');
         const paiement=rubrique('Conditions de paiement');
-        paiement.groupe.append(elem('p','lcdp-paiement-refonte__acces-sousligne','En 1X à la commande'));
+        const conditions=elem('div','lcdp-paiement-refonte__prix lcdp-paiement-refonte__prix--ventilation');
+        conditions.append(elem('p','lcdp-paiement-refonte__acces-sousligne','En 1X à la commande'));
+        paiement.groupe.append(conditions);
         const label=elem('label','lcdp-box-champ-formulaire__checkbox-line');
         const check=elem('input');check.type='checkbox';check.required=true;check.checked=accepte;check.disabled=!modifiable;
         const texte=elem('span');engagement.split('\n\n').forEach(p=>texte.append(elem('p','',p)));
