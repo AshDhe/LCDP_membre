@@ -200,19 +200,9 @@
     shiftDetailParc: null
   };
 
-  // Même priorité des motifs que dans la Boutique : impayé, fermeture, suspension.
-  // Le statut fonctionnel global de l'index prévaut sur le statut de l'abonnement.
+  // Le contrôle fonctionnel est désormais propriétaire et transversal aux commandes.
   function situationComptePourCommande(etat) {
-    if (etat?.sessionConfirmee !== true) return "inconnu";
-    const causes = etat.causesSuspension;
-    if (causes?.includes("impaye") || etat.abonnementSuspendu === true ||
-        echeancesPaiementSuspension(etat.paiementSuspension).length > 0) return "impaye";
-    if (causes?.includes("fermeture_volontaire")) return "compte-ferme";
-    if (etat.compteSuspendu === true || etat.statutCompte === "suspendu" ||
-        (Array.isArray(causes) && causes.length > 0)) return "compte-suspendu";
-    if (etat.statutCompte !== "actif" || etat.ecritureAutorisee !== true ||
-        !Array.isArray(causes)) return "inconnu";
-    return "actif";
+    return window.LCDP_controleCommande?.situation(etat) || "inconnu";
   }
 
   async function verifierComptePourCommande(onAffiche) {
@@ -237,7 +227,7 @@
       await afficherDialogueInformationPlanifier({
         titre: situation === "compte-suspendu" ? "Compte suspendu" : "Information",
         message: situation === "compte-suspendu"
-          ? "Votre compte est actuellement suspendu. Vous ne pouvez pas souscrire un abonnement ni devenir membre bienfaiteur."
+          ? "Votre compte est actuellement suspendu. Cette fonctionnalité de commande n’est pas disponible."
           : "Impossible de vérifier que votre compte permet de poursuivre cette commande.",
         libelleAction: "Fermer", onAffiche
       });

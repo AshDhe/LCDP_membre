@@ -7,6 +7,32 @@
   if(origine.rafraichissement()){
     origine.quitter(source);return;
   }
+  // Même garde que pour ABO-RÉZA, avant de monter la carte ou de lire le contexte DFA.
+  // Une vérification bancaire déjà engagée reste un retour de paiement, pas une ouverture.
+  async function verifierOuvertureDfa() {
+    const params = new URLSearchParams(location.search);
+    if (params.get("retour") === "verification" &&
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(params.get("iddfa") || "")) return true;
+    const controle = window.LCDP_controleCommande;
+    if (!controle) throw Error("Contrôle du compte indisponible.");
+    const situation = controle.situation(await controle.lireIndex());
+    if (situation === "actif") return true;
+    // Le dispositif de commande reste invisible sous la boîte d'information.
+    const page = document.getElementById("dfa-page");
+    if (page) page.hidden = true;
+    const choix = await controle.afficherInformation(situation, () => window.LCDP_dfaAttenteTerminer?.());
+    if (choix === "payer" || choix === "rouvrir") {
+      const destination = choix === "rouvrir"
+        ? "/ESPACE-MEMBRE/mes-informations.html?mode=rouvrir"
+        : "/ESPACE-MEMBRE/paiements-en-attente.html?origine=" + (source.origine === "boutique" ? "boutique" : "planifier");
+      location.replace(window.LCDP_urlMembre(destination));
+    } else if (!origine.quitter(source)) {
+      location.replace(window.LCDP_urlMembre("/ESPACE-MEMBRE/accueil-membre.html"));
+    }
+    return false;
+  }
+  if (!await verifierOuvertureDfa()) return;
+
   const endpoint = String(config.workerDfaUrl || config.WORKER_DFA_URL || (typeof config.apiUrl === "function" ? config.apiUrl("dfa-api") : "")).replace(/\/+$/, "");
   // La carte est l'objet HTMLBASE commun ; son montage précède les liaisons métier.
   const slot = document.getElementById("dfa-card-slot");
