@@ -282,6 +282,11 @@
       classe: options.classe || "lcdp-aboreza-confirmation-information",
       lignes: options.lignes
     }),
+    ouvrirAdresseFacturation: async compte => {
+      await chargerScriptMembreUneFois("/ESPACE-MEMBRE/mes-informations.js?v=20261203-adresse-v3");
+      if (typeof window.LCDP_ouvrirDialogueAdresseFacturationMembre !== "function") throw Error("Dialogue adresse de facturation indisponible.");
+      return window.LCDP_ouvrirDialogueAdresseFacturationMembre(compte);
+    },
     choisirPrivileges: options => afficherChoixPrivilegesPlanifier(options),
     confirmerPrivileges: () => afficherChoixPrivilegesPlanifier({ confirmation: true }),
     confirmerAnnulationPanier: options => afficherConfirmationSuppressionPanier(options),
