@@ -1476,7 +1476,7 @@
     const terminerAttenteDa = () => masqueDa.remove();
     try {
       if (typeof window.LCDP_ouvrirPremiereDaMembre !== "function") {
-        await chargerScriptMembreUneFois("/ESPACE-MEMBRE/da-membre.js?v=20261203-verrou-commun-v1");
+        await chargerScriptMembreUneFois("/ESPACE-MEMBRE/da-membre.js?v=20261203-controle-suspension-v1");
       }
       if (typeof window.LCDP_ouvrirPremiereDaMembre !== "function") {
         throw new Error("Le formulaire de demande d'abonnement est indisponible.");
@@ -5848,6 +5848,8 @@
   }
 
   async function ouvrirCalendrierJourParc(contexte) {
+    // Refuser une nouvelle planification avant de monter le tunnel RÉZABO.
+    if (await verifierComptePourCommande() !== "autorise") return;
     // Troisième vue du même wrapper ; le calendrier mensuel demeure monté et inchangé.
     const slot = document.getElementById("lcdp-planifier-jour-overlay-slot");
     if (!slot || !slot.closest(".lcdp-planifier-wrapper")) {
@@ -6550,6 +6552,7 @@
     choixPlanningEnCours=true;
     let libererConfirmation;
     try {
+    if (await verifierComptePourCommande() !== "autorise") return false;
     libererConfirmation = window.LCDP_verrouTunnel.activer(document.querySelector(".lcdp-planifier-wrapper"));
     if (!choix?.parc || !choix.dateIso || !choix.heure || !choix.heureFin || !choix.plagebookd) {
       throw new Error("Plage, date ou parc manquant.");

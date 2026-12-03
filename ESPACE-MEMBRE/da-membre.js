@@ -407,7 +407,22 @@
     return data;
   }
 
+  let chargementControleDa = null;
+  async function verifierOuvertureDa() {
+    if (!window.LCDP_controleCommande?.verifierOuverture) {
+      if (!chargementControleDa) {
+        chargementControleDa = chargerScriptObjetUneFois("/JSBASE/04-controle-commande.js?v=20261203-v2")
+          .catch(erreur => { chargementControleDa = null; throw erreur; });
+      }
+      await chargementControleDa;
+    }
+    const controle = window.LCDP_controleCommande;
+    if (!controle?.verifierOuverture) throw Error("Contrôle du compte indisponible.");
+    return (await controle.verifierOuverture({origine:"mon-compte"})) === "autorise";
+  }
+
   async function ouvrirPresentationDaMembre(options = {}) {
+    if (!await verifierOuvertureDa()) return;
     // Depuis Abonnement, le contexte authentifié est déjà lu au premier clic.
     // Les accès directs sans contexte conservent leur contrôle avant le formulaire.
     const { donneesDaVerifiees, ...optionsIntroduction } = options;
@@ -426,6 +441,7 @@
     const contexte = options.contexte || {};
 
     try {
+      if (!await verifierOuvertureDa()) return;
       const data = await chargerContexteDa();
       const membre = data.membre || {};
       const parrain = data.parrain || {};

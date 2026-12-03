@@ -3202,7 +3202,7 @@ async function ouvrirDemandeDaDepuisCompte() {
   ouvertureDaCompteEnCours = true;
   try {
     if (typeof window.LCDP_ouvrirPremiereDaMembre !== "function") {
-      await chargerScriptMembreUneFois("/ESPACE-MEMBRE/da-membre.js?v=20261203-verrou-commun-v1");
+      await chargerScriptMembreUneFois("/ESPACE-MEMBRE/da-membre.js?v=20261203-controle-suspension-v1");
     }
     if (typeof window.LCDP_ouvrirPremiereDaMembre !== "function") {
       throw new Error("Le formulaire de demande de DA est indisponible.");
@@ -3835,6 +3835,9 @@ function afficherResumePointsPassion(compte) {
     if(demandeGeoEnCours)return;
     demandeGeoEnCours=true;
     try{
+      const controle=window.LCDP_controleCommande;
+      if (!controle?.verifierOuverture) throw Error("Contrôle du compte indisponible.");
+      if (await controle.verifierOuverture({origine:"mon-compte"}) !== "autorise") return;
       const confirmer=await ouvrirChoixSecurite(
         "Cette opération vous déconnectera.",
         {titre:"Mettre à jour votre autorisation de géolocalisation ?",libelleAnnuler:"Annuler",libelleConfirmer:"Modifier"}

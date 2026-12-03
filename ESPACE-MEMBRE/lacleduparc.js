@@ -68,6 +68,20 @@
         verrouAvantOuverture.locked === true &&
         verrouAvantOuverture.holder === true;
 
+      // Une visite déjà ouverte sur le navigateur maître relève de la reprise
+      // du verrou métier, non de l'ouverture d'un nouvel accès.
+      if (!repriseTelephoneMaitre) {
+        const controle = window.LCDP_controleCommande;
+        if (!controle?.verifierOuverture) throw Error("Contrôle du compte indisponible.");
+        const resultat = await controle.verifierOuverture({
+          origine: "mon-compte", onAffiche: masquerAttenteInitiale
+        });
+        if (resultat !== "autorise") {
+          if (resultat !== "navigation_sortie") redirigerAccueil();
+          return;
+        }
+      }
+
       let ouverture;
       try {
         ouverture = await appelerApi("/ouvrir", {method:"POST",body:{}});
