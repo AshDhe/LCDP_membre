@@ -81,6 +81,7 @@
   const DEBUT_ATTENTE_INITIALE_PLANIFIER = performance.now();
   const DUREE_MIN_ATTENTE_INITIALE_MS = 300;
   let pageInitialisee = false;
+  let etatEntreeBienfaiteur = null;
   let restaurerPlanningEntreeAboReza = null;
   let retourBoutiqueAboReza = null;
   let origineRetourAboReza = null;
@@ -250,7 +251,11 @@
   }
 
   window.LCDP_PLANIFIER_ABOREZA = {
-    verifierComptePourCommande,
+    verifierComptePourCommande: onAffiche => {
+      const etat = etatEntreeBienfaiteur;
+      etatEntreeBienfaiteur = null;
+      return verifierComptePourCommande(onAffiche, etat);
+    },
     allerMois: cle => etatPage.allerMoisAboReza?.(cle),
     actualiser: () => etatPage.actualiserPlanningPrincipal?.(),
     fermerJour: () => fermerVueChoixPlagePlanifier(),
@@ -352,10 +357,12 @@
 
     if (modeCommande === "aboreza" || (entreeCommande.searchParams.get("paiement") === "retour" && entreeCommande.searchParams.has("idpanier"))) afficherCadreCommande(true);
     // Les éléments non indispensables ne retardent pas l'affichage du calendrier.
-    const bandeauPret = initialiserBandeau().catch(erreur => {
+    const entreeBienfaiteurDirecte = modeCommande === "aboreza" && sourceExterne &&
+      sourceCommande !== "tabloabo" && (sourceCommande === "membre-bienfaiteur" || entreeCommande.searchParams.get("vue") === "dfa");
+    const bandeauPret = initialiserBandeau(entreeBienfaiteurDirecte).catch(erreur => {
       console.warn("Bandeau indisponible sur la page Planifier.", erreur);
     });
-    const footerPret = initialiserFooter().catch(erreur => {
+    const footerPret = entreeBienfaiteurDirecte ? Promise.resolve() : initialiserFooter().catch(erreur => {
       console.warn("Footer indisponible sur la page Planifier.", erreur);
     });
     const urlEntree = new URL(window.location.href);
@@ -414,6 +421,24 @@
         return;
       }
       etatMembre = etat;
+      if (entreeBienfaiteurDirecte) {
+        await bandeauPret;
+        // Réutiliser uniquement la coque PLANIFIER, jamais ses données de réservation.
+        const verifierEcran = () => {
+          if (document.querySelector("#lcdp-aboreza-workflow-slot:not([hidden]) > [data-lcdp-box-workflow-abonnement], #lcdp-planifier-dialogues-slot > *, #lcdp-lightbox-slot > *")) revelerEntree();
+        };
+        observerEntree = new MutationObserver(verifierEcran);
+        observerEntree.observe(document.querySelector(".lcdp-planifier-wrapper"),{childList:true,subtree:true,attributes:true,attributeFilter:["hidden"]});
+        etatEntreeBienfaiteur = etat;
+        try {
+          const resultat = await ouvrirAbonnementDepuisPlanning({origine:"bienfaiteur"});
+          if (resultat !== "navigation_paiement" && resultat !== "navigation_sortie") quitterVersBoutiqueAboReza();
+        } finally {
+          etatEntreeBienfaiteur = null;
+          observerEntree?.disconnect();
+        }
+        return;
+      }
       await ouvrirPlanningGeneralVierge();
       afficherEtatMembre(etatMembre);
       document.querySelectorAll(".lcdp-planifier-filtre--coach").forEach(bouton => {
@@ -7367,7 +7392,7 @@
     return champ;
   }
 
-  async function initialiserBandeau() {
+  async function initialiserBandeau(identiteSeule = false) {
     const slot = document.getElementById("lcdp-bandeau-slot");
 
     if (!slot) return;
@@ -7378,6 +7403,7 @@
     slot.appendChild(bandeau);
     appliquerRoutesSite(slot);
 
+    if (identiteSeule) return;
     await chargerScriptMembreUneFois("/ESPACE-MEMBRE/box-menu-burger-membre.js?v=20261202-da-fluidite-v2");
 
     if (typeof window.LCDP_initialiserMenuBurgerMembre === "function") {
