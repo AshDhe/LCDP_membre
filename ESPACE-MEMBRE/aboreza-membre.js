@@ -112,9 +112,12 @@
         lireObjet('/HTMLBASE/02-dialogue-bouton.html', '[data-lcdp-box-dialogue-bouton]'),
         lireObjet('/HTMLBASE/04-calendrier-an.html', '[data-lcdp-box-calendrier-an]'),
         lireObjet('/HTMLBASE/03-champ-formulaire.html', '[data-lcdp-box-champ-formulaire]'),
-        lireObjet('/HTMLBASE/04-card-abonnement.html', '[data-lcdp-box-card-abonnement]')
-      ]).then(([workflow, dialogue, calendrier, champ, carte]) => {
-        composants = { workflow, dialogue, calendrier, champ, carte };
+        lireObjet('/HTMLBASE/04-card-abonnement.html', '[data-lcdp-box-card-abonnement]'),
+        lireObjet('/HTMLBASE/04-card-suivi.html', '[data-lcdp-card-suivi]'),
+        lireObjet('/HTMLBASE/04-card-panier.html', '[data-lcdp-card-panier]'),
+        lireObjet('/HTMLBASE/04-catalogue-abonnements.html', '[data-lcdp-catalogue-abonnements]')
+      ]).then(([workflow, dialogue, calendrier, champ, carte, suivi, panier, catalogue]) => {
+        composants = { workflow, dialogue, calendrier, champ, carte, suivi, panier, catalogue };
         return composants;
       }).catch(erreur => { composants = null; throw erreur; });
     }
@@ -403,8 +406,12 @@
       actions.replaceChildren();
       actions.classList.add('lcdp-aboreza-catalogue__actions');
 
-      const zoneDefilement = elem('div', 'lcdp-aboreza-catalogue__liste');
-      const zoneValidation = elem('div', 'lcdp-aboreza-catalogue__validation');
+      const zoneDefilement = composants.catalogue.cloneNode(true);
+      const zoneValidation = zoneDefilement.querySelector('[data-lcdp-catalogue-validation]');
+      const modeleSection = zoneDefilement.querySelector('[data-lcdp-catalogue-section]');
+      if (!zoneValidation || !modeleSection?.content.firstElementChild) throw Error('Catalogue incomplet.');
+      zoneValidation.remove();
+      modeleSection.remove();
       const continuer = bouton('Continuer avec cet abonnement', true);
       continuer.classList.add('lcdp-aboreza-catalogue__continuer');
       continuer.disabled = true;
@@ -421,10 +428,10 @@
       }
 
       function section(libelle, classe) {
-        const groupe = elem('section', 'lcdp-aboreza-catalogue__section ' + classe);
-        groupe.append(elem('h3', 'lcdp-aboreza-catalogue__section-titre', libelle));
-        const liste = elem('div', 'lcdp-aboreza-catalogue__options');
-        groupe.append(liste);
+        const groupe = modeleSection.content.firstElementChild.cloneNode(true);
+        groupe.classList.add(classe);
+        groupe.querySelector('.lcdp-aboreza-catalogue__section-titre').textContent = libelle;
+        const liste = groupe.querySelector('.lcdp-aboreza-catalogue__options');
         zoneDefilement.append(groupe);
         return liste;
       }
@@ -727,19 +734,7 @@
       actions.classList.add('lcdp-aboreza-preparation__contenu');
 
       // Récapitulatif issu de la sélection effective, sans dates ni formules figées.
-      const resume = composants.carte.cloneNode(true);
-      const ligne = resume.querySelector('.lcdp-box-card-abonnement__row--main');
-      const nom = resume.querySelector('[data-lcdp-card-abonnement-type]');
-      const debut = resume.querySelector('[data-lcdp-card-abonnement-debut]');
-      if (!ligne || !nom || !debut) throw Error('Carte d’abonnement générique incomplète.');
-      resume.replaceChildren(ligne);
-      resume.classList.add('lcdp-aboreza-preparation__resume');
-      ligne.querySelector('.lcdp-box-card-abonnement__item--name .lcdp-box-card-abonnement__label').textContent = 'Abonnement';
-      ligne.querySelector('.lcdp-box-card-abonnement__item--date .lcdp-box-card-abonnement__label').textContent = 'Date de début';
-      nom.textContent = nomFormule(p.formule);
-      debut.textContent = /^\d{4}-\d{2}-\d{2}$/.test(p.dateDebut)
-        ? p.dateDebut.slice(8, 10) + '/' + p.dateDebut.slice(5, 7) + '/' + p.dateDebut.slice(2, 4)
-        : dateLibelle(p.dateDebut);
+      const resume = creerResumeAbonnement(p, 'preparation');
       actions.append(resume);
 
       const continuer = bouton('Continuer vers PLANIFIER', true);
@@ -789,56 +784,77 @@
     });
   }
 
-  // Légende sur deux lignes fixes : mois au-dessus, progression en dessous.
-  function legendeProgressionMois(nomMois, selectionnes, attendu) {
-    const legende = elem('span', 'lcdp-aboreza-suivi__mois-libelle');
-    const mois = elem('span', '', nomMois);
-    const compteur = elem('span', '', Math.min(selectionnes, attendu) + '/' + attendu);
-    legende.append(mois, compteur);
-    return legende;
-  }
-  function miseAJourBandeau() {
-    const hote = bridge()?.hoteBandeau?.();
-    if (!hote) return;
-    if (!courant) { bandeau?.remove(); bandeau = null; return; }
-    if (!bandeau) {
-      bandeau = elem('section', 'lcdp-aboreza-suivi');
-      bandeau.setAttribute('aria-live', 'polite');
+  // Le résumé compact dérive toujours de la carte abonnement commune.
+  function creerResumeAbonnement(p, variante) {
+    const resume = composants.carte.cloneNode(true);
+    const ligne = resume.querySelector('.lcdp-box-card-abonnement__row--main');
+    const nom = ligne?.querySelector('[data-lcdp-card-abonnement-type]');
+    const debut = ligne?.querySelector('[data-lcdp-card-abonnement-debut]');
+    const itemNom = nom?.parentElement, itemDate = debut?.parentElement;
+    if (!ligne || !itemNom || !itemDate) throw Error('Carte abonnement commune incomplète.');
+    const iso = String(p.dateDebut || '');
+    const dateCourte = /^\d{4}-\d{2}-\d{2}$/.test(iso);
+    const formule = String(p.formule || '');
+    const date = dateCourte
+      ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(variante === 'panier' ? 0 : 2, 4)
+      : dateLibelle(p.dateDebut);
+    if (variante === 'preparation') {
+      resume.replaceChildren(ligne);
+      resume.classList.add('lcdp-aboreza-preparation__resume');
+      itemNom.querySelector('.lcdp-box-card-abonnement__label').textContent = 'Abonnement';
+      itemDate.querySelector('.lcdp-box-card-abonnement__label').textContent = 'Date de début';
+      nom.textContent = nomFormule(p.formule);
+      debut.textContent = date;
+      return resume;
     }
-    bandeau.replaceChildren();
+    const panier = variante === 'panier';
+    const prefixe = panier ? 'lcdp-panier-existant__' : 'lcdp-aboreza-suivi__';
+    ligne.className = prefixe + (panier ? 'ligne' : 'details');
+    function champ(item, libelle, texte, estDate) {
+      const etiquette = item.querySelector('.lcdp-box-card-abonnement__label');
+      etiquette.className = prefixe + (panier ? 'legende' : 'libelle');
+      etiquette.textContent = libelle;
+      const montant = elem('strong', prefixe + 'valeur', texte);
+      // Même balisage que les variantes historiques, sans actions ni mentions d'abonnement actif.
+      const conteneur = elem('div', prefixe + (panier ? 'col' : 'champ') +
+        (panier && estDate ? ' ' + prefixe + 'col--date' : ''));
+      conteneur.append(etiquette, montant);
+      return conteneur;
+    }
+    const formuleAffichee = panier ? formule : formule.toUpperCase() === '12M' ? '1A' : formule.toUpperCase();
+    const champs = [champ(itemNom, 'Abonnement', formuleAffichee, false),
+      champ(itemDate, 'Début prévu', date, true)];
+    ligne.replaceChildren(...champs);
+    return ligne;
+  }
 
-    const details = elem('div', 'lcdp-aboreza-suivi__details');
-    const formule = elem('div', 'lcdp-aboreza-suivi__champ');
-    formule.append(
-      elem('span', 'lcdp-aboreza-suivi__libelle', 'Abonnement'),
-      elem('strong', 'lcdp-aboreza-suivi__valeur', String(courant.formule || '').toUpperCase() === '12M' ? '1A' : String(courant.formule || '').toUpperCase())
-    );
-    const debut = elem('div', 'lcdp-aboreza-suivi__champ');
-    debut.append(
-      elem('span', 'lcdp-aboreza-suivi__libelle', 'Début prévu'),
-      elem('strong', 'lcdp-aboreza-suivi__valeur', /^\d{4}-\d{2}-\d{2}$/.test(String(courant.dateDebut || ''))
-        ? courant.dateDebut.slice(8, 10) + '/' + courant.dateDebut.slice(5, 7) + '/' + courant.dateDebut.slice(2, 4)
-        : dateLibelle(courant.dateDebut))
-    );
-    details.append(formule, debut);
-    bandeau.append(details);
-
-    const mois = Array.isArray(courant.mois) ? courant.mois : [];
-    const total = Number(courant.nbAccesRequis) || mois.reduce((n, m) => n + Number(m.attendu || 0), 0);
-    const planifies = mois.reduce((n, m) => n + Math.min(Number(m.selectionnes || 0), Number(m.attendu || 0)), 0);
-    const ligne = elem('div', 'lcdp-aboreza-suivi__progression');
-    ligne.append(
-      elem('span', 'lcdp-aboreza-suivi__progression-libelle', 'Accès planifiés'),
-      elem('strong', 'lcdp-aboreza-suivi__progression-valeur', planifies + ' sur ' + total)
-    );
-    bandeau.append(ligne);
-
-    const groupes = elem('div', 'lcdp-aboreza-suivi__mois');
-    groupes.setAttribute('role', 'group');
-    groupes.setAttribute('aria-label', 'Progression des accès par mois');
+  // Un seul gabarit et un seul rendu de progression pour le calendrier et le panier.
+  function creerCarteSuivi(p, variante = 'suivi') {
+    const carte = composants.suivi.cloneNode(true);
+    const emplacement = carte.querySelector('[data-lcdp-suivi-resume]');
+    const ligne = carte.querySelector('[data-lcdp-suivi-compteur]');
+    const valeur = ligne?.querySelector('[data-lcdp-suivi-valeur]');
+    const groupes = carte.querySelector('[data-lcdp-suivi-mois]');
+    const modeleMois = carte.querySelector('[data-lcdp-suivi-modele-mois]');
+    if (!emplacement || !ligne || !valeur || !groupes || !modeleMois?.content.firstElementChild)
+      throw Error('Carte de suivi commune incomplète.');
+    const panier = variante === 'panier';
+    const mois = Array.isArray(p.mois) ? p.mois : [];
+    const total = panier ? Math.max(0, Number(p.nbAccesRequis) || 0)
+      : Number(p.nbAccesRequis) || mois.reduce((n, m) => n + Number(m.attendu || 0), 0);
+    const planifies = panier ? Math.max(0, Number(p.nbSelectionnes) || 0)
+      : mois.reduce((n, m) => n + Math.min(Number(m.selectionnes || 0), Number(m.attendu || 0)), 0);
+    emplacement.replaceWith(creerResumeAbonnement(p, variante));
+    valeur.textContent = planifies + ' sur ' + total;
+    if (panier) {
+      ligne.className = 'lcdp-panier-existant__progres-ligne';
+      ligne.firstElementChild.removeAttribute('class');
+      valeur.removeAttribute('class');
+    }
     mois.forEach(m => {
-      const groupe = elem('div', 'lcdp-aboreza-suivi__mois-groupe');
-      const cases = elem('div', 'lcdp-aboreza-suivi__cases');
+      const groupe = modeleMois.content.firstElementChild.cloneNode(true);
+      const cases = groupe.querySelector('.lcdp-aboreza-suivi__cases');
+      const legende = groupe.querySelector('.lcdp-aboreza-suivi__mois-libelle');
       const attendu = Number(m.attendu || 0);
       const selectionnes = Number(m.selectionnes || 0);
       for (let i = 0; i < attendu; i++) {
@@ -847,15 +863,22 @@
         caseAcces.setAttribute('aria-hidden', 'true');
         cases.append(caseAcces);
       }
-      const nomMois = new Intl.DateTimeFormat('fr-FR', {
+      legende.children[0].textContent = new Intl.DateTimeFormat('fr-FR', {
         timeZone: 'UTC', month: 'short'
       }).format(new Date(m.mois + '-01T12:00:00Z'));
-      const legende = legendeProgressionMois(nomMois, selectionnes, attendu);
-      groupe.append(cases, legende);
+      legende.children[1].textContent = Math.min(selectionnes, attendu) + '/' + attendu;
       groupes.append(groupe);
     });
-    bandeau.append(groupes);
-
+    modeleMois.remove();
+    return carte;
+  }
+  function miseAJourBandeau() {
+    const hote = bridge()?.hoteBandeau?.();
+    if (!hote) return;
+    if (!courant) { bandeau?.remove(); bandeau = null; return; }
+    const carte = creerCarteSuivi(courant);
+    if (!bandeau) bandeau = carte;
+    else bandeau.replaceChildren(...carte.children);
     const fermeture = hote.querySelector('.lcdp-box-calendrier-mois__close');
     if (fermeture) fermeture.after(bandeau);
     else hote.prepend(bandeau);
@@ -889,46 +912,13 @@
       icone.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 11V7a4 4 0 0 0-8 0v4"/><path d="M5 9h14l1 12H4L5 9z"/></svg>';
       carte.insertBefore(icone, titre);
       texte.textContent = 'Vous avez un abonnement en cours de commande.';
-      const recap = elem('div', 'lcdp-panier-existant__recap');
-      const ligne = elem('div', 'lcdp-panier-existant__ligne');
-      const formule = elem('div', 'lcdp-panier-existant__col');
-      formule.append(elem('span', 'lcdp-panier-existant__legende', 'Abonnement'),
-        elem('strong', 'lcdp-panier-existant__valeur', String(p.formule || '')));
-      const date = elem('div', 'lcdp-panier-existant__col lcdp-panier-existant__col--date');
-      date.append(elem('span', 'lcdp-panier-existant__legende', 'Début prévu'),
-        elem('strong', 'lcdp-panier-existant__valeur', /^\d{4}-\d{2}-\d{2}$/.test(String(p.dateDebut || '')) ? String(p.dateDebut).slice(8, 10) + '/' + String(p.dateDebut).slice(5, 7) + '/' + String(p.dateDebut).slice(0, 4) : dateLibelle(p.dateDebut)));
-      ligne.append(formule, date);
-      const nombre = Math.max(0, Number(p.nbSelectionnes) || 0);
-      const total = Math.max(0, Number(p.nbAccesRequis) || 0);
-      const progres = elem('div', 'lcdp-panier-existant__progres');
-      const nombres = elem('div', 'lcdp-panier-existant__progres-ligne');
-      nombres.append(elem('span', '', 'Accès planifiés'), elem('strong', '', nombre + ' sur ' + total));
-      // Mêmes segments et mêmes classes CSS que le suivi dans PLANIFIER.
-      // Chaque accès attendu occupe un segment, regroupé par mois.
-      const groupes = elem('div', 'lcdp-aboreza-suivi__mois');
-      groupes.setAttribute('role', 'group');
-      groupes.setAttribute('aria-label', 'Progression des accès par mois');
-      const mois = Array.isArray(p.mois) ? p.mois : [];
-      mois.forEach(m => {
-        const groupe = elem('div', 'lcdp-aboreza-suivi__mois-groupe');
-        const cases = elem('div', 'lcdp-aboreza-suivi__cases');
-        const attendu = Number(m.attendu || 0);
-        const selectionnes = Number(m.selectionnes || 0);
-        for (let i = 0; i < attendu; i++) {
-          const caseAcces = elem('span', 'lcdp-aboreza-suivi__case' +
-            (i < selectionnes ? ' lcdp-aboreza-suivi__case--faite' : ''));
-          caseAcces.setAttribute('aria-hidden', 'true');
-          cases.append(caseAcces);
-        }
-        const nomMois = new Intl.DateTimeFormat('fr-FR', {
-          timeZone: 'UTC', month: 'short'
-        }).format(new Date(m.mois + '-01T12:00:00Z'));
-        const legende = legendeProgressionMois(nomMois, selectionnes, attendu);
-        groupe.append(cases, legende);
-        groupes.append(groupe);
-      });
-      progres.append(nombres, groupes);
-      recap.append(ligne, progres);
+      const recap = composants.panier.cloneNode(true);
+      const emplacement = recap.querySelector('[data-lcdp-panier-abonnement]');
+      const progres = recap.querySelector('[data-lcdp-panier-suivi]');
+      if (!emplacement || !progres) throw Error('Carte panier commune incomplète.');
+      const suivi = creerCarteSuivi(p, 'panier');
+      emplacement.replaceWith(suivi.firstElementChild);
+      progres.append(...suivi.children);
       carte.insertBefore(recap, actions);
       actions.replaceChildren();
       const reprendre = bouton('Reprendre les accès', true);
