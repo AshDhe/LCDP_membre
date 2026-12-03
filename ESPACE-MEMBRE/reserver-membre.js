@@ -93,6 +93,7 @@
   function destinationRetourBoutiqueAboReza(vue) {
     if (origineRetourAboReza === "membre-bienfaiteur") return construireUrlPublic("/ESPACE-PUBLIC/membre-bienfaiteur.html");
     if (origineRetourAboReza === "tabloabo") return construireUrlMembre("/ESPACE-MEMBRE/abonnement-membre.html#lcdp-afficher-tableaux-abonnements");
+    if (origineRetourAboReza === "mon-compte") return construireUrlMembre("/ESPACE-MEMBRE/mes-informations.html#lcdp-compte-abonnement");
     if (origineRetourAboReza === "mes-acces") return construireUrlMembre("/ESPACE-MEMBRE/planning-membre.html");
     if (origineRetourAboReza === "abonnement") return construireUrlMembre("/ESPACE-MEMBRE/abonnement-membre.html#" + (vue === "dfa" ? "lcdp-devenir-bienfaiteur" : "lcdp-demarrer-abonnement"));
     const retour = vue === "dfa" ? "bienfaiteur" : "abonnement";
@@ -105,7 +106,7 @@
       window.location.reload();
       return true;
     }
-    window.LCDP_ATTENTE_PLANIFIER?.commencer(origineRetourAboReza === "membre-bienfaiteur" ? "Retour à la page membre bienfaiteur" : origineRetourAboReza === "mes-acces" ? "Retour à Mes accès" : ["abonnement","tabloabo"].includes(origineRetourAboReza) ? "Retour aux abonnements" : "Retour à la boutique");
+    window.LCDP_ATTENTE_PLANIFIER?.commencer(origineRetourAboReza === "membre-bienfaiteur" ? "Retour à la page membre bienfaiteur" : origineRetourAboReza === "mes-acces" ? "Retour à Mes accès" : origineRetourAboReza === "mon-compte" ? "Retour à Mon compte" : ["abonnement","tabloabo"].includes(origineRetourAboReza) ? "Retour aux abonnements" : "Retour à la boutique");
     window.location.replace(destinationRetourBoutiqueAboReza(retourBoutiqueAboReza));
     return true;
   }
@@ -263,7 +264,7 @@
     const sourceCommande = entreeCommande.searchParams.get("origine");
     const modeCommande = entreeCommande.searchParams.get("mode");
     const sourceExterne = sourceCommande === "membre-bienfaiteur" || sourceCommande === "boutique" ||
-      ["tabloabo","abonnement","mes-acces"].includes(sourceCommande);
+      ["tabloabo","abonnement","mes-acces","mon-compte"].includes(sourceCommande);
     if (sourceExterne && !entreeCommande.searchParams.has("paiement") &&
         (modeCommande === "aboreza" || !modeCommande)) {
       origineRetourAboReza = sourceCommande;
@@ -302,7 +303,7 @@
     const entreeTabloabo = entreeAboReza && origineRetourAboReza === "tabloabo";
     if (entreeTabloabo) {
       retourBoutiqueAboReza = "abonnement";
-    } else if (["membre-bienfaiteur","boutique","abonnement","mes-acces"].includes(origineRetourAboReza)) {
+    } else if (["membre-bienfaiteur","boutique","abonnement","mes-acces","mon-compte"].includes(origineRetourAboReza)) {
       retourBoutiqueAboReza = origineRetourAboReza === "membre-bienfaiteur" || urlEntree.searchParams.get("vue") === "dfa" ? "dfa" : "abonnement";
     }
     let observerEntree = null;
