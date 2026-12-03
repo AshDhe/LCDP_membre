@@ -1463,8 +1463,7 @@
         requis.hidden=!modifiable||Boolean(identite.adresse1&&identite.adresse2);
         facturation.heading.append(requis);
         const libellesAdresse=['Ligne un','Ligne deux','Ligne trois'];
-        const adresse=liste(facturation.groupe,['adresse1','adresse2','adresse3'].map((k,i)=>[libellesAdresse[i],identite[k]||'—']));
-        [...adresse.children].forEach(champ=>champ.querySelector('[data-lcdp-champ-label-zone]')?.remove());
+        const adresse=liste(facturation.groupe,['adresse1','adresse2','adresse3'].map((k,i)=>[libellesAdresse[i],identite[k]||'Non renseigné']));
         if(modifiable){
           [...adresse.children].forEach((champ,i)=>{
             const controle=champ.querySelector('[data-lcdp-champ-control]');
@@ -1481,19 +1480,24 @@
               const anciens=controles.map(c=>[...c.childNodes]);
               const entrees=controles.map((c,j)=>{
                 const input=elem('input');input.type='text';input.value=identite[cles[j]];
-                input.required=j<2;input.setAttribute('aria-label',libellesAdresse[j]);c.replaceChildren(input);return input;
+                input.required=j<2;input.setAttribute('aria-label',libellesAdresse[j]);
+                input.addEventListener('input',()=>input.setCustomValidity(''));
+                c.replaceChildren(input);return input;
               });
               const actions=elem('div','lcdp-actions-centrees');
               const sauver=elem('button','lcdp-button lcdp-button-primary','Enregistrer');
               const quitter=elem('button','lcdp-button lcdp-button-secondary','Annuler');
               sauver.type=quitter.type='button';actions.append(quitter,sauver);adresse.append(actions);
               actualiser(false);
-              const restaurer=()=>{controles.forEach((c,j)=>{anciens[j][0].querySelector('strong').textContent=identite[cles[j]]||'—';c.replaceChildren(...anciens[j]);});actions.remove();requis.hidden=Boolean(identite.adresse1&&identite.adresse2);actualiser();};
+              const restaurer=()=>{controles.forEach((c,j)=>{anciens[j][0].querySelector('strong').textContent=identite[cles[j]]||'Non renseigné';c.replaceChildren(...anciens[j]);});actions.remove();requis.hidden=Boolean(identite.adresse1&&identite.adresse2);actualiser();};
               quitter.addEventListener('click',restaurer);
               sauver.addEventListener('click',async()=>{
-                if(entrees.some(e=>!e.reportValidity()))return;
                 const donnees=Object.fromEntries(cles.map((k,j)=>[k,entrees[j].value.trim()]));
-                if(!donnees.adresse1||!donnees.adresse2)return;
+                entrees.forEach((e,j)=>{
+                  const valeur=donnees[cles[j]],libelle=libellesAdresse[j];
+                  e.setCustomValidity(!valeur&&j<2?libelle+' est obligatoire.':valeur&&!/[0-9A-Za-zÀ-ÿ]/.test(valeur)?libelle+' doit contenir au moins une lettre ou un chiffre.':'');
+                });
+                if(entrees.some(e=>!e.reportValidity()))return;
                 sauver.disabled=quitter.disabled=true;
                 try{
                   const base=String(cfg.workerMonCompteMembreUrl||cfg.WORKER_MON_COMPTE_MEMBRE_URL||(typeof cfg.apiUrl==='function'?cfg.apiUrl('mon-compte-membre-api'):'')).replace(/\/+$/,'');
