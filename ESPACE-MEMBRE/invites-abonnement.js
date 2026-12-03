@@ -70,7 +70,7 @@
     return element;
   }
 
-  async function monter({ conteneur, idflux, fragment, chargerContexte, enregistrer, chargerDuoActif, inviterDuoActif, informer, erreur, confirmerQuitter, fermer }) {
+  async function monter({ conteneur, idflux, fragment, fragmentCarteMembre, chargerContexte, enregistrer, chargerDuoActif, inviterDuoActif, informer, erreur, confirmerQuitter, fermer }) {
     if (!conteneur || !fragment || !idflux || typeof chargerContexte !== "function" ||
         typeof enregistrer !== "function" || typeof informer !== "function" ||
         typeof erreur !== "function" || typeof confirmerQuitter !== "function" ||
@@ -513,9 +513,14 @@
           return;
         }
         for (const personne of personnes) {
-          const ligne = creerElement("li","lcdp-duoactif-ligne");
+          const gabarit = fragmentCarteMembre?.querySelector("[data-lcdp-card-membre]");
+          const ligne = gabarit?.cloneNode(true) || creerElement("li","lcdp-box-card-membre");
+          ligne.classList.add("lcdp-duoactif-ligne");
           const nom = [personne.prenom,personne.nom].map(s => String(s || "").trim()).filter(Boolean).join(" ") || "Membre";
-          const avatar = creerElement("span","lcdp-duoactif-avatar",nom.slice(0,1).toUpperCase());
+          const avatar = ligne.querySelector("[data-lcdp-card-membre-portrait]") || creerElement("span","lcdp-box-card-membre__portrait");
+          avatar.classList.add("lcdp-duoactif-avatar");
+          avatar.hidden = false;
+          avatar.textContent = nom.slice(0,1).toUpperCase();
           avatar.setAttribute("aria-hidden","true");
           const brut = typeof personne.selfie === "string" ? personne.selfie.replace(/\s+/g,"") : "";
           if (brut.length >= 100 && brut.length <= 200000 && /^[A-Za-z0-9+/]+={0,2}$/.test(brut)) {
@@ -528,18 +533,23 @@
           const compteur = personne.checkouts6M;
           const libelleCompteur = compteur + " check-out" + (compteur > 1 ? "s" : "") +
             " validé" + (compteur > 1 ? "s" : "") + " sur les 6 derniers mois";
-          const identite = creerElement("div","lcdp-duoactif-identite");
-          identite.append(
-            creerElement("span","",nom),
-            creerElement("span","lcdp-duoactif-checkouts",libelleCompteur)
-          );
+          const identite = ligne.querySelector(".lcdp-box-card-membre__identite") || creerElement("div","lcdp-box-card-membre__identite");
+          identite.classList.add("lcdp-duoactif-identite");
+          const nomCarte = ligne.querySelector("[data-lcdp-card-membre-nom]") || creerElement("span","lcdp-box-card-membre__nom");
+          nomCarte.textContent = nom;
+          const information = ligne.querySelector("[data-lcdp-card-membre-information]") || creerElement("span","lcdp-box-card-membre__information");
+          information.classList.add("lcdp-duoactif-checkouts");
+          information.hidden = false;
+          information.textContent = libelleCompteur;
+          identite.replaceChildren(nomCarte, information);
           const bouton = creerElement("button","lcdp-button lcdp-button-secondary","Inviter");
           bouton.type = "button";
           bouton.setAttribute("aria-label","Inviter " + nom + " par DUO ACTIF");
           bouton.addEventListener("click",() => {
             void inviterDepuisDuoActif(personne,Array.from(listeDuoActif.querySelectorAll("button")));
           });
-          ligne.append(avatar,identite,bouton);
+          // Conserver les trois enfants directs et le bouton existant pour le rendu DUO ACTIF.
+          ligne.replaceChildren(avatar,identite,bouton);
           listeDuoActif.appendChild(ligne);
         }
         afficherEtatDuoActif(

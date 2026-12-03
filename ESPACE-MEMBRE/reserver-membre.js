@@ -1191,7 +1191,11 @@
         " · " + (horaires[c.plagebookd] || c.plagebookd) +
         " · " + c.placesRestantes + (Number(c.placesRestantes)>1 ? " places IG" : " place IG"),
       valeur:"ig-" + i,
-      style:"lcdp-button-primary"
+      style:"lcdp-button-primary",
+      carteMembre:{
+        nom:[String(c.prenomcoach || "").trim(),String(c.nomcoach || "").trim()].filter(Boolean).join(" "),
+        information:(horaires[c.plagebookd] || c.plagebookd) + " · " + c.placesRestantes + (Number(c.placesRestantes)>1 ? " places IG" : " place IG")
+      }
     }));
     const choix = await ouvrirDialogueBoutonsSuperpose({
       titre:"Coachs présents",texte:"Sélectionnez un accès bénéficiant d'une inscription garantie.",
@@ -6897,6 +6901,19 @@
         bouton.type = "button";
         bouton.className = "lcdp-button " + (configuration.style || "lcdp-button-primary");
         bouton.textContent = configuration.label || "Valider";
+        if (configuration.carteMembre) {
+          const carte = document.createElement("span");
+          carte.className = "lcdp-box-card-membre lcdp-box-card-membre--choix";
+          const nom = document.createElement("span");
+          nom.className = "lcdp-box-card-membre__nom";
+          nom.textContent = configuration.carteMembre.nom || "Coach";
+          const information = document.createElement("span");
+          information.className = "lcdp-box-card-membre__information";
+          information.textContent = configuration.carteMembre.information || "";
+          carte.append(nom,information);
+          bouton.replaceChildren(carte);
+          bouton.setAttribute("aria-label",configuration.label || nom.textContent);
+        }
         bouton.dataset.lcdpDialogueValeur=configuration.valeur || "";
         bouton.disabled = configuration.disabled === true;
 

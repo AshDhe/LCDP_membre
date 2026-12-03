@@ -708,8 +708,8 @@
         }
         actifs.slice(1).forEach(personne => {
           const item = document.createElement("li");
-          item.className = "lcdp-box-card-listinvites-oui-non__item";
-          item.appendChild(textEl("span", "lcdp-box-card-listinvites-oui-non__identite", identite(personne)));
+          item.className = "lcdp-box-card-listinvites-oui-non__item lcdp-box-card-membre lcdp-box-card-membre--invitation";
+          item.appendChild(textEl("span", "lcdp-box-card-listinvites-oui-non__identite lcdp-box-card-membre__nom", identite(personne)));
           const bouton = document.createElement("button");
           bouton.type = "button";
           bouton.className = "lcdp-button lcdp-button-secondary";

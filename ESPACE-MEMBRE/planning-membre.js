@@ -3113,9 +3113,9 @@
       let choix = "";
       for (const personne of data.personnes.slice(0,5)) {
         const ligne = document.createElement("label");
-        ligne.className = "lcdp-dactif-ligne";
+        ligne.className = "lcdp-dactif-ligne lcdp-box-card-membre lcdp-box-card-membre--dactif";
         const portrait = document.createElement("span");
-        portrait.className = "lcdp-dactif-portrait";
+        portrait.className = "lcdp-dactif-portrait lcdp-box-card-membre__portrait";
         const contenuPhoto = String(personne.selfie || "");
         if (/^[A-Za-z0-9+/=]+$/.test(contenuPhoto) && contenuPhoto.length > 100 && contenuPhoto.length < 400000) {
           const img = document.createElement("img");
@@ -3125,7 +3125,7 @@
           portrait.appendChild(img);
         }
         const nom = document.createElement("span");
-        nom.className = "lcdp-dactif-nom";
+        nom.className = "lcdp-dactif-nom lcdp-box-card-membre__nom";
         nom.textContent = [personne.prenom,personne.nom].map(x=>String(x || "").trim()).filter(Boolean).join(" ") || "Membre";
         const select = document.createElement("input");
         select.type = "radio";
@@ -3731,9 +3731,12 @@
     try {
     // Afficher le formulaire DUO/FAMILLE indépendamment du déploiement Worker.
     // Une route absente ne doit plus ramener à l'ancien formulaire.
-    await Promise.all(["/CSSBASE/lcdp-objets-specifiques.css?v=20261127-objets-communs-v2","/CSSBASE/lcdp-formulaire.css?v=20261127-objets-communs-v2","/CSSBASE/lcdp-bouton-lien-picto.css?v=20261127-objets-communs-v2","/CSSBASE/lcdp-boite-dialogue.css?v=20261127-objets-communs-v2"].map(chargerCssObjetUneFois));
-    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/invites-abonnement.js?interface=spinner-officiel&v=20261119-cycle-vie");
-    const fragment = await chargerFragmentObjet("/HTMLBASE/04-card-invites-abonnement.html?formulaire=inviter-invites&v=20261113-invites-ux-v5");
+    await Promise.all(["/CSSBASE/lcdp-objets-specifiques.css?v=20261203-card-membre-v1","/CSSBASE/lcdp-formulaire.css?v=20261203-card-membre-v1","/CSSBASE/lcdp-bouton-lien-picto.css?v=20261203-card-membre-v1","/CSSBASE/lcdp-boite-dialogue.css?v=20261203-card-membre-v1"].map(chargerCssObjetUneFois));
+    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/invites-abonnement.js?interface=spinner-officiel&v=20261203-card-membre-v1");
+    const [fragment, fragmentCarteMembre] = await Promise.all([
+      chargerFragmentObjet("/HTMLBASE/04-card-invites-abonnement.html?formulaire=inviter-invites&v=20261113-invites-ux-v5"),
+      chargerFragmentObjet("/HTMLBASE/04-card-membre.html?v=20261203-card-membre-v1").catch(() => null)
+    ]);
     if (!window.LCDP_InvitationsAbonnement?.monter) {
       throw new Error("Formulaire DUO/FAMILLE indisponible.");
     }
@@ -3776,6 +3779,7 @@
         conteneur: surface.conteneur,
         idflux: idReservation,
         fragment,
+        fragmentCarteMembre,
         chargerContexte: async () => contexte,
         enregistrer: async (idflux, selection) => {
           if (!enregistrementDisponible) {
@@ -3827,7 +3831,7 @@
     if (!invitations) return null;
     // Cette page utilise planning-membre.js, et non mes-acces-membre.js :
     // attendre le CSS du formulaire AVANT d'ouvrir la vue pleine page.
-    await Promise.all(["/CSSBASE/lcdp-objets-specifiques.css?v=20261127-objets-communs-v2","/CSSBASE/lcdp-formulaire.css?v=20261127-objets-communs-v2","/CSSBASE/lcdp-bouton-lien-picto.css?v=20261127-objets-communs-v2","/CSSBASE/lcdp-boite-dialogue.css?v=20261127-objets-communs-v2"].map(chargerCssObjetUneFois));
+    await Promise.all(["/CSSBASE/lcdp-objets-specifiques.css?v=20261203-card-membre-v1","/CSSBASE/lcdp-formulaire.css?v=20261203-card-membre-v1","/CSSBASE/lcdp-bouton-lien-picto.css?v=20261203-card-membre-v1","/CSSBASE/lcdp-boite-dialogue.css?v=20261203-card-membre-v1"].map(chargerCssObjetUneFois));
     const surface = ouvrirSurfaceInvitationPleinePage();
     if (!surface) return null;
     const conteneur = surface.conteneur;
@@ -3925,9 +3929,9 @@
         }
         actifs.slice(1).forEach(personne => {
           const item = document.createElement("li");
-          item.className = "lcdp-box-card-listinvites-oui-non__item";
+          item.className = "lcdp-box-card-listinvites-oui-non__item lcdp-box-card-membre lcdp-box-card-membre--invitation";
           const texte = document.createElement("span");
-          texte.className = "lcdp-box-card-listinvites-oui-non__identite";
+          texte.className = "lcdp-box-card-listinvites-oui-non__identite lcdp-box-card-membre__nom";
           texte.textContent = identite(personne);
           const bouton = document.createElement("button");
           bouton.type = "button";
@@ -4046,10 +4050,10 @@
 
   function creerLigneInviteLectureSeule(invite) {
     const item = document.createElement("li");
-    item.className = "lcdp-box-card-listinvites-oui-non__item lcdp-box-card-listinvites-oui-non__item--lecture";
+    item.className = "lcdp-box-card-listinvites-oui-non__item lcdp-box-card-listinvites-oui-non__item--lecture lcdp-box-card-membre lcdp-box-card-membre--invitation lcdp-box-card-membre--lecture";
 
     const identite = document.createElement("span");
-    identite.className = "lcdp-box-card-listinvites-oui-non__identite";
+    identite.className = "lcdp-box-card-listinvites-oui-non__identite lcdp-box-card-membre__nom";
     identite.textContent = formaterLigneInviteReservation(invite);
 
     item.appendChild(identite);

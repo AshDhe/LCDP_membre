@@ -2045,8 +2045,9 @@
     liste.className = "lcdp-boxtext__content";
     personnes.forEach(personne => {
       const ligne = document.createElement("li");
+      ligne.className = "lcdp-box-card-membre lcdp-box-card-membre--compacte";
       const identite = document.createElement("span");
-      identite.className = "lcdp-text-strong-left";
+      identite.className = "lcdp-text-strong-left lcdp-box-card-membre__nom";
       identite.textContent = [personne.prenom, personne.nom].filter(Boolean).join(" ") ||
         String(personne.email || "").trim() || "Membre";
       ligne.appendChild(identite);
@@ -2057,20 +2058,20 @@
       const email = String(personne.email || "").trim();
       if (email && identite.textContent.toLowerCase() !== email.toLowerCase()) {
         const adresse = document.createElement("span");
-        adresse.className = "lcdp-text-muted";
+        adresse.className = "lcdp-text-muted lcdp-box-card-membre__information";
         adresse.textContent = email;
         ligne.appendChild(adresse);
       }
       if (personne.categorie === "duo" || personne.categorie === "famille") {
         const categorie = document.createElement("span");
-        categorie.className = "lcdp-text-muted";
+        categorie.className = "lcdp-text-muted lcdp-box-card-membre__information";
         categorie.textContent = personne.categorie === "duo" ? "Invité DUO" : "Invité FAMILLE";
         ligne.appendChild(categorie);
       }
       const date = personne.date ? new Date(personne.date) : null;
       if (date && !Number.isNaN(date.getTime())) {
         const mention = document.createElement("span");
-        mention.className = "lcdp-text-muted";
+        mention.className = "lcdp-text-muted lcdp-box-card-membre__information";
         mention.textContent = "Invitation du " + date.toLocaleDateString("fr-FR");
         ligne.appendChild(mention);
       }
@@ -2128,14 +2129,15 @@
       } else {
         for (const personne of abonnement.personnes) {
           const item = document.createElement("li");
+          item.className = "lcdp-box-card-membre lcdp-box-card-membre--compacte";
           const nomComplet = [personne.prenom,personne.nom].filter(Boolean).join(" ").trim();
           const identite = document.createElement("span");
-          identite.className = "lcdp-text-strong-left";
+          identite.className = "lcdp-text-strong-left lcdp-box-card-membre__nom";
           identite.textContent = nomComplet || personne.email;
           item.appendChild(identite);
           if (nomComplet && personne.email) {
             const email = document.createElement("span");
-            email.className = "lcdp-text-muted";
+            email.className = "lcdp-text-muted lcdp-box-card-membre__information";
             email.textContent = personne.email;
             item.appendChild(email);
           }
@@ -2305,8 +2307,8 @@
       const id=String(p.idmembre_invitant||"");
       if(!/^[0-9a-f-]{36}$/i.test(id))throw Error("Identifiant invitant invalide.");
       const ligne=document.createElement("li");
-      const carte=document.createElement("div");carte.className="lcdp-boxtext lcdp-boxtext--portrait";
-      const photo=document.createElement("div");photo.className="lcdp-dactif-portrait";
+      const carte=document.createElement("div");carte.className="lcdp-boxtext lcdp-boxtext--portrait lcdp-box-card-membre lcdp-box-card-membre--compacte";
+      const photo=document.createElement("div");photo.className="lcdp-dactif-portrait lcdp-box-card-membre__portrait";
       photo.textContent="Sans selfie";
       if(p.selfie){
         const img=document.createElement("img");img.width=56;img.height=56;img.alt="Selfie de l’invitant";
@@ -2319,8 +2321,8 @@
           img.src=url;photo.replaceChildren(img);
         }catch{/* Le nom et les actions restent disponibles. */}})();
       }
-      const texte=document.createElement("div");texte.className="lcdp-boxtext__content";
-      const nom=document.createElement("span");nom.className="lcdp-text-strong-left";
+      const texte=document.createElement("div");texte.className="lcdp-boxtext__content lcdp-box-card-membre__identite";
+      const nom=document.createElement("span");nom.className="lcdp-text-strong-left lcdp-box-card-membre__nom";
       const identite=[p.nom,p.prenom].filter(Boolean).join(" ")||"Membre";nom.textContent=identite;texte.append(nom);
       if(p.bloque){const etat=document.createElement("span");etat.className="lcdp-text-muted";etat.textContent="Bloqué";texte.append(etat);}
       const actions=document.createElement("div");actions.className="lcdp-box-formulaire__options";
