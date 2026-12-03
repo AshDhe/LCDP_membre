@@ -137,13 +137,14 @@
       }
 
       const fragment = document.createDocumentFragment();
-      for (const bloc of data.blocs) {
+      for (const [index, bloc] of data.blocs.entries()) {
         const enveloppe = document.createElement('div');
         const section = document.createElement('section');
         section.className = 'lcdp-component lcdp-boxtext';
         section.setAttribute('data-lcdp-boxtext', '');
 
         const titre = String(bloc?.titre || '');
+        enveloppe.id = 'article-' + (index + 1);
         const h2 = document.createElement('h2');
         h2.className = 'lcdp-boxtext__title';
         h2.textContent = titre;
@@ -165,6 +166,10 @@
       contenu.replaceChildren(fragment);
       contenu.setAttribute('aria-busy', 'false');
       status.hidden = true;
+      if (/^#article-\d+$/.test(location.hash)) {
+        const cible=document.getElementById(location.hash.slice(1));
+        if(cible && (location.hash!=='#article-10' || data.blocs[9]?.id==='bloc-15-15')) requestAnimationFrame(()=>cible.scrollIntoView({block:'start'}));
+      }
 
       (window.LCDP_affichagesLegauxEnAttente ||= []).push('cgv');
       window.dispatchEvent(new Event('lcdp:affichage-legal'));
