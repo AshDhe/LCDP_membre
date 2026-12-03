@@ -421,9 +421,12 @@
       supprimerCookiePartage(COOKIE_SESSION_MEMBRE_NEXT_REFRESH);
       await corpsDisponible();
       document.querySelector("#lcdp-compte-bloque")?.remove();
-      document.documentElement.classList.add("lcdp-session-cle-revoquee");
       const slot=document.getElementById("lcdp-lightbox-slot");
       if(slot && slot.parentElement!==document.body)document.body.appendChild(slot);
+      for(const enfant of document.body.children){
+        if(enfant===slot||["SCRIPT","STYLE","LINK"].includes(enfant.tagName))continue;
+        enfant.hidden=true;enfant.inert=true;
+      }
       // Le serveur a déjà révoqué la session ; ce GET supprime son cookie s'il reste présent.
       void fetchBrut(WORKERS.connexionMembre+"/session-state",{credentials:"include",cache:"no-store"}).catch(()=>{});
       try { await afficherAlerteSessionRemplacee("Vous êtes déconnecté",messageCle,false); }
@@ -438,8 +441,11 @@
       }
       await corpsDisponible();
       document.querySelector("#lcdp-compte-bloque")?.remove();
-      document.documentElement.classList.add("lcdp-cle-recovery-exclue");
-      const ecran=document.createElement("main");ecran.id="lcdp-cle-recovery-infraction";
+      for(const enfant of document.body.children){
+        if(["SCRIPT","STYLE","LINK"].includes(enfant.tagName))continue;
+        enfant.hidden=true;enfant.inert=true;
+      }
+      const ecran=document.createElement("main");
       ecran.setAttribute("role","alert");ecran.className="lcdp-acces";ecran.dataset.screen="expired";
       const titre=document.createElement("h1");titre.className="lcdp-acces-titre";titre.textContent="INFRACTION";
       ecran.append(titre);document.body.append(ecran);
@@ -463,7 +469,6 @@
     // Ce style critique est également livré dans cssbase.css : évite le flash du contenu.
     const style=document.createElement("style");
     style.textContent="html.lcdp-controle-cle-en-cours body{visibility:hidden!important}html.lcdp-controle-cle-en-cours body>:is(#lcdp-accueil-attente,#lcdp-attente-arrivee,#lcdp-planning-attente,#lcdp-mon-compte-attente-initiale,#lcdp-attente-page-membre,#lcdp-alerte-page-attente-initiale,#lcdp-planifier-attente-initiale,#lcdp-attente-da-public):not([hidden]){visibility:visible!important}html.lcdp-compte-bloque{background:#000!important}html.lcdp-compte-bloque body{background:#000!important;color:#fff!important}html.lcdp-compte-bloque body>*:not(#lcdp-compte-bloque){display:none!important}#lcdp-compte-bloque{position:fixed;inset:0;z-index:2147483647;overflow:auto;background:#000;color:#fff;padding:24px;box-sizing:border-box;display:flex;flex-direction:column}#lcdp-compte-bloque p{color:#fff!important}#lcdp-compte-bloque .lcdp-compte-bloque-actions{margin-top:auto;padding-top:24px;padding-bottom:env(safe-area-inset-bottom)}#lcdp-compte-bloque button{display:block;margin-top:16px}";
-    style.textContent += "html.lcdp-session-cle-revoquee body>*:not(#lcdp-lightbox-slot){visibility:hidden!important}html.lcdp-cle-recovery-exclue,html.lcdp-cle-recovery-exclue body{background:#E90505!important}html.lcdp-cle-recovery-exclue body>*:not(#lcdp-cle-recovery-infraction){display:none!important}#lcdp-cle-recovery-infraction{position:fixed!important;inset:0!important;z-index:2147483647!important;width:100%!important;height:100dvh!important;margin:0!important;border-radius:0!important;background:#E90505!important;color:#fff!important;display:grid!important;place-items:center!important;text-align:center!important}#lcdp-cle-recovery-infraction h1{color:#fff!important;font-size:clamp(1.7rem,8vw,3rem)!important;margin:0!important}";
     document.head.appendChild(style);
     window.LCDP_afficherCompteUtilise=deconnexionCle;
     window.LCDP_afficherInfractionRecovery=infractionRecovery;
