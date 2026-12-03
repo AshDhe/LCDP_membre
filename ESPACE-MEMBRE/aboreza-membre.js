@@ -1500,7 +1500,7 @@
         const somme=rubrique('Total de la commande');
         prix(somme.groupe,[['Total TTC à payer',euroBienfaiteur(total)],['TVA '+offre.tauxTva+' %',euroBienfaiteur(tva)],['Total hors taxes',euroBienfaiteur(ht+dfa)]]);
         const paiement=rubrique('Conditions de paiement');
-        liste(paiement.groupe,[['','Une fois à la commande']]);
+        prix(paiement.groupe,[['À la commande','1X']]);
         const label=elem('label','lcdp-box-champ-formulaire__checkbox-line');
         const check=elem('input');check.type='checkbox';check.required=true;check.checked=accepte;check.disabled=!modifiable;
         const texte=elem('span');engagement.split('\n\n').forEach(p=>texte.append(elem('p','',p)));
