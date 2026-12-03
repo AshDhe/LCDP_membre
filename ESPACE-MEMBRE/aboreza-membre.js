@@ -1037,6 +1037,22 @@
       }
     };
   }
+  // Variante d'affichage : reprendre le bandeau membre existant, sans navigation.
+  function bandeauCommandeMembre(){
+    const source=document.querySelector('#lcdp-bandeau-slot .lcdp-box-bandeau-nav');
+    if(!source)throw Error('Bandeau membre indisponible.');
+    const copie=source.cloneNode(true);
+    copie.removeAttribute('data-lcdp-box-bandeau-nav');
+    copie.querySelectorAll('[data-lcdp-burger-slot],.lcdp-box-bandeau-nav__burger-slot').forEach(element=>element.remove());
+    const lien=copie.querySelector('.lcdp-box-bandeau-nav__logo-link');
+    if(!lien)throw Error('Identité du bandeau membre indisponible.');
+    const identite=elem('div',lien.className);
+    identite.append(...lien.childNodes);
+    lien.replaceWith(identite);
+    copie.querySelectorAll('[data-site-src]').forEach(element=>element.removeAttribute('data-site-src'));
+    copie.querySelectorAll('[data-lcdp-bandeau-nav-label]').forEach(element=>element.removeAttribute('data-lcdp-bandeau-nav-label'));
+    return copie;
+  }
   // Même coque et même montage que les étapes ABO-RÉZA, sans formulaire enveloppant.
   // Le bienfaiteur ne fournit que le contenu de l'étape au moteur ABO-RÉZA.
   function ecranCommande(modeleBon,modeleChoix,modeleCarrousel,contexteCommande,etape,etapeMax,nombreEtapes,titre,installer,actionPrincipale,confirmee){
@@ -1091,7 +1107,7 @@
       // Le composant CHOIX possède deux colonnes de largeur identique.
       contenu.append(sousTitre);
       pied.append(actions);
-      carte.replaceChildren(entete,contenu,pied);
+      carte.replaceChildren(...(contexteCommande==='Membre bienfaiteur'?[bandeauCommandeMembre()]:[]),entete,contenu,pied);
       precedent.addEventListener('click',()=>{if(etape>1&&!precedent.disabled)finir('retour');});
       suivant.addEventListener('click',()=>{if(etape<etapeMax&&etape<nombreEtapes&&!suivant.disabled)finir('avance');});
       const sortir=sortieEtapeConfirmee(workflow,finir);
@@ -1103,6 +1119,10 @@
         const principal=actions.querySelector('[data-lcdp-dialogue-action="confirmer"]');
         if(!principal)throw Error('Action principale de commande indisponible.');
         principal.textContent=actionPrincipale==='confirmer'?'Confirmer':'Suivant';
+        if(contexteCommande==='Membre bienfaiteur'&&actionPrincipale==='confirmer'){
+          principal.classList.remove('lcdp-dialogue-ref__bouton--principal','lcdp-button--foret');
+          principal.classList.add('lcdp-button-accueil-blue');
+        }
         if(actionPrincipale==='confirmer'&&confirmee)principal.disabled=true;
       }
     },modeleBon);
