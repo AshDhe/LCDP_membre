@@ -30,7 +30,8 @@
     })();
   </script>
   <script defer src="https://js.stripe.com/endive/stripe.js"></script>
-  <script defer src="./paiement-stripe-membre.js?v=20261127-bienfaiteur-test-v3"></script>
+  <script defer src="./origine-commande.js?v=20261203-v1"></script>
+  <script defer src="./paiement-stripe-membre.js?v=20261203-origine-commande-v2"></script>
 </head>
 <body data-lcdp-suivi-vt-abo="vt-paiement-stripe-membre" class="lcdp-app-page lcdp-page-reserver lcdp-stripe-page">
   <div class="lcdp-app-wrapper lcdp-app-wriper--sans">
@@ -70,6 +71,7 @@
           <button class="lcdp-button lcdp-button-primary lcdp-button--haut-etroit lcdp-button--deux-niveaux" id="bouton-payer" type="submit" disabled><span>Payer<br><strong data-lcdp-montant-payer>—</strong></span></button>
         </div>
       </form>
+      <button type="button" class="lcdp-stripe__reprendre" id="commande-abandon">Quitter le paiement</button>
     </section>
     <footer class="lcdp-stripe__pied">Paiement traité par Stripe</footer>
     </main>
