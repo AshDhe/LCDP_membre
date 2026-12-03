@@ -1240,7 +1240,7 @@
       const enteteCompact=contexteCommande==='Membre bienfaiteur'&&(etape>1||actionPrincipale==='bon');
       const etiquette=elem('span',enteteCompact?'lcdp-etiquette-statut-membre lcdp-etiquette-statut-membre--compacte':'lcdp-etiquette-statut-membre',contexteCommande.toUpperCase());
       if(enteteCompact)titreElement.className='lcdp-box-formulaire__title';
-      if(recapBienfaiteur&&actionPrincipale!=='bon')titreElement.className='lcdp-paiement-refonte__rubrique';
+      if(recapBienfaiteur&&actionPrincipale!=='bon')titreElement.className='lcdp-text-strong-lead lcdp-text-muted';
       // L'en-tête du bon réserve une place à la croix ; ici la navigation est symétrique.
       const entete=elem('header','lcdp-paiement-refonte__contenu');
       const sousTitre=elem('h3','lcdp-text-strong-left',titre);
@@ -1292,7 +1292,8 @@
       const pied=elem('footer','lcdp-paiement-refonte__pied');
       // Le composant CHOIX possède deux colonnes de largeur identique.
       if(recapBienfaiteur){
-        titreElement.textContent=actionPrincipale==='bon'?'BON DE COMMANDE':titre;
+        if(actionPrincipale==='bon')titreElement.textContent='BON DE COMMANDE';
+        else titreElement.replaceChildren(document.createTextNode('RÉCAPITULATIF DE'),elem('br'),document.createTextNode('VOTRE COMMANDE'));
         const note=elem('p','lcdp-box-formulaire__note');
         const cgv=elem('a','','CGV');
         cgv.href=window.LCDP_urlMembre('/ESPACE-MEMBRE/cgv-lcdp.html');
@@ -1388,7 +1389,7 @@
       const ht=Math.round(offre.prix*100/(100+offre.tauxTva)),tva=offre.prix-ht;
       const reference=offre.reprise?.idpanier||crypto.randomUUID();
       const engagement="Je déclare répondre aux conditions d’inscription en qualité de membre bienfaiteur du club La Clé du Parc.\n\nMon inscription en qualité de membre bienfaiteur implique la souscription d’un abonnement permanent PASSION (1A), douze mois, sans possibilité de rétractation et le versement d’une dotation financière annuelle (DFA) personnelle de 150 €, sans possibilité de rétractation.";
-      let accepte=true;
+      let accepte=true,editionAdresse=false;
       const nettoyerAdresse=valeur=>String(valeur||'').trim().replace(/\s+/g,' ');
       const clesAdresse=['adresse1','adresse2','adresse3'];
       const libellesAdresse=['Numéro et voie','Code postal et ville','Complément (facultatif)'];
@@ -1470,13 +1471,13 @@
           const actualiser=()=>{
             const messages=[];
             if(!adresseValide())messages.push('Vous devez renseigner votre adresse de facturation.');
-            else if(fields.querySelector('input[type="text"]'))messages.push('Vous devez renseigner votre adresse de facturation.');
             if(!accepte)messages.push('Vous devez accepter la déclaration.');
-            confirmer.disabled=messages.length>0;
+            confirmer.disabled=messages.length>0||editionAdresse;
             texteIndication.replaceChildren(...messages.flatMap((message,i)=>i?[elem('br'),document.createTextNode(message)]:[document.createTextNode(message)]));
             indication.hidden=!messages.length;
           };
           afficherRecapitulatif(fields,true,actualiser);
+          annuler.textContent='Annuler';
           confirmer.addEventListener('click',()=>{if(!confirmer.disabled)transition(finir,'confirmation_finale');});
           annuler.addEventListener('click',()=>finir(null));
           actions.replaceChildren(annuler,confirmer);
@@ -1502,7 +1503,23 @@
         requis.hidden=!modifiable||adresseValide();
         facturation.heading.append(requis);
         const adresse=liste(facturation.groupe,clesAdresse.map((k,i)=>[libellesAdresse[i],identite[k]||libellesAdresse[i]]));
-        [...adresse.children].forEach((champ,i)=>{champ.querySelector('[data-lcdp-champ-label-zone]')?.remove();const valeur=champ.querySelector('.lcdp-box-champ-formulaire__lecture strong');valeur.setAttribute('aria-label',libellesAdresse[i]);valeur.classList.toggle('lcdp-text-muted',!identite[clesAdresse[i]]);});
+        const afficherAdresse=()=>{
+          [...adresse.children].forEach((champ,i)=>{
+            const valeur=champ.querySelector('.lcdp-box-champ-formulaire__lecture');
+            valeur.value=identite[clesAdresse[i]]||libellesAdresse[i];
+            valeur.classList.toggle('lcdp-text-muted',!identite[clesAdresse[i]]);
+          });
+          requis.hidden=!modifiable||adresseValide();
+        };
+        [...adresse.children].forEach((champ,i)=>{
+          champ.querySelector('[data-lcdp-champ-label-zone]')?.remove();
+          const lecture=elem('output','lcdp-box-champ-formulaire__lecture');
+          lecture.setAttribute('aria-label',libellesAdresse[i]);
+          lecture.setAttribute('aria-readonly','true');
+          champ.classList.add('lcdp-box-champ-formulaire--lecture','lcdp-box-champ-formulaire--lecture-seule-info');
+          champ.querySelector('.lcdp-box-champ-formulaire__lecture').replaceWith(lecture);
+        });
+        afficherAdresse();
         if(modifiable){
           [...adresse.children].forEach((champ,i)=>{
             const controle=champ.querySelector('[data-lcdp-champ-control]');
@@ -1512,40 +1529,27 @@
             champ.classList.add('lcdp-box-champ-formulaire--modifiable');
             controle.classList.add('lcdp-box-champ-formulaire__control--modifiable');
             controle.append(bouton);
-            bouton.addEventListener('click',()=>{
-              if(adresse.querySelector('input'))return;
-              const cles=clesAdresse;
-              const controles=[...adresse.children].map(c=>c.querySelector('[data-lcdp-champ-control]'));
-              const anciens=controles.map(c=>[...c.childNodes]);
-              const entrees=controles.map((c,j)=>{
-                const input=elem('input');input.type='text';input.value=identite[cles[j]];
-                input.name=cles[j];input.autocomplete='address-line'+(j+1);input.placeholder=libellesAdresse[j];input.required=j<2;input.setAttribute('aria-label',libellesAdresse[j]);
-                input.addEventListener('input',()=>input.setCustomValidity(''));
-                c.replaceChildren(input);return input;
-              });
-              const actions=elem('div','lcdp-actions-centrees');
-              const sauver=elem('button','lcdp-button lcdp-button-primary','Enregistrer');
-              const quitter=elem('button','lcdp-button lcdp-button-secondary','Annuler');
-              sauver.type=quitter.type='button';actions.append(quitter,sauver);adresse.append(actions);
-              actualiser(false);
-              const restaurer=()=>{controles.forEach((c,j)=>{const valeur=anciens[j][0].querySelector('strong');valeur.textContent=identite[cles[j]]||libellesAdresse[j];valeur.classList.toggle('lcdp-text-muted',!identite[cles[j]]);c.replaceChildren(...anciens[j]);});actions.remove();requis.hidden=adresseValide();actualiser();};
-              quitter.addEventListener('click',restaurer);
-              sauver.addEventListener('click',async()=>{
-                const donnees=Object.fromEntries(cles.map((k,j)=>[k,nettoyerAdresse(entrees[j].value)]));
-                entrees.forEach((e,j)=>e.setCustomValidity(erreurAdresse(donnees[cles[j]],j)));
-                if(entrees.some(e=>!e.reportValidity()))return;
-                sauver.disabled=quitter.disabled=true;
-                try{
-                  const base=String(cfg.workerMonCompteMembreUrl||cfg.WORKER_MON_COMPTE_MEMBRE_URL||(typeof cfg.apiUrl==='function'?cfg.apiUrl('mon-compte-membre-api'):'')).replace(/\/+$/,'');
-                  const r=await fetch(base+'/adresse-facturation',{method:'POST',credentials:'include',headers:{Accept:'application/json','Content-Type':'application/json'},body:JSON.stringify(donnees)});
-                  const v=await r.json();
-                  if(!r.ok||v.ok!==true||!v.compte)throw Error(v.message||'Adresse non enregistrée.');
-                  cles.forEach(k=>identite[k]=nettoyerAdresse(v.compte[k]));
-                  restaurer();
-                }catch(e){await bridge()?.informer?.(e.message,{titre:'Adresse de facturation',libelleBouton:'Fermer'});}
-                finally{sauver.disabled=quitter.disabled=false;}
-              });
-              entrees[i].focus();
+            bouton.addEventListener('click',async()=>{
+              if(editionAdresse)return;
+              editionAdresse=true;
+              actualiser();
+              const workflow=fields.closest('[data-lcdp-box-workflow-abonnement]');
+              const inertInitial=workflow?.inert;
+              if(workflow)workflow.inert=true;
+              try{
+                if(typeof bridge()?.ouvrirAdresseFacturation!=='function')throw Error('Dialogue adresse de facturation indisponible.');
+                const compte=await bridge().ouvrirAdresseFacturation(identite);
+                if(compte){
+                  clesAdresse.forEach(k=>identite[k]=nettoyerAdresse(compte[k]));
+                  afficherAdresse();
+                }
+              }catch(e){await bridge()?.informer?.(e.message,{titre:'Adresse de facturation',libelleBouton:'Fermer'});}
+              finally{
+                if(workflow)workflow.inert=inertInitial;
+                editionAdresse=false;
+                actualiser();
+                if(bouton.isConnected)bouton.focus({preventScroll:true});
+              }
             });
           });
         }
@@ -1553,7 +1557,7 @@
           if(typeof window.LCDP_rendreRubriqueRepliable!=='function')throw Error('Rubriques repliables indisponibles.');
           window.LCDP_rendreRubriqueRepliable(beneficiaire.section,{deployee:false});
           window.LCDP_rendreRubriqueRepliable(facturation.section,{deployee:!adresseValide()});
-          if(!adresseValide())adresse.children[clesAdresse.findIndex((k,i)=>erreurAdresse(identite[k],i))]?.querySelector('button')?.click();
+
         }
         const abonnement=rubrique('Abonnement souscrit');
         const produit=liste(abonnement.groupe,[['Abonnement',offre.nom+' (1A) – 1 an']]).firstElementChild;
