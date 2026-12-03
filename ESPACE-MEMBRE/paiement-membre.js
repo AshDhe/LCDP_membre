@@ -1,5 +1,5 @@
 /* La Clé du Parc — Paiement, étape 1 : lecture du bon de commande.
- * Composition du workflow abonnement et de l’objet canonique
+ * Composition du workflow commande et de l’objet canonique
  * objet-bon-de-commande.html (OBJET/HTMLBASE).
  * Les prix et la validation proviennent exclusivement de w-paiement.js.
  */
@@ -46,8 +46,8 @@
   async function obtenirComposants() {
     if (!composants) {
       composants = Promise.all([
-        chargerObjet('/HTMLBASE/04-workflow-abonnement.html', '[data-lcdp-box-workflow-abonnement]'),
-        chargerObjet('/HTMLBASE/objet-bon-de-commande.html', '[data-lcdp-box-card-recaporder]')
+        chargerObjet('/HTMLBASE/04-workflow-commande.html', '[data-lcdp-box-workflow-commande]'),
+        chargerObjet('/HTMLBASE/objet-bon-de-commande.html?v=20261203-workflow-commande-v1', 'template[data-lcdp-bon-commande-contenu]')
       ]).catch(erreur => { composants = null; throw erreur; });
     }
     return composants;
@@ -153,11 +153,10 @@
   // Présentation uniquement : conserve les nœuds portant les valeurs du devis
   // et les boutons déjà raccordés au paiement Stripe.
   function presenterBonCommande(recap, panier, devis, zone, liste, message, boutonPayer, infoRetractation) {
-    const carte = recap.querySelector('.lcdp-box-card-recaporder__card');
     const titre = recap.querySelector('.lcdp-box-card-recaporder__title');
     const liens = recap.querySelector('.lcdp-box-card-recaporder__links');
     const actions = recap.querySelector('.lcdp-box-card-recaporder__actions');
-    if (!carte || !titre || !liens || !actions) throw new Error('Structure du bon de commande incomplète.');
+    if (!titre || !liens || !actions) throw new Error('Structure du bon de commande incomplète.');
     recap.classList.add('lcdp-paiement-refonte');
 
     const creer = (tag, classe, texte) => {
@@ -320,24 +319,23 @@
 
     const pied = creer('footer', 'lcdp-paiement-refonte__pied');
     pied.append(actions);
-    carte.replaceChildren(entete);
+    recap.replaceChildren(entete);
     if (message) {
       message.classList.add('lcdp-paiement-refonte__message');
       entete.after(message);
     }
-    carte.append(contenu, pied);
+    recap.append(contenu, pied);
   }
 
   function monterBon(workflowModele, recapModele, panier, devis, paiement, numeroCommande) {
     const workflow = workflowModele.cloneNode(true);
-    const recap = recapModele.cloneNode(true);
-    workflow.classList.add('lcdp-box-workflow-abonnement--recapitulatif');
+    const recap = workflow.querySelector('[data-lcdp-workflow-commande-content]');
+    if (!recap || !recapModele.content) throw new Error('Contenu du workflow commande manquant.');
+    recap.replaceChildren(recapModele.content.cloneNode(true));
+    workflow.classList.add('lcdp-box-workflow-commande--recapitulatif');
     workflow.setAttribute('aria-labelledby', 'lcdp-paiement-recap-titre');
     workflow.tabIndex = -1;
-    // La boîte de récapitulatif est une étape dans la boîte de workflow, et non un second dialogue modal.
-    recap.removeAttribute('role');
-    recap.removeAttribute('aria-modal');
-    recap.classList.add('lcdp-workflow-abonnement-box', 'lcdp-workflow-abonnement-box--recapitulatif');
+    recap.classList.add('lcdp-workflow-commande-box', 'lcdp-workflow-commande-box--recapitulatif');
     const titre = recap.querySelector('.lcdp-box-card-recaporder__title');
     if (!titre) throw new Error('Titre du récapitulatif manquant.');
     titre.id = 'lcdp-paiement-recap-titre';
@@ -575,9 +573,6 @@
 
     presenterBonCommande(recap, panier, devis, zone, liste, message, boutonPayer, infoRetractation);
 
-    const emplacement = workflow.querySelector('[data-lcdp-workflow-abonnement-content]');
-    if (!emplacement) throw new Error('Emplacement du workflow abonnement manquant.');
-    emplacement.append(recap);
     return workflow;
   }
 
@@ -682,7 +677,7 @@
         workflow.addEventListener('keydown', touche);
         // Le clic hors du récapitulatif ne ferme jamais le tunnel.
         // Commencer en haut du bon, sans déplacer l’affichage sur le dernier bouton.
-        workflow.querySelector('.lcdp-box-workflow-abonnement__card')?.scrollTo(0, 0);
+        workflow.querySelector('.lcdp-box-workflow-commande__card')?.scrollTo(0, 0);
         workflow.focus({ preventScroll: true });
       });
     })();

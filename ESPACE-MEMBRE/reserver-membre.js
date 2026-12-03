@@ -437,7 +437,7 @@
       if (entreeBienfaiteurDirecte) {
         // Réutiliser uniquement la coque PLANIFIER, jamais ses données de réservation.
         const verifierEcran = () => {
-          if (document.querySelector("#lcdp-aboreza-workflow-slot:not([hidden]) > [data-lcdp-box-workflow-abonnement], #lcdp-planifier-dialogues-slot [data-lcdp-dialogue-reference], #lcdp-planifier-dialogues-slot .lcdp-box-alerte, #lcdp-lightbox-slot [data-lcdp-dialogue-reference], #lcdp-lightbox-slot .lcdp-box-alerte")) revelerEntree();
+          if (document.querySelector("#lcdp-aboreza-workflow-slot:not([hidden]) > [data-lcdp-box-workflow-commande], #lcdp-planifier-dialogues-slot [data-lcdp-dialogue-reference], #lcdp-planifier-dialogues-slot .lcdp-box-alerte, #lcdp-lightbox-slot [data-lcdp-dialogue-reference], #lcdp-lightbox-slot .lcdp-box-alerte")) revelerEntree();
         };
         observerEntree = new MutationObserver(verifierEcran);
         observerEntree.observe(document.querySelector(".lcdp-planifier-wrapper"),{childList:true,subtree:true,attributes:true,attributeFilter:["hidden"]});
@@ -456,7 +456,7 @@
       if (!entreeAboReza) await assurerPlanningGeneral();
       if (entreeAboReza) {
         const verifierEcran = () => {
-          if (document.querySelector("#lcdp-aboreza-workflow-slot:not([hidden]) > [data-lcdp-box-workflow-abonnement], #lcdp-aboreza-workflow-slot:not([hidden]) > [data-lcdp-box-formulaire-page], #lcdp-planifier-dialogues-slot [data-lcdp-dialogue-reference], #lcdp-lightbox-slot [data-lcdp-dialogue-reference]")) revelerEntree();
+          if (document.querySelector("#lcdp-aboreza-workflow-slot:not([hidden]) > [data-lcdp-box-workflow-commande], #lcdp-aboreza-workflow-slot:not([hidden]) > [data-lcdp-box-formulaire-page], #lcdp-planifier-dialogues-slot [data-lcdp-dialogue-reference], #lcdp-lightbox-slot [data-lcdp-dialogue-reference]")) revelerEntree();
         };
         observerEntree = new MutationObserver(verifierEcran);
         observerEntree.observe(document.querySelector(".lcdp-planifier-wrapper"),{childList:true,subtree:true,attributes:true,attributeFilter:["hidden"]});

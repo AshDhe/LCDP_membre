@@ -104,7 +104,7 @@
   async function chargerTemplates() {
     if (!composants) {
       composants = Promise.all([
-        lireObjet('/HTMLBASE/04-workflow-abonnement.html', '[data-lcdp-box-workflow-abonnement]'),
+        lireObjet('/HTMLBASE/04-workflow-commande.html', '[data-lcdp-box-workflow-commande]'),
         lireObjet('/HTMLBASE/02-dialogue-bouton.html', '[data-lcdp-box-dialogue-bouton]'),
         lireObjet('/HTMLBASE/04-calendrier-an.html', '[data-lcdp-box-calendrier-an]'),
         lireObjet('/HTMLBASE/03-champ-formulaire.html', '[data-lcdp-box-champ-formulaire]'),
@@ -123,17 +123,16 @@
     if (!composantsBienfaiteur) {
       composantsBienfaiteur = Promise.all([
         chargerTemplates(),
-        lireObjet('/HTMLBASE/objet-bon-de-commande.html','[data-lcdp-box-card-recaporder]'),
         lireObjet('/HTMLBASE/02-dialogue-question-choix.html','[data-lcdp-dialogue-reference="choix"]'),
         lireObjet('/HTMLBASE/01-box-carrousel.html','[data-lcdp-box-carousel]'),
         lireObjet('/HTMLBASE/04-card-abo-souscrit.html?v=20261203-card-abo-v3','[data-lcdp-box-card-abo-souscrit]'),
         lireObjet('/HTMLBASE/04-card-dfa.html?v=20261203-cartes-standard-v1','template[data-lcdp-card-dfa-produit]'),
         lireObjet('/HTMLBASE/04-card-prix.html?v=20261203-cartes-produits-v2','[data-lcdp-box-card-prix]'),
         lireObjet('/HTMLBASE/04-card-paiement.html?v=20261203-cartes-produits-v2','[data-lcdp-box-card-paiement]')
-      ]).then(([communs,bon,choix,carrousel,abonnement,dfa,prix,paiement])=>{
+      ]).then(([communs,choix,carrousel,abonnement,dfa,prix,paiement])=>{
         const carteAbonnement=abonnement, carteDfa=dfa.content.firstElementChild;
         if(!carteAbonnement?.matches('[data-lcdp-box-card-abo-souscrit]')||!carteDfa?.matches('[data-lcdp-box-card-dfa]'))throw Error('Variantes de carte de consultation indisponibles.');
-        return [bon,communs.champ,choix,carrousel,carteAbonnement,carteDfa,prix,paiement];
+        return [communs.champ,choix,carrousel,carteAbonnement,carteDfa,prix,paiement];
       })
         .catch(erreur=>{composantsBienfaiteur=null;throw erreur;});
     }
@@ -161,17 +160,23 @@
     const workflow = vueEtapes?.workflow || composants.workflow.cloneNode(true);
     // Chaque étape conserve la coque ; ses classes propres restent celles de son objet.
     workflow.className = composants.workflow.className;
-    workflow.classList.add('lcdp-box-workflow-abonnement--' + type);
+    workflow.classList.add('lcdp-box-workflow-commande--' + type);
     workflow.setAttribute('aria-label', titre);
     workflow.tabIndex = -1;
-    const contenu = workflow.querySelector('[data-lcdp-workflow-abonnement-content]');
-    if (!contenu) throw Error('Emplacement du workflow abonnement manquant.');
-    const objet = modele.cloneNode(true);
-    // Seule la coque commune porte le rôle modal ; l'objet injecté est son contenu.
-    objet.removeAttribute('role');
-    objet.removeAttribute('aria-modal');
-    objet.classList.add('lcdp-workflow-abonnement-box');
-    contenu.replaceChildren(objet);
+    const contenu = workflow.querySelector('[data-lcdp-workflow-commande-content]');
+    if (!contenu) throw Error('Emplacement du workflow commande manquant.');
+    contenu.className = 'lcdp-box-workflow-commande__content';
+    contenu.inert = false;
+    const objet = modele ? modele.cloneNode(true) : contenu;
+    // Le bon se compose directement dans le contenu du workflow.
+    if (modele) {
+      objet.removeAttribute('role');
+      objet.removeAttribute('aria-modal');
+      contenu.replaceChildren(objet);
+    } else {
+      contenu.replaceChildren();
+    }
+    objet.classList.add('lcdp-workflow-commande-box');
     return { workflow, objet };
   }
   // Même comportement clavier pour toutes les étapes de commande.
@@ -201,8 +206,9 @@
         reject(new Error('Vue ABO-RÉZA du wrapper PLANIFIER introuvable.'));
         return;
       }
-      const personnalise = Boolean(modelePersonnalise);
-      const modele = modelePersonnalise || (type === 'calendrier' ? composants.calendrier : composants.dialogue);
+      const commande = type === 'recapitulatif';
+      const personnalise = commande || Boolean(modelePersonnalise);
+      const modele = commande ? null : modelePersonnalise || (type === 'calendrier' ? composants.calendrier : composants.dialogue);
       const { workflow, objet } = monterWorkflow(modele,
         personnalise ? type : type === 'calendrier' ? 'calendrier-an' : 'confirmation', titre);
       workflow.classList.add('lcdp-aboreza-workflow-interne');
@@ -217,7 +223,7 @@
         return;
       }
       if (titreElement) titreElement.textContent = titre;
-      if (type === 'dialogue') objet.classList.add('lcdp-workflow-abonnement-box--confirmation');
+      if (type === 'dialogue') objet.classList.add('lcdp-workflow-commande-box--confirmation');
       let clos = false;
       const precedent = vueEtapes?.focusAvant || document.activeElement;
       const masques = vueEtapes?.masques || [...conteneur.children].filter(element => element !== slot)
@@ -434,7 +440,7 @@
   }
   async function choisirFormuleCatalogue(offres, formuleSouhaitee = null) {
     return modalComposant('dialogue', 'Nouvel abonnement', (objet, finir) => {
-      const workflow = objet.closest('[data-lcdp-box-workflow-abonnement]');
+      const workflow = objet.closest('[data-lcdp-box-workflow-commande]');
       workflow?.classList.add('lcdp-aboreza-catalogue');
       objet.classList.add('lcdp-aboreza-catalogue__dialogue');
 
@@ -601,7 +607,7 @@
       });
     }
     return modalComposant('calendrier', 'Début du nouvel abonnement', (objet, finir) => {
-      const workflow = objet.closest('[data-lcdp-box-workflow-abonnement]');
+      const workflow = objet.closest('[data-lcdp-box-workflow-commande]');
       workflow?.classList.add('lcdp-aboreza-demarrage');
       const carte = objet.querySelector('.lcdp-box-calendrier-an__card');
       const entete = objet.querySelector('.lcdp-box-calendrier-an__header');
@@ -752,7 +758,7 @@
   }
   async function informerContrainte(p) {
     return modalComposant('dialogue', 'PLANIFIEZ VOS ACCÈS À LA COMMANDE', (objet, finir) => {
-      const workflow = objet.closest('[data-lcdp-box-workflow-abonnement]');
+      const workflow = objet.closest('[data-lcdp-box-workflow-commande]');
       workflow?.classList.add('lcdp-aboreza-preparation');
       objet.classList.add('lcdp-aboreza-preparation__dialogue');
       const titre = objet.querySelector('[data-lcdp-dialogue-title]');
@@ -988,7 +994,7 @@
 
   // Même grille commerciale que le tableau des abonnements, limitée au pivot 1A.
   async function ouvrirDetailBienfaiteur(offre, declencheur){
-    const workflow=declencheur.closest('[data-lcdp-box-workflow-abonnement]');
+    const workflow=declencheur.closest('[data-lcdp-box-workflow-commande]');
     const inertInitial=workflow?.inert;
     let dialogue,enveloppe;
     try{
@@ -1141,18 +1147,17 @@
   }
   // Même coque et même montage que les étapes ABO-RÉZA, sans formulaire enveloppant.
   // Le bienfaiteur ne fournit que le contenu de l'étape au moteur ABO-RÉZA.
-  function ecranCommande(modeleBon,modeleChoix,modeleCarrousel,contexteCommande,etape,etapeMax,nombreEtapes,titre,installer,actionPrincipale,confirmee){
+  function ecranCommande(modeleChoix,modeleCarrousel,contexteCommande,etape,etapeMax,nombreEtapes,titre,installer,actionPrincipale,confirmee){
     return modalComposant('recapitulatif','Commande — '+contexteCommande,(recap,finir,workflow)=>{
       workflow.classList.add('lcdp-aboreza-recapitulatif');
-      recap.classList.add('lcdp-workflow-abonnement-box--recapitulatif','lcdp-paiement-refonte');
-      const carte=recap.querySelector('.lcdp-box-card-recaporder__card');
+      recap.classList.add('lcdp-workflow-commande-box--recapitulatif','lcdp-paiement-refonte');
       // Les actions intermédiaires ne sont pas celles du règlement du bon.
       const actions=modeleChoix.querySelector('.lcdp-dialogue-ref__actions--choix')?.cloneNode(true);
       const navigation=modeleCarrousel.cloneNode(true);
       const precedent=navigation.querySelector('[data-lcdp-carousel-prev]');
       const suivant=navigation.querySelector('[data-lcdp-carousel-next]');
       const centre=navigation.querySelector('[data-lcdp-carousel-dots]');
-      if(!carte||!actions||!centre||!precedent||!suivant)throw Error('Composants de commande incomplets.');
+      if(!actions||!centre||!precedent||!suivant)throw Error('Composants de commande incomplets.');
       const titreElement=elem('h2','lcdp-boxtext__title lcdp-boxtext__title--center','COMMANDE');
       const recapBienfaiteur=contexteCommande==='Membre bienfaiteur'&&(actionPrincipale==='bon'||etape===nombreEtapes&&titre==='Récapitulatif de votre commande');
       const enteteCompact=contexteCommande==='Membre bienfaiteur'&&(etape>1||actionPrincipale==='bon');
@@ -1232,7 +1237,7 @@
         mention.append(cgv,' applicables ('+objet+')');
         mentions.push(mention);
       }
-      carte.replaceChildren(...(contexteCommande==='Membre bienfaiteur'?[bandeauCommandeMembre()]:[]),entete,contenu,...mentions,pied);
+      recap.replaceChildren(...(contexteCommande==='Membre bienfaiteur'?[bandeauCommandeMembre()]:[]),entete,contenu,...mentions,pied);
       precedent.addEventListener('click',()=>{if(etape>1&&!precedent.disabled)finir('retour');});
       suivant.addEventListener('click',()=>{if(etape<etapeMax&&etape<nombreEtapes&&!suivant.disabled)finir('avance');});
       const sortir=sortieEtapeConfirmee(workflow,finir);
@@ -1250,7 +1255,7 @@
         }
         if(actionPrincipale==='confirmer'&&confirmee)principal.disabled=true;
       }
-    },modeleBon);
+    });
   }
   // Les flèches ne valident jamais une nouvelle étape.
   function transitionEtapeCommande(etape,etapeMax,action,nombreEtapes){
@@ -1267,7 +1272,7 @@
     return {etape,etapeMax};
   }
   // Un parcours simple fournit ses étapes, pas un deuxième moteur.
-  async function parcourirEtapesCommande({modeleBon,modeleChoix,modeleCarrousel,contexteCommande,etapes,depart=1,surPaiement}){
+  async function parcourirEtapesCommande({modeleChoix,modeleCarrousel,contexteCommande,etapes,depart=1,surPaiement}){
     const nombreEtapes=etapes.length;
     if(!Number.isInteger(depart)||depart<1||depart>nombreEtapes)throw Error('Étape de départ invalide.');
     let etape=depart,etapeMax=depart;
@@ -1277,7 +1282,7 @@
       const navigation={etape,etapeMax,nombreEtapes,confirmee:confirmations.has(etape)};
       const suite=typeof definition.ouvrir==='function'
         ? await definition.ouvrir(navigation)
-        : await ecranCommande(modeleBon,modeleChoix,modeleCarrousel,contexteCommande,
+        : await ecranCommande(modeleChoix,modeleCarrousel,contexteCommande,
           etape,etapeMax,nombreEtapes,definition.titre,definition.installer,definition.actionPrincipale,navigation.confirmee);
       if(suite==='confirmation_finale'&&definition.actionPrincipale==='confirmer')return 'confirme';
       if(suite==='horaires_fermes')return suite;
@@ -1304,7 +1309,7 @@
       afficherAttenteFormules('Chargement du parcours bienfaiteur');
       const contexteCommande='Membre bienfaiteur';
       // Le bandeau d'identité est requis uniquement au montage de cet écran.
-      const [[modeleBon,modeleChamp,modeleChoix,modeleCarrousel,modeleAbonnement,modeleDfa,modelePrix,modelePaiement]]=await Promise.all([
+      const [[modeleChamp,modeleChoix,modeleCarrousel,modeleAbonnement,modeleDfa,modelePrix,modelePaiement]]=await Promise.all([
         chargerTemplatesBienfaiteur(),bridge()?.attendreBandeauCommande?.()
       ]);
       const dfa=offre.dfa,total=offre.prix+dfa;
@@ -1480,7 +1485,7 @@
               if(editionAdresse)return;
               editionAdresse=true;
               actualiser();
-              const workflow=fields.closest('[data-lcdp-box-workflow-abonnement]');
+              const workflow=fields.closest('[data-lcdp-box-workflow-commande]');
               const inertInitial=workflow?.inert;
               if(workflow)workflow.inert=true;
               try{
@@ -1523,7 +1528,7 @@
         label.append(check,texte);fields.append(label);
         check.addEventListener('change',()=>{accepte=check.checked;actualiser();});
       }
-      const preparation=offre.reprise&&adresseValide()?'confirme':await parcourirEtapesCommande({modeleBon,modeleChoix,modeleCarrousel,contexteCommande,etapes,depart:offre.reprise?4:1});
+      const preparation=offre.reprise&&adresseValide()?'confirme':await parcourirEtapesCommande({modeleChoix,modeleCarrousel,contexteCommande,etapes,depart:offre.reprise?4:1});
       if(preparation!=='confirme')return preparation;
       if(!adresseValide())throw Error('Complétez votre adresse de facturation avant de confirmer la commande.');
       afficherAttenteFormules('Enregistrement du bon de commande');
@@ -1536,7 +1541,7 @@
         const v=await r.json();if(!r.ok||!v.ok||!v.numeroCommande)throw Error('Numéro de commande indisponible.');numero=v.numeroCommande;
       }
       while(true){
-        const suite=await ecranCommande(modeleBon,modeleChoix,modeleCarrousel,contexteCommande,1,1,1,'Bon de commande',(fields,actions,finir)=>{
+        const suite=await ecranCommande(modeleChoix,modeleCarrousel,contexteCommande,1,1,1,'Bon de commande',(fields,actions,finir)=>{
           fields.append(elem('p','lcdp-text-strong-left',numero));
           afficherRecapitulatif(fields,false,()=>{});
           const payer=actions.querySelector('[data-lcdp-dialogue-action="confirmer"]');
@@ -1845,7 +1850,7 @@
   // Présentation de l'étape 2 : seul le texte défile. Le bouton PLANIFIER et
   // son écouteur restent à leur place dans le DOM, en dehors de cette zone.
   function organiserEtape2Planification() {
-    document.querySelectorAll('.lcdp-box-workflow-abonnement').forEach((workflow) => {
+    document.querySelectorAll('.lcdp-box-workflow-commande').forEach((workflow) => {
       const titre = workflow.querySelector('.lcdp-box-dialogue-bouton__title');
       if (!titre || !/planifiez\s+à\s+la\s+commande/i.test(titre.textContent || '')) return;
       const actions = workflow.querySelector('.lcdp-box-dialogue-bouton__actions');
