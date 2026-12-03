@@ -14,22 +14,29 @@
   let bandeau = null;
   let attenteFormules = null;
   let gardeRetourNavigateur = false;
+  let urlTunnel = null;
+  let etatTunnel = null;
   let tunnelOuvert = false;
   let vueEtapes = null;
   function protegerRetourNavigateur() {
+    urlTunnel = window.location.href;
+    etatTunnel = { ...window.history.state, lcdpAboreza: true };
     if (!gardeRetourNavigateur) {
-      window.addEventListener('popstate', () => {
-        const slot = document.getElementById('lcdp-aboreza-workflow-slot');
-        if (tunnelOuvert || courant || (slot && !slot.hidden && slot.childElementCount)) {
-          // Retour navigateur : conserver le tunnel. Seule sa fermeture explicite
-          // utilise le retour à l'origine ; le rafraîchissement reste inchangé.
-          window.history.pushState({ ...window.history.state, lcdpAboreza: true }, '', window.location.href);
-        }
-      });
+      window.addEventListener('popstate', evenement => {
+        if (!tunnelOuvert) return;
+        // Réarmer l'entrée du tunnel, pas une destination issue du retour.
+        evenement.stopImmediatePropagation();
+        window.history.pushState(etatTunnel, '', urlTunnel);
+      }, true);
+      // Capturer Échap même lorsque le focus est hors de l'étape.
+      window.addEventListener('keydown', evenement => {
+        if (!tunnelOuvert || evenement.key !== 'Escape') return;
+        evenement.preventDefault();
+        evenement.stopImmediatePropagation();
+      }, true);
       gardeRetourNavigateur = true;
     }
-    // Une entrée par ouverture, même si une ancienne entrée porte déjà le marqueur.
-    window.history.pushState({ ...window.history.state, lcdpAboreza: true }, '', window.location.href);
+    window.history.pushState(etatTunnel, '', urlTunnel);
   }
 
   // Spinner HTML commun à PLANIFIER : aucun fichier GIF/SVG d'attente externe.
@@ -256,7 +263,7 @@
   }
   // Reprise d'une commande Stripe : réutilise le dialogue CHOIX de référence,
   // sans modifier le gabarit générique des autres étapes ABO-RÉZA.
-  async function modalChoixCommande(titre, message, choix) {
+  async function modalChoixCommande(titre, message, choix, {focusSecondaire = false} = {}) {
     await window.LCDP_chargerCssDialogueUneFois(cheminObjet('/CSSBASE/lcdp-boite-dialogue.css?v=20261201-css-proprietaires-v3'));
     const dialogue = await lireObjet('/HTMLBASE/02-dialogue-question-choix.html',
       '[data-lcdp-dialogue-reference="choix"]');
@@ -295,7 +302,7 @@
       }
       dialogue.addEventListener('keydown', clavier);
       hote.append(dialogue);
-      (actions.querySelector('.lcdp-dialogue-ref__bouton--principal') || actions.querySelector('button'))?.focus();
+      (actions.querySelector(focusSecondaire ? '.lcdp-dialogue-ref__bouton--secondaire' : '.lcdp-dialogue-ref__bouton--principal') || actions.querySelector('button'))?.focus();
     });
   }
   function modal(titre, message, choix) {
@@ -1018,6 +1025,41 @@
     if(!identite.nom||!identite.prenom||!identite.email)throw Error('Vos informations personnelles sont incomplètes.');
     return identite;
   }
+  // Réutiliser CHOIX pour quitter, sans supprimer le panier ni démonter l'étape.
+  function sortieEtapeConfirmee(workflow, finir) {
+    let confirmationEnCours = false;
+    return async valeur => {
+      if (confirmationEnCours) return;
+      if (valeur !== null) { finir(valeur); return; }
+      confirmationEnCours = true;
+      const focusInitial = document.activeElement;
+      const inertInitial = workflow.inert;
+      let accord = false;
+      workflow.inert = true;
+      try {
+        accord = await modalChoixCommande(
+          'Annuler la commande ?',
+          'Souhaitez-vous quitter le tunnel de commande et revenir à la page d’origine ? Un panier déjà enregistré reste conservé.',
+          [{texte:'Poursuivre la commande',valeur:false},
+           {texte:'Oui, quitter',valeur:true,primaire:true}],
+          {focusSecondaire:true}
+        ) === true;
+        if (accord) finir(null);
+      } catch (erreur) {
+        console.error('Confirmation de sortie indisponible :', erreur);
+        try {
+          await bridge()?.informer?.('La confirmation de sortie est indisponible. Vous restez dans la commande.',
+            {titre:'Information',libelleBouton:'Fermer',fermetureLibre:false});
+        } catch (erreurDialogue) {
+          console.error('Information de sortie indisponible :', erreurDialogue);
+        }
+      } finally {
+        workflow.inert = inertInitial;
+        confirmationEnCours = false;
+        if (!accord && focusInitial?.isConnected) focusInitial.focus({preventScroll:true});
+      }
+    };
+  }
   // Même coque et même montage que les étapes ABO-RÉZA, sans formulaire enveloppant.
   // Le bienfaiteur ne fournit que le contenu de l'étape au moteur ABO-RÉZA.
   function ecranCommande(modeleBon,modeleChoix,modeleCarrousel,contexteCommande,etape,etapeMax,nombreEtapes,titre,installer){
@@ -1075,7 +1117,7 @@
       carte.replaceChildren(entete,contenu,pied);
       precedent.addEventListener('click',()=>{if(etape>1&&!precedent.disabled)finir('retour');});
       suivant.addEventListener('click',()=>{if(etape<etapeMax&&etape<nombreEtapes&&!suivant.disabled)finir('avance');});
-      installer(contenu,actions,finir);
+      installer(contenu,actions,sortieEtapeConfirmee(workflow,finir));
     },modeleBon);
   }
   // Les flèches ne valident jamais une nouvelle étape.
