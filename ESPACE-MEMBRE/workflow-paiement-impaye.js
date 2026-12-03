@@ -30,7 +30,7 @@
     if (!chargementCSS) {
       chargementCSS = Promise.all([
         window.LCDP_chargerCssDialogueUneFois(url("objet","/CSSBASE/lcdp-boite-dialogue.css")),
-        window.LCDP_chargerCssProprietaireUneFois(url("objet","/CSSBASE/lcdp-wrapper.css?v=20261203-wrapper-tunnels-v1"))
+        window.LCDP_chargerCssProprietaireUneFois(url("objet","/CSSBASE/lcdp-wrapper.css?v=20261203-tunnels-plein-ecran-v1"))
       ]).catch(erreur=>{chargementCSS=null;throw erreur;});
     }
     return chargementCSS;
