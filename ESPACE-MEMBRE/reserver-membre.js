@@ -233,10 +233,10 @@
     viderCache: () => cachePlanningParcLecture.clear(),
     choisirParc: () => ouvrirFiltreParcPlanifier(),
     retourBoutique: quitterVersBoutiqueAboReza,
+    afficherCadreCommande,
     changerMode: actif => {
       if (actif) restaurerPlanningEntreeAboReza?.();
       preparationAbonnementPlanifier = Boolean(actif);
-      afficherCadreCommande(actif);
       document.body.classList.toggle("lcdp-planifier-commande-active", preparationAbonnementPlanifier);
     }
   };
@@ -414,7 +414,7 @@
           });
         } else {
           const resultat = await ouvrirAbonnementDepuisPlanning({ origine: bienfaiteur ? "bienfaiteur" : "sans_abonnement", ...(formuleSouhaitee ? {formuleSouhaitee} : {}) });
-          if (resultat === "navigation_paiement") return;
+          if (resultat === "navigation_paiement" || resultat === "navigation_sortie") return;
           if (retourExterne && (resultat === "horaires_fermes" || !window.LCDP_ABOREZA?.actif())) {
             quitterEntreeAboReza(destinationRetourBoutiqueAboReza(vueRetour));
             return;
@@ -1420,14 +1420,15 @@
         const origine = etatPage.lireOrigineCommande?.();
         if (origine) window.history.replaceState({...window.history.state,lcdpOriginePlanningCommande:origine},"",window.location.href);
       }
-      afficherCadreCommande(true);
       let resultat;
       try {
         resultat = await window.LCDP_ouvrirAboReza({...contexte});
         return resultat;
       } finally {
-        if (interne && resultat !== "navigation_paiement" && !window.LCDP_ABOREZA?.actif()) retirerOriginePlanningCommande();
-        if (!retourBoutiqueAboReza && resultat !== "navigation_paiement" && !window.LCDP_ABOREZA?.actif()) afficherCadreCommande(false);
+        // Le moteur ABO-RÉZA gère le cadre et la fermeture. Le contexte du
+        // planning reste disponible pendant la navigation de retour.
+        if (interne && !["navigation_paiement","navigation_sortie"].includes(resultat) &&
+            !window.LCDP_ABOREZA?.tunnelActif()) retirerOriginePlanningCommande();
       }
     }
     await afficherDialogueInformationPlanifier({
