@@ -91,13 +91,7 @@
     window.history.replaceState(etat,"",window.location.href);
   }
   function destinationRetourBoutiqueAboReza(vue) {
-    if (origineRetourAboReza === "membre-bienfaiteur") return construireUrlPublic("/ESPACE-PUBLIC/membre-bienfaiteur.html");
-    if (origineRetourAboReza === "tabloabo") return construireUrlMembre("/ESPACE-MEMBRE/abonnement-membre.html#lcdp-afficher-tableaux-abonnements");
-    if (origineRetourAboReza === "mon-compte") return construireUrlMembre("/ESPACE-MEMBRE/mes-informations.html#lcdp-compte-abonnement");
-    if (origineRetourAboReza === "mes-acces") return construireUrlMembre("/ESPACE-MEMBRE/planning-membre.html");
-    if (origineRetourAboReza === "abonnement") return construireUrlMembre("/ESPACE-MEMBRE/abonnement-membre.html#" + (vue === "dfa" ? "lcdp-devenir-bienfaiteur" : "lcdp-demarrer-abonnement"));
-    const retour = vue === "dfa" ? "bienfaiteur" : "abonnement";
-    return construireUrlPublic("/ESPACE-PUBLIC/boutique.html?retour=" + retour + "#" + (retour === "bienfaiteur" ? "dfa" : "abonnement"));
+    return window.LCDP_origineCommande.destination({origine:origineRetourAboReza,vue}) || construireUrlMembre("/ESPACE-MEMBRE/reserver-membre.html");
   }
   function quitterVersBoutiqueAboReza() {
     if (!retourBoutiqueAboReza) {
@@ -264,7 +258,7 @@
     const sourceCommande = entreeCommande.searchParams.get("origine");
     const modeCommande = entreeCommande.searchParams.get("mode");
     const sourceExterne = sourceCommande === "membre-bienfaiteur" || sourceCommande === "boutique" ||
-      ["tabloabo","abonnement","mes-acces","mon-compte"].includes(sourceCommande);
+      ["tabloabo","abonnement","mes-acces","mon-compte","accueil-public","accueil-membre","accessoires-acces","accessoires-cadeau"].includes(sourceCommande);
     if (sourceExterne && !entreeCommande.searchParams.has("paiement") &&
         (modeCommande === "aboreza" || !modeCommande)) {
       origineRetourAboReza = sourceCommande;
@@ -281,6 +275,12 @@
     if (!sourceExterne && window.history.state?.lcdpOriginePlanningCommande) {
       contexteRetourCommandePlanning = window.history.state.lcdpOriginePlanningCommande;
       retirerOriginePlanningCommande();
+    }
+    if (!sourceExterne && entreeCommande.searchParams.get("reprise")==="commande") {
+      contexteRetourCommandePlanning=window.LCDP_origineCommande.lire()?.planning||null;
+      for(const k of ["reprise","origine","anneeOrigine","moisOrigine","parcOrigine","departementOrigine","vue"])
+        entreeCommande.searchParams.delete(k);
+      window.history.replaceState(window.history.state,"",entreeCommande.href);
     }
     // Compatibilité des anciens liens boutique : aucun calendrier à initialiser.
     if (new URL(window.location.href).searchParams.get("mode") === "impaye") {
@@ -303,7 +303,7 @@
     const entreeTabloabo = entreeAboReza && origineRetourAboReza === "tabloabo";
     if (entreeTabloabo) {
       retourBoutiqueAboReza = "abonnement";
-    } else if (["membre-bienfaiteur","boutique","abonnement","mes-acces","mon-compte"].includes(origineRetourAboReza)) {
+    } else if (["membre-bienfaiteur","boutique","abonnement","mes-acces","mon-compte","accueil-public","accueil-membre","accessoires-acces","accessoires-cadeau"].includes(origineRetourAboReza)) {
       retourBoutiqueAboReza = origineRetourAboReza === "membre-bienfaiteur" || urlEntree.searchParams.get("vue") === "dfa" ? "dfa" : "abonnement";
     }
     let observerEntree = null;
