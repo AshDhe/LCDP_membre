@@ -704,7 +704,7 @@
     if(q.get('paiement')!=='retour')return;
     const id=q.get('idpanier');
     if(!id)return;
-    if(q.get('retour')==='success') {
+    if(q.get('retour')==='success' && !window.LCDP_origineCommande.lire()) {
       // Rétrocompatibilité : sessions Stripe créées avant le changement d’URL.
       window.location.replace(urlMembre('/ESPACE-MEMBRE/accueil-membre.html') +
         '?paiement=retour&retour=success&idpanier=' + encodeURIComponent(id));
