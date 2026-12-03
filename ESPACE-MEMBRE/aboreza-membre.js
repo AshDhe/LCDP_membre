@@ -1379,6 +1379,18 @@
         mention.append(cgv,' applicables ('+objet+')');
         actions.after(mention);
       };
+      const prix=(parent,lignes)=>{
+        const bloc=elem('div','lcdp-paiement-refonte__prix');
+        const dl=elem('dl','lcdp-box-card-recaporder__list');
+        lignes.forEach(([nom,valeur],i)=>{
+          const row=elem('div','lcdp-box-card-recaporder__row');
+          const dt=elem('dt','',nom),dd=elem('dd','',valeur);
+          if(i===0){dt.replaceChildren(elem('strong','',nom));dd.replaceChildren(elem('strong','',valeur));}
+          else{dt.replaceChildren(elem('small','',nom));dd.replaceChildren(elem('small','',valeur));}
+          row.append(dt,dd);dl.append(row);
+        });
+        bloc.append(dl);parent.append(bloc);
+      };
       const etapes=[
         {titre:'Informations personnelles',actionPrincipale:'confirmer',installer:(fields,actions,finir)=>{
           liste(fields,[['Nom',identite.nom],['Prénom',identite.prenom],['Email',identite.email]]);
@@ -1394,13 +1406,14 @@
             try{await ouvrirDetailBienfaiteur(offre,detail);}
             finally{detail.disabled=false;if(detail.isConnected)detail.focus();}
           });
-          const groupe=liste(fields,[['Abonnement',offre.nom+' (1A) – 1 an',detail],['Période de l’abonnement',dateLibelle(offre.dateDebut)+' – '+dateLibelle(offre.dateFin)],['Tarif TTC (TVA '+offre.tauxTva+' %)',euroBienfaiteur(offre.prix)]]);
+          const groupe=liste(fields,[['Abonnement',offre.nom+' (1A) – 1 an',detail],['Période de l’abonnement',dateLibelle(offre.dateDebut)+' – '+dateLibelle(offre.dateFin)]]);
           groupe.firstElementChild.classList.add('lcdp-aboreza-preparation__regle--alerte');
+          prix(fields,[['Montant TTC',euroBienfaiteur(offre.prix)],['TVA '+offre.tauxTva+' %',euroBienfaiteur(tva)],['Montant hors taxes',euroBienfaiteur(ht)]]);
           navigation(actions,finir);
           mentionCGV(actions,10,'souscription d’un abonnement');
         }},
         {titre:'DFA personnelle',actionPrincipale:'confirmer',installer:(fields,actions,finir)=>{
-          liste(fields,[['Dotation financière annuelle personnelle',euroBienfaiteur(dfa)]]);
+          prix(fields,[['Montant versé',euroBienfaiteur(dfa)],['TVA non applicable','—'],['Montant hors TVA',euroBienfaiteur(dfa)]]);
           navigation(actions,finir);
           mentionCGV(actions,12,'DFA personnelle');
         }},
@@ -1477,18 +1490,6 @@
             });
           });
         }
-        const prix=(parent,lignes)=>{
-          const bloc=elem('div','lcdp-paiement-refonte__prix');
-          const dl=elem('dl','lcdp-box-card-recaporder__list');
-          lignes.forEach(([nom,valeur],i)=>{
-            const row=elem('div','lcdp-box-card-recaporder__row');
-            const dt=elem('dt','',nom),dd=elem('dd','',valeur);
-            if(i===0){dt.replaceChildren(elem('strong','',nom));dd.replaceChildren(elem('strong','',valeur));}
-            else{dt.replaceChildren(elem('small','',nom));dd.replaceChildren(elem('small','',valeur));}
-            row.append(dt,dd);dl.append(row);
-          });
-          bloc.append(dl);parent.append(bloc);
-        };
         const abonnement=rubrique('Abonnement souscrit');
         const produit=liste(abonnement.groupe,[['Abonnement',offre.nom+' (1A) – 1 an']]).firstElementChild;
         produit.classList.add('lcdp-aboreza-preparation__regle--alerte');
