@@ -1207,8 +1207,8 @@
       }
       const contenu=elem('div','lcdp-paiement-refonte__contenu');
       if(contexteCommande==='Membre bienfaiteur'){
-        recap.classList.add('lcdp-paiement-refonte--bienfaiteur');
-        contenu.classList.add('lcdp-box-formulaire--lecture-compacte','lcdp-box-formulaire--lecture-dense');
+        recap.classList.add('lcdp-paiement-refonte--bienfaiteur','lcdp-formulaire-unifie');
+        contenu.classList.add('lcdp-box-formulaire--lecture','lcdp-box-formulaire--lecture-compacte','lcdp-box-formulaire--lecture-dense');
         if(recapBienfaiteur&&actionPrincipale!=='bon')contenu.classList.add('lcdp-commande-recap-final');
       }
       const pied=elem('footer','lcdp-paiement-refonte__pied');
@@ -1448,7 +1448,6 @@
         const beneficiaire=rubrique('Bénéficiaire','beneficiaire');
         liste(beneficiaire.groupe,[['Nom',identite.nom],['Prénom',identite.prenom],['Email',identite.email]]);
         const facturation=rubrique('Adresse de facturation','facturation');
-        facturation.section.classList.add('lcdp-commande-adresse');
         const requis=elem('span','lcdp-box-champ-formulaire__required','*');
         requis.setAttribute('aria-label','Obligatoire');
         requis.hidden=!modifiable||adresseValide();
