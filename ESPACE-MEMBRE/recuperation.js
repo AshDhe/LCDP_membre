@@ -82,6 +82,11 @@
   const h=document.createElement('h1');h.textContent='Récupération de votre compte';header.append(h);
   const form=document.createElement('form'),words=fieldGroup('codr'),status=document.createElement('p'),note=document.createElement('p'),submit=document.createElement('button');
   form.className='lcdp-box-formulaire__fields';form.autocomplete='off';
+  const verification=initial.mode==='verification';
+  const groupeEmail=document.createElement('div');groupeEmail.className='lcdp-box-champ-formulaire';
+  const labelEmail=document.createElement('p');labelEmail.textContent='Adresse e-mail historique du compte';
+  const emailHistorique=document.createElement('input');emailHistorique.type='email';emailHistorique.required=true;emailHistorique.maxLength=254;emailHistorique.autocomplete='off';emailHistorique.setAttribute('aria-label',labelEmail.textContent);emailHistorique.className='lcdp-box-champ-formulaire__control';groupeEmail.append(labelEmail,emailHistorique);
+  groupeEmail.hidden=!verification;emailHistorique.disabled=!verification;
   status.className='lcdp-box-formulaire__note';status.setAttribute('role','status');status.hidden=true;
   note.className='lcdp-box-formulaire__note';note.textContent='Attention : une tentative toutes les trente minutes.';
   submit.type='submit';submit.className='lcdp-button lcdp-button-primary';submit.textContent='Valider';submit.disabled=true;
@@ -93,8 +98,9 @@
   const compteur=document.createElement('div');compteur.className='lcdp-compte-a-rebours';compteur.hidden=true;
   const mention=document.createElement('p');mention.className='lcdp-compte-a-rebours__mention';mention.textContent='Prochaine tentative dans';
   const temps=document.createElement('output');temps.className='lcdp-compte-a-rebours__temps';temps.setAttribute('role','timer');temps.setAttribute('aria-live','off');compteur.append(mention,temps);
-  const actualiser=()=>{submit.disabled=locked||words.fields.some(v=>! /^[A-Z]{4}$/.test(v.value));};
-  function verrouiller(actif){locked=actif;words.fields.forEach(v=>v.disabled=actif);ck.disabled=actif;actualiser();}
+  const actualiser=()=>{submit.disabled=locked||(verification&&!emailHistorique.validity.valid)||words.fields.some(v=>! /^[A-Z]{4}$/.test(v.value));};
+  emailHistorique.addEventListener('input',actualiser);
+  function verrouiller(actif){locked=actif;words.fields.forEach(v=>v.disabled=actif);ck.disabled=actif;emailHistorique.disabled=!verification||actif;actualiser();}
   function arrêterCompteur(){clearTimeout(timer);timer=null;deadline=null;}
   function lancerCompteur(d){
    arrêterCompteur();
@@ -127,13 +133,13 @@
   const actions=document.createElement('div');actions.className='lcdp-box-formulaire__actions';
   const cancel=button('Annuler',async()=>{annulé=true;arrêterCompteur();cancel.disabled=true;const c=new AbortController();const timeout=setTimeout(()=>c.abort(),1500);try{await fetch(api+'/cancel',{...opts,method:'POST',headers:{'Content-Type':'application/json'},body:'{}',signal:c.signal});}catch{}finally{clearTimeout(timeout);location.replace(connexion);}});
   cancel.className='lcdp-button lcdp-button-secondary';
-  actions.append(submit,cancel);form.append(header,words.element,toggle,note,compteur,status,actions);root.append(form);
+  actions.append(submit,cancel);form.append(header);if(verification)form.append(groupeEmail);form.append(words.element,toggle,note,compteur,status,actions);root.append(form);
   form.addEventListener('submit',async e=>{
-   e.preventDefault();if(locked||words.fields.some(v=>! /^[A-Z]{4}$/.test(v.value)))return;
+   e.preventDefault();if(locked||(verification&&!emailHistorique.validity.valid)||words.fields.some(v=>! /^[A-Z]{4}$/.test(v.value)))return;
    verrouiller(true);cancel.disabled=true;
    const mots=words.fields.map(v=>v.value);words.fields.forEach(v=>{v.disabled=true;v.value='';});actualiser();
    try{
-    const r=await request('/start',{mots});
+    const r=await request('/start',{mots,...(verification?{email:emailHistorique.value.trim()}: {})});
     if(r.ok&&r.body.success&&r.body.mode==='ma_cle'){attenteSuite();return;}
     if(r.body.reason==='gate_expired'){location.replace(connexion);return;}
     if(r.body.reason==='recovery_or_blocked'){waiting();return;}
@@ -159,23 +165,21 @@
   form.addEventListener('submit',async e=>{e.preventDefault();const coda=a.fields.map(v=>v.value).join('');if(!/^\d{4}$/.test(coda)||coda!==b.fields.map(v=>v.value).join('')){status.textContent='Les deux CODA doivent être identiques.';return;}submit.disabled=true;try{const r=await request('/finish',{coda});if(r.ok&&r.body.success){render('Compte récupéré','Votre nouveau CODA est enregistré. Vous pouvez vous reconnecter.');root.append(button('Me connecter',()=>location.assign('https://lacleduparc.fr/ESPACE-PUBLIC/connexion-membre.html')));return;}if(r.body.reason==='account_blocked')return blocked();status.textContent=r.body.reason==='invalid_coda'?'Ce CODA ne respecte pas les règles de sécurité.':'Impossible de confirmer ce CODA.';}catch{status.textContent='Service momentanément indisponible.';}finally{submit.disabled=false;}});a.fields[0].focus();}
  async function init(){
   try{
+   if(!assurerIdentiteNavigateur())throw Error('Identité du navigateur indisponible');
    const verification=new URLSearchParams(location.hash.slice(1)).get('verification');
    if(verification!==null){
     if(!/^[a-f0-9]{64}$/.test(verification)){render('Récupération de votre compte','Lien invalide ou expiré.');root.append(button('Annuler',()=>location.replace(connexion)));return;}
     const r=await request('/verification-open',{token:verification});
     if(!r.ok||r.body.success!==true){render('Récupération de votre compte','Lien invalide ou expiré.');root.append(button('Annuler',()=>location.replace(connexion)));return;}
-    // Étape 1 seulement : ne jamais accepter de secrets historiques avant que
-    // le contrôle du triplet historique et sa limitation atomique soient opérationnels.
-    render('Récupération de votre compte','Adresse e-mail vérifiée. La validation des identifiants historiques n’est pas encore disponible.');
-    const annuler=button('Annuler',()=>location.replace(connexion));annuler.className='lcdp-button lcdp-button-secondary';root.append(annuler);
-    return;
+    history.replaceState(null,'',location.pathname+location.search);
+    return showCODR(r.body);
    }
    const r=await request('/status');
    if(r.body.reason==='gate_expired'){location.replace(connexion);return;}
    if(r.body.reason==='recovery_or_blocked'){waiting();return;}
    if(!r.ok||r.body.success!==true)throw Error('status unavailable');
    if(r.body.owner&&r.body.state==='en_cours'){return r.body.mode==='ma_cle'?attenteSuite():showCODA();}
-   if(r.body.state==='gate'&&r.body.mode==='ma_cle')return showCODR(r.body);
+   if(r.body.state==='gate'&&['ma_cle','verification'].includes(r.body.mode))return showCODR(r.body);
    if(r.body.state==='bloque')return blocked();
    if(r.body.state==='en_cours')return waiting();
    location.replace(connexion);
