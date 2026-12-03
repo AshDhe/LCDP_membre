@@ -186,7 +186,7 @@
   ]);
   const CLASSE_CONTROLE_CLE = "lcdp-controle-cle-en-cours";
   const ID_STYLE_CONTROLE_CLE = "lcdp-style-controle-cle-en-cours";
-  const MESSAGE_SESSION_REMPLACEE = "Vous avez été déconnecté de votre session.";
+  const MESSAGE_SESSION_REMPLACEE = "Votre session est déconnectée.";
   let verificationVerrouillageClePromise = null;
   let sessionRemplaceePromise = null;
 
