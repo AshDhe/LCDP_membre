@@ -1513,7 +1513,9 @@
         const produit=liste(abonnement.groupe,[['Abonnement',offre.nom+' (1A) – 1 an']]).firstElementChild;
         produit.classList.add('lcdp-aboreza-preparation__regle--alerte');
         const lectureProduit=produit.querySelector('.lcdp-box-champ-formulaire__lecture');
-        lectureProduit.append(elem('br'),elem('span','lcdp-paiement-refonte__periode',dateLibelle(offre.dateDebut)+' – '+dateLibelle(offre.dateFin)));
+        const texteProduit=elem('span');
+        texteProduit.append(...lectureProduit.childNodes,elem('span','lcdp-paiement-refonte__periode',dateLibelle(offre.dateDebut)+' – '+dateLibelle(offre.dateFin)));
+        lectureProduit.replaceChildren(texteProduit);
         prix(abonnement.groupe,[['Montant TTC',euroBienfaiteur(offre.prix)],['TVA '+offre.tauxTva+' %',euroBienfaiteur(tva)],['Montant hors taxes',euroBienfaiteur(ht)]]);
         const dotation=rubrique('DFA personnelle versée');
         prix(dotation.groupe,[['Montant versé',euroBienfaiteur(dfa)],['TVA non applicable','—'],['Montant hors TVA',euroBienfaiteur(dfa)]]);
