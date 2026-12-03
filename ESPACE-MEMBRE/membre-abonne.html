@@ -22,7 +22,7 @@
       const config = window.SITE_CONFIG || {};
       const base = String(config.objetBaseUrl || config.OBJET_BASE ||
         (String(config.publicBaseUrl || config.PUBLIC_BASE || "").replace(/\/+$/, "") + "/OBJET")).replace(/\/+$/, "");
-      for (const chemin of ["/CSSBASE/cssbase.css", "/CSSBASE/lcdp-central-mobile-first.css"]) {
+      for (const chemin of ["/CSSBASE/cssbase.css", "/CSSBASE/lcdp-central-mobile-first.css?v=20261203-tunnels-plein-ecran-v1"]) {
         const lien = document.createElement("link");
         lien.rel = "stylesheet";
         lien.href = base + chemin;
