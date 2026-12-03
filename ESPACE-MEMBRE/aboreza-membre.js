@@ -1293,7 +1293,18 @@
         contenu.append(note);
       }else contenu.append(sousTitre);
       pied.append(actions);
-      carte.replaceChildren(...(contexteCommande==='Membre bienfaiteur'?[bandeauCommandeMembre()]:[]),entete,contenu,pied);
+      const mentions=[];
+      if(contexteCommande==='Membre bienfaiteur'&&actionPrincipale!=='bon'&&(etape===2||etape===3)){
+        const article=etape===2?10:12;
+        const objet=etape===2?'souscription d’un abonnement':'DFA personnelle';
+        const mention=elem('div','lcdp-box-formulaire__note lcdp-paiement-refonte__mention-cgv');
+        const cgv=elem('a','','CGV');
+        cgv.href=window.LCDP_urlMembre('/ESPACE-MEMBRE/cgv-lcdp.html')+'#article-'+article;
+        cgv.target='_blank';cgv.rel='noopener noreferrer';
+        mention.append(cgv,' applicables ('+objet+')');
+        mentions.push(mention);
+      }
+      carte.replaceChildren(...(contexteCommande==='Membre bienfaiteur'?[bandeauCommandeMembre()]:[]),entete,contenu,...mentions,pied);
       precedent.addEventListener('click',()=>{if(etape>1&&!precedent.disabled)finir('retour');});
       suivant.addEventListener('click',()=>{if(etape<etapeMax&&etape<nombreEtapes&&!suivant.disabled)finir('avance');});
       const sortir=sortieEtapeConfirmee(workflow,finir);
@@ -1397,14 +1408,6 @@
         }
         return groupe;
       };
-      const mentionCGV=(fields,article,objet)=>{
-        const mention=elem('p','lcdp-box-formulaire__note');
-        const cgv=elem('a','','CGV');
-        cgv.href=window.LCDP_urlMembre('/ESPACE-MEMBRE/cgv-lcdp.html')+'#article-'+article;
-        cgv.target='_blank';cgv.rel='noopener noreferrer';
-        mention.append(cgv,' applicables ('+objet+')');
-        fields.append(mention);
-      };
       const prix=(parent,lignes)=>{
         const bloc=elem('div','lcdp-paiement-refonte__prix lcdp-paiement-refonte__prix--ventilation');
         const dl=elem('dl','lcdp-box-card-recaporder__list');
@@ -1436,12 +1439,10 @@
           groupe.firstElementChild.classList.add('lcdp-aboreza-preparation__regle--alerte');
           prix(fields,[['Montant TTC',euroBienfaiteur(offre.prix)],['TVA '+offre.tauxTva+' %',euroBienfaiteur(tva)],['Montant HT',euroBienfaiteur(ht)]]);
           navigation(actions,finir);
-          mentionCGV(fields,10,'souscription d’un abonnement');
         }},
         {titre:'DFA personnelle',actionPrincipale:'confirmer',installer:(fields,actions,finir)=>{
           prix(fields,[['Montant versé',euroBienfaiteur(dfa)],['TVA non applicable','—'],['Montant HT',euroBienfaiteur(dfa)]]);
           navigation(actions,finir);
-          mentionCGV(fields,12,'DFA personnelle');
         }},
         {titre:'Récapitulatif de votre commande',actionPrincipale:'confirmer',installer:(fields,actions,finir)=>{
           const confirmer=actions.querySelector('[data-lcdp-dialogue-action="confirmer"]');
