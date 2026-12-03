@@ -1570,7 +1570,7 @@
         prix(dotation.groupe,[['Montant versé',euroBienfaiteur(dfa)],['TVA non applicable','—'],['Montant HT',euroBienfaiteur(dfa)]]);
         const somme=rubrique('Total de la commande');
         somme.heading.className='lcdp-box-champ-formulaire__heading';
-        somme.heading.replaceChildren(elem('strong','','TOTAL DE LA COMMANDE'));
+        somme.heading.replaceChildren(elem('span','lcdp-panier-existant__valeur','TOTAL DE LA COMMANDE'));
         prix(somme.groupe,[['Total TTC à payer',euroBienfaiteur(total)],['TVA '+offre.tauxTva+' %',euroBienfaiteur(tva)],['Total HT',euroBienfaiteur(ht+dfa)]],'total');
         const paiement=rubrique('Conditions de paiement');
         const conditions=elem('div','lcdp-paiement-refonte__prix lcdp-paiement-refonte__prix--ventilation');
