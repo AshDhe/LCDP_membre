@@ -1538,7 +1538,7 @@
       const carteAbonnement=(parent,miseEnAvant=false,avecDetail=false)=>{
         const carte=modeleAbonnement.cloneNode(true);
         carte.classList.toggle('lcdp-box-card-abo-souscrit--mise-en-avant',miseEnAvant);
-        carte.querySelector('[data-lcdp-card-abonnement-type]').textContent=offre.nom+' ('+offre.formule+')';
+        carte.querySelector('[data-lcdp-card-abonnement-type]').textContent=offre.nom+' ('+offre.codeTarif+')';
         carte.querySelector('[data-lcdp-card-abonnement-periode]').textContent=periodeBienfaiteur(offre);
         const detail=carte.querySelector('[data-lcdp-card-abonnement-detail]');
         detail.hidden=!avecDetail;
