@@ -1434,9 +1434,15 @@
           membre.append(pictoModification("Modifier le nom et le prénom",bouton=>modifier(bouton,async()=>{
             const valeur=await bridge().ouvrirEtatCivilCommande(identite);
             if(!valeur)return;
-            identite.nom=valeur.nom;identite.prenom=valeur.prenom;
+            const r=await api('/bienfaiteur/etat-civil','POST',{
+              nom:valeur.nom,prenom:valeur.prenom,
+              nomActuel:etatCivilCompte.nom,prenomActuel:etatCivilCompte.prenom
+            });
+            if(typeof r.compte?.nom!=='string'||typeof r.compte?.prenom!=='string'||!r.compte.nom.trim()||!r.compte.prenom.trim())throw Error('Enregistrement de l’état civil non confirmé.');
+            Object.assign(etatCivilCompte,{nom:r.compte.nom,prenom:r.compte.prenom});
+            Object.assign(identite,etatCivilCompte);
             afficherIdentite();
-            statut(etatCivilSynchronise()?"Informations conformes au compte membre.":"Brouillon de commande mis à jour. Enregistrement du nom et du prénom dans le compte indisponible : commande bloquée.");
+            statut("Mise à jour enregistrée.");
           },actualiser,statut)));
         }
         parent.append(groupe);
