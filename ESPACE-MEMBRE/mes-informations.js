@@ -1631,19 +1631,26 @@
         document.body.append(attente);
         try {
           if (!window.LCDP_ATTESTATION_DFA) throw Error("Objet attestation indisponible.");
-          const [reponse,fragment,cardAsso] = await Promise.all([
+          const [reponse,fragment,asso,donateur,produitDfa,prix,mentions] = await Promise.all([
             fetch(lien.href,{credentials:"include",cache:"no-store",signal:AbortSignal.timeout(15000),headers:{Accept:"text/html"}}),
-            chargerFragmentObjet("/HTMLBASE/04-attestation-dfa.html?v=20261204-dfa-document-v2"),
-            chargerFragmentObjet("/HTMLBASE/04-card-asso.html?v=20261204-asso-courte-v1")
+            chargerFragmentObjet("/HTMLBASE/04-attestation-dfa.html?v=20261204-wrapper-v3"),
+            chargerFragmentObjet("/HTMLBASE/04-card-asso.html?v=20261204-asso-courte-v1"),
+            chargerFragmentObjet("/HTMLBASE/04-card-coordonnees-facture.html"),
+            chargerFragmentObjet("/HTMLBASE/04-card-dfa.html?v=20261203-cartes-standard-v1"),
+            chargerFragmentObjet("/HTMLBASE/04-card-prix.html"),
+            chargerFragmentObjet("/HTMLBASE/04-card-mentions-facture.html")
           ]);
           if(reponse.status===401){redirigerConnexionMembre("inactive");return;}
           if(!reponse.ok)throw Error("Attestation archivée indisponible.");
-          await window.LCDP_ATTESTATION_DFA.ouvrir({
-            html:await reponse.text(),dfa,fragment,cardAsso,
-            slot:document.getElementById("lcdp-lightbox-slot"),
-            urlObjet:construireUrlObjet,
-            afficherErreur:afficherAlerte
-          });
+          const html=await reponse.text();
+          const parcours=ouvrirParcoursCompte("lcdp-attestation-dfa-contenu","Attestation de versement DFA");
+          if(!parcours)throw Error("Parcours de consultation indisponible.");
+          try{
+            await window.LCDP_ATTESTATION_DFA.ouvrir({
+              html,dfa,fragment,cards:{asso,donateur,dfa:produitDfa,prix,mentions},
+              parcours,afficherErreur:afficherAlerte
+            });
+          }catch(error){parcours.fermer();throw error;}
         } catch(error) {
           console.error("Attestation DFA :",error);
           attente.remove();
