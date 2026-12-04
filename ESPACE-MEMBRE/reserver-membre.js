@@ -337,6 +337,8 @@
     const entreeCommande = new URL(window.location.href);
     const sourceCommande = entreeCommande.searchParams.get("origine");
     const modeCommande = entreeCommande.searchParams.get("mode");
+    const entreeRecherche = modeCommande === "recherche-enregistree";
+    const retourRecherche = entreeRecherche ? destinationOriginePlanning(sourceCommande) : null;
     // Le jeton reste dans le fragment, jamais dans la requête GET du site.
     const invitationParams = new URLSearchParams(entreeCommande.hash.slice(1));
     const invitationBienfaiteur = sourceCommande === "membre-bienfaiteur" && modeCommande === "aboreza" &&
@@ -441,6 +443,7 @@
         if (main) { main.hidden = true; main.inert = true; }
         const resultat = await verifierComptePourCommande(revelerEntree, etat);
         if (resultat !== "navigation_sortie") {
+          if (retourRecherche) { quitterEntreeAboReza(retourRecherche); return; }
           quitterEntreeAboReza(retourBoutiqueAboReza
             ? destinationRetourBoutiqueAboReza(retourBoutiqueAboReza)
             : construireUrlMembre("/ESPACE-MEMBRE/accueil-membre.html"));
@@ -448,6 +451,10 @@
         return;
       }
       etatMembre = etat;
+      if (entreeRecherche) {
+        await ouvrirRechercheEnregistreeDepuisPlanning(entreeCommande, etat, retourRecherche, revelerEntree);
+        return;
+      }
       if (entreeBienfaiteurDirecte) {
         if(invitationBienfaiteur !== null) {
           if(!/^[a-f0-9]{64}$/.test(invitationBienfaiteur))throw Error("Invitation invalide ou expirée.");
@@ -607,8 +614,60 @@
       } else {
         masquerAttenteInitialePlanifier();
         await afficherAlerte(erreur.message || "Impossible d’ouvrir le planning.");
+        if(retourRecherche)window.location.replace(retourRecherche);
       }
     }
+  }
+
+  // Origine de navigation PLANIFIER : identifiant interne, jamais une URL libre.
+  function destinationOriginePlanning(origine) {
+    const destinations = {
+      "mon-compte": "/ESPACE-MEMBRE/mes-informations.html#lcdp-compte-alertes-liste",
+      "accueil-membre": "/ESPACE-MEMBRE/accueil-membre.html",
+      "mes-acces": "/ESPACE-MEMBRE/planning-membre.html"
+    };
+    return Object.prototype.hasOwnProperty.call(destinations, origine)
+      ? construireUrlMembre(destinations[origine]) : null;
+  }
+
+  async function ouvrirRechercheEnregistreeDepuisPlanning(url, etat, destination, reveler) {
+    const quitter = () => window.location.replace(destination || construireUrlMembre("/ESPACE-MEMBRE/reserver-membre.html"));
+    // La page PLANIFIER porte les contrôles d’ouverture et les composants de recherche.
+    const section = document.querySelector("[data-lcdp-workflow-planning]");
+    if(section)section.hidden=true;
+    if(!etat.abonne || etat.abonnementSuspendu === true || etat.abonnementAnnuleNonPaye === true) {
+      await afficherDialogueInformationPlanifier({titre:"Recherche enregistrée",
+        message: !etat.abonne ? "Un abonnement est nécessaire." : "Votre abonnement ne permet pas cette fonctionnalité.",
+        onAffiche:reveler});
+      quitter();return;
+    }
+    const permanent = ["1A","11M","10M"].includes(String(etat.typeabo || "").trim().toUpperCase());
+    const idalerte = url.searchParams.get("idalerte");
+    let alerte=null;
+    if(idalerte!==null){
+      const cfg=window.SITE_CONFIG||{};
+      const endpoint=String(cfg.workerAlertePlanifierUrl||cfg.WORKER_ALERTE_PLANIFIER_URL||"").replace(/\/+$/,"");
+      if(!endpoint)throw Error("Service de recherches enregistrées indisponible.");
+      const reponse=await fetch(endpoint+"/alertes",{method:"GET",credentials:"include",cache:"no-store",headers:{Accept:"application/json"}});
+      const data=await reponse.json().catch(()=>null);
+      if(!reponse.ok||data?.ok!==true)throw Error(data?.message||"Service de recherches enregistrées indisponible.");
+      alerte=(data.alertes||[]).find(item=>String(item.idalerte)===idalerte);
+      if(!alerte)throw Error("Recherche enregistrée introuvable.");
+    }
+    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/alerte-planifier-formulaire.js?v=20261204-origine-planning-v1");
+    if(typeof window.LCDP_ouvrirFormulaireAlertePlanifier!=="function")throw Error("Formulaire de recherche indisponible.");
+    // Le quota peut afficher un dialogue avant que la promesse de montage ne se résolve.
+    const slot=document.getElementById("lcdp-lightbox-slot");
+    const observer=new MutationObserver(()=>{if(slot.firstElementChild)reveler();});
+    observer.observe(slot,{childList:true});
+    try{
+      await window.LCDP_ouvrirFormulaireAlertePlanifier({permanent,alerte,onFermer:quitter,
+        onEnregistre:async()=>{
+          await afficherDialogueInformationPlanifier({titre:"Recherche enregistrée",message:alerte?"La recherche a été modifiée et enregistrée.":"La recherche a été enregistrée."});
+          quitter();
+        }});
+      reveler();
+    } finally {observer.disconnect();}
   }
 
   async function reprendreContextePlanifier(contexte) {
