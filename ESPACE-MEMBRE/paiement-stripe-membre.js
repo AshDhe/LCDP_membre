@@ -174,6 +174,7 @@
     if (Number(d.dfaCentimes)===15000) {
       document.body.setAttribute('data-lcdp-paiement-bienfaiteur','');
       el('paiement-titre').textContent = 'Membre bienfaiteur';
+      el('paiement-titre').classList.add('lcdp-etiquette-statut-membre');
       el('paiement-sous-titre').hidden = false;
       chargerCartesBienfaiteur(d).catch(e=>console.warn('Cartes de commande :',e.message));
     }
