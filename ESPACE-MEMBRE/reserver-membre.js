@@ -288,8 +288,13 @@
       classe: options.classe || "lcdp-aboreza-confirmation-information",
       lignes: options.lignes
     }),
+    ouvrirEtatCivilCommande: async compte => {
+      await chargerScriptMembreUneFois("/ESPACE-MEMBRE/mes-informations.js");
+      if (typeof window.LCDP_ouvrirDialogueEtatCivilCommande !== "function") throw Error("Dialogue état civil indisponible.");
+      return window.LCDP_ouvrirDialogueEtatCivilCommande(compte);
+    },
     ouvrirAdresseFacturation: async compte => {
-      await chargerScriptMembreUneFois("/ESPACE-MEMBRE/mes-informations.js?v=20261203-adresse-v3");
+      await chargerScriptMembreUneFois("/ESPACE-MEMBRE/mes-informations.js");
       if (typeof window.LCDP_ouvrirDialogueAdresseFacturationMembre !== "function") throw Error("Dialogue adresse de facturation indisponible.");
       return window.LCDP_ouvrirDialogueAdresseFacturationMembre(compte);
     },
