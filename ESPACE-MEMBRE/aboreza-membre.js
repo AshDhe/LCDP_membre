@@ -2024,6 +2024,11 @@
   function datePossible(d){return Boolean(courant && d.slice(0,7)===courant.moisActif && d>=courant.dateDebut&&d<=courant.dateFin);}
   function accesDejaChoisi(date,plage){return courant?.acces?.some(a=>a.dateacces===date&&a.plagebookd===plage);}
   function marquerAccesProvisoires(card,date){
+    // Repère purement visuel du jour choisi pour le panier 1J, même sans parc ni accès.
+    if(courant?.formule === '1J' && date === courant.dateDebut){
+      card.style.outline = '2px solid var(--lcdp-color-logo-green, #55733f)';
+      card.style.outlineOffset = '-2px';
+    }
     if(!courant || !Array.isArray(courant.acces))return;
     const plages = courant.acces.filter(a =>
       a.dateacces === date && a.origine !== 'existant'
