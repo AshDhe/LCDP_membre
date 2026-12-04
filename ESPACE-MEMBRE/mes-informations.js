@@ -1720,8 +1720,11 @@
   function libelleCommercialAbonnementCompte(abo) {
     const nom = typeof abo?.nomabo === "string" ? abo.nomabo.trim() : "";
     const duree = String(abo?.dureeAbonnement || abo?.typabo || abo?.abonnement || "").trim();
-    if (!nom) return "Nom d’abonnement indisponible";
-    return duree && nom !== duree ? nom + " (" + duree + ")" : nom;
+    if (!nom) return duree ? "Nom d’abonnement indisponible (" + duree + ")" : "Nom d’abonnement indisponible";
+    if (!duree || nom === duree) return nom;
+    const suffixe = " " + duree;
+    const base = nom.toUpperCase().endsWith(suffixe.toUpperCase()) ? nom.slice(0, -suffixe.length).trim() : nom;
+    return base + " (" + duree + ")";
   }
 
   function abonnementAnnuleCompte(abo) {
