@@ -1336,6 +1336,35 @@
       const libellesAdresse=['Numéro et voie','Code postal et ville','Complément (facultatif)'];
       const erreurAdresse=(valeur,i)=>{const texte=nettoyerAdresse(valeur);return !texte&&i<2?libellesAdresse[i]+' est obligatoire.':texte&&!/[0-9A-Za-zÀ-ÿ]/.test(texte)?libellesAdresse[i]+' doit contenir au moins une lettre ou un chiffre.':'';};
       const adresseValide=()=>clesAdresse.every((k,i)=>!erreurAdresse(identite[k],i));
+      const etatCivilCompte={nom:identite.nom,prenom:identite.prenom};
+      const etatCivilSynchronise=()=>identite.nom===etatCivilCompte.nom&&identite.prenom===etatCivilCompte.prenom;
+      let modificationEnCours=false;
+      const pictoModification=(libelle,action)=>{
+        const bouton=elem('button','lcdp-box-champ-formulaire__action-edit lcdp-box-card-membre__action');
+        bouton.type='button';bouton.title=libelle;bouton.setAttribute('aria-label',libelle);
+        bouton.innerHTML='<svg class="lcdp-box-champ-formulaire__action-edit-icon" aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path d="M4 16.8V20h3.2L17.9 9.3l-3.2-3.2L4 16.8Z"></path><path d="M19.2 8 16 4.8l1.1-1.1a1.7 1.7 0 0 1 2.4 0l.8.8a1.7 1.7 0 0 1 0 2.4L19.2 8Z"></path></svg>';
+        bouton.addEventListener('click',()=>action(bouton));
+        return bouton;
+      };
+      const statutModification=parent=>{
+        const statut=elem('p','lcdp-box-formulaire__note lcdp-commande-confirmation-statut');
+        statut.setAttribute('role','status');statut.hidden=true;parent.append(statut);
+        return texte=>{statut.textContent=texte;statut.hidden=!texte;};
+      };
+      const modifier=async(bouton,action,actualiser,statut)=>{
+        if(modificationEnCours)return;
+        modificationEnCours=true;actualiser();
+        const workflow=bouton.closest('[data-lcdp-box-workflow-commande]');
+        const inertInitial=workflow?.inert;
+        if(workflow)workflow.inert=true;
+        try{await action();}
+        catch(e){statut(e.message||'La modification n’a pas pu être enregistrée.');}
+        finally{
+          if(workflow)workflow.inert=inertInitial;
+          modificationEnCours=false;actualiser();
+          if(bouton.isConnected)bouton.focus({preventScroll:true});
+        }
+      };
       const transition=(finir,valeur)=>finir(valeur);
       const navigation=(actions,finir)=>{
         const suivant=actions.querySelector('[data-lcdp-dialogue-action="confirmer"]'),annuler=actions.querySelector('[data-lcdp-dialogue-action="annuler"]');
@@ -1371,7 +1400,7 @@
         }
         return groupe;
       };
-      const cartesBeneficiaire=(parent,modifiable=false)=>{
+      const cartesBeneficiaire=(parent,modifiable=false,actualiser=()=>{})=>{
         const groupe=elem('div','lcdp-box-formulaire__fields');
         const membre=modeleMembre.cloneNode(true);
         membre.classList.add('lcdp-box-card-membre--identite');
@@ -1383,21 +1412,50 @@
         }
         membre.querySelector('[data-lcdp-card-membre-nom]').textContent=identite.nom.toLocaleUpperCase('fr-FR');
         membre.querySelector('[data-lcdp-card-membre-prenom]').textContent=identite.prenom;
-        if(modifiable){
-          for(const [cle,libelle] of [['nom','nom'],['prenom','prénom']]){
-            const bouton=elem('button','lcdp-box-champ-formulaire__action-edit lcdp-box-card-membre__action');
-            bouton.type='button';bouton.disabled=true;
-            bouton.title='Modification du '+libelle+' indisponible';bouton.setAttribute('aria-label',bouton.title);
-            bouton.innerHTML='<svg class="lcdp-box-champ-formulaire__action-edit-icon" aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path d="M4 16.8V20h3.2L17.9 9.3l-3.2-3.2L4 16.8Z"></path><path d="M19.2 8 16 4.8l1.1-1.1a1.7 1.7 0 0 1 2.4 0l.8.8a1.7 1.7 0 0 1 0 2.4L19.2 8Z"></path></svg>';
-            membre.querySelector('[data-lcdp-card-membre-'+cle+']').after(bouton);
-          }
-        }
+        const afficherIdentite=()=>{
+          membre.querySelector('[data-lcdp-card-membre-nom]').textContent=identite.nom.toLocaleUpperCase('fr-FR');
+          membre.querySelector('[data-lcdp-card-membre-prenom]').textContent=identite.prenom;
+        };
         const mail=modeleMail.cloneNode(true);
         mail.querySelector('[data-lcdp-card-mail-valeur]').textContent=identite.email;
         const listeMembre=elem('ul','lcdp-box-card-membre__liste-identite');
         listeMembre.append(membre);
         groupe.append(listeMembre,mail);
+        if(modifiable){
+          const statut=statutModification(groupe);
+          membre.append(pictoModification("Modifier le nom et le prénom",bouton=>modifier(bouton,async()=>{
+            const valeur=await bridge().ouvrirEtatCivilCommande(identite);
+            if(!valeur)return;
+            identite.nom=valeur.nom;identite.prenom=valeur.prenom;
+            afficherIdentite();
+            statut(etatCivilSynchronise()?"Informations conformes au compte membre.":"Brouillon de commande mis à jour. Enregistrement du nom et du prénom dans le compte indisponible : commande bloquée.");
+          },actualiser,statut)));
+        }
         parent.append(groupe);
+      };
+      const carteAdresseCommande=(parent,actualiser)=>{
+        const conteneur=elem('div','lcdp-box-card-adresse-groupe');
+        parent.append(conteneur);
+        const adresse=liste(conteneur,clesAdresse.map((k,i)=>[libellesAdresse[i],identite[k]||libellesAdresse[i]]));
+        const afficher=()=>{
+          [...adresse.children].forEach((champ,i)=>{
+            champ.classList.add('lcdp-box-card-adresse');
+            champ.querySelector('[data-lcdp-champ-label-zone]')?.remove();
+            const valeur=champ.querySelector('.lcdp-box-champ-formulaire__lecture');
+            valeur.setAttribute('aria-label',libellesAdresse[i]);
+            valeur.value=identite[clesAdresse[i]]||libellesAdresse[i];
+            valeur.classList.toggle('lcdp-text-muted',!identite[clesAdresse[i]]);
+          });
+        };
+        afficher();
+        const statut=statutModification(parent);
+        conteneur.append(pictoModification("Modifier l’adresse de facturation",bouton=>modifier(bouton,async()=>{
+          const compte=await bridge().ouvrirAdresseFacturation(identite);
+          if(!compte)return;
+          clesAdresse.forEach(k=>identite[k]=nettoyerAdresse(compte[k]));
+          afficher();
+          statut("Mise à jour enregistrée.");
+        },actualiser,statut)));
       };
       const prix=(parent,lignes,variant)=>{
         const bloc=modelePrix.cloneNode(true);
@@ -1470,8 +1528,11 @@
         {titre:'BÉNÉFICIAIRE',actionPrincipale:'confirmer',installer:(fields,actions,finir)=>{
           fields.classList.add('lcdp-commande-confirmations');
           const beneficiaire=ajouterRubrique(fields,'BÉNÉFICIAIRE');
-          cartesBeneficiaire(beneficiaire.groupe,true);
+          cartesBeneficiaire(beneficiaire.groupe,true,()=>actualiser());
           const c1=confirmation(beneficiaire.groupe,"Je confirme l’exactitude de ces informations.");
+          const adresse=ajouterRubrique(fields,'ADRESSE DE FACTURATION');
+          carteAdresseCommande(adresse.groupe,()=>actualiser());
+          const cAdresse=confirmation(adresse.groupe,"Je confirme l’exactitude de ces informations.");
           const abonnement=ajouterRubrique(fields,'ABONNEMENT');
           carteAbonnement(abonnement.groupe,false,true);
           prixAbonnement(abonnement.groupe);
@@ -1483,8 +1544,9 @@
           mentionCgv(dotation.groupe,12,'DFA personnelle');
           const c3=confirmation(dotation.groupe,'Je confirme effectuer ce versement.');
           const commander=actions.querySelector('[data-lcdp-dialogue-action="confirmer"]');
-          const actualiser=()=>{commander.disabled=![c1,c2,c3].every(c=>c.checked);};
-          [c1,c2,c3].forEach(c=>c.addEventListener('change',actualiser));
+          const cases=[c1,cAdresse,c2,c3];
+          const actualiser=()=>{commander.disabled=modificationEnCours||!adresseValide()||!etatCivilSynchronise()||!cases.every(c=>c.checked);};
+          cases.forEach(c=>c.addEventListener('change',actualiser));
           navigation(actions,finir);actualiser();
         }},
         {titre:'Bon de commande',actionPrincipale:'payer',installer:(fields,actions,finir)=>{
