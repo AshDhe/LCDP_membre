@@ -1306,6 +1306,7 @@
   }
   // Le serveur crée et notifie la commande avant d'ouvrir Stripe.
   async function demarrerBienfaiteur(offre,identite){
+    let portraitUrl=null;
     try{
       afficherAttenteFormules('Chargement du parcours bienfaiteur');
       const contexteCommande='Membre bienfaiteur';
@@ -1313,6 +1314,18 @@
       const [[modeleChamp,modeleChoix,modeleCarrousel,modeleAbonnement,modeleDfa,modelePrix,modelePaiement,modeleMembre,modeleMail]]=await Promise.all([
         chargerTemplatesBienfaiteur(),bridge()?.attendreBandeauCommande?.()
       ]);
+      // Portrait du compte : même route authentifiée que MON COMPTE, sans placeholder.
+      try{
+        const base=String(cfg.workerMonCompteMembreUrl||cfg.WORKER_MON_COMPTE_MEMBRE_URL||
+          (typeof cfg.apiUrl==='function'?cfg.apiUrl('mon-compte-membre-api'):'')).replace(/\/+$/,'');
+        if(base){
+          const r=await fetch(base+'/selfie',{credentials:'include',cache:'no-store',signal:AbortSignal.timeout(5000)});
+          if(r.ok){
+            const blob=await r.blob();
+            if(blob.type.startsWith('image/'))portraitUrl=URL.createObjectURL(blob);
+          }
+        }
+      }catch(e){console.warn('Portrait membre indisponible :',e);}
       const dfa=offre.dfa,total=offre.prix+dfa;
       const ht=Math.round(offre.prix*100/(100+offre.tauxTva)),tva=offre.prix-ht;
       const reference=offre.reprise?.idpanier||crypto.randomUUID();
@@ -1362,6 +1375,12 @@
         const groupe=elem('div','lcdp-box-formulaire__fields');
         const membre=modeleMembre.cloneNode(true);
         membre.classList.add('lcdp-box-card-membre--identite');
+        if(portraitUrl){
+          const portrait=elem('img','lcdp-box-card-membre__portrait');
+          portrait.alt='';portrait.src=portraitUrl;
+          portrait.addEventListener('error',()=>portrait.remove(),{once:true});
+          membre.prepend(portrait);
+        }
         membre.querySelector('[data-lcdp-card-membre-nom]').textContent=identite.nom.toLocaleUpperCase('fr-FR');
         membre.querySelector('[data-lcdp-card-membre-prenom]').textContent=identite.prenom;
         if(modifiable){
@@ -1560,11 +1579,20 @@
         surPaiement:async()=>{
           if(!adresseValide()||!accepte)throw Error('Complétez les informations obligatoires avant de payer.');
           const bon=await enregistrerBienfaiteur(reference,[],total,engagement);
-          if(bon)window.location.assign(window.LCDP_origineCommande.transmettre(bon.url));
+          if(bon){
+            if(!bon.commande.numeroCommande){
+              const endpoint=String(cfg.workerPaiementUrl||cfg.WORKER_PAIEMENT_URL||(typeof cfg.apiUrl==='function'?cfg.apiUrl('paiement-api'):'https://paiement-api.lacleduparc.fr')).replace(/\/+$/,'');
+              const r=await fetch(endpoint+'/numero-commande',{method:'POST',credentials:'include',headers:{Accept:'application/json','Content-Type':'application/json'},body:JSON.stringify({idpanier:reference})});
+              const v=await r.json();if(!r.ok||!v.ok||!v.numeroCommande)throw Error('Numéro de commande indisponible.');
+            }
+            window.location.assign(window.LCDP_origineCommande.transmettre(bon.url));
+          }
         }
       });
     }catch(e){
       await bridge()?.informer?.(e.message||'Le parcours membre bienfaiteur est indisponible.',{titre:'Information',libelleBouton:'Fermer',onAffiche:masquerAttenteFormules});
+    }finally{
+      if(portraitUrl)URL.revokeObjectURL(portraitUrl);
     }
   }
 
