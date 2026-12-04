@@ -288,15 +288,15 @@
       classe: options.classe || "lcdp-aboreza-confirmation-information",
       lignes: options.lignes
     }),
-    ouvrirEtatCivilCommande: async compte => {
-      await chargerScriptMembreUneFois("/ESPACE-MEMBRE/mes-informations.js");
+    ouvrirEtatCivilCommande: async (compte, enregistrer, creerAttente) => {
+      await chargerScriptMembreUneFois("/ESPACE-MEMBRE/mes-informations.js?v=20261204-commande-dialogue-v2");
       if (typeof window.LCDP_ouvrirDialogueEtatCivilCommande !== "function") throw Error("Dialogue état civil indisponible.");
-      return window.LCDP_ouvrirDialogueEtatCivilCommande(compte);
+      return window.LCDP_ouvrirDialogueEtatCivilCommande(compte, enregistrer, creerAttente);
     },
-    ouvrirAdresseFacturation: async (compte, surEnregistrement) => {
-      await chargerScriptMembreUneFois("/ESPACE-MEMBRE/mes-informations.js");
+    ouvrirAdresseFacturation: async (compte, creerAttente) => {
+      await chargerScriptMembreUneFois("/ESPACE-MEMBRE/mes-informations.js?v=20261204-commande-dialogue-v2");
       if (typeof window.LCDP_ouvrirDialogueAdresseFacturationMembre !== "function") throw Error("Dialogue adresse de facturation indisponible.");
-      return window.LCDP_ouvrirDialogueAdresseFacturationMembre(compte, surEnregistrement);
+      return window.LCDP_ouvrirDialogueAdresseFacturationMembre(compte, creerAttente);
     },
     choisirPrivileges: options => afficherChoixPrivilegesPlanifier(options),
     confirmerPrivileges: () => afficherChoixPrivilegesPlanifier({ confirmation: true }),
