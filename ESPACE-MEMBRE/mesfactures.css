@@ -1,0 +1,40 @@
+/* MES FACTURES — composition locale uniquement. Les objets gardent leur CSS propriétaire. */
+#lcdp-mes-factures-page .mesfactures-rubrique > .lcdp-box-card-consultation__titre-rubrique {
+  color: #64748b;
+  font: 500 13px/1.35 var(--lcdp-font-main);
+  letter-spacing: .065em;
+  text-align: left;
+  text-transform: uppercase;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+/* Le titre de rubrique précède déjà la liste ; son en-tête natif reste dans le DOM. */
+#lcdp-mes-factures-page .lcdp-box-liste-card > .lcdp-box-liste-card__header {
+  display: none;
+}
+
+#lcdp-mes-factures-annee-slot {
+  width: 100%;
+}
+#lcdp-mes-factures-annee-slot .lcdp-box-carousel__navigation > [data-lcdp-navigation-gauche] {
+  grid-column: 1;
+  grid-row: 1;
+}
+#lcdp-mes-factures-annee-slot .lcdp-box-carousel__navigation > .lcdp-box-carousel__dots {
+  grid-column: 2;
+  grid-row: 1;
+}
+#lcdp-mes-factures-annee-slot .lcdp-box-carousel__navigation > [data-lcdp-navigation-droite] {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+/* Les états fonctionnels sont pilotés par l'attribut HTML hidden. */
+#lcdp-mes-factures-page[hidden],
+#lcdp-mes-factures-archive[hidden],
+#lcdp-mes-factures-attente-archive[hidden],
+#lcdp-mes-factures-annee-slot button[hidden],
+#lcdp-mes-factures-page [data-lcdp-financier-card-facture-ligne][hidden] {
+  display: none !important;
+}

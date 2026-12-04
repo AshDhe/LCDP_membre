@@ -79,13 +79,19 @@
       };
 
       [
-        "/CSSBASE/cssbase.css",
-        "/CSSBASE/lcdp-central-mobile-first.css?v=20261204-factures-cards-v1",
-        "/CSSBASE/lcdp-navigation-onglets.css",
-        "/CSSBASE/facture.css?v=20261204-dfa-logique-v1",
-        "/CSSBASE/avoir.css?v=20261204-dfa-logique-v1",
-
-
+        "/CSSBASE/cssbase.css?v=20261204-mesfactures-v2",
+        "/CSSBASE/lcdp-bandeau-nav.css?v=20261204-mesfactures-v2",
+        "/CSSBASE/lcdp-menu-burger.css?v=20261204-mesfactures-v2",
+        "/CSSBASE/lcdp-footer.css?v=20261204-mesfactures-v2",
+        "/CSSBASE/lcdp-wrapper.css?v=20261204-mesfactures-v2",
+        "/CSSBASE/lcdp-bouton-lien-picto.css?v=20261204-mesfactures-v2",
+        "/CSSBASE/lcdp-boite-dialogue.css?v=20261204-mesfactures-v2",
+        "/CSSBASE/lcdp-formulaire.css?v=20261204-mesfactures-v2",
+        "/CSSBASE/lcdp-box-texte.css?v=20261204-mesfactures-v2",
+        "/CSSBASE/lcdp-objets-specifiques.css?v=20261204-mesfactures-v2",
+        "/CSSBASE/lcdp-image.css?v=20261204-mesfactures-v2",
+        "/CSSBASE/facture.css?v=20261204-mesfactures-v2",
+        "/CSSBASE/avoir.css?v=20261204-mesfactures-v2",
       ].forEach((path) => {
         document.write(
           '<link rel="stylesheet" href="' +
@@ -95,6 +101,7 @@
       });
     })();
   </script>
+  <link rel="stylesheet" href="./mesfactures.css?v=20261204-v1">
 </head>
 <body class="lcdp-app-page" data-lcdp-suivi-compte="compte-mes-factures">
   <div id="lcdp-attente-page-membre" class="lcdp-attente-plein-ecran lcdp-attente-arrivee--simple" role="status" aria-label="Chargement de la page">
@@ -113,11 +120,19 @@
     })();
   </script>
 
+  <div id="lcdp-mes-factures-attente-archive" hidden class="lcdp-attente-plein-ecran" role="status" aria-label="Chargement du document">
+    <div class="lcdp-loading-spinner" aria-hidden="true">
+      <svg class="lcdp-loading-spinner__track" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"></circle></svg>
+      <svg class="lcdp-loading-spinner__arc" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="100" stroke-dashoffset="75"></circle></svg>
+      <span class="lcdp-loading-spinner__dot"></span>
+    </div>
+  </div>
+
   <div class="lcdp-site-page lcdp-app-wrapper">
     <div id="lcdp-bandeau-slot"></div>
 
     <main class="lcdp-site-main">
-      <section class="lcdp-page-section" aria-label="Mes factures">
+      <section id="lcdp-mes-factures-page" class="lcdp-page-section" aria-label="Mes factures">
         <div class="lcdp-page-container">
           <div class="lcdp-page-content lcdp-stack-large">
             <header class="lcdp-editorial-page-heading">
@@ -127,7 +142,7 @@
             </header>
 
             <section
-              class="lcdp-component lcdp-box-carousel lcdp-editorial-card lcdp-box-formulaire--lecture-compacte"
+              class="lcdp-editorial-card mesfactures-rubrique"
               aria-labelledby="lcdp-titre-abonnement-factures"
             >
               <h2
@@ -144,7 +159,7 @@
             </section>
 
             <section
-              class="lcdp-component lcdp-box-carousel lcdp-editorial-card lcdp-box-formulaire--lecture-compacte"
+              class="lcdp-editorial-card mesfactures-rubrique"
               aria-labelledby="lcdp-titre-boutique-factures"
             >
               <h2
@@ -161,6 +176,9 @@
             </section>
           </div>
         </div>
+      </section>
+      <section id="lcdp-mes-factures-archive" class="lcdp-page-section" data-lcdp-compte-parcours hidden>
+        <div id="lcdp-document-financier-contenu" data-lcdp-compte-parcours-contenu></div>
       </section>
     </main>
 
@@ -180,6 +198,6 @@
   </script>
 
   <script>document.write('<script src="' + window.LCDP_urlObjet('/JSBASE/04-document-financier.js?v=20261204-dfa-logique-v1') + '"><\/script>');</script>
-  <script src="./mes-factures-membre.js?v=20261204-navigation-annees-v1"></script>
+  <script src="./mes-factures-membre.js?v=20261204-objets-html-v2"></script>
 </body>
 </html>

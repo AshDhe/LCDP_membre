@@ -25,12 +25,14 @@
   async function initialiserPage() {
     try {
       await Promise.all([initialiserBandeau(), initialiserFooter()]);
-      const [abonnement, boutique] = await Promise.all([initialiserOngletsFactures(), initialiserOngletsBoutique()]);
+      const [abonnement, boutique, modeles] = await Promise.all([
+        initialiserOngletsFactures(), initialiserOngletsBoutique(), chargerModelesFinanciers()
+      ]);
       const [aboDocs, aboCash, accDocs, accCash] = await Promise.all([
-        initialiserListe(abonnement.zones.factures, "Factures et avoirs abonnements"),
-        initialiserListe(abonnement.zones.paiements, "Paiements et remboursements abonnements"),
-        initialiserListe(boutique.zones.factures, "Factures et avoirs boutique"),
-        initialiserListe(boutique.zones.paiements, "Paiements et remboursements boutique")
+        initialiserListe(abonnement.zones.factures, "Factures et avoirs abonnements", modeles),
+        initialiserListe(abonnement.zones.paiements, "Paiements et remboursements abonnements", modeles),
+        initialiserListe(boutique.zones.factures, "Factures et avoirs boutique", modeles),
+        initialiserListe(boutique.zones.paiements, "Paiements et remboursements boutique", modeles)
       ]);
       if (!ENDPOINT_FACTUPAIEMENT) throw new Error("Le service facturation n’est pas configuré.");
       const data = await lireApi(ENDPOINT_FACTUPAIEMENT + "/mes-factures");
@@ -91,68 +93,25 @@
   async function initialiserNavigationAnnees(anneeCourante, anneeMin, afficher) {
     const slot = document.getElementById("lcdp-mes-factures-annee-slot");
     if (!slot) throw new Error("Slot navigation annuelle introuvable.");
-    const fragment = await chargerFragmentObjet("/HTMLBASE/01-box-carrousel.html");
-    const racine = fragment.querySelector("[data-lcdp-box-carousel]");
-    const gauche = fragment.querySelector("[data-lcdp-carousel-prev]");
-    const droite = fragment.querySelector("[data-lcdp-carousel-next]");
-    const centre = fragment.querySelector("[data-lcdp-carousel-dots]");
-    if (!racine || !gauche || !droite || !centre) {
-      throw new Error("Objet navigation carrousel incomplet.");
-    }
+    slot.replaceChildren(await chargerFragmentObjet("/HTMLBASE/01-navigation-droite-gauche.html?v=20261204-v1"));
+    const racine = slot.querySelector("[data-lcdp-navigation-droite-gauche]");
+    const gauche = slot.querySelector("[data-lcdp-navigation-gauche]");
+    const droite = slot.querySelector("[data-lcdp-navigation-droite]");
+    const valeur = slot.querySelector("[data-lcdp-navigation-valeur]");
+    if (!racine || !gauche || !droite || !valeur) throw new Error("Navigation annuelle incomplète.");
 
-    // Même objet, mêmes chevrons et même montage que la commande ABO-RÉZA.
-    racine.classList.add("lcdp-box-carousel--progression");
-    racine.removeAttribute("aria-roledescription");
-    racine.setAttribute("data-lcdp-carousel-initialise", "true");
     racine.setAttribute("aria-label", "Navigation par année");
-    const navigation = document.createElement("div");
-    navigation.className = "lcdp-box-carousel__navigation";
-    const chevron = (bouton, direction) => {
-      const ns = "http://www.w3.org/2000/svg";
-      const svg = document.createElementNS(ns, "svg");
-      for (const [k,v] of Object.entries({viewBox:"0 0 12 12",width:"10",height:"10","aria-hidden":"true",focusable:"false"})) svg.setAttribute(k,v);
-      svg.classList.add("lcdp-box-carousel__chevron");
-      const trace = document.createElementNS(ns, "path");
-      for (const [k,v] of Object.entries({d:direction === "prev" ? "M 8 2 L 4 6 L 8 10" : "M 4 2 L 8 6 L 4 10",fill:"none",stroke:"currentColor","stroke-width":"1.7","stroke-linecap":"round","stroke-linejoin":"round"})) trace.setAttribute(k,v);
-      svg.append(trace);
-      bouton.replaceChildren(svg);
-    };
-    chevron(gauche, "prev");
-    chevron(droite, "next");
-    gauche.removeAttribute("data-lcdp-carousel-prev");
-    droite.removeAttribute("data-lcdp-carousel-next");
-
-    const etiquette = document.createElement("span");
-    etiquette.className = "lcdp-step-progress__badge lcdp-step-progress__badge--texte";
-    etiquette.setAttribute("aria-live", "polite");
-    etiquette.tabIndex = -1;
-    centre.removeAttribute("data-lcdp-carousel-dots");
-    centre.setAttribute("aria-label", "Année affichée");
-    centre.replaceChildren(etiquette);
-    const videGauche = document.createElement("span");
-    const videDroite = document.createElement("span");
-    racine.replaceChildren(navigation);
-    slot.replaceChildren(racine);
     let annee = anneeCourante;
-
     function actualiser() {
       const focus = document.activeElement;
-      const plusRecente = annee < anneeCourante;
-      const plusAncienne = annee > anneeMin;
-      etiquette.textContent = String(annee);
+      valeur.textContent = String(annee);
       gauche.setAttribute("aria-label", "Afficher " + (annee + 1));
       droite.setAttribute("aria-label", "Afficher " + (annee - 1));
-      navigation.replaceChildren(
-        plusRecente ? gauche : videGauche,
-        centre,
-        plusAncienne ? droite : videDroite
-      );
+      gauche.hidden = annee >= anneeCourante;
+      droite.hidden = annee <= anneeMin;
       afficher(annee);
-      if (focus === gauche || focus === droite) {
-        (focus.isConnected ? focus : etiquette).focus();
-      }
+      if ((focus === gauche && gauche.hidden) || (focus === droite && droite.hidden)) valeur.focus();
     }
-
     gauche.addEventListener("click", () => {
       if (annee < anneeCourante) { annee += 1; actualiser(); }
     });
@@ -197,41 +156,23 @@
       ]
     });
 
-    // Navigation soulignée de Mes accès + grille officielle à deux colonnes (c081).
-    racine.className = "lcdp-stack lcdp-wraper-onglets--2";
-    racine.querySelector("[data-lcdp-wraper-onglets-navigation]").className =
-      "lcdp-navigation-onglets lcdp-wraper-onglets__navigation";
-    racine.querySelector(".lcdp-wraper-onglets__contenu").className = "lcdp-stack";
-
-    const synchroniser = () => {
-      controleur.boutons.forEach(bouton => {
-        bouton.setAttribute("aria-pressed", bouton.getAttribute("aria-selected"));
-      });
-    };
-    controleur.boutons.forEach(bouton => {
-      bouton.className = "lcdp-navigation-onglets__onglet";
-      bouton.addEventListener("click", synchroniser);
-      bouton.addEventListener("keydown", synchroniser);
-    });
-    synchroniser();
     return controleur;
   }
 
   // LISTE CARD mutualisée : un mouvement financier ou document par card.
-  async function initialiserListe(zone, ariaLabel) {
+  async function initialiserListe(zone, ariaLabel, modeles) {
     if (!zone) throw new Error("Zone de liste introuvable.");
     zone.replaceChildren(await chargerFragmentObjet("/HTMLBASE/04-liste-card.html"));
     const racine = zone.querySelector("[data-lcdp-box-liste-card]");
     if (!racine) throw new Error("Objet liste card indisponible.");
     racine.setAttribute("aria-label", ariaLabel);
-    racine.querySelector(".lcdp-box-liste-card__header")?.remove();
     const liste = racine.querySelector("[data-lcdp-liste-card-list]");
     const message = racine.querySelector("[data-lcdp-liste-card-message]");
     if (!liste || !message) throw new Error("Structure liste card incomplète.");
     message.setAttribute("role", "status");
     return {
       afficher(lignes, vide, erreur = "") {
-        liste.replaceChildren(...lignes.slice().sort(comparerDate).map(creerCardFinanciere));
+        liste.replaceChildren(...lignes.slice().sort(comparerDate).map(d => remplirCardFinanciere(d, modeles)));
         message.hidden = lignes.length > 0 && !erreur;
         message.textContent = erreur || (lignes.length ? "" : vide);
       }
@@ -325,91 +266,78 @@
     return lignes;
   }
 
-  function creerCardFinanciere(d) {
-    const classes = {
-      facture: "lcdp-box-card-facture--liste", avoir: "lcdp-box-card-avoir",
-      "cash-in": "lcdp-box-card-cash-in", "cash-out": "lcdp-box-card-cash-out"
+  async function chargerModelesFinanciers() {
+    const objets = {
+      facture: "04-card-facture-liste.html",
+      avoir: "04-card-avoir.html",
+      "cash-in": "04-card-cash-in.html",
+      "cash-out": "04-card-cash-out.html"
     };
-    const titres = { facture: "FACTURE", avoir: "AVOIR", "cash-in": "PAIEMENT", "cash-out": "REMBOURSEMENT" };
-    const card = document.createElement("article");
-    card.className = classes[d.typeCard];
-    const ligne = () => {
-      const el = document.createElement("div");
-      el.className = "lcdp-box-card-document-financier__ligne";
-      card.appendChild(el);
-      return el;
-    };
-    const texte = (parent, tag, classe, valeur) => {
-      const el = document.createElement(tag);
-      el.className = classe;
-      el.textContent = valeur;
-      parent.appendChild(el);
-      return el;
-    };
-    const entete = ligne();
+    return Object.fromEntries(await Promise.all(Object.entries(objets).map(async ([type, fichier]) => {
+      const fragment = await chargerFragmentObjet("/HTMLBASE/" + fichier + "?v=20261204-v1");
+      if (!fragment.querySelector('[data-lcdp-financier-card="' + type + '"]')) {
+        throw new Error("Objet financier introuvable : " + fichier);
+      }
+      return [type, fragment];
+    })));
+  }
+
+  function remplirCardFinanciere(d, modeles) {
+    const card = modeles[d.typeCard]?.cloneNode(true);
+    if (!card) throw new Error("Objet financier non reconnu.");
     const estMouvement = d.typeCard.startsWith("cash-");
     const numero = d.referenceDocument || "Référence non attribuée";
-    texte(entete, "strong", "lcdp-box-card-produit__nom",
-      titres[d.typeCard] + (estMouvement ? "" : " " + numero));
-    const lien = creerLienDocumentArchive(d.document);
-    if (lien) entete.appendChild(lien);
-    if (estMouvement) {
-      const reference = d.typeCard === "cash-out" ? "AVOIR " : "FACTURE ";
-      texte(card, "span", "lcdp-box-card-produit__valeur", reference + numero);
-      if (d.typeCard === "cash-out" && d.referenceFacture) {
-        texte(card, "span", "lcdp-box-card-produit__valeur", "FACTURE " + d.referenceFacture);
-      }
-    }
+    card.querySelector("[data-lcdp-financier-card-reference]").textContent = numero;
     const date = d.date && Number.isFinite(Date.parse(d.date)) ? formaterDate(d.date) : "Date non renseignée";
-    texte(card, "span", "lcdp-box-card-produit__valeur", d.nature + " · " + date);
-    texte(card, "strong", "lcdp-box-card-document-financier__montant",
-      formaterMontant(d.montant) + (!estMouvement && d.montant !== null ? " TTC" : ""));
+    card.querySelector("[data-lcdp-financier-card-detail]").textContent = d.nature + " · " + date;
+    card.querySelector("[data-lcdp-financier-card-montant]").textContent =
+      formaterMontant(d.montant) + (!estMouvement && d.montant !== null ? " TTC" : "");
+    const ligneFacture = card.querySelector("[data-lcdp-financier-card-facture-ligne]");
+    if (ligneFacture) {
+      ligneFacture.hidden = !d.referenceFacture;
+      ligneFacture.querySelector("[data-lcdp-financier-card-facture]").textContent = d.referenceFacture || "";
+    }
+    initialiserLienDocumentArchive(card.querySelector("[data-lcdp-financier-card-voir]"), d.document);
     return card;
   }
 
-  function creerLienDocumentArchive(d) {
-    if (!d || d.documentDisponible !== true) return null;
+  function initialiserLienDocumentArchive(lien, d) {
+    if (!lien || !d || d.documentDisponible !== true) return;
     const avoir = d.typeDocument === "avoir";
     const id = avoir ? d.idavoir : d.orderid;
-    if (!id) return null;
-    const lien = document.createElement("a");
-    lien.className = "lcdp-ui-badge--action";
+    if (!id) return;
     lien.href = urlMembre("/ESPACE-MEMBRE/" + (avoir ? "avoir-abonnement.html?idavoir=" : "facture-abonnement.html?orderid=") + encodeURIComponent(id));
-    lien.textContent = "Voir";
+    lien.hidden = false;
     lien.addEventListener("click", event => {
-      if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      ouvrirArchiveFinanciere(avoir?"avoir":"facture",id,lien).catch(gererErreurDocument);
+      ouvrirArchiveFinanciere(avoir ? "avoir" : "facture", id, lien).catch(gererErreurDocument);
     });
     lien.setAttribute("aria-label", "Voir " + (avoir ? "l’avoir" : "la facture") + (d.referenceDocument ? " " + d.referenceDocument : ""));
-    return lien;
   }
 
-
   let archiveFinanciereEnCours=false;
-  function ouvrirParcoursFinancier(id,libelle){
-    const main=document.querySelector(".lcdp-site-page > .lcdp-site-main");
-    if(!main||main.querySelector("[data-lcdp-compte-parcours]"))return null;
-    const retourFocus=document.activeElement;
-    const anciens=Array.from(main.children).map(element=>({element,hidden:element.hidden}));
-    const ancienScroll=main.scrollTop;
-    const section=document.createElement("section");
-    section.className="lcdp-page-section";
-    section.setAttribute("data-lcdp-compte-parcours","");
-    section.setAttribute("aria-label",libelle);
-    const contenu=document.createElement("div");
-    contenu.id=id;
-    contenu.setAttribute("data-lcdp-compte-parcours-contenu","");
-    section.appendChild(contenu);
-    anciens.forEach(({element})=>{element.hidden=true;});
-    main.appendChild(section);main.scrollTop=0;
-    let ferme=false;
-    return {contenu,fermer(){
-      if(ferme)return;
-      ferme=true;section.remove();
-      anciens.forEach(({element,hidden})=>{if(element.isConnected)element.hidden=hidden;});
-      main.scrollTop=ancienScroll;
-      if(retourFocus?.isConnected)retourFocus.focus();
+  function ouvrirParcoursFinancier(id, libelle) {
+    const main = document.querySelector(".lcdp-site-page > .lcdp-site-main");
+    const page = document.getElementById("lcdp-mes-factures-page");
+    const section = document.getElementById("lcdp-mes-factures-archive");
+    const contenu = document.getElementById(id);
+    if (!main || !page || !section || !contenu || !section.hidden) return null;
+    const retourFocus = document.activeElement;
+    const ancienScroll = main.scrollTop;
+    section.setAttribute("aria-label", libelle);
+    page.hidden = true;
+    section.hidden = false;
+    main.scrollTop = 0;
+    let ferme = false;
+    return { contenu, fermer() {
+      if (ferme) return;
+      ferme = true;
+      contenu.replaceChildren();
+      section.hidden = true;
+      page.hidden = false;
+      main.scrollTop = ancienScroll;
+      if (retourFocus?.isConnected) retourFocus.focus();
     }};
   }
 
@@ -419,12 +347,8 @@
     if(!ENDPOINT_FACTUPAIEMENT)throw Error("Service de facturation indisponible.");
     archiveFinanciereEnCours=true;
     lien?.setAttribute("aria-busy","true");
-    const attente=document.createElement("div");
-    attente.className="lcdp-attente-plein-ecran";
-    attente.setAttribute("role","status");
-    attente.setAttribute("aria-label","Chargement du document");
-    attente.innerHTML='<div class="lcdp-loading-spinner" aria-hidden="true"><svg class="lcdp-loading-spinner__track" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3"/></svg><svg class="lcdp-loading-spinner__arc" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="100 75"/></svg><span class="lcdp-loading-spinner__dot"></span></div>';
-    document.body.append(attente);
+    const attente = document.getElementById("lcdp-mes-factures-attente-archive");
+    if (attente) attente.hidden = false;
     try{
       const url=ENDPOINT_FACTUPAIEMENT+(type==="avoir"?"/avoir-document?idavoir=":"/facture-document?orderid=")+encodeURIComponent(id);
       const [reponse,fragment,asso,destinataire,prix,champ]=await Promise.all([
@@ -443,318 +367,9 @@
       try{await window.LCDP_DOCUMENT_FINANCIER.ouvrir({html,type,fragment,cards:{asso,destinataire,prix,champ},parcours,afficherErreur:afficherAlerte});}
       catch(e){parcours.fermer();throw e;}
     }finally{
-      attente.remove();archiveFinanciereEnCours=false;lien?.removeAttribute("aria-busy");
+      if (attente) attente.hidden = true;
+      archiveFinanciereEnCours=false;lien?.removeAttribute("aria-busy");
     }
-  }
-
-  function creerLienFacture(orderid) {
-    const valeur = String(orderid || "").trim();
-    if (!valeur || valeur === "—") return document.createTextNode("—");
-
-    const lien = document.createElement("a");
-    lien.href = urlMembre(
-      "/ESPACE-MEMBRE/facture-abonnement.html?orderid=" + encodeURIComponent(valeur)
-    );
-    lien.textContent = valeur;
-    lien.addEventListener("click", (event) => {
-      event.preventDefault();
-      ouvrirFacture(valeur).catch(gererErreurDocument);
-    });
-    return lien;
-  }
-
-  function creerLienAvoir(avoirid) {
-    const valeur = String(avoirid || "").trim();
-    if (!valeur || valeur === "—") return document.createTextNode("—");
-
-    const lien = document.createElement("a");
-    lien.href = urlMembre(
-      "/ESPACE-MEMBRE/avoir-abonnement.html?avoirid=" + encodeURIComponent(valeur)
-    );
-    lien.textContent = valeur;
-    lien.addEventListener("click", (event) => {
-      event.preventDefault();
-      ouvrirAvoir(valeur).catch(gererErreurDocument);
-    });
-    return lien;
-  }
-
-  async function ouvrirFacture(orderid) {
-    const data = await lireApi(
-      ENDPOINT_FACTUPAIEMENT + "/facture?orderid=" + encodeURIComponent(orderid)
-    );
-
-    if (!data.facture) throw new Error("Facture introuvable.");
-
-    await ouvrirDocumentDansBox({
-      document: data.facture,
-      urlImpression: urlMembre(
-        "/ESPACE-MEMBRE/facture-abonnement.html?orderid=" + encodeURIComponent(orderid)
-      )
-    });
-  }
-
-  async function ouvrirAvoir(avoirid) {
-    const data = await lireApi(
-      ENDPOINT_AVOIR_ABO + "/avoir?avoirid=" + encodeURIComponent(avoirid)
-    );
-
-    if (!data.avoir) throw new Error("Avoir introuvable.");
-
-    await ouvrirDocumentDansBox({
-      document: data.avoir,
-      urlImpression: urlMembre(
-        "/ESPACE-MEMBRE/avoir-abonnement.html?avoirid=" + encodeURIComponent(avoirid)
-      )
-    });
-  }
-
-  async function ouvrirDocumentDansBox(options) {
-    const slot = document.getElementById("lcdp-lightbox-slot");
-    if (!slot) throw new Error("Zone d'affichage du document introuvable.");
-
-    slot.innerHTML = "";
-    slot.appendChild(await chargerFragmentObjet("/HTMLBASE/04-facture.html"));
-
-    const box = slot.querySelector("[data-lcdp-box-facture]");
-    const boutonFermer = slot.querySelector("[data-lcdp-facture-close]");
-    const boutonImprimer = slot.querySelector("[data-lcdp-facture-print]");
-
-    if (!box || !boutonFermer || !boutonImprimer) {
-      slot.innerHTML = "";
-      throw new Error("Structure du document incomplète.");
-    }
-
-    await remplirFacture(slot, options.document);
-
-    const fermer = () => {
-      document.body.classList.remove("lcdp-print-facture-active");
-      slot.innerHTML = "";
-    };
-
-    boutonFermer.addEventListener("click", fermer, { once: true });
-    box.addEventListener("click", (event) => {
-      if (event.target === box) fermer();
-    });
-    boutonImprimer.addEventListener("click", () => {
-      window.open(options.urlImpression, "_blank", "noopener");
-    });
-  }
-
-  async function remplirFacture(racine, facture) {
-    remplirTexte(
-      racine,
-      "[data-lcdp-facture-date]",
-      formaterDate(facture.datefacture || facture.date || "")
-    );
-
-    if (String(facture?.typeDocument || "").trim().toLowerCase() === "avoir") {
-      remplacerTexteExact(racine, "FACTURE", "AVOIR");
-    }
-
-    const slotEmetteur = racine.querySelector("[data-lcdp-facture-emetteur-slot]");
-    const slotDestinataire = racine.querySelector("[data-lcdp-facture-destinataire-slot]");
-    const slotCard = racine.querySelector("[data-lcdp-facture-card-slot]");
-    const slotMentions = racine.querySelector("[data-lcdp-facture-mentions-slot]");
-
-    if (!slotEmetteur || !slotDestinataire || !slotCard || !slotMentions) {
-      throw new Error("Slots facture incomplets.");
-    }
-
-    slotEmetteur.appendChild(await creerCardCoordonneesFacture("Émetteur", null));
-    slotDestinataire.appendChild(
-      await creerCardCoordonneesFacture("Destinataire", facture.destinataire || {})
-    );
-    slotCard.appendChild(await creerCardDetailFacture(facture));
-    slotMentions.appendChild(await creerCardMentionsFacture(facture));
-  }
-
-  async function creerCardCoordonneesFacture(titreCard, donnees) {
-    const fragment = await chargerFragmentObjet("/HTMLBASE/04-card-coordonnees-facture.html");
-    const card = fragment.querySelector("[data-lcdp-card-coordonnees-facture]");
-    const titre = fragment.querySelector("[data-lcdp-coordonnees-facture-title]");
-    const nom = fragment.querySelector("[data-lcdp-coordonnees-facture-nom]");
-    const lignes = fragment.querySelector("[data-lcdp-coordonnees-facture-lignes]");
-
-    if (!card || !titre || !nom || !lignes) {
-      throw new Error("Structure coordonnées facture incomplète.");
-    }
-
-    titre.textContent = titreCard || titre.textContent || "Coordonnées";
-
-    if (donnees) {
-      nom.textContent = donnees.nom || "Non renseigné";
-      lignes.innerHTML = "";
-      (Array.isArray(donnees.lignes) ? donnees.lignes : []).filter(Boolean).forEach((ligne) => {
-        const item = document.createElement("span");
-        item.textContent = ligne;
-        lignes.appendChild(item);
-      });
-    }
-
-    return card;
-  }
-
-  async function creerCardDetailFacture(facture) {
-    const fragment = await chargerFragmentObjet("/HTMLBASE/04-card-facture.html");
-    const card = fragment.querySelector("[data-lcdp-card-facture]");
-    const slotProduit = fragment.querySelector("[data-lcdp-facture-produit-slot]");
-    const slotPrix = fragment.querySelector("[data-lcdp-facture-prix-slot]");
-    const slotPaiement = fragment.querySelector("[data-lcdp-facture-paiement-slot]");
-
-    if (!card || !slotProduit || !slotPrix || !slotPaiement) {
-      throw new Error("Structure card facture incomplète.");
-    }
-
-    const estAvoir = String(facture?.typeDocument || "").trim().toLowerCase() === "avoir";
-    if (estAvoir) remplacerTexteExact(card, "Commande", "Commande annulée");
-
-    slotProduit.appendChild(await creerCardProduitFacture(facture.produit || {}));
-    slotPrix.appendChild(await creerCardPrixFacture(facture.prix || {}));
-    slotPaiement.appendChild(await creerCardPaiementFacture(facture.paiement || {}));
-
-    return card;
-  }
-
-  async function creerCardProduitFacture(produit) {
-    const fragment = await chargerFragmentObjet("/HTMLBASE/04-card-produit-in-facture.html");
-    remplirTexte(fragment, "[data-lcdp-facture-produit-orderid]", produit.orderid || "Non renseigné");
-    remplirTexte(fragment, "[data-lcdp-facture-produit-type]", produit.libelle || produit.typabo || "Non renseigné");
-    remplirTexte(fragment, "[data-lcdp-facture-produit-debut]", formaterDate(produit.debut));
-    remplirTexte(fragment, "[data-lcdp-facture-produit-fin]", formaterDate(produit.fin) + " inclus");
-
-    const rowInvites = fragment.querySelector("[data-lcdp-facture-produit-invites-row]");
-    const invites = fragment.querySelector("[data-lcdp-facture-produit-invites]");
-    const nbInvites = Number(produit.nbinvit || 0);
-
-    if (rowInvites && invites) {
-      rowInvites.hidden = nbInvites <= 0;
-      invites.textContent = nbInvites > 0 ? String(nbInvites) : "";
-    }
-
-    return fragment;
-  }
-
-  async function creerCardPrixFacture(prix) {
-    const fragment = await chargerFragmentObjet("/HTMLBASE/04-card-prix-in-facture.html");
-    const listeRemises = fragment.querySelector("[data-lcdp-facture-prix-remises]");
-    const estAvoir = String(prix.type || "").trim().toLowerCase() === "avoir";
-
-    if (estAvoir) {
-      remplacerTexteExact(fragment, "Prix", "Annulation");
-      remplirTexte(fragment, "[data-lcdp-facture-prix-brut-label]", "Paiements pris en compte (TTC) €");
-      remplirTexte(fragment, "[data-lcdp-facture-prix-brut]", formaterMontant(prix.montantPayeMoisTtc));
-      remplirTexte(fragment, "[data-lcdp-facture-prix-apayer]", formaterMontant(prix.montantRembourseTtc ?? prix.netnettc));
-      remplirTexte(fragment, "[data-lcdp-facture-prix-ht]", formaterMontant(prix.montantRembourseHt ?? prix.ht));
-      remplirTexte(fragment, "[data-lcdp-facture-prix-tva]", formaterMontant(prix.montantRembourseTva ?? prix.tva));
-      renommerLibelleLigne(fragment, "[data-lcdp-facture-prix-apayer]", "Remboursement dû (TTC) €");
-      renommerLibelleLigne(fragment, "[data-lcdp-facture-prix-ht]", "Remboursement HT €");
-      renommerLibelleLigne(fragment, "[data-lcdp-facture-prix-tva]", "TVA €");
-
-      if (listeRemises) {
-        listeRemises.innerHTML = "";
-        ajouterLignePrixAvoir(listeRemises, "Frais de traitement (TTC) €", prix.fraistraitementTtc, { negatif: true });
-        ajouterLignePrixAvoir(listeRemises, "Remise paiement 1x déduite (TTC) €", prix.remisePaiement1xTtc, { negatif: true, masquerZero: true });
-        ajouterLignePrixAvoir(listeRemises, "Remise sur frais de traitement (TTC) €", prix.remiseFraisTraitementTtc, { positif: true, masquerZero: true });
-      }
-
-      return fragment;
-    }
-
-    remplirTexte(fragment, "[data-lcdp-facture-prix-brut-label]", "Prix TTC (TVA " + formaterTaux(prix.tva1) + "%) €");
-    remplirTexte(fragment, "[data-lcdp-facture-prix-brut]", formaterMontant(prix.bruttc));
-    remplirTexte(fragment, "[data-lcdp-facture-prix-apayer]", formaterMontant(prix.netnettc));
-    remplirTexte(fragment, "[data-lcdp-facture-prix-ht]", formaterMontant(prix.ht));
-    remplirTexte(fragment, "[data-lcdp-facture-prix-tva]", formaterMontant(prix.tva));
-
-    if (listeRemises) {
-      listeRemises.innerHTML = "";
-      ajouterLigneRemiseFacture(listeRemises, "Remise (TTC) €", prix.valrembrut);
-      ajouterLigneRemiseFacture(listeRemises, "Remise paiement 1x (TTC) €", prix.val1x);
-      ajouterLigneRemiseFacture(listeRemises, "Remise virement (TTC) €", prix.valvrmt);
-    }
-
-    return fragment;
-  }
-
-  function ajouterLigneRemiseFacture(liste, libelle, montant) {
-    const valeur = nombreOuNull(montant);
-    if (!liste || valeur === null || valeur <= 0) return;
-    ajouterLignePrix(liste, libelle, "-" + formaterMontant(valeur));
-  }
-
-  function ajouterLignePrixAvoir(liste, libelle, montant, options = {}) {
-    const valeur = nombreOuNull(montant);
-    if (!liste || valeur === null) return;
-    if (options.masquerZero === true && valeur === 0) return;
-
-    const prefixe = options.negatif ? "-" : options.positif ? "+" : "";
-    ajouterLignePrix(liste, libelle, prefixe + formaterMontant(Math.abs(valeur)));
-  }
-
-  function ajouterLignePrix(liste, libelle, valeur) {
-    const row = document.createElement("div");
-    row.className = "lcdp-box-card-prix-in-facture__row";
-    const label = document.createElement("span");
-    label.textContent = libelle;
-    const prix = document.createElement("strong");
-    prix.textContent = valeur;
-    row.appendChild(label);
-    row.appendChild(prix);
-    liste.appendChild(row);
-  }
-
-  async function creerCardPaiementFacture(paiement) {
-    const fragment = await chargerFragmentObjet("/HTMLBASE/04-card-paiement-in-facture.html");
-    if (String(paiement?.type || "").trim().toLowerCase() === "avoir") {
-      remplacerTexteExact(fragment, "Paiement", paiement.titre || "Remboursement");
-    }
-    const echeances = fragment.querySelector("[data-lcdp-facture-paiement-echeances]");
-    const ribRow = fragment.querySelector("[data-lcdp-facture-paiement-rib-row]");
-    const rib = fragment.querySelector("[data-lcdp-facture-paiement-rib]");
-
-    remplirTexte(fragment, "[data-lcdp-facture-paiement-mode]", paiement.mode || "Non renseigné");
-
-    if (echeances) {
-      echeances.innerHTML = "";
-      (Array.isArray(paiement.echeances) ? paiement.echeances : []).forEach((echeance) => {
-        const row = document.createElement("div");
-        row.className = "lcdp-box-card-paiement-in-facture__row";
-        const label = document.createElement("span");
-        label.textContent = echeance.libelle || ("Échéance " + String(echeance.numero || "") + " :");
-        const valeur = document.createElement("strong");
-        const montant = nombreOuNull(echeance.montant);
-
-        if (montant === null) valeur.textContent = formaterDate(echeance.date);
-        else if (!echeance.date && String(echeance.statut || "") === "a_payer") {
-          valeur.textContent = "À venir - " + formaterMontant(montant);
-        } else valeur.textContent = formaterDate(echeance.date) + " - " + formaterMontant(montant);
-
-        row.appendChild(label);
-        row.appendChild(valeur);
-        echeances.appendChild(row);
-      });
-    }
-
-    if (ribRow) {
-      const afficherRib = !paiementParCarteBancaire(paiement) && paiement.afficherRib === true;
-      if (!afficherRib) ribRow.remove();
-      else if (rib && paiement.rib) rib.textContent = paiement.rib;
-    }
-
-    return fragment;
-  }
-
-  function paiementParCarteBancaire(paiement) {
-    return /^CB\b/i.test(String(paiement?.mode || "").trim());
-  }
-
-  async function creerCardMentionsFacture(facture) {
-    const fragment = await chargerFragmentObjet("/HTMLBASE/04-card-mentions-facture.html");
-    if (facture && facture.mentions) {
-      remplirTexte(fragment, "[data-lcdp-facture-mentions]", facture.mentions);
-    }
-    return fragment;
   }
 
   async function lireApi(url) {
@@ -918,35 +533,6 @@
       "?source=mes-factures-membre&session=inactive";
   }
 
-  function remplirTexte(racine, selecteur, valeur) {
-    const element = racine.querySelector(selecteur);
-    if (element) element.textContent = valeur || "Non renseigné";
-  }
-
-  function remplacerTexteExact(racine, ancien, nouveau) {
-    if (!racine) return;
-    racine.querySelectorAll("h1, h2, h3, h4, p, span, strong").forEach((element) => {
-      if (String(element.textContent || "").trim() === ancien) element.textContent = nouveau;
-    });
-  }
-
-  function renommerLibelleLigne(racine, selecteurValeur, nouveauLibelle) {
-    const valeur = racine.querySelector(selecteurValeur);
-    const ligne = valeur?.closest(
-      ".lcdp-box-card-prix-in-facture__row, .lcdp-box-card-paiement-in-facture__row, div"
-    );
-    if (!ligne) return;
-    const label = Array.from(ligne.children).find(
-      (element) => element !== valeur && element.tagName !== "STRONG"
-    );
-    if (label) label.textContent = nouveauLibelle;
-  }
-
-  function dateFuture(value) {
-    const date = new Date(value);
-    return !Number.isNaN(date.getTime()) && date.getTime() > Date.now();
-  }
-
   function formaterDate(value) {
     if (!value) return "Non renseigné";
     const date = new Date(value);
@@ -969,12 +555,6 @@
     const nombre = nombreOuNull(value);
     if (nombre === null) return "Non renseigné";
     return nombre.toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
-  }
-
-  function formaterTaux(value) {
-    const nombre = nombreOuNull(value);
-    if (nombre === null) return "20";
-    return Number.isInteger(nombre) ? String(nombre) : String(nombre).replace(".", ",");
   }
 
   function urlPublic(path) {
