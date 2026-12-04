@@ -1718,16 +1718,10 @@
   }
 
   function libelleCommercialAbonnementCompte(abo) {
-    const brut = String(abo?.typabo || abo?.abonnement || "").trim().toUpperCase();
-    const base = brut.replace(/F(?:4|7|10)$/, "");
-    const duree = base === "1A" ? "12M" : base;
-    const noms = {"1J":"DÉCOUVERTE","1M":"EXPLORATION","3M":"SAISON","5M":"AMBITION","10M":"PASSION","11M":"PASSION","12M":"PASSION"};
-    const nomBase = noms[duree];
-    const nomTarif = typeof abo?.nomabo === "string" ? abo.nomabo.trim() : "";
-    const nom = nomTarif.replace(/\s*(?:\(\s*(?:1A|\d+\s*[MJ])\s*\)|(?:1A|\d+\s*[MJ]))$/i, "").trim();
-    if (nomBase) return (nom || nomBase) + " (" + duree + ")";
-    if (nomTarif && duree) return (nom || nomTarif) + " (" + duree + ")";
-    return nomTarif || brut || "Nom d’abonnement indisponible";
+    const nom = typeof abo?.nomabo === "string" ? abo.nomabo.trim() : "";
+    const duree = String(abo?.dureeAbonnement || abo?.typabo || abo?.abonnement || "").trim();
+    if (!nom) return "Nom d’abonnement indisponible";
+    return duree && nom !== duree ? nom + " (" + duree + ")" : nom;
   }
 
   function abonnementAnnuleCompte(abo) {
