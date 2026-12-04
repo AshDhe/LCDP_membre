@@ -3588,7 +3588,7 @@ function afficherResumePointsPassion(compte) {
     ]
   });
   window.LCDP_ouvrirDialogueAdresseFacturationMembre = ouvrirDialogueAdresseFacturationMembre;
-  async function ouvrirDialogueAdresseFacturationMembre(compte = compteMembreActuel) {
+  async function ouvrirDialogueAdresseFacturationMembre(compte = compteMembreActuel, surEnregistrement = null) {
     const depuisCompte = compte === compteMembreActuel;
     const champsAdresse = ["adresse1", "adresse2", "adresse3"];
 
@@ -3631,6 +3631,7 @@ function afficherResumePointsPassion(compte) {
       return;
     }
 
+    if (typeof surEnregistrement === "function") surEnregistrement();
     return envoyerModificationAdresseFacturation(donnees, depuisCompte);
   }
 
