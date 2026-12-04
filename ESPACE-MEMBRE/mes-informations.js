@@ -51,6 +51,7 @@
 
   const PAGE_CONNEXION_MEMBRE = construireUrlPublic("/ESPACE-PUBLIC/connexion-membre.html");
 
+  const fragmentsObjetCompte = new Map();
   let pageInitialisee = false;
   let redirectionCompteEnCours = false;
   let emailMembreActuel = "";
@@ -371,11 +372,20 @@
     pageInitialisee = true;
 
     try {
-      await initialiserBandeau();
-      await initialiserFooter();
-      await initialiserFormulaireInformations();
-      await chargerCompteMembre();
-      terminerAttenteCompte();
+      performance.mark("lcdp-compte-debut");
+      // Le GET authentifié et les ressources visuelles se chargent en parallèle.
+      void initialiserFooter().catch(error => console.error("Footer Mon compte :", error));
+      const [compte] = await Promise.all([
+        recupererCompteMembre(),
+        initialiserFormulaireInformations(),
+        initialiserBandeau(),
+        window.LCDP_compteRessources?.styles || Promise.resolve(),
+        window.LCDP_compteRessources?.controle || Promise.resolve()
+      ]);
+      if (!compte || redirectionCompteEnCours) return;
+      chargerCompteMembre(compte);
+      performance.mark("lcdp-compte-pret");
+      performance.measure("lcdp-compte-initialisation", "lcdp-compte-debut", "lcdp-compte-pret");
       const url = new URL(window.location.href);
       if (url.searchParams.get("mode") === "rouvrir") {
         url.searchParams.delete("mode");
@@ -401,7 +411,8 @@
   }
 
   async function initialiserFormulaireInformations() {
-    await attendreCreateurFormulaire();
+    performance.mark("lcdp-compte-formulaire-debut");
+    await (window.LCDP_compteRessources?.formulaire || attendreCreateurFormulaire());
 
     const form = await window.LCDP_creerFormulaire("lcdp-mes-informations-slot", {
       id: "form-mes-informations-membre",
@@ -484,6 +495,8 @@
     const actionsPoints = document.getElementById("voir-mes-points")?.closest(".lcdp-box-formulaire__actions");
     if (champPoints) champPoints.hidden = true;
     if (actionsPoints) actionsPoints.hidden = true;
+    performance.mark("lcdp-compte-formulaire-fin");
+    performance.measure("lcdp-compte-formulaire", "lcdp-compte-formulaire-debut", "lcdp-compte-formulaire-fin");
   }
 
   // Équipements effectivement attribués au membre, jamais de bracelet de démonstration.
@@ -1612,6 +1625,28 @@
   }
 
   let attestationDfaCompteEnCours = false;
+  let ressourcesAttestationDfaCompte;
+  function chargerRessourcesAttestationDfaCompte() {
+    if (!ressourcesAttestationDfaCompte) {
+      const charger = (tag, url) => new Promise((resolve, reject) => {
+        const element = document.createElement(tag);
+        if (tag === "link") { element.rel = "stylesheet"; element.href = url; }
+        else element.src = url;
+        element.onload = resolve;
+        element.onerror = () => { element.remove(); reject(new Error("Objet attestation indisponible.")); };
+        document.head.appendChild(element);
+      });
+      // Garder les objets propriétaires, mais ne les charger qu'à la consultation.
+      ressourcesAttestationDfaCompte = Promise.all([
+        charger("link", construireUrlObjet("/CSSBASE/lcdp-attestation-dfa.css?v=20261204-sans-navigation-v1")),
+        charger("script", construireUrlObjet("/JSBASE/04-attestation-dfa.js?v=20261204-impression-css-v1"))
+      ]).then(() => {
+        if (!window.LCDP_ATTESTATION_DFA) throw Error("Objet attestation indisponible.");
+      }).catch(error => { ressourcesAttestationDfaCompte = null; throw error; });
+    }
+    return ressourcesAttestationDfaCompte;
+  }
+
   function raccorderAttestationDfaCompte(lien, dfa) {
     lien.hidden = !dfa?.attestationDisponible;
     lien.removeAttribute("href");
@@ -1631,7 +1666,6 @@
         attente.innerHTML='<div class="lcdp-loading-spinner" aria-hidden="true"><svg class="lcdp-loading-spinner__track" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3"/></svg><svg class="lcdp-loading-spinner__arc" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="100 75"/></svg><span class="lcdp-loading-spinner__dot"></span></div>';
         document.body.append(attente);
         try {
-          if (!window.LCDP_ATTESTATION_DFA) throw Error("Objet attestation indisponible.");
           const [reponse,fragment,asso,donateur,produitDfa,prix,champ] = await Promise.all([
             fetch(lien.href,{credentials:"include",cache:"no-store",signal:AbortSignal.timeout(15000),headers:{Accept:"text/html"}}),
             chargerFragmentObjet("/HTMLBASE/04-attestation-dfa.html?v=20261204-lecture-v5"),
@@ -1639,7 +1673,8 @@
             chargerFragmentObjet("/HTMLBASE/04-card-donateur.html"),
             chargerFragmentObjet("/HTMLBASE/04-card-dfa.html?v=20261203-cartes-standard-v1"),
             chargerFragmentObjet("/HTMLBASE/04-card-prix.html"),
-            chargerFragmentObjet("/HTMLBASE/03-champ-formulaire.html")
+            chargerFragmentObjet("/HTMLBASE/03-champ-formulaire.html"),
+            chargerRessourcesAttestationDfaCompte()
           ]);
           if(reponse.status===401){redirigerConnexionMembre("inactive");return;}
           if(!reponse.ok)throw Error("Attestation archivée indisponible.");
@@ -2961,12 +2996,10 @@
     if (boutonRib) boutonRib.addEventListener("click", () => ouvrirDialogueCoordonneeRemboursementMembre("rib", "Nom du titulaire"));
   }
 
-  async function chargerCompteMembre() {
-    if (!ENDPOINT_MON_COMPTE_MEMBRE) {
-      await afficherAlerte("Le service du compte membre n’est pas configuré.");
-      return;
-    }
+  async function recupererCompteMembre() {
+    if (!ENDPOINT_MON_COMPTE_MEMBRE) throw new Error("Le service du compte membre n’est pas configuré.");
 
+    performance.mark("lcdp-compte-api-debut");
     const reponse = await fetch(ENDPOINT_MON_COMPTE_MEMBRE + "/compte", {
       method: "GET",
       credentials: "include",
@@ -2987,8 +3020,12 @@
       throw new Error(messageErreurApi(resultat, "Impossible de charger vos informations."));
     }
 
-    const compte = resultat.compte;
+    performance.mark("lcdp-compte-api-fin");
+    performance.measure("lcdp-compte-api", "lcdp-compte-api-debut", "lcdp-compte-api-fin");
+    return resultat.compte;
+  }
 
+  function chargerCompteMembre(compte) {
     afficherCompteMembre(compte);
     // Si /compte n'expose pas encore membres.tel, le récupérer via la demande de DA.
     void completerTelephoneCompteDepuisDa(compte);
@@ -3002,7 +3039,7 @@
       chargerSelfie("duoday"),
       chargerEquipementsPresence(),
       actualiserBlocDfaCompte(),
-      actualiserBurgerMembre(compteIndiqueAbonne(compte))
+      actualiserBurgerMembre(compte)
     ]);
   }
 
@@ -3038,12 +3075,12 @@
     }
   }
 
-  async function actualiserBurgerMembre(abonne) {
+  async function actualiserBurgerMembre(compte) {
+    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/box-menu-burger-membre.js?v=20261204-performance-v1");
     if (typeof window.LCDP_initialiserMenuBurgerMembre === "function") {
       await window.LCDP_initialiserMenuBurgerMembre({
-        etatMembre: {
-          abonne: abonne === true
-        }
+        chargementParallele: true,
+        etatMembre: { ...compte, abonne: compteIndiqueAbonne(compte) }
       });
     }
   }
@@ -5200,15 +5237,13 @@ function afficherResumePointsPassion(compte) {
 
     slot.innerHTML = "";
 
+    performance.mark("lcdp-compte-bandeau-debut");
     const bandeau = await chargerFragmentMembre("/ESPACE-MEMBRE/box-bandeau-nav-membre.html");
     slot.appendChild(bandeau);
     appliquerRoutesSite(slot);
+    performance.mark("lcdp-compte-bandeau-fin");
+    performance.measure("lcdp-compte-bandeau", "lcdp-compte-bandeau-debut", "lcdp-compte-bandeau-fin");
 
-    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/box-menu-burger-membre.js?v=20261202-da-fluidite-v2");
-
-    if (typeof window.LCDP_initialiserMenuBurgerMembre === "function") {
-      await window.LCDP_initialiserMenuBurgerMembre();
-    }
   }
 
   async function initialiserFooter() {
@@ -5240,21 +5275,27 @@ function afficherResumePointsPassion(compte) {
     });
   }
 
+  // Cache local à cette page, exclusivement pour les gabarits HTML publics.
+  // Une erreur de téléchargement n'est jamais conservée.
   async function chargerFragmentObjet(chemin) {
-    const reponse = await fetch(construireUrlObjet(chemin), {
-      method: "GET",
-      credentials: "omit",
-      cache: "no-cache"
-    });
-
-    if (!reponse.ok) {
-      throw new Error("Fragment OBJET introuvable : " + chemin);
+    if (!fragmentsObjetCompte.has(chemin)) {
+      const promesse = (async () => {
+        const reponse = await fetch(construireUrlObjet(chemin), {
+          method: "GET",
+          credentials: "omit",
+          cache: "default"
+        });
+        if (!reponse.ok) throw new Error("Fragment OBJET introuvable : " + chemin);
+        const template = document.createElement("template");
+        template.innerHTML = (await reponse.text()).trim();
+        return template;
+      })().catch(error => {
+        fragmentsObjetCompte.delete(chemin);
+        throw error;
+      });
+      fragmentsObjetCompte.set(chemin, promesse);
     }
-
-    const html = await reponse.text();
-    const template = document.createElement("template");
-    template.innerHTML = html.trim();
-
+    const template = await fragmentsObjetCompte.get(chemin);
     return template.content.cloneNode(true);
   }
 
@@ -5262,7 +5303,7 @@ function afficherResumePointsPassion(compte) {
     const reponse = await fetch(construireUrlMembre(chemin), {
       method: "GET",
       credentials: "omit",
-      cache: "no-cache"
+      cache: "default"
     });
 
     if (!reponse.ok) {
