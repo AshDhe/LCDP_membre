@@ -101,7 +101,7 @@
       });
     })();
   </script>
-  <link rel="stylesheet" href="./mesfactures.css?v=20261204-v1">
+  <link rel="stylesheet" href="./mesfactures.css?v=20261204-v2">
 </head>
 <body class="lcdp-app-page" data-lcdp-suivi-compte="compte-mes-factures">
   <div id="lcdp-attente-page-membre" class="lcdp-attente-plein-ecran lcdp-attente-arrivee--simple" role="status" aria-label="Chargement de la page">
@@ -141,38 +141,16 @@
               <div id="lcdp-mes-factures-annee-slot"></div>
             </header>
 
-            <section
-              class="lcdp-editorial-card mesfactures-rubrique"
-              aria-labelledby="lcdp-titre-abonnement-factures"
-            >
-              <h2
-                id="lcdp-titre-abonnement-factures"
-                class="lcdp-box-card-consultation__titre-rubrique"
-              >
-                ABONNEMENTS
-              </h2>
-
-              <div
-                id="lcdp-mes-factures-membre-slot"
-                data-lcdp-wraper-onglets-slot
-              ></div>
-            </section>
-
-            <section
-              class="lcdp-editorial-card mesfactures-rubrique"
-              aria-labelledby="lcdp-titre-boutique-factures"
-            >
-              <h2
-                id="lcdp-titre-boutique-factures"
-                class="lcdp-box-card-consultation__titre-rubrique"
-              >
-                BOUTIQUE
-              </h2>
-
-              <div
-                id="lcdp-mes-factures-boutique-slot"
-                data-lcdp-wraper-onglets-slot
-              ></div>
+            <section class="lcdp-editorial-card mesfactures-rubrique" aria-label="Documents financiers">
+              <nav class="lcdp-navigation-onglets mesfactures-navigation-principale" role="group" aria-label="Nature des documents" data-lcdp-mes-factures-natures>
+                <button type="button" class="lcdp-navigation-onglets__onglet" data-lcdp-mes-factures-nature="ABO" aria-pressed="true" aria-controls="lcdp-mes-factures-liste-slot">ABONNEMENTS</button>
+                <button type="button" class="lcdp-navigation-onglets__onglet" data-lcdp-mes-factures-nature="ACC" aria-pressed="false" aria-controls="lcdp-mes-factures-liste-slot">BOUTIQUE</button>
+              </nav>
+              <nav class="lcdp-navigation-onglets mesfactures-navigation-documents" role="group" aria-label="Type de documents" data-lcdp-mes-factures-types>
+                <button type="button" class="lcdp-navigation-onglets__onglet" data-lcdp-mes-factures-type="factures" aria-pressed="true" aria-controls="lcdp-mes-factures-liste-slot">Facture / Avoir</button>
+                <button type="button" class="lcdp-navigation-onglets__onglet" data-lcdp-mes-factures-type="paiements" aria-pressed="false" aria-controls="lcdp-mes-factures-liste-slot">Paiement / Remboursement</button>
+              </nav>
+              <div id="lcdp-mes-factures-liste-slot"></div>
             </section>
           </div>
         </div>
@@ -186,18 +164,7 @@
     <div id="lcdp-lightbox-slot"></div>
   </div>
 
-  <script>
-    (() => {
-      document.write(
-        '<script src="' +
-        window.LCDP_urlObjet("/JSBASE/05-wraper-onglets.js") +
-        '"><\/script>'
-      );
-
-    })();
-  </script>
-
   <script>document.write('<script src="' + window.LCDP_urlObjet('/JSBASE/04-document-financier.js?v=20261204-facture-blocs-v2') + '"><\/script>');</script>
-  <script src="./mes-factures-membre.js?v=20261204-facture-blocs-v2"></script>
+  <script src="./mes-factures-membre.js?v=20261204-double-filtre-v1"></script>
 </body>
 </html>

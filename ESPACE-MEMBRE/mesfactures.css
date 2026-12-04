@@ -1,15 +1,21 @@
 /* MES FACTURES — composition locale uniquement. Les objets gardent leur CSS propriétaire. */
-#lcdp-mes-factures-page .mesfactures-rubrique > .lcdp-box-card-consultation__titre-rubrique {
-  color: #64748b;
+/* Deux choix par niveau ; apparence des onglets issue du CSS propriétaire. */
+#lcdp-mes-factures-page .mesfactures-rubrique > .lcdp-navigation-onglets {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#lcdp-mes-factures-page .mesfactures-navigation-principale > .lcdp-navigation-onglets__onglet {
   font: 500 13px/1.35 var(--lcdp-font-main);
   letter-spacing: .065em;
-  text-align: left;
   text-transform: uppercase;
-  padding-bottom: 6px;
-  border-bottom: 1px solid #f1f5f9;
+}
+#lcdp-mes-factures-page .mesfactures-navigation-principale > .lcdp-navigation-onglets__onglet[aria-pressed="false"] {
+  color: #64748b;
+}
+#lcdp-mes-factures-page .mesfactures-navigation-principale > .lcdp-navigation-onglets__onglet[aria-pressed="true"] {
+  font-weight: 700;
 }
 
-/* Le titre de rubrique précède déjà la liste ; son en-tête natif reste dans le DOM. */
+/* La navigation précède déjà la liste ; son en-tête natif reste dans le DOM. */
 #lcdp-mes-factures-page .lcdp-box-liste-card > .lcdp-box-liste-card__header {
   display: none;
 }

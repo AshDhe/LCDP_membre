@@ -25,15 +25,10 @@
   async function initialiserPage() {
     try {
       await Promise.all([initialiserBandeau(), initialiserFooter()]);
-      const [abonnement, boutique, modeles] = await Promise.all([
-        initialiserOngletsFactures(), initialiserOngletsBoutique(), chargerModelesFinanciers()
-      ]);
-      const [aboDocs, aboCash, accDocs, accCash] = await Promise.all([
-        initialiserListe(abonnement.zones.factures, "Factures et avoirs abonnements", modeles),
-        initialiserListe(abonnement.zones.paiements, "Paiements et remboursements abonnements", modeles),
-        initialiserListe(boutique.zones.factures, "Factures et avoirs boutique", modeles),
-        initialiserListe(boutique.zones.paiements, "Paiements et remboursements boutique", modeles)
-      ]);
+      const modeles = await chargerModelesFinanciers();
+      const liste = await initialiserListe(
+        document.getElementById("lcdp-mes-factures-liste-slot"), "Documents financiers", modeles
+      );
       if (!ENDPOINT_FACTUPAIEMENT) throw new Error("Le service facturation n’est pas configuré.");
       const data = await lireApi(ENDPOINT_FACTUPAIEMENT + "/mes-factures");
       const documents = construireLignesDocuments(data);
@@ -51,26 +46,26 @@
           erreurCash = String(error?.message || error);
         }
       }
-      // Une seule année pilote les quatre listes.
+      // Les trois filtres agissent sur une seule liste : année, nature et type.
       const anneeCourante = anneeDocument(new Date());
       const anneeMin = [...documents, ...operations].reduce((min, d) => {
         const a = anneeDocument(d.date);
         return a === null ? min : Math.min(min, a);
       }, anneeCourante);
-      const vide = "Aucun document actuellement";
-
-      await initialiserNavigationAnnees(anneeCourante, anneeMin, annee => {
-        const deAnnee = d => {
+      const etat = { annee: anneeCourante, nature: "ABO", type: "factures" };
+      const afficher = () => {
+        const lignes = etat.type === "factures" ? documents : operations;
+        liste.afficher(lignes.filter(d => {
           const a = anneeDocument(d.date);
-          // Conserver les pièces non datées dans la vue initiale, sans leur inventer une date.
-          return a === annee || (a === null && annee === anneeCourante);
-        };
-        const docs = documents.filter(deAnnee);
-        const cash = operations.filter(deAnnee);
-        aboDocs.afficher(docs.filter(d => d.nature === "ABO"), vide);
-        accDocs.afficher(docs.filter(d => d.nature === "ACC"), vide);
-        aboCash.afficher(cash.filter(d => d.nature === "ABO"), vide, erreurCash);
-        accCash.afficher(cash.filter(d => d.nature === "ACC"), vide);
+          return d.nature === etat.nature &&
+            (a === etat.annee || (a === null && etat.annee === anneeCourante));
+        }), "Aucun document actuellement",
+        etat.type === "paiements" && etat.nature === "ABO" ? erreurCash : "");
+      };
+      initialiserFiltresDocuments(etat, afficher);
+      await initialiserNavigationAnnees(anneeCourante, anneeMin, annee => {
+        etat.annee = annee;
+        afficher();
       });
     } catch (error) {
       console.error("Erreur Mes factures membre :", error);
@@ -121,42 +116,24 @@
     actualiser();
   }
 
-  async function initialiserOngletsFactures() {
-    return initialiserNavigationDocuments(
-      "lcdp-mes-factures-membre-slot", "lcdp-mes-factures", "Abonnements"
-    );
-  }
-
-  async function initialiserOngletsBoutique() {
-    return initialiserNavigationDocuments(
-      "lcdp-mes-factures-boutique-slot", "lcdp-mes-factures-boutique", "Boutique"
-    );
-  }
-
-  async function initialiserNavigationDocuments(slotId, idPrefix, rubrique) {
-    const slot = document.getElementById(slotId);
-    if (!slot) throw new Error("Slot " + rubrique + " introuvable.");
-    if (!window.LCDP_WRAPER_ONGLETS) {
-      throw new Error("Objet générique onglets indisponible.");
-    }
-
-    slot.replaceChildren(await chargerFragmentObjet("/HTMLBASE/05-wraper-onglets.html"));
-    const racine = slot.querySelector("[data-lcdp-wraper-onglets]");
-    if (!racine) throw new Error("Objet onglets introuvable.");
-
-    const controleur = window.LCDP_WRAPER_ONGLETS.initialiser({
-      racine,
-      idPrefix,
-      ariaLabel: "Navigation " + rubrique,
-      navigationAriaLabel: "Documents " + rubrique,
-      actif: "factures",
-      onglets: [
-        { key: "factures", label: "Facture / Avoir" },
-        { key: "paiements", label: "Paiement / Remboursement" }
-      ]
+  function initialiserFiltresDocuments(etat, afficher) {
+    const groupes = [
+      { selecteur: "[data-lcdp-mes-factures-nature]", attribut: "data-lcdp-mes-factures-nature", cle: "nature" },
+      { selecteur: "[data-lcdp-mes-factures-type]", attribut: "data-lcdp-mes-factures-type", cle: "type" }
+    ];
+    groupes.forEach(({ selecteur, attribut, cle }) => {
+      const boutons = Array.from(document.querySelectorAll(selecteur));
+      if (boutons.length !== 2) throw new Error("Navigation des documents incomplète.");
+      const actualiser = () => boutons.forEach(b => {
+        b.setAttribute("aria-pressed", String(b.getAttribute(attribut) === etat[cle]));
+      });
+      boutons.forEach(b => b.addEventListener("click", () => {
+        etat[cle] = b.getAttribute(attribut);
+        actualiser();
+        afficher();
+      }));
+      actualiser();
     });
-
-    return controleur;
   }
 
   // LISTE CARD mutualisée : un mouvement financier ou document par card.
@@ -282,11 +259,18 @@
     })));
   }
 
+  function numeroDocumentAffiche(d) {
+    const valeurs = [d.numeroDocument, d.numeroFacture, d.referenceDocument];
+    // Un remboursement porte le numéro de l’avoir, jamais celui de sa facture d’origine.
+    if (d.typeCard === "cash-out" || d.typeDocument === "avoir") valeurs.splice(1, 1);
+    return valeurs.map(v => String(v ?? "").trim()).find(Boolean) || "";
+  }
+
   function remplirCardFinanciere(d, modeles) {
     const card = modeles[d.typeCard]?.cloneNode(true);
     if (!card) throw new Error("Objet financier non reconnu.");
     const estMouvement = d.typeCard.startsWith("cash-");
-    const numero = d.referenceDocument || "Référence non attribuée";
+    const numero = numeroDocumentAffiche(d) || "Numéro non renseigné";
     card.querySelector("[data-lcdp-financier-card-reference]").textContent = numero;
     const date = d.date && Number.isFinite(Date.parse(d.date)) ? formaterDate(d.date) : "Date non renseignée";
     card.querySelector("[data-lcdp-financier-card-detail]").textContent = d.nature + " · " + date;
@@ -294,8 +278,9 @@
       formaterMontant(d.montant) + (!estMouvement && d.montant !== null ? " TTC" : "");
     const ligneFacture = card.querySelector("[data-lcdp-financier-card-facture-ligne]");
     if (ligneFacture) {
-      ligneFacture.hidden = !d.referenceFacture;
-      ligneFacture.querySelector("[data-lcdp-financier-card-facture]").textContent = d.referenceFacture || "";
+      const numeroFacture = String(d.numeroFacture || d.referenceFacture || "").trim();
+      ligneFacture.hidden = !numeroFacture;
+      ligneFacture.querySelector("[data-lcdp-financier-card-facture]").textContent = numeroFacture;
     }
     initialiserLienDocumentArchive(card.querySelector("[data-lcdp-financier-card-voir]"), d.document);
     return card;
@@ -313,7 +298,8 @@
       event.preventDefault();
       ouvrirArchiveFinanciere(avoir ? "avoir" : "facture", id, lien).catch(gererErreurDocument);
     });
-    lien.setAttribute("aria-label", "Voir " + (avoir ? "l’avoir" : "la facture") + (d.referenceDocument ? " " + d.referenceDocument : ""));
+    const numero = numeroDocumentAffiche(d);
+    lien.setAttribute("aria-label", "Voir " + (avoir ? "l’avoir" : "la facture") + (numero ? " " + numero : ""));
   }
 
   let archiveFinanciereEnCours=false;
