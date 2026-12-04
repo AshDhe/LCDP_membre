@@ -6581,8 +6581,7 @@
             }
           });
         }
-        titre.tabIndex=-1;
-        titre.focus({preventScroll:true});
+        fermer.focus({preventScroll:true});
       });
     } catch (erreur) {
       enveloppe.remove();
