@@ -351,20 +351,22 @@
     if (attente) attente.hidden = false;
     try{
       const url=ENDPOINT_FACTUPAIEMENT+(type==="avoir"?"/avoir-document?idavoir=":"/facture-document?orderid=")+encodeURIComponent(id);
-      const [reponse,fragment,asso,destinataire,prix,champ]=await Promise.all([
+      const [reponse,fragment,asso,destinataire,prix,champ,prestations,paiement]=await Promise.all([
         fetch(url,{credentials:"include",cache:"no-store",signal:AbortSignal.timeout(15000),headers:{Accept:"text/html"}}),
-        chargerFragmentObjet("/HTMLBASE/04-document-"+type+".html?v=20261204-dfa-logique-v1"),
+        chargerFragmentObjet("/HTMLBASE/04-document-"+type+".html?v=20261204-facture-blocs-v2"),
         chargerFragmentObjet("/HTMLBASE/04-card-asso.html?v=20261204-coordonnees-v4"),
         chargerFragmentObjet("/HTMLBASE/04-card-donateur.html"),
         chargerFragmentObjet("/HTMLBASE/04-card-prix.html"),
-        chargerFragmentObjet("/HTMLBASE/03-champ-formulaire.html")
+        chargerFragmentObjet("/HTMLBASE/03-champ-formulaire.html"),
+        type==="facture"?chargerFragmentObjet("/HTMLBASE/04-card-abo-souscrit.html?v=20261203-card-abo-v3"):Promise.resolve(null),
+        type==="facture"?chargerFragmentObjet("/HTMLBASE/04-card-paiement.html?v=20261203-cartes-produits-v2"):Promise.resolve(null)
       ]);
       if(reponse.status===401){redirigerConnexion();return;}
       if(!reponse.ok||!/^text\/html\b/i.test(reponse.headers.get("Content-Type")||""))throw Error("Document archivé indisponible.");
       const html=await reponse.text();
       const parcours=ouvrirParcoursFinancier("lcdp-document-financier-contenu",type==="avoir"?"Avoir":"Facture");
       if(!parcours)throw Error("Parcours de consultation indisponible.");
-      try{await window.LCDP_DOCUMENT_FINANCIER.ouvrir({html,type,fragment,cards:{asso,destinataire,prix,champ},parcours,afficherErreur:afficherAlerte});}
+      try{await window.LCDP_DOCUMENT_FINANCIER.ouvrir({html,type,fragment,cards:{asso,destinataire,prix,champ,prestations,paiement},parcours,afficherErreur:afficherAlerte});}
       catch(e){parcours.fermer();throw e;}
     }finally{
       if (attente) attente.hidden = true;
