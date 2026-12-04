@@ -26,8 +26,30 @@
     try {
       await Promise.all([initialiserBandeau(), initialiserFooter()]);
 
-      // Structure visuelle uniquement : les quatre panneaux restent vides.
-      await Promise.all([initialiserOngletsFactures(), initialiserOngletsBoutique()]);
+      const [abonnement] = await Promise.all([initialiserOngletsFactures(), initialiserOngletsBoutique()]);
+      const zonePaiements = document.createElement("div");
+      const zoneRemboursements = document.createElement("div");
+      abonnement.zones.paiements.replaceChildren(zonePaiements, zoneRemboursements);
+      const [tableFactures, tablePaiements, tableRemboursements] = await Promise.all([
+        initialiserTable(abonnement.zones.factures, {
+          ariaLabel: "Factures et avoirs abonnement",
+          emptyMessage: "Aucune facture ni aucun avoir.",
+          columns: [{key:"dateDocument",label:"Date",type:"date"},{key:"nature",label:"Nature"},{key:"document",label:"Document"},{key:"montant",label:"Montant TTC"}],
+          renderCell: ({column,value}) => column.key === "document" ? creerLienDocumentArchive(value) : null
+        }),
+        initialiserTable(zonePaiements, {
+          ariaLabel: "Paiements abonnement",
+          emptyMessage: "Aucun paiement.",
+          columns: [{key:"facture",label:"Commande"},{key:"paiement1",label:"Paiement 1"},{key:"paiement2",label:"Paiement 2"},{key:"paiement3",label:"Paiement 3"}],
+          renderCell: ({column,value}) => column.key.startsWith("paiement") ? creerAffichagePaiement(value) : null
+        }),
+        initialiserTable(zoneRemboursements, {
+            ariaLabel: "Remboursements abonnement",
+            emptyMessage: "Aucun remboursement.",
+            columns: [{key:"facture",label:"Commande"},{key:"avoir",label:"Avoir"},{key:"date",label:"Date",type:"date"},{key:"paiement",label:"Remboursement"}]
+        })
+      ]);
+      await Promise.all([chargerFacturesEtPaiements(tableFactures, tablePaiements), chargerRemboursements(tableRemboursements)]);
     } catch (error) {
       console.error("Erreur Mes factures membre :", error);
       window.LCDP_terminerAttentePageMembre?.();
@@ -92,8 +114,7 @@
     return controleur;
   }
 
-  // Les fonctions de facturation existantes restent conservées, sans activation
-  // dans cette version de présentation. Aucune liste ni tableau n'est monté.
+  // Les panneaux abonnement utilisent les documents archivés et les échéances du membre.
 
   async function initialiserTable(zone, options) {
     if (!zone) throw new Error("Zone de tableau introuvable.");
