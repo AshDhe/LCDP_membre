@@ -197,7 +197,7 @@
     vue.masques.forEach(({element,hidden}) => {if(element.isConnected) element.hidden = hidden;});
     if(vue.focusAvant?.isConnected) vue.focusAvant.focus({preventScroll:true});
   }
-  function modalComposant(type, titre, installer, modelePersonnalise = null) {
+  function modalComposant(type, titre, installer, modelePersonnalise = null, surMontage = null) {
     return new Promise((resolve, reject) => {
       // COMMANDE et PLANNING sont des vues sœurs du main commun.
       // Masquer la vue PLANNING entière, sans démonter son calendrier.
@@ -262,6 +262,7 @@
         } else {
           workflow.focus({preventScroll:true});
         }
+        if(typeof surMontage==='function')surMontage(workflow);
       } catch (erreur) {
         workflow.removeEventListener('keydown', esc);
         if(vueEtapes) fermerVueEtapes();
@@ -1149,7 +1150,7 @@
   }
   // Même coque et même montage que les étapes ABO-RÉZA, sans formulaire enveloppant.
   // Le bienfaiteur ne fournit que le contenu de l'étape au moteur ABO-RÉZA.
-  function ecranCommande(modeleChoix,modeleCarrousel,contexteCommande,etape,etapeMax,nombreEtapes,titre,installer,actionPrincipale,confirmee){
+  function ecranCommande(modeleChoix,modeleCarrousel,contexteCommande,etape,etapeMax,nombreEtapes,titre,installer,actionPrincipale,confirmee,surMontage){
     return modalComposant('recapitulatif','Commande — '+contexteCommande,(recap,finir,workflow)=>{
       workflow.classList.add('lcdp-aboreza-recapitulatif');
       recap.classList.add('lcdp-workflow-commande-box--recapitulatif','lcdp-paiement-refonte');
@@ -1250,7 +1251,7 @@
         }
         if(actionPrincipale==='confirmer'&&confirmee)principal.disabled=true;
       }
-    });
+    },null,surMontage);
   }
   // Les flèches ne valident jamais une nouvelle étape.
   function transitionEtapeCommande(etape,etapeMax,action,nombreEtapes){
@@ -1278,7 +1279,7 @@
       const suite=typeof definition.ouvrir==='function'
         ? await definition.ouvrir(navigation)
         : await ecranCommande(modeleChoix,modeleCarrousel,contexteCommande,
-          etape,etapeMax,nombreEtapes,definition.titre,definition.installer,definition.actionPrincipale,navigation.confirmee);
+          etape,etapeMax,nombreEtapes,definition.titre,definition.installer,definition.actionPrincipale,navigation.confirmee,definition.surMontage);
       if(suite==='confirmation_finale'&&definition.actionPrincipale==='confirmer')return 'confirme';
       if(suite==='horaires_fermes')return suite;
       if(suite==='annule_bon')return;
@@ -1325,7 +1326,7 @@
       const ht=Math.round(offre.prix*100/(100+offre.tauxTva)),tva=offre.prix-ht;
       const reference=offre.reprise?.idpanier||crypto.randomUUID();
       const anneeBienfaiteur=offre.dateDebut.slice(0,4);
-      const engagement=(offre.reprise?.statutBon==='transmis'&&offre.reprise?.engagement)||"Je déclare répondre aux conditions d’inscription en qualité de membre bienfaiteur du club La Clé du Parc.\n\nMon inscription implique la souscription d’un abonnement permanent PASSION (1A) du 1er janvier au 31 décembre "+anneeBienfaiteur+" (12 mois), sans possibilité de rétractation, ainsi que le versement d’une dotation financière annuelle (DFA) personnelle de 150 € pour l’année "+anneeBienfaiteur+".";
+      const engagement=(offre.reprise?.statutBon==='transmis'&&offre.reprise?.engagement)||"Je déclare répondre aux conditions d’inscription en qualité de membre bienfaiteur du club La Clé du Parc. Mon inscription implique la souscription d’un abonnement permanent PASSION (1A) du 1er janvier au 31 décembre "+anneeBienfaiteur+" (12 mois), sans possibilité de rétractation, ainsi que le versement d’une dotation financière annuelle (DFA) personnelle de 150 € pour l’année "+anneeBienfaiteur+".";
       let accepte=true,bonCommande=offre.reprise||null,preparationEnCours=false;
       let informerReprise=Boolean(offre.reprise);
       const figerIdentite=bon=>{
@@ -1639,19 +1640,14 @@
           });
           actions.replaceChildren(annuler,payer);
           actualiser();
-          if(informerReprise){
-            informerReprise=false;
-            const workflow=fields.closest('[data-lcdp-box-workflow-commande]');
-            window.requestAnimationFrame(async()=>{
-              if(!fields.isConnected)return;
-              const inertInitial=workflow?.inert;
-              if(workflow)workflow.inert=true;
-              try{
-                await bridge()?.informer?.('Vous avez une commande en cours.',{titre:'Information',libelleBouton:'OK'});
-              }catch(e){console.error('Information de reprise indisponible :',e);}
-              finally{if(workflow)workflow.inert=inertInitial;}
-            });
-          }
+        },surMontage:workflow=>{
+          if(!informerReprise)return;
+          informerReprise=false;
+          const inertInitial=workflow.inert;
+          workflow.inert=true;
+          Promise.resolve().then(()=>bridge().informer('Vous avez une commande en cours.',{titre:'Information',libelleBouton:'OK'}))
+            .catch(e=>console.error('Information de reprise indisponible :',e))
+            .finally(()=>{workflow.inert=inertInitial;});
         }}
       ];
       function afficherRecapitulatif(fields,actualiser){
@@ -1680,7 +1676,7 @@
         cartePaiement(fields,['Paiement 1x à la commande']);
         const label=elem('label','lcdp-box-champ-formulaire__checkbox-line');
         const check=elem('input');check.type='checkbox';check.required=true;check.checked=accepte;
-        const texte=elem('span');engagement.split('\n\n').forEach(p=>texte.append(elem('p','',p)));
+        const texte=elem('span','',engagement.replace(/\s*\n\s*/g,' '));
         label.append(check,texte);fields.append(label);
         check.addEventListener('change',()=>{accepte=check.checked;actualiser();});
       }
