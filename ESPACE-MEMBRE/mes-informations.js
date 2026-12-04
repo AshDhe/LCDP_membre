@@ -1634,7 +1634,7 @@
           const [reponse,fragment,asso,donateur,produitDfa,prix,champ] = await Promise.all([
             fetch(lien.href,{credentials:"include",cache:"no-store",signal:AbortSignal.timeout(15000),headers:{Accept:"text/html"}}),
             chargerFragmentObjet("/HTMLBASE/04-attestation-dfa.html?v=20261204-lecture-v5"),
-            chargerFragmentObjet("/HTMLBASE/04-card-asso.html?v=20261204-lecture-v3"),
+            chargerFragmentObjet("/HTMLBASE/04-card-asso.html?v=20261204-coordonnees-v4"),
             chargerFragmentObjet("/HTMLBASE/04-card-donateur.html"),
             chargerFragmentObjet("/HTMLBASE/04-card-dfa.html?v=20261203-cartes-standard-v1"),
             chargerFragmentObjet("/HTMLBASE/04-card-prix.html"),
