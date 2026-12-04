@@ -926,6 +926,18 @@
     if (!hote) return;
     if (!courant) { bandeau?.remove(); bandeau = null; return; }
     const carte = creerCarteSuivi(courant);
+    // Le bon reste accessible après une erreur ou un retour depuis la commande.
+    if (courant.complet && courant.statut === 'pret_paiement') {
+      const commander = bouton('Commander', true);
+      commander.addEventListener('click', async () => {
+        if (occupe || !courant?.complet || courant.statut !== 'pret_paiement') return;
+        occupe = true;
+        commander.disabled = true;
+        try { await afficherRecap(courant); }
+        finally { occupe = false; commander.disabled = false; }
+      });
+      carte.append(commander);
+    }
     if (!bandeau) bandeau = carte;
     else bandeau.replaceChildren(...carte.children);
     const fermeture = hote.querySelector('.lcdp-box-calendrier-mois__close');
@@ -1898,7 +1910,8 @@
           return navigationPaiementEnCours ? 'navigation_paiement' : undefined;
         }
         if(enCours.complet){
-          courant=enCours;
+          // Conserver une vue planning récupérable même si le devis échoue à la reprise.
+          await entrerDansCalendrier(enCours);
           await afficherRecap(enCours);
         }else{
           await entrerDansCalendrier(enCours);
