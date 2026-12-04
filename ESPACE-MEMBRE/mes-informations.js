@@ -3001,7 +3001,11 @@
       titre.insertAdjacentElement("afterend", mention);
     }
 
-    mention.textContent = compteIndiqueAbonne(compte)
+    const bienfaiteur = compte?.bienfaiteur === true;
+    mention.classList.toggle("lcdp-mention-connexion", !bienfaiteur);
+    mention.classList.toggle("lcdp-etiquette-statut-membre", bienfaiteur);
+    mention.classList.toggle("lcdp-etiquette-statut-membre--bienfaiteur", bienfaiteur);
+    mention.textContent = bienfaiteur ? "MEMBRE BIENFAITEUR" : compteIndiqueAbonne(compte)
       ? "MEMBRE ABONNÉ"
       : "MEMBRE INVITÉ";
 
@@ -3468,7 +3472,7 @@ function afficherStatutDaCompte(compte) {
       departementAffichage: formaterDepartementAffichage(compteMembreActuel.departement, compteMembreActuel),
       optinGeolocalisationAffichage: compteMembreActuel.optinGeolocalisation ? formaterDate(compteMembreActuel.optinGeolocalisation) : "Non enregistré",
       daAffichage: formaterDaCompte(compteMembreActuel),
-      statutAffichage: formaterStatutCompte(compteMembreActuel.statut),
+      statutAffichage: compteMembreActuel.bienfaiteur === true ? "Bienfaiteur" : formaterStatutCompte(compteMembreActuel.statut),
       pointsClubAffichage: pointsVisibles ? formaterPointsClub(compteMembreActuel) : "",
       reglementClubAffichage: formaterReglementCompte("Club", compteMembreActuel.reglementClub, compteMembreActuel.historiqueOptin),
       reglementApplicationAffichage: formaterReglementCompte("Application", compteMembreActuel.reglementApplication, compteMembreActuel.historiqueOptin)
