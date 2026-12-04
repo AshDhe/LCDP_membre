@@ -100,16 +100,33 @@
         "/CSSBASE/lcdp-objets-specifiques.css?v=20261204-cards-dfa-v2",
         "/CSSBASE/lcdp-bouton-lien-picto.css?v=20261204-commandes-ligne-v3",
         "/CSSBASE/moncompte.css?v=20261204-attestation-blanche-v9",
-        "/CSSBASE/lcdp-attestation-dfa.css?v=20261204-sans-navigation-v1",
       ];
 
-      feuillesCssObjet.forEach((chemin) => {
-        document.write(
-          '<link rel="stylesheet" href="' +
-          window.LCDP_urlObjet(chemin) +
-          '">'
-        );
-      });
+      // Découverte simultanée des ressources, sans scripts synchrones injectés.
+      function chargerRessource(tag, chemin) {
+        const promesse = new Promise((resolve, reject) => {
+          const element = document.createElement(tag);
+          if (tag === "link") {
+            element.rel = "stylesheet";
+            element.href = window.LCDP_urlObjet(chemin);
+          } else {
+            element.async = false;
+            element.src = window.LCDP_urlObjet(chemin);
+          }
+          element.onload = resolve;
+          element.onerror = () => reject(new Error("Ressource indisponible : " + chemin));
+          document.head.appendChild(element);
+        });
+        // Eviter un rejet non traité avant l'initialisation du script de page.
+        promesse.catch(() => {});
+        return promesse;
+      }
+      const styles = Promise.all(feuillesCssObjet.map(chemin =>
+        chargerRessource("link", chemin).catch(error => console.error(error))
+      ));
+      const formulaire = chargerRessource("script", "/JSBASE/03-formulaire.js?v=20261204-repli-position-v2");
+      const controle = chargerRessource("script", "/JSBASE/04-controle-statut.js?v=20261203-v2");
+      window.LCDP_compteRessources = { styles, formulaire, controle };
     })();
   </script>
 </head>
@@ -149,18 +166,6 @@
 
   </div>
 
-  <script>
-    (() => {
-      document.write(
-        '<script src="' +
-        window.LCDP_urlObjet("/JSBASE/03-formulaire.js?v=20261204-repli-position-v2") +
-        '"><\/script>'
-      );
-    })();
-  </script>
-
-  <script>document.write('<script src="' + window.SITE_CONFIG.objetUrl('/JSBASE/04-controle-statut.js?v=20261203-v2') + '"><\/script>');</script>
-  <script>document.write('<script src="' + window.LCDP_urlObjet('/JSBASE/04-attestation-dfa.js?v=20261204-impression-css-v1') + '"><\/script>');</script>
-  <script src="./mes-informations.js?v=20261204-raccourcis-factures-v21"></script>
+  <script defer src="./mes-informations.js?v=20261204-performance-v1"></script>
 </body>
 </html>
