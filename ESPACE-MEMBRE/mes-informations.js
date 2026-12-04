@@ -3578,6 +3578,15 @@ function afficherResumePointsPassion(compte) {
     window.location.href = PAGE_FACTURES_MEMBRE;
   }
 
+  // Édition de l'état civil dans le brouillon de commande, sans transmettre de DA.
+  window.LCDP_ouvrirDialogueEtatCivilCommande = async compte => ouvrirDialogueChamp({
+    titre: "Modifier l'état civil",
+    libelleValider: "Enregistrer",
+    champs: [
+      {id:"commande-modification-nom",name:"nom",label:"Nom",placeholder:"Nom",sansLibelle:true,autocomplete:"family-name",required:true,value:compte.nom,nettoyer:nettoyerTexteSimple},
+      {id:"commande-modification-prenom",name:"prenom",label:"Prénom",placeholder:"Prénom",sansLibelle:true,autocomplete:"given-name",required:true,value:compte.prenom,nettoyer:nettoyerTexteSimple}
+    ]
+  });
   window.LCDP_ouvrirDialogueAdresseFacturationMembre = ouvrirDialogueAdresseFacturationMembre;
   async function ouvrirDialogueAdresseFacturationMembre(compte = compteMembreActuel) {
     const depuisCompte = compte === compteMembreActuel;
@@ -3585,6 +3594,7 @@ function afficherResumePointsPassion(compte) {
 
     const resultat = await ouvrirDialogueChamp({
       titre: "Modifier l'adresse de facturation",
+      libelleValider: depuisCompte ? undefined : "Enregistrer",
       champs: champsAdresse.map((champ) => {
         const label = libelleChampAdresseFacturation(champ);
 
@@ -4751,7 +4761,7 @@ function afficherResumePointsPassion(compte) {
       input.autocomplete = configurationChamp.autocomplete;
     }
 
-    if (/^adresse[123]$/.test(configurationChamp.name)) {
+    if (configurationChamp.sansLibelle || /^adresse[123]$/.test(configurationChamp.name)) {
       input.setAttribute("aria-label", configurationChamp.label);
       zoneLabel.remove();
     } else zoneLabel.appendChild(label);
