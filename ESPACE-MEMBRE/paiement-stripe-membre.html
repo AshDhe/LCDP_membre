@@ -23,7 +23,7 @@
       const base = String(c.objetBaseUrl || c.OBJET_BASE || 
         (String(c.publicBaseUrl || c.PUBLIC_BASE || '').replace(/\/+$/, '') + '/OBJET')).replace(/\/+$/, '');
       window.LCDP_urlObjet = typeof c.objetUrl === 'function' ? c.objetUrl : (p => base + '/' + p.replace(/^\/+/, ''));
-      for (const path of ['/CSSBASE/lcdp-central-mobile-first.css?v=7cd9b61c86ec3d76dff2f98c672dda9083a763b5']) {
+      for (const path of ['/CSSBASE/lcdp-central-mobile-first.css?v=ff5360e00b3f53fa30610577f7946f5453072fc3']) {
         const link = document.createElement('link');
         link.rel = 'stylesheet'; link.href = window.LCDP_urlObjet(path); document.head.appendChild(link);
       }
@@ -31,22 +31,12 @@
   </script>
   <script defer src="https://js.stripe.com/endive/stripe.js"></script>
   <script defer src="./origine-commande.js?v=20261203-v1"></script>
-  <script defer src="./paiement-stripe-membre.js?v=20261204-cartes-bon-v1"></script>
+  <script defer src="./paiement-stripe-membre.js?v=20261204-cartes-bon-v2"></script>
 </head>
 <body data-lcdp-suivi-vt-abo="vt-paiement-stripe-membre" class="lcdp-app-page lcdp-page-reserver lcdp-stripe-page">
   <div class="lcdp-app-wrapper lcdp-app-wriper--sans" data-lcdp-tunnel>
     <main class="lcdp-stripe lcdp-site-main" aria-labelledby="paiement-titre">
-    <header class="lcdp-box-bandeau-nav" data-lcdp-box-bandeau-nav>
-      <div class="lcdp-box-bandeau-nav__inner">
-        <div class="lcdp-box-bandeau-nav__logo-link">
-          <img id="logo-lcdp" class="lcdp-box-bandeau-nav__logo" alt="" width="96" height="96" hidden>
-          <span class="lcdp-box-bandeau-nav__space-label lcdp-bandeau-restreint-label">
-            <span class="lcdp-bandeau-restreint-title">La Clé du Parc</span>
-            <span class="lcdp-bandeau-restreint-subtitle">Espace membres</span>
-          </span>
-        </div>
-      </div>
-    </header>
+    <div id="paiement-bandeau-slot"></div>
     <section class="lcdp-stripe__corps">
       <h1 id="paiement-titre">Règlement de votre commande</h1>
       <div class="lcdp-stripe__etape" id="paiement-sous-titre" hidden>Règlement de votre commande</div>
@@ -74,7 +64,7 @@
         <p class="lcdp-stripe__erreur" id="paiement-erreur" role="alert" hidden></p>
         <button type="button" class="lcdp-stripe__reprendre" id="reprendre-paiement" hidden>Reprendre le paiement</button>
         <div class="lcdp-actions-centrees">
-          <button class="lcdp-button lcdp-button-accueil-blue lcdp-button--haut-etroit lcdp-button--deux-niveaux" id="bouton-payer" type="submit" disabled><span>Payez MA<br><strong>commande</strong></span></button>
+          <button class="lcdp-button lcdp-button-accueil-blue lcdp-button--haut-etroit lcdp-editorial-action-button lcdp-button--deux-niveaux" id="bouton-payer" type="submit" disabled><span>Payez MA<br><strong>commande</strong></span></button>
         </div>
       </form>
       <div class="lcdp-actions-centrees">
