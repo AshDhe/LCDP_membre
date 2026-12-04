@@ -3579,7 +3579,9 @@ function afficherResumePointsPassion(compte) {
   }
 
   // Édition de l'état civil dans le brouillon de commande, sans transmettre de DA.
-  window.LCDP_ouvrirDialogueEtatCivilCommande = async compte => ouvrirDialogueChamp({
+  window.LCDP_ouvrirDialogueEtatCivilCommande = async (compte, enregistrer, creerAttente) => ouvrirDialogueChamp({
+    creerAttente,
+    onSubmit: typeof enregistrer === "function" ? async data => { await enregistrer(data); return true; } : undefined,
     titre: "Modifier l'état civil",
     libelleValider: "Enregistrer",
     champs: [
@@ -3588,11 +3590,17 @@ function afficherResumePointsPassion(compte) {
     ]
   });
   window.LCDP_ouvrirDialogueAdresseFacturationMembre = ouvrirDialogueAdresseFacturationMembre;
-  async function ouvrirDialogueAdresseFacturationMembre(compte = compteMembreActuel, surEnregistrement = null) {
+  async function ouvrirDialogueAdresseFacturationMembre(compte = compteMembreActuel, creerAttente = null) {
     const depuisCompte = compte === compteMembreActuel;
     const champsAdresse = ["adresse1", "adresse2", "adresse3"];
+    let compteEnregistre;
 
     const resultat = await ouvrirDialogueChamp({
+      creerAttente: depuisCompte ? null : creerAttente,
+      onSubmit: depuisCompte ? undefined : async data => {
+        compteEnregistre = await envoyerModificationAdresseFacturation(data, false);
+        return Boolean(compteEnregistre);
+      },
       titre: "Modifier l'adresse de facturation",
       libelleValider: depuisCompte ? undefined : "Enregistrer",
       champs: champsAdresse.map((champ) => {
@@ -3615,6 +3623,7 @@ function afficherResumePointsPassion(compte) {
     });
 
     if (!resultat) return;
+    if (!depuisCompte) return compteEnregistre;
 
     const donnees = {
       adresse1: nettoyerTexteSimple(resultat.adresse1),
@@ -3631,7 +3640,6 @@ function afficherResumePointsPassion(compte) {
       return;
     }
 
-    if (typeof surEnregistrement === "function") surEnregistrement();
     return envoyerModificationAdresseFacturation(donnees, depuisCompte);
   }
 
@@ -4653,13 +4661,31 @@ function afficherResumePointsPassion(compte) {
           if (boutonValider) boutonValider.disabled=true;
           boutonAnnuler.disabled=true;
           boutonFermer.disabled=true;
+          let attente;
+          const inertInitial = zoneContent.inert;
           try {
+            if (typeof options.creerAttente === "function") {
+              attente = document.createElement("div");
+              attente.className = "lcdp-dialogue-champ-attente";
+              attente.setAttribute("role", "status");
+              attente.setAttribute("aria-label", "Enregistrement en cours");
+              attente.append(options.creerAttente());
+              zoneContent.after(attente);
+              zoneContent.inert = true;
+            }
             if (!await options.onSubmit(data)) return;
-          } catch {
+          } catch (e) {
+            if (typeof options.creerAttente === "function") {
+              erreur.textContent = e.message || "La modification n’a pas pu être confirmée.";
+              erreur.hidden = false;
+              return;
+            }
             await afficherAlerteSuperposee("La réponse n’a pas pu être confirmée. Fermez ce dialogue puis vérifiez l’état avant de réessayer.");
             fermer(null);
             return;
           } finally {
+            attente?.remove();
+            zoneContent.inert = inertInitial;
             soumissionEnCours=false;
             if (boutonValider) boutonValider.disabled=false;
             boutonAnnuler.disabled=false;
