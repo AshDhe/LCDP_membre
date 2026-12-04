@@ -23,7 +23,7 @@
       const base = String(c.objetBaseUrl || c.OBJET_BASE || 
         (String(c.publicBaseUrl || c.PUBLIC_BASE || '').replace(/\/+$/, '') + '/OBJET')).replace(/\/+$/, '');
       window.LCDP_urlObjet = typeof c.objetUrl === 'function' ? c.objetUrl : (p => base + '/' + p.replace(/^\/+/, ''));
-      for (const path of ['/CSSBASE/lcdp-central-mobile-first.css?v=38fbf24e3462d8e7b061b5652704e7cb6e98d1a8']) {
+      for (const path of ['/CSSBASE/lcdp-central-mobile-first.css?v=f1f7263240390679340cb643b5366db72f0f5a41']) {
         const link = document.createElement('link');
         link.rel = 'stylesheet'; link.href = window.LCDP_urlObjet(path); document.head.appendChild(link);
       }
@@ -31,7 +31,7 @@
   </script>
   <script defer src="https://js.stripe.com/endive/stripe.js"></script>
   <script defer src="./origine-commande.js?v=20261203-v1"></script>
-  <script defer src="./paiement-stripe-membre.js?v=20261204-paiement-simple-v1"></script>
+  <script defer src="./paiement-stripe-membre.js?v=20261204-paiement-compact-v1"></script>
 </head>
 <body data-lcdp-suivi-vt-abo="vt-paiement-stripe-membre" class="lcdp-app-page lcdp-page-reserver lcdp-stripe-page">
   <div class="lcdp-app-wrapper lcdp-app-wriper--sans" data-lcdp-tunnel>
@@ -54,7 +54,7 @@
         <p class="lcdp-stripe__erreur" id="paiement-erreur" role="alert" hidden></p>
         <button type="button" class="lcdp-stripe__reprendre" id="reprendre-paiement" hidden>Reprendre le paiement</button>
         <div class="lcdp-actions-centrees">
-          <button class="lcdp-button lcdp-button-accueil-blue lcdp-button--haut-etroit lcdp-editorial-action-button lcdp-button--deux-niveaux" id="bouton-payer" type="submit" disabled><span>Payez MA<br><strong>commande</strong></span></button>
+          <button class="lcdp-button lcdp-button-accueil-blue lcdp-button--compact lcdp-button--deux-niveaux" id="bouton-payer" type="submit" disabled><span>Payez MA<br><strong>commande</strong></span></button>
         </div>
       </form>
       <div class="lcdp-actions-centrees">
