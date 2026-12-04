@@ -337,6 +337,10 @@
     const entreeCommande = new URL(window.location.href);
     const sourceCommande = entreeCommande.searchParams.get("origine");
     const modeCommande = entreeCommande.searchParams.get("mode");
+    // Le jeton reste dans le fragment, jamais dans la requête GET du site.
+    const invitationParams = new URLSearchParams(entreeCommande.hash.slice(1));
+    const invitationBienfaiteur = sourceCommande === "membre-bienfaiteur" && modeCommande === "aboreza" &&
+      invitationParams.has("invitation_bienfaiteur") ? invitationParams.get("invitation_bienfaiteur") : null;
     // Le premier retour bancaire est traité normalement ; un rafraîchissement quitte le conteneur.
     if (entreeCommande.searchParams.get("paiement")==="retour" && window.LCDP_origineCommande.rafraichissement() && window.LCDP_origineCommande.quitter()) return;
     const sourceExterne = sourceCommande === "membre-bienfaiteur" || sourceCommande === "boutique" ||
@@ -346,7 +350,7 @@
       origineRetourAboReza = sourceCommande;
       retourBoutiqueAboReza = sourceCommande === "membre-bienfaiteur" || entreeCommande.searchParams.get("vue") === "dfa" ? "dfa" : "abonnement";
       const navigation = performance.getEntriesByType?.("navigation")?.[0]?.type;
-      if (entreeCommande.searchParams.get("tunnel") === "aboreza" || !modeCommande || navigation === "reload") {
+      if (invitationBienfaiteur === null && (entreeCommande.searchParams.get("tunnel") === "aboreza" || !modeCommande || navigation === "reload")) {
         quitterVersBoutiqueAboReza();
         return;
       }
@@ -428,6 +432,10 @@
       // PLANIFIER lui-même exige un compte actif, avant toute lecture de planning.
       // Le cadre de consultation garde sa navigation ; seuls les sous-tunnels la masquent.
       const etat = await chargerEtatMembre();
+      if (invitationBienfaiteur !== null && !etat.sessionConfirmee) {
+        redirigerConnexionMembre("inactive");
+        return;
+      }
       if (situationComptePourCommande(etat) !== "actif") {
         const main = document.querySelector(".lcdp-planifier-wrapper > .lcdp-site-main");
         if (main) { main.hidden = true; main.inert = true; }
@@ -441,6 +449,19 @@
       }
       etatMembre = etat;
       if (entreeBienfaiteurDirecte) {
+        if(invitationBienfaiteur !== null) {
+          if(!/^[a-f0-9]{64}$/.test(invitationBienfaiteur))throw Error("Invitation invalide ou expirée.");
+          const endpoint=construireEndpointApi("workerAboRezaUrl","WORKER_ABOREZA_URL","aboreza-api");
+          if(!endpoint)throw Error("Service d’invitation indisponible.");
+          const r=await fetch(endpoint+"/bienfaiteur/invitation",{method:"POST",credentials:"include",cache:"no-store",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({token:invitationBienfaiteur}),signal:AbortSignal.timeout(15000)});
+          if(r.status===401){redirigerConnexionMembre("inactive");return;}
+          const d=await r.json().catch(()=>null);
+          if(!r.ok||d?.success!==true)throw Error(d?.message||"Invitation non confirmée.");
+          const propre=new URL(window.location.href);
+          const fragment=new URLSearchParams(propre.hash.slice(1));fragment.delete("invitation_bienfaiteur");propre.hash=fragment.toString();
+          window.history.replaceState(window.history.state,"",propre.href);
+          window.LCDP_effacerRetourMembre?.();
+        }
         // Entrée COMMANDE directe dans le wrapper commun, sans données de planning.
         const verifierEcran = () => {
           if (document.querySelector("#lcdp-aboreza-workflow-slot:not([hidden]) > [data-lcdp-box-workflow-commande], #lcdp-planifier-dialogues-slot [data-lcdp-dialogue-reference], #lcdp-planifier-dialogues-slot .lcdp-box-alerte, #lcdp-lightbox-slot [data-lcdp-dialogue-reference], #lcdp-lightbox-slot .lcdp-box-alerte")) revelerEntree();
