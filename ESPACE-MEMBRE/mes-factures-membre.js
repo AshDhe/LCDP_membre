@@ -35,8 +35,6 @@
       if (!ENDPOINT_FACTUPAIEMENT) throw new Error("Le service facturation n’est pas configuré.");
       const data = await lireApi(ENDPOINT_FACTUPAIEMENT + "/mes-factures");
       const documents = construireLignesDocuments(data);
-      aboDocs.afficher(documents.filter(d => d.nature === "ABO"), "Aucune facture ni aucun avoir.");
-      accDocs.afficher(documents.filter(d => d.nature === "ACC"), "Aucune facture ni aucun avoir.");
       let operations = [];
       let erreurCash = "";
       if (Array.isArray(data.mouvements)) {
@@ -51,8 +49,27 @@
           erreurCash = String(error?.message || error);
         }
       }
-      aboCash.afficher(operations.filter(d => d.nature === "ABO"), "Aucun paiement ni remboursement enregistré.", erreurCash);
-      accCash.afficher(operations.filter(d => d.nature === "ACC"), "Aucun paiement ni remboursement enregistré.");
+      // Une seule année pilote les quatre listes.
+      const anneeCourante = anneeDocument(new Date());
+      const anneeMin = [...documents, ...operations].reduce((min, d) => {
+        const a = anneeDocument(d.date);
+        return a === null ? min : Math.min(min, a);
+      }, anneeCourante);
+      const vide = "Aucun document actuellement";
+
+      await initialiserNavigationAnnees(anneeCourante, anneeMin, annee => {
+        const deAnnee = d => {
+          const a = anneeDocument(d.date);
+          // Conserver les pièces non datées dans la vue initiale, sans leur inventer une date.
+          return a === annee || (a === null && annee === anneeCourante);
+        };
+        const docs = documents.filter(deAnnee);
+        const cash = operations.filter(deAnnee);
+        aboDocs.afficher(docs.filter(d => d.nature === "ABO"), vide);
+        accDocs.afficher(docs.filter(d => d.nature === "ACC"), vide);
+        aboCash.afficher(cash.filter(d => d.nature === "ABO"), vide, erreurCash);
+        accCash.afficher(cash.filter(d => d.nature === "ACC"), vide);
+      });
     } catch (error) {
       console.error("Erreur Mes factures membre :", error);
       window.LCDP_terminerAttentePageMembre?.();
@@ -60,6 +77,89 @@
     } finally {
       window.LCDP_terminerAttentePageMembre?.();
     }
+  }
+
+  function anneeDocument(valeur) {
+    if (!valeur) return null;
+    const date = new Date(valeur);
+    if (!Number.isFinite(date.getTime())) return null;
+    return Number(new Intl.DateTimeFormat("fr-FR", {
+      timeZone: "Europe/Paris", year: "numeric"
+    }).format(date));
+  }
+
+  async function initialiserNavigationAnnees(anneeCourante, anneeMin, afficher) {
+    const slot = document.getElementById("lcdp-mes-factures-annee-slot");
+    if (!slot) throw new Error("Slot navigation annuelle introuvable.");
+    const fragment = await chargerFragmentObjet("/HTMLBASE/01-box-carrousel.html");
+    const racine = fragment.querySelector("[data-lcdp-box-carousel]");
+    const gauche = fragment.querySelector("[data-lcdp-carousel-prev]");
+    const droite = fragment.querySelector("[data-lcdp-carousel-next]");
+    const centre = fragment.querySelector("[data-lcdp-carousel-dots]");
+    if (!racine || !gauche || !droite || !centre) {
+      throw new Error("Objet navigation carrousel incomplet.");
+    }
+
+    // Même objet, mêmes chevrons et même montage que la commande ABO-RÉZA.
+    racine.classList.add("lcdp-box-carousel--progression");
+    racine.removeAttribute("aria-roledescription");
+    racine.setAttribute("data-lcdp-carousel-initialise", "true");
+    racine.setAttribute("aria-label", "Navigation par année");
+    const navigation = document.createElement("div");
+    navigation.className = "lcdp-box-carousel__navigation";
+    const chevron = (bouton, direction) => {
+      const ns = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(ns, "svg");
+      for (const [k,v] of Object.entries({viewBox:"0 0 12 12",width:"10",height:"10","aria-hidden":"true",focusable:"false"})) svg.setAttribute(k,v);
+      svg.classList.add("lcdp-box-carousel__chevron");
+      const trace = document.createElementNS(ns, "path");
+      for (const [k,v] of Object.entries({d:direction === "prev" ? "M 8 2 L 4 6 L 8 10" : "M 4 2 L 8 6 L 4 10",fill:"none",stroke:"currentColor","stroke-width":"1.7","stroke-linecap":"round","stroke-linejoin":"round"})) trace.setAttribute(k,v);
+      svg.append(trace);
+      bouton.replaceChildren(svg);
+    };
+    chevron(gauche, "prev");
+    chevron(droite, "next");
+    gauche.removeAttribute("data-lcdp-carousel-prev");
+    droite.removeAttribute("data-lcdp-carousel-next");
+
+    const etiquette = document.createElement("span");
+    etiquette.className = "lcdp-step-progress__badge lcdp-step-progress__badge--texte";
+    etiquette.setAttribute("aria-live", "polite");
+    etiquette.tabIndex = -1;
+    centre.removeAttribute("data-lcdp-carousel-dots");
+    centre.setAttribute("aria-label", "Année affichée");
+    centre.replaceChildren(etiquette);
+    const videGauche = document.createElement("span");
+    const videDroite = document.createElement("span");
+    racine.replaceChildren(navigation);
+    slot.replaceChildren(racine);
+    let annee = anneeCourante;
+
+    function actualiser() {
+      const focus = document.activeElement;
+      const plusRecente = annee < anneeCourante;
+      const plusAncienne = annee > anneeMin;
+      etiquette.textContent = String(annee);
+      gauche.setAttribute("aria-label", "Afficher " + (annee + 1));
+      droite.setAttribute("aria-label", "Afficher " + (annee - 1));
+      navigation.replaceChildren(
+        plusRecente ? gauche : videGauche,
+        centre,
+        plusAncienne ? droite : videDroite
+      );
+      afficher(annee);
+      if (focus === gauche || focus === droite) {
+        (focus.isConnected ? focus : etiquette).focus();
+      }
+    }
+
+    gauche.addEventListener("click", () => {
+      if (annee < anneeCourante) { annee += 1; actualiser(); }
+    });
+    droite.addEventListener("click", () => {
+      if (annee > anneeMin) { annee -= 1; actualiser(); }
+    });
+    actualiser();
   }
 
   async function initialiserOngletsFactures() {
@@ -260,10 +360,9 @@
         texte(card, "span", "lcdp-box-card-produit__valeur", "FACTURE " + d.referenceFacture);
       }
     }
-    const detail = ligne();
     const date = d.date && Number.isFinite(Date.parse(d.date)) ? formaterDate(d.date) : "Date non renseignée";
-    texte(detail, "span", "lcdp-box-card-produit__valeur", d.nature + " · " + date);
-    texte(detail, "strong", "lcdp-box-card-document-financier__montant",
+    texte(card, "span", "lcdp-box-card-produit__valeur", d.nature + " · " + date);
+    texte(card, "strong", "lcdp-box-card-document-financier__montant",
       formaterMontant(d.montant) + (!estMouvement && d.montant !== null ? " TTC" : ""));
     return card;
   }
