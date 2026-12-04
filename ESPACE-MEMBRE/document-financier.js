@@ -39,14 +39,16 @@
     cadre.setAttribute("sandbox","allow-same-origin allow-modals");
     cadre.setAttribute("width","100%");
     cadre.setAttribute("frameborder","0");
-    const ajuster=()=>{try{cadre.height=String(Math.max(320,cadre.contentDocument.documentElement.scrollHeight,cadre.contentDocument.body.scrollHeight)+4);}catch{}};
+    const ajuster=()=>{try{const d=cadre.contentDocument,b=d.body,st=cadre.contentWindow.getComputedStyle(b);const h=Math.ceil(Math.max(b.scrollHeight,b.getBoundingClientRect().height)+(parseFloat(st.marginTop)||0)+(parseFloat(st.marginBottom)||0)+4);cadre.height=String(Math.max(320,h));}catch{}};
     cadre.addEventListener("load",()=>{
+      if(!cadre.contentDocument?.querySelector("h1"))return;
       ajuster();imprimer.disabled=false;
       if(typeof ResizeObserver==="function"){const observer=new ResizeObserver(ajuster);observer.observe(cadre.contentDocument.body);}
+      window.addEventListener("resize",ajuster,{passive:true});
     });
     imprimer.addEventListener("click",()=>{cadre.contentWindow.focus();cadre.contentWindow.print();});
-    racine.replaceChildren(actions,cadre);
     cadre.srcdoc="<!doctype html>"+doc.documentElement.outerHTML;
+    racine.replaceChildren(actions,cadre);
     document.title=(type==="avoir"?"Avoir":"Facture")+" — La Clé du Parc";
   }
   window.LCDP_DOCUMENT_FINANCIER=Object.freeze({ouvrir});
