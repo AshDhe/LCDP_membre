@@ -68,7 +68,6 @@
   let compteMembreActuel = null;
   let fermetureCompteEnCours = false;
   let versionChargementAbonnementsCompte = 0;
-  let abonnementPermanentCompte = false;
   let promesseChargementDiginumCompte = null;
 
   const champsCompte = [
@@ -1140,15 +1139,16 @@
     (entete || liste).appendChild(bouton);
   }
 
-  async function creerAlerteDepuisCompte(){
-    if(!compteMembreActuel){await afficherInformationMembre("Votre compte est en cours de chargement.");return;}
-    if(!compteIndiqueAbonne(compteMembreActuel)){await afficherInformationMembre("Un abonnement est nécessaire.");return;}
-    if(compteMembreActuel.abonnementSuspendu===true||compteMembreActuel.suspendu===true){await afficherInformationMembre("Votre abonnement est suspendu.");return;}
-    if(typeof window.LCDP_ouvrirFormulaireAlertePlanifier!=="function")throw Error("Formulaire ALERTE PLANIFIER indisponible.");
-    await window.LCDP_ouvrirFormulaireAlertePlanifier({permanent:abonnementPermanentCompte,onEnregistre:async()=>{
-      await chargerAlertesCompte();
-      await afficherInformationMembre("La recherche a été enregistrée.","SERVICE");
-    }});
+  function ouvrirRechercheDepuisCompte(idalerte=null) {
+    const url=new URL(construireUrlMembre("/ESPACE-MEMBRE/reserver-membre.html"));
+    url.searchParams.set("mode","recherche-enregistree");
+    url.searchParams.set("origine","mon-compte");
+    if(idalerte)url.searchParams.set("idalerte",String(idalerte));
+    window.location.assign(url.href);
+  }
+
+  function creerAlerteDepuisCompte(){
+    ouvrirRechercheDepuisCompte();
   }
 
   function structurerSectionsCompte(form) {
@@ -1898,7 +1898,6 @@
     const section = document.getElementById("lcdp-compte-abonnement");
     if (!section) return;
     const version = ++versionChargementAbonnementsCompte;
-    abonnementPermanentCompte = false;
     let da = "";
     const action = section.querySelector("#lcdp-compte-abonnement-action");
     actualiserActionNouvelAbonnementCompte(action, null);
@@ -1939,7 +1938,6 @@
       const maintenant = new Date();
       const aujourdHui = new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate());
       const tries = trierAbonnementsCompte(abonnements);
-      abonnementPermanentCompte = tries.some(abo => rangAbonnementCompte(abo, aujourdHui) === 0 && ["1A","11M","10M"].includes(String(abo?.typabo || abo?.abonnement || "").trim().toUpperCase()));
       const visibles = tries.filter(abo => !abonnementAnnuleCompte(abo) && (typeof abo.enCoursOuAvenir === "boolean" ? abo.enCoursOuAvenir : rangAbonnementCompte(abo, aujourdHui) < 2));
       nombre.textContent = String(visibles.length);
       if (!visibles.length) {
@@ -2614,18 +2612,7 @@
       supprimer.title="Supprimer la recherche";
       supprimer.setAttribute("aria-label","Supprimer la recherche "+alerte.titre);
       supprimer.innerHTML='<svg class="lcdp-picto--16" aria-hidden="true" viewBox="0 0 24 24" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v7M14 10v7"/></svg>';
-      const edit=async()=>{
-        if(typeof window.LCDP_ouvrirFormulaireAlertePlanifier!=="function"){
-          await afficherAlerte("Formulaire de modification indisponible.");
-          return;
-        }
-        await window.LCDP_ouvrirFormulaireAlertePlanifier({
-          alerte,onEnregistre:async()=>{
-            await chargerAlertesCompte();
-            await afficherInformationMembre("La recherche a été modifiée et enregistrée. Pour la relancer, ouvrez PLANIFIER depuis l’accueil membre, puis choisissez RECHERCHE ENREGISTRÉE.","SERVICE");
-          }
-        });
-      };
+      const edit=async()=>ouvrirRechercheDepuisCompte(alerte.idalerte);
       ouvrir.addEventListener("click",()=>edit().catch(err=>afficherAlerte(err.message)));
       modifier.addEventListener("click",()=>edit().catch(err=>afficherAlerte(err.message)));
       supprimer.addEventListener("click",async()=>{
