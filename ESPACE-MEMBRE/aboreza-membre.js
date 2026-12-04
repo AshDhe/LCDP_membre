@@ -1209,6 +1209,7 @@
       if(contexteCommande==='Membre bienfaiteur'){
         recap.classList.add('lcdp-paiement-refonte--bienfaiteur','lcdp-formulaire-unifie');
         contenu.classList.add('lcdp-box-formulaire--lecture','lcdp-box-formulaire--lecture-compacte','lcdp-box-formulaire--lecture-dense');
+        if(!recapBienfaiteur)sousTitre.classList.add('lcdp-box-card-consultation__titre-rubrique');
         if(recapBienfaiteur&&actionPrincipale!=='bon')contenu.classList.add('lcdp-commande-recap-final');
       }
       const pied=elem('footer','lcdp-paiement-refonte__pied');
@@ -1346,6 +1347,8 @@
           lecture.setAttribute('aria-readonly','true');
           lecture.value=valeur;
           champ.classList.add('lcdp-box-champ-formulaire--lecture','lcdp-box-champ-formulaire--lecture-seule-info');
+          if(nom==='Nom'||nom==='Prénom')champ.classList.add('lcdp-box-card-identite');
+          if(nom==='E-mail')champ.classList.add('lcdp-box-card-email');
           zone.append(libelle);
           if(action)zone.append(action);
           controle.append(lecture);
@@ -1401,7 +1404,7 @@
       };
       const etapes=[
         {titre:'Informations personnelles',actionPrincipale:'confirmer',installer:(fields,actions,finir)=>{
-          liste(fields,[['Nom',identite.nom],['Prénom',identite.prenom],['Email',identite.email]]);
+          liste(fields,[['Nom',identite.nom],['Prénom',identite.prenom],['E-mail',identite.email]]);
           navigation(actions,finir);
         }},
         {titre:"Souscription",actionPrincipale:'confirmer',installer:(fields,actions,finir)=>{
@@ -1452,7 +1455,7 @@
           return {section,groupe,heading};
         };
         const beneficiaire=rubrique('Bénéficiaire','beneficiaire');
-        liste(beneficiaire.groupe,[['Nom',identite.nom],['Prénom',identite.prenom],['Email',identite.email]]);
+        liste(beneficiaire.groupe,[['Nom',identite.nom],['Prénom',identite.prenom],['E-mail',identite.email]]);
         const facturation=rubrique('Adresse de facturation','facturation');
         const requis=elem('span','lcdp-box-champ-formulaire__required','*');
         requis.setAttribute('aria-label','Obligatoire');
