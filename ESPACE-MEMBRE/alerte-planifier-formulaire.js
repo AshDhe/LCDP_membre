@@ -13,7 +13,7 @@
     return String(CONFIG_PAGE[moderne]||CONFIG_PAGE[legacy]||CONFIG_PAGE[courte]||
       (typeof CONFIG_PAGE.apiUrl==="function"?CONFIG_PAGE.apiUrl(worker):"")).replace(/\/+$/,"");
   };
-  const afficherInformationLimite=async message=>{
+  const afficherInformationLimite=async (message,onFermer)=>{
     const slot=document.getElementById("lcdp-lightbox-slot");
     const fragment=await chargerFragmentObjet("/HTMLBASE/02-dialogue-reference-information.html");
     slot.replaceChildren(fragment);
@@ -24,7 +24,8 @@
     action.textContent="Voir MON COMPTE";
     await new Promise(resolve=>action.addEventListener("click",resolve,{once:true}));
     slot.replaceChildren();
-    window.location.assign((window.LCDP_urlMembre||CONFIG_PAGE.membreUrl)("/ESPACE-MEMBRE/mes-informations.html"));
+    if(typeof onFermer==="function")onFermer();
+    else window.location.assign((window.LCDP_urlMembre||CONFIG_PAGE.membreUrl)("/ESPACE-MEMBRE/mes-informations.html"));
   };
   const afficherAlerte=async (message, titreDialogue="RECHERCHE ENREGISTRÉE")=>{
     const slot=document.getElementById("lcdp-lightbox-slot");
@@ -56,7 +57,7 @@
       // Le contrôle côté Worker reste obligatoire : cette vérification UX ne le remplace pas.
       const maximum=options.permanent===true?2:1;
       if((data.alertes||[]).length>=maximum){
-        await afficherInformationLimite("Le quota de recherches enregistrées est atteint. Modifiez-les depuis MON COMPTE.");
+        await afficherInformationLimite("Le quota de recherches enregistrées est atteint. Modifiez-les depuis MON COMPTE.",options.onFermer);
         return;
       }
     }
@@ -346,10 +347,11 @@
     actions.replaceChildren(formulaire);
     actualiser();
     syncInvites();
-    const fermer=()=>{
+    const fermer=(motif="annulation")=>{
       if(ferme)return;ferme=true;controller.abort();slot.replaceChildren();
+      if(motif==="annulation" && typeof options.onFermer==="function")options.onFermer();
     };
-    croix.addEventListener("click",fermer,{signal:controller.signal});
+    croix.addEventListener("click",()=>fermer(),{signal:controller.signal});
     dialogue.addEventListener("click",e=>{if(e.target===dialogue)fermer();},{signal:controller.signal});
     document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(modeCalendrier){modeCalendrier=false;slot.replaceChildren(dialogue);}else fermer();}},{signal:controller.signal});
     formulaire.addEventListener("submit",async e=>{
@@ -369,7 +371,7 @@
       try{
         if(express){
           await window.LCDP_alerteNavigation.rechercherExpress({date:etat.periodes[0].debut,departements:etat.departements,plages:etat.plages,categories:etat.categories});
-          fermer();return;
+          fermer("enregistrement");return;
         }
         const reponse=await fetch(endpoint+"/alertes"+(source?"/"+encodeURIComponent(source.idalerte):""),{
           method:source?"PATCH":"POST",credentials:"include",cache:"no-store",
@@ -381,7 +383,7 @@
         });
         const data=await reponse.json().catch(()=>null);
         if(!reponse.ok||data?.ok!==true)throw new Error(data?.message||"Enregistrement indisponible.");
-        fermer();
+        fermer("enregistrement");
         if(typeof options.onEnregistre==="function")await options.onEnregistre(data);
         else {
           await afficherAlerte("Retrouvez votre recherche dans MON COMPTE → SERVICE.", "Recherche enregistrée");
