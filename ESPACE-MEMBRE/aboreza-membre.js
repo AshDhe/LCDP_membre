@@ -742,9 +742,7 @@
         }
         entree.required = true;
         espace.append(champDialogueCentre('Date de démarrage choisie', entree));
-        note.textContent = offre.formule === '1J'
-          ? 'Vous devez réserver au moins un accès pour cet abonnement.'
-          : offre.nbAccesRequis + ' accès obligatoires : deux par mois pendant ' + offre.nbMoisGuides + ' mois consécutifs.';
+        note.textContent = texteGarantieAcces(offre);
       };
       choix.addEventListener('change', reconstruire); reconstruire();
       const continuer = bouton('Continuer', true);
@@ -814,13 +812,7 @@
       }
       ajouterRegle('parc', 'Multi-parcs autorisé',
         'si vous planifiez plusieurs accès, vous pouvez changer de parc à chaque retour sur le planning.');
-      if (p.formule === '1J') {
-        ajouterRegle('calendrier', 'Accès à planifier',
-          'vous devez sélectionner au moins un créneau pour votre abonnement d’un jour.');
-      } else {
-        ajouterRegle('calendrier', '2 accès par mois',
-          'planifiez deux créneaux chaque mois (dans la limite de 5 mois consécutifs). Le planning avance automatiquement de mois en mois.');
-      }
+      ajouterRegle('calendrier', 'Accès à planifier', texteGarantieAcces(p) + (p.formule === '1J' ? '' : ' Le planning avance automatiquement de mois en mois.'));
       ajouterRegle('temps', 'Délai de 15 minutes',
         'à chaque accès planifié, vous disposez de 15 min pour passer à l’étape suivante (nouvel accès ou paiement).', true);
       if (p.nbDejaReserves > 0) {
@@ -830,6 +822,15 @@
       }
       actions.append(regles);
     });
+  }
+
+  function texteGarantieAcces(p) {
+    const total = Number(p.nbAccesRequis);
+    const q = Array.isArray(p.quotasGacc) ? p.quotasGacc : Array.isArray(p.mois) ? p.mois.map(m => Number(m.attendu)) : [];
+    if (p.formule === '1J') return `Planifiez ${total} accès sur la journée choisie.`;
+    if (!q.length) return `${total} accès à planifier sur ${p.nbMoisGuides} mois consécutifs.`;
+    const detail = q.map((n,i) => `mois ${i+1} : ${n}`).join(' ; ');
+    return `${total} accès à planifier (${detail}).`;
   }
 
   // Le résumé compact dérive toujours de la carte abonnement commune.
