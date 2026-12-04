@@ -279,12 +279,6 @@
       libelleBouton: options.libelleBouton || "Fermer",
       onAffiche: options.onAffiche
     }),
-    informerRepriseCommande: () => ouvrirDialogueBoutonsSuperpose({
-      titre: "Information",
-      texte: "Vous avez une commande en cours.",
-      fermetureLibre: false,
-      boutons: [{label: "OK", valeur: "ok", style: "lcdp-button-accueil-green"}]
-    }),
     informer: (message, options = {}) => afficherDialogueInformationPlanifier({
       titre: options.titre || "Information",
       message,
@@ -6587,7 +6581,8 @@
             }
           });
         }
-        fermer.focus({preventScroll:true});
+        dialogue.tabIndex=-1;
+        dialogue.focus({preventScroll:true});
       });
     } catch (erreur) {
       enveloppe.remove();
@@ -7115,7 +7110,6 @@
       });
 
       if (typeof options.preparer === "function") options.preparer({fermer,actions,dialogue});
-      if (options.fermetureLibre === false) actions.querySelector("button:not(:disabled)")?.focus({preventScroll:true});
       boutonFermer.addEventListener("click", () => {
         if (options.fermetureLibre !== false) fermer(options.fermetureValeur || null);
       });
