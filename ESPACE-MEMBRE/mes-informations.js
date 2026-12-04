@@ -4668,8 +4668,9 @@ function afficherResumePointsPassion(compte) {
         fermer(data);
       });
 
-      const premierInput = formulaire.querySelector("input:not([type=hidden]), textarea, select");
-      if (premierInput) premierInput.focus();
+      // Le dialogue reçoit le focus, sans présélectionner un champ ni ouvrir le clavier.
+      dialogue.tabIndex=-1;
+      dialogue.focus({preventScroll:true});
     });
   }
 
