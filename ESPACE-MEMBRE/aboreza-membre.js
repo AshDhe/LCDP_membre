@@ -1408,7 +1408,7 @@
         }
         return groupe;
       };
-      const cartesBeneficiaire=(parent,modifiable=false,actualiser=()=>{})=>{
+      const cartesBeneficiaire=(parent,modifiable=false,actualiser=()=>{},heading=null)=>{
         const groupe=elem('div','lcdp-box-formulaire__fields');
         const membre=modeleMembre.cloneNode(true);
         membre.classList.add('lcdp-box-card-membre--identite');
@@ -1431,7 +1431,7 @@
         groupe.append(listeMembre,mail);
         if(modifiable){
           const statut=statutModification(groupe);
-          membre.append(pictoModification("Modifier le nom et le prénom",bouton=>modifier(bouton,async()=>{
+          (heading||membre).append(pictoModification("Modifier le nom et le prénom",bouton=>modifier(bouton,async()=>{
             const valeur=await bridge().ouvrirEtatCivilCommande(identite);
             if(!valeur)return;
             const r=await api('/bienfaiteur/etat-civil','POST',{
@@ -1447,7 +1447,7 @@
         }
         parent.append(groupe);
       };
-      const carteAdresseCommande=(parent,actualiser)=>{
+      const carteAdresseCommande=(parent,actualiser,heading)=>{
         const conteneur=elem('div','lcdp-box-card-adresse-groupe');
         parent.append(conteneur);
         const adresse=liste(conteneur,clesAdresse.map((k,i)=>[libellesAdresse[i],identite[k]||libellesAdresse[i]]));
@@ -1463,7 +1463,7 @@
         };
         afficher();
         const statut=statutModification(parent);
-        conteneur.append(pictoModification("Modifier l’adresse de facturation",bouton=>modifier(bouton,async()=>{
+        heading.append(pictoModification("Modifier l’adresse de facturation",bouton=>modifier(bouton,async()=>{
           const compte=await bridge().ouvrirAdresseFacturation(identite);
           if(!compte)return;
           clesAdresse.forEach(k=>identite[k]=nettoyerAdresse(compte[k]));
@@ -1528,7 +1528,7 @@
         const heading=elem('h3','lcdp-box-card-consultation__titre-rubrique',titre);
         const groupe=elem('div','lcdp-box-formulaire__fields');
         section.append(heading,groupe);parent.append(section);
-        return {section,groupe};
+        return {section,groupe,heading};
       };
       const mentionCgv=(parent,article,objet)=>{
         const mention=elem('p','lcdp-box-formulaire__note lcdp-commande-confirmation-cgv');
@@ -1548,28 +1548,40 @@
         {titre:'BÉNÉFICIAIRE',actionPrincipale:'confirmer',installer:(fields,actions,finir)=>{
           fields.classList.add('lcdp-commande-confirmations');
           const beneficiaire=ajouterRubrique(fields,'BÉNÉFICIAIRE');
-          cartesBeneficiaire(beneficiaire.groupe,true,()=>actualiser());
+          cartesBeneficiaire(beneficiaire.groupe,true,()=>actualiser(),beneficiaire.heading);
           const c1=confirmation(beneficiaire.groupe,"Je confirme l’exactitude de ces informations.");
           const adresse=ajouterRubrique(fields,'ADRESSE DE FACTURATION');
-          carteAdresseCommande(adresse.groupe,()=>actualiser());
+          carteAdresseCommande(adresse.groupe,()=>actualiser(),adresse.heading);
           const cAdresse=confirmation(adresse.groupe,"Je confirme l’exactitude de ces informations.");
           const abonnement=ajouterRubrique(fields,'ABONNEMENT');
           carteAbonnement(abonnement.groupe,false,true);
           prixAbonnement(abonnement.groupe);
           const c2=confirmation(abonnement.groupe,'Je confirme passer commande.');
-          mentionCgv(abonnement.groupe,10,'souscription d’un abonnement');
-          const dotation=ajouterRubrique(fields,'DFA PERSONNELLE');
+           const dotation=ajouterRubrique(fields,'DFA PERSONNELLE');
           carteDfa(dotation.groupe);
           prixDfa(dotation.groupe);
           const c3=confirmation(dotation.groupe,'Je confirme effectuer ce versement.');
-          mentionCgv(dotation.groupe,12,'DFA personnelle');
-          const commander=actions.querySelector('[data-lcdp-dialogue-action="confirmer"]');
+           const commander=actions.querySelector('[data-lcdp-dialogue-action="confirmer"]');
           const cases=[c1,cAdresse,c2,c3];
           const annuler=actions.querySelector('[data-lcdp-dialogue-action="annuler"]');
           if(!commander||!annuler)throw Error('Actions de commande indisponibles.');
+          const mention=elem('p','lcdp-box-formulaire__note lcdp-commande-confirmation-cgv');
+          const lien=elem('a','','Conditions générales de vente');
+          lien.href=window.LCDP_urlMembre('/ESPACE-MEMBRE/cgv-lcdp.html');
+          lien.target='_blank';lien.rel='noopener noreferrer';
+          mention.append(lien,' applicables');fields.append(mention);
+          const indication=elem('p','lcdp-box-formulaire__note lcdp-commande-indication');
+          indication.setAttribute('role','status');
+          const texteIndication=elem('span','lcdp-legal-lightbox__status--error');
+          indication.append(texteIndication);actions.after(indication);
           const actualiser=()=>{
-            commander.disabled=preparationEnCours||modificationEnCours||!adresseValide()||!etatCivilSynchronise()||!cases.every(c=>c.checked);
+            const messages=[];
+            if(!adresseValide())messages.push('Vous devez renseigner votre adresse de facturation.');
+            if(!etatCivilSynchronise())messages.push('Vous devez enregistrer votre état civil.');
+            if(!cases.every(c=>c.checked))messages.push('Vous devez accepter toutes les confirmations.');
+            commander.disabled=preparationEnCours||modificationEnCours||messages.length>0;
             annuler.disabled=preparationEnCours;
+            texteIndication.textContent=messages.join(' ');indication.hidden=!messages.length;
           };
           cases.forEach(c=>c.addEventListener('change',actualiser));
           annuler.textContent='Annuler';
