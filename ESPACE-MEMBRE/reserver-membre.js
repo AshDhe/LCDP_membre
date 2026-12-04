@@ -1849,10 +1849,11 @@
     lignePlanning.className = "lcdp-box-legende__ligne";
     let itemAccesClos = null;
     for (const [libelle, etatJour] of [
+      ["planification en cours", "lcdp-box-legende__carre--planification-en-cours"],
       ["abonnement en cours", "lcdp-planifier-jour--abonnement-couvert"],
-      ["accès planifié dans un parc", "lcdp-box-legende__carre--bleu-fonce"],
-      ["invitation reçue pour un parc", "lcdp-box-legende__carre--bleu-clair"],
-      ["accès de ce parc clos", "lcdp-box-legende__carre--acces-clos"]
+      ["accès planifié dans le réseau", "lcdp-box-legende__carre--bleu-fonce"],
+      ["invitation reçue dans le réseau", "lcdp-box-legende__carre--bleu-clair"],
+      ["accès fermé", "lcdp-box-legende__carre--acces-clos"]
     ]) {
       const item = document.createElement("span");
       item.className = "lcdp-box-legende__item";
@@ -1894,9 +1895,7 @@
       igRestaurerLibelles();
       grille.querySelectorAll("[data-lcdp-card-jour-mois][data-date]").forEach(card => {
         afficherReservationsSurPlagesPlanifier(card, card.dataset.date);
-        if (window.LCDP_ABOREZA?.actif()) {
-          window.LCDP_ABOREZA.marquerAccesProvisoires(card, card.dataset.date);
-        }
+        window.LCDP_ABOREZA?.marquerAccesProvisoires(card, card.dataset.date);
       });
       if (modeCoachPlanifierActif) igRendreSurCalendrier();
     };
@@ -6127,8 +6126,8 @@
       legendeHoraires.classList.add("lcdp-planifier-legende-horaires");
       // Un parc est nécessairement sélectionné dans cette troisième vue.
       legendeHoraires.querySelectorAll(".lcdp-box-legende__item").forEach(item => {
-        if (item.textContent.trim() === "abonnement en cours") item.remove();
-        if (item.textContent.trim() === "accès de ce parc clos") item.hidden = false;
+        if (item.querySelector(".lcdp-planifier-jour--abonnement-couvert, .lcdp-box-legende__carre--planification-en-cours")) item.remove();
+        if (item.querySelector(".lcdp-box-legende__carre--acces-clos")) item.hidden = false;
       });
       grille.after(legendeHoraires);
     }
