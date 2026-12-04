@@ -2,6 +2,18 @@
 <html lang="fr" data-lcdp-css="c085 c034 c037 c046 c075 c076 c077 c033 c036 c066 c071">
 <head>
   <meta charset="utf-8">
+  <script>
+    // Compatibilité des return_url Stripe déjà émises : aucune initialisation PLANIFIER.
+    (() => {
+      const q = new URLSearchParams(location.search);
+      if (q.get('paiement') !== 'retour' || !q.get('idpanier') ||
+          !['verification','success'].includes(q.get('retour'))) return;
+      window.LCDP_retourPaiementRedirige = true;
+      const cible = new URL('./paiement-stripe-membre.html', location.href);
+      cible.search = location.search;
+      location.replace(cible.href);
+    })();
+  </script>
 
   <title>Réserver - La Clé du Parc</title>
 
@@ -212,8 +224,8 @@
   <script src="./origine-commande.js?v=20261203-v1"></script>
   <script>document.write('<script src="' + window.LCDP_urlObjet('/JSBASE/04-controle-statut.js?v=20261203-v2') + '"><\/script>');</script>
   <script>document.write('<script src="' + window.SITE_CONFIG.objetUrl('/JSBASE/04-verrouillage-sortie.js?v=20261203-v1') + '"><\/script>');</script>
-  <script src="./reserver-membre.js?v=20261204-information-reference-v5"></script>
-  <script src="./paiement-membre.js?v=20261204-planning-commande-v1"></script>
+  <script src="./reserver-membre.js?v=5813416d1640670046cd509f9de35331b45974e9"></script>
+  <script src="./paiement-membre.js?v=53fff0b6a5dd22a08fde0eaf27d0cd74f60743a7"></script>
   <script>document.write('<script src="' + window.LCDP_urlObjet('/JSBASE/03-formulaire.js?v=20261203-bienfaiteur-dense-v1') + '"><\/script>');</script>
   <script>document.write('<script src="' + window.LCDP_urlObjet('/JSBASE/04-card-abo-standard-detail.js?v=20261203-card-abo-v3') + '"><\/script>');</script>
   <script src="./aboreza-membre.js?v=20261204-information-reference-v5"></script>
