@@ -599,7 +599,7 @@
 
     etat.commandeBar
       .querySelectorAll(
-        "[data-lcdp-mes-acces-periode]"
+        "[data-lcdp-planning-periode]"
       )
       .forEach((bouton) => {
         const periode = bouton.dataset.lcdpPlanningPeriode;
@@ -1654,7 +1654,7 @@
 
   function actualiserBoutonAffichagePlanningMembre() {
     const bouton = etat.wrapperPlanning
-      ? etat.wrapperPlanning.querySelector("[data-lcdp-mes-acces-affichage]")
+      ? etat.wrapperPlanning.querySelector("[data-lcdp-planning-affichage]")
       : null;
 
     if (!bouton) return;
@@ -1702,6 +1702,7 @@
       actualiserOptionsFiltresPlanningMembre();
       actualiserEtatFiltresPlanningMembre();
       etat.reservationsParDate = indexerReservationsParDate(etat.reservations);
+      actualiserBoutonAffichagePlanningMembre();
       actualiserBoutonsPeriodePlanningMembre();
       ajusterMoisCourantSelonPeriode();
       afficherCalendrierMois();
