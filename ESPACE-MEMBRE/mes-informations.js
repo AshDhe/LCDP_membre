@@ -1631,15 +1631,14 @@
         document.body.append(attente);
         try {
           if (!window.LCDP_ATTESTATION_DFA) throw Error("Objet attestation indisponible.");
-          const [reponse,fragment,asso,donateur,produitDfa,prix,champ,bandeau] = await Promise.all([
+          const [reponse,fragment,asso,donateur,produitDfa,prix,champ] = await Promise.all([
             fetch(lien.href,{credentials:"include",cache:"no-store",signal:AbortSignal.timeout(15000),headers:{Accept:"text/html"}}),
-            chargerFragmentObjet("/HTMLBASE/04-attestation-dfa.html?v=20261204-lecture-v4"),
-            chargerFragmentObjet("/HTMLBASE/04-card-asso.html?v=20261204-lecture-v2"),
-            chargerFragmentObjet("/HTMLBASE/04-card-membre.html"),
+            chargerFragmentObjet("/HTMLBASE/04-attestation-dfa.html?v=20261204-lecture-v5"),
+            chargerFragmentObjet("/HTMLBASE/04-card-asso.html?v=20261204-lecture-v3"),
+            chargerFragmentObjet("/HTMLBASE/04-card-donateur.html"),
             chargerFragmentObjet("/HTMLBASE/04-card-dfa.html?v=20261203-cartes-standard-v1"),
             chargerFragmentObjet("/HTMLBASE/04-card-prix.html"),
-            chargerFragmentObjet("/HTMLBASE/03-champ-formulaire.html"),
-            chargerFragmentObjet("/HTMLBASE/02-bandeau-nav.html")
+            chargerFragmentObjet("/HTMLBASE/03-champ-formulaire.html")
           ]);
           if(reponse.status===401){redirigerConnexionMembre("inactive");return;}
           if(!reponse.ok)throw Error("Attestation archivée indisponible.");
@@ -1648,7 +1647,7 @@
           if(!parcours)throw Error("Parcours de consultation indisponible.");
           try{
             await window.LCDP_ATTESTATION_DFA.ouvrir({
-              html,dfa,fragment,cards:{asso,donateur,dfa:produitDfa,prix,champ,bandeau},
+              html,dfa,fragment,cards:{asso,donateur,dfa:produitDfa,prix,champ},
               parcours,urlObjet:construireUrlObjet,afficherErreur:afficherAlerte
             });
           }catch(error){parcours.fermer();throw error;}
