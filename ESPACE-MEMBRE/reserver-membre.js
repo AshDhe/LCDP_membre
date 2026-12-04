@@ -285,7 +285,7 @@
       libelleAction: options.libelleBouton || "Fermer",
       valeurAction: options.valeurAction ?? "fermer",
       onAffiche: options.onAffiche,
-      classe: options.classe || "lcdp-aboreza-confirmation-information",
+      classe: options.classe || "",
       lignes: options.lignes
     }),
     ouvrirEtatCivilCommande: async (compte, enregistrer, creerAttente) => {
@@ -6496,7 +6496,7 @@
     const enveloppe = document.createElement('div');
     hoteDialoguesPlanifier().appendChild(enveloppe);
     try {
-      enveloppe.appendChild(classe === 'lcdp-aboreza-privileges-information' || classe === 'lcdp-aboreza-confirmation-information'
+      enveloppe.appendChild(profil === 'information'
         ? await modeleDialoguePrivileges('information')
         : await chargerFragmentObjet((profil === "choix" ? "/HTMLBASE/02-dialogue-question-choix.html" : '/HTMLBASE/02-dialogue-reference-' + profil + '.html')));
       const dialogue = enveloppe.querySelector('[data-lcdp-dialogue-reference="' + profil + '"]');
@@ -6508,7 +6508,7 @@
       }
       dialogue.dataset.lcdpDialogueContext = 'conteneur';
       if (classe) dialogue.classList.add(classe);
-      if (classe === 'lcdp-aboreza-privileges-information' || classe === 'lcdp-aboreza-confirmation-information')
+      if (classe === 'lcdp-aboreza-privileges-information')
         dialogue.classList.add('lcdp-aboreza-dialogue-transition');
       titre.textContent = libelleTitre;
       if (profil !== "compte-ferme" || contenu !== null) {
