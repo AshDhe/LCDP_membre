@@ -1672,7 +1672,7 @@
     section.innerHTML =
       '<div class="lcdp-box-formulaire__options lcdp-box-formulaire__options--lecture">' +
         '<span class="lcdp-box-champ-formulaire__label">Abonnement</span>' +
-        '<a id="lcdp-compte-abonnement-action" class="lcdp-ui-badge--action" hidden></a>' +
+        '<a id="lcdp-compte-abonnement-action" class="lcdp-ui-badge--action">Nouvel abonnement</a>' +
       '</div>' +
       '<div class="lcdp-box-formulaire__options lcdp-box-formulaire__options--lecture">' +
         '<span class="lcdp-text-muted">En cours / à venir</span>' +
@@ -1683,6 +1683,7 @@
       '</div>' +
       '<div id="lcdp-compte-abonnement-liste" class="lcdp-box-formulaire__fields lcdp-box-formulaire__contenu-repliable" aria-live="polite"></div>' +
       '<span id="lcdp-compte-abonnement-resume" class="lcdp-text-muted" hidden></span>';
+    section.querySelector("#lcdp-compte-abonnement-action").href = construireUrlMembre("/ESPACE-MEMBRE/reserver-membre.html?mode=aboreza&origine=mon-compte");
     membre.insertAdjacentElement("afterend", section);
     const bouton = section.querySelector("#lcdp-compte-abonnement-compteur");
     bouton.addEventListener("click", () => {
@@ -1875,19 +1876,13 @@
     return Number.isSafeInteger(nombre) && nombre > 0 ? String(nombre) : "–";
   }
 
-  function afficherAbonnementVideCompte(resume, bouton, action, daValidee) {
+  function afficherAbonnementVideCompte(resume, bouton, daValidee) {
     resume.textContent = daValidee
       ? "Aucun abonnement souscrit"
       : "Vous ne pouvez pas encore souscrire d’abonnement";
     resume.classList.add("lcdp-text-muted");
     resume.hidden = false;
     bouton.disabled = true;
-    action.classList.remove("lcdp-ui-badge--amber");
-    action.textContent = daValidee ? "Nouvel abonnement" : "Être invité(e)";
-    action.href = construireUrlMembre(daValidee
-      ? "/ESPACE-MEMBRE/reserver-membre.html?mode=aboreza&origine=mon-compte"
-      : "/ESPACE-MEMBRE/reserver-membre.html");
-    action.hidden = false;
   }
 
   async function actualiserBlocAbonnementCompte(compte) {
@@ -1901,14 +1896,11 @@
     const nombre = section.querySelector("#lcdp-compte-abonnement-nombre");
     const bouton = section.querySelector("#lcdp-compte-abonnement-compteur");
     const liste = section.querySelector("#lcdp-compte-abonnement-liste");
-    const action = section.querySelector("#lcdp-compte-abonnement-action");
     resume.textContent = "Chargement des abonnements…";
     resume.hidden = false;
     resume.classList.add("lcdp-text-muted");
     nombre.textContent = "–";
     bouton.disabled = true;
-    action.hidden = true;
-    action.removeAttribute("href");
     basculerAbonnementsCompte(section, true);
     liste.replaceChildren();
     // La DA conditionne la souscription ordinaire, jamais la consultation des abonnements déjà souscrits.
@@ -1937,7 +1929,7 @@
       const visibles = tries.filter(abo => !abonnementAnnuleCompte(abo) && (typeof abo.enCoursOuAvenir === "boolean" ? abo.enCoursOuAvenir : rangAbonnementCompte(abo, aujourdHui) < 2));
       nombre.textContent = String(visibles.length);
       if (!visibles.length) {
-        afficherAbonnementVideCompte(resume, bouton, action, da === "oui");
+        afficherAbonnementVideCompte(resume, bouton, da === "oui");
         resume.textContent = "Aucun abonnement en cours ou à venir.";
         return;
       }
@@ -1946,12 +1938,6 @@
       resume.hidden = true;
       bouton.disabled = false;
       basculerAbonnementsCompte(section, true);
-      if (da === "oui") {
-        action.classList.remove("lcdp-ui-badge--amber");
-        action.textContent = "Nouvel abonnement";
-        action.href = construireUrlMembre("/ESPACE-MEMBRE/reserver-membre.html?mode=aboreza&origine=mon-compte");
-        action.hidden = false;
-      }
     } catch (erreur) {
       if (version !== versionChargementAbonnementsCompte) return;
       console.error("Historique des abonnements indisponible :", erreur);
@@ -1959,7 +1945,6 @@
       resume.hidden = false;
       nombre.textContent = "–";
       bouton.disabled = true;
-      action.hidden = true;
     }
   }
 
