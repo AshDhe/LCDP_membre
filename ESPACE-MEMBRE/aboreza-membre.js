@@ -1067,7 +1067,56 @@
     const prix=centimesBienfaiteur(q.prixAbonnementTtc);
     if(reponse.reprise&&(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(q.idpanier||'')||Number(q.totalCentimes)!==prix+15000||!/^LCDP-\d{6}-[A-F0-9]{12}-[1-9]\d*$/.test(q.numeroCommande||'')))
       throw Error('La commande bienfaiteur est à vérifier.');
-    return {dateDebut:q.dateDebut,dateFin:q.dateFin,prix,nom:'PASSION',tauxTva:Number(q.tauxTva),dfa:15000,reprise:reponse.reprise||null};
+    if(!reponse.reprise&&typeof reponse.codeRequis!=='boolean')throw Error('Le contrôle du code de souscription est indisponible.');
+    return {dateDebut:q.dateDebut,dateFin:q.dateFin,prix,nom:'PASSION',tauxTva:Number(q.tauxTva),dfa:15000,reprise:reponse.reprise||null,codeRequis:!reponse.reprise&&reponse.codeRequis===true,codeSouscription:null};
+  }
+  // Réutilisation du dialogue CHOIX et du champ générique, sans nouvelle CSS.
+  async function demanderCodeSouscriptionBienfaiteur(){
+    await chargerTemplates();
+    const dialogue=await lireObjet('/HTMLBASE/02-dialogue-question-choix.html','[data-lcdp-dialogue-reference="choix"]');
+    const titre=dialogue.querySelector('[data-lcdp-dialogue-titre]');
+    const texte=dialogue.querySelector('[data-lcdp-dialogue-message]');
+    const actions=dialogue.querySelector('.lcdp-dialogue-ref__actions');
+    const hote=document.getElementById('lcdp-planifier-dialogues-slot')||document.querySelector('.lcdp-planifier-wrapper');
+    if(!titre||!texte||!actions||!hote)throw Error('Dialogue de souscription indisponible.');
+    titre.textContent='Code de souscription';
+    texte.textContent='Le code de souscription fourni par le club est nécessaire pour devenir membre bienfaiteur.';
+    const entree=elem('input');
+    entree.type='text';entree.required=true;entree.maxLength=256;entree.autocomplete='off';entree.spellcheck=false;
+    entree.setAttribute('autocapitalize','off');
+    texte.after(champGenerique('Votre code de souscription',entree));
+    const annuler=elem('button','lcdp-dialogue-ref__bouton lcdp-dialogue-ref__bouton--secondaire','Annuler');
+    const valider=elem('button','lcdp-dialogue-ref__bouton lcdp-dialogue-ref__bouton--principal','Valider');
+    annuler.type=valider.type='button';
+    actions.replaceChildren(annuler,valider);
+    const precedent=document.activeElement;
+    return new Promise(resolve=>{
+      let ferme=false;
+      const fermer=valeur=>{
+        if(ferme)return;
+        ferme=true;
+        entree.value='';
+        dialogue.removeEventListener('keydown',clavier);
+        dialogue.remove();
+        if(precedent?.isConnected)precedent.focus({preventScroll:true});
+        resolve(valeur);
+      };
+      const confirmer=()=>{
+        if(!entree.value.trim()){entree.reportValidity();return;}
+        afficherAttenteFormules('Vérification de votre code de souscription');
+        fermer(entree.value);
+      };
+      const clavier=e=>{
+        if(e.key==='Escape'){e.preventDefault();e.stopPropagation();fermer(null);}
+        else if(e.key==='Enter'&&e.target===entree){e.preventDefault();confirmer();}
+      };
+      annuler.addEventListener('click',()=>fermer(null));
+      valider.addEventListener('click',confirmer);
+      dialogue.addEventListener('keydown',clavier);
+      hote.append(dialogue);
+      masquerAttenteFormules();
+      entree.focus({preventScroll:true});
+    });
   }
   async function enregistrerBienfaiteur(demandeId,options,totalCentimes,engagement){
     const endpoint=String(cfg.workerPaiementUrl||cfg.WORKER_PAIEMENT_URL||(typeof cfg.apiUrl==='function'?cfg.apiUrl('paiement-api'):'https://paiement-api.lacleduparc.fr')).replace(/\/+$/,'');
@@ -1584,11 +1633,11 @@
             preparationEnCours=true;actualiser();
             try{
               const r=await api('/bienfaiteur/preparer','POST',{
-                demandeId:reference,totalCentimes:total,identite:{...identite},confirmations:cases.map(c=>c.checked)
+                demandeId:reference,totalCentimes:total,identite:{...identite},confirmations:cases.map(c=>c.checked),codeSouscription:offre.codeSouscription
               });
               const b=r.bon;
               if(b?.idpanier!==reference||Number(b.totalCentimes)!==total||!/^LCDP-\d{6}-[A-F0-9]{12}-[1-9]\d*$/.test(b.numeroCommande||''))throw Error('Numéro de commande non confirmé.');
-              figerIdentite(b);bonCommande=b;
+              offre.codeSouscription=null;figerIdentite(b);bonCommande=b;
               finir('confirmer');
             }catch(e){
               await bridge()?.informer?.(e.message||'Impossible de préparer le bon de commande.',{titre:'Information',libelleBouton:'Fermer'});
@@ -1749,7 +1798,19 @@
     afficherAttenteFormules('Vérification de votre éligibilité');
     if(contexte.origine==='bienfaiteur'){
       const [offre,identite]=await Promise.all([lireOffreBienfaiteur(),lireIdentiteBienfaiteur()]);
-      return {suite:preparation.suite,offre,identite};
+      if(offre.codeRequis){
+        const code=await demanderCodeSouscriptionBienfaiteur();
+        if(code===null)return {suite:'stop'};
+        try{
+          await api('/bienfaiteur/code','POST',{code});
+          offre.codeSouscription=code;
+        }catch(e){
+          masquerAttenteFormules();
+          await bridge()?.informer?.(e.message||'Le contrôle du code de souscription est indisponible.',{titre:'Information',libelleBouton:'Fermer'});
+          return {suite:'stop'};
+        }
+      }
+      return {suite:offre.reprise?'reprendre':'nouvelle',offre,identite};
     }
     if(preparation.suite==='reprendre')return {suite:'reprendre',panier:preparation.panier};
     if(!await verifierHorairesNouvelleCommande())return {suite:'horaires_fermes'};
