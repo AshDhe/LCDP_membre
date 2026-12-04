@@ -23,7 +23,7 @@
       const base = String(c.objetBaseUrl || c.OBJET_BASE || 
         (String(c.publicBaseUrl || c.PUBLIC_BASE || '').replace(/\/+$/, '') + '/OBJET')).replace(/\/+$/, '');
       window.LCDP_urlObjet = typeof c.objetUrl === 'function' ? c.objetUrl : (p => base + '/' + p.replace(/^\/+/, ''));
-      for (const path of ['/CSSBASE/lcdp-central-mobile-first.css?v=20261203-tunnels-plein-ecran-v1']) {
+      for (const path of ['/CSSBASE/lcdp-central-mobile-first.css?v=7cd9b61c86ec3d76dff2f98c672dda9083a763b5']) {
         const link = document.createElement('link');
         link.rel = 'stylesheet'; link.href = window.LCDP_urlObjet(path); document.head.appendChild(link);
       }
@@ -31,24 +31,30 @@
   </script>
   <script defer src="https://js.stripe.com/endive/stripe.js"></script>
   <script defer src="./origine-commande.js?v=20261203-v1"></script>
-  <script defer src="./paiement-stripe-membre.js?v=20261203-origine-commande-v2"></script>
+  <script defer src="./paiement-stripe-membre.js?v=20261204-cartes-bon-v1"></script>
 </head>
 <body data-lcdp-suivi-vt-abo="vt-paiement-stripe-membre" class="lcdp-app-page lcdp-page-reserver lcdp-stripe-page">
   <div class="lcdp-app-wrapper lcdp-app-wriper--sans" data-lcdp-tunnel>
     <main class="lcdp-stripe lcdp-site-main" aria-labelledby="paiement-titre">
-    <header class="lcdp-stripe__entete">
-      <span class="lcdp-stripe__logo">
-        <img id="logo-lcdp" alt="La Clé du Parc" hidden>
-        <span id="logo-attente" aria-hidden="true">LCDP</span>
-      </span>
-      <div class="lcdp-stripe__marque"><p>La Clé du Parc</p><span>Paiement sécurisé</span></div>
-      <span class="lcdp-stripe__test" id="environnement-test" hidden>TEST</span>
+    <header class="lcdp-box-bandeau-nav" data-lcdp-box-bandeau-nav>
+      <div class="lcdp-box-bandeau-nav__inner">
+        <div class="lcdp-box-bandeau-nav__logo-link">
+          <img id="logo-lcdp" class="lcdp-box-bandeau-nav__logo" alt="" width="96" height="96" hidden>
+          <span class="lcdp-box-bandeau-nav__space-label lcdp-bandeau-restreint-label">
+            <span class="lcdp-bandeau-restreint-title">La Clé du Parc</span>
+            <span class="lcdp-bandeau-restreint-subtitle">Espace membres</span>
+          </span>
+        </div>
+      </div>
     </header>
     <section class="lcdp-stripe__corps">
-      <div class="lcdp-stripe__etape">Votre commande</div>
       <h1 id="paiement-titre">Règlement de votre commande</h1>
-      <p class="lcdp-stripe__commande" id="description-commande">Chargement du montant sécurisé…</p>
-      <div class="lcdp-stripe__resume" aria-label="Récapitulatif du règlement">
+      <div class="lcdp-stripe__etape" id="paiement-sous-titre" hidden>Règlement de votre commande</div>
+      <p class="lcdp-commande-numero-bon" id="bienfaiteur-numero-bon" hidden></p>
+      <p class="lcdp-stripe__commande" id="description-commande" hidden></p>
+      <section id="bienfaiteur-cartes" class="lcdp-box-formulaire__fields" aria-label="Récapitulatif de la commande" hidden></section>
+      <p id="bienfaiteur-cartes-statut" class="lcdp-stripe__erreur" role="status" hidden></p>
+      <div id="paiement-resume" class="lcdp-stripe__resume" aria-label="Récapitulatif du règlement">
         <div><span>Numéro de commande</span><strong id="numero-commande">—</strong></div>
         <div><span>Montant à payer</span><strong id="montant-commande">—</strong></div>
       </div>
@@ -60,7 +66,7 @@
       </section>
       <form id="paiement-formulaire" novalidate>
         <h2>Payer par carte bancaire</h2>
-        <p class="lcdp-stripe__aide lcdp-stripe__aide--securite">Vos informations bancaires sont saisies directement dans le composant sécurisé Stripe.</p>
+        <p class="lcdp-stripe__aide lcdp-stripe__aide--securite">Vos informations bancaires sont saisies directement dans le formulaire de paiement sécurisé.</p>
         <p class="lcdp-stripe__aide lcdp-stripe__aide--saisie">Si votre navigateur propose automatiquement des cartes de paiement enregistrées, fermez cette suggestion et recommencez pour saisir votre carte par vous-même.</p>
         <label class="lcdp-stripe__label" for="email-paiement" hidden>Adresse e-mail</label>
         <input class="lcdp-stripe__email" hidden id="email-paiement" name="email" type="email" autocomplete="email" inputmode="email" placeholder="email@exemple.com" required>
@@ -68,12 +74,13 @@
         <p class="lcdp-stripe__erreur" id="paiement-erreur" role="alert" hidden></p>
         <button type="button" class="lcdp-stripe__reprendre" id="reprendre-paiement" hidden>Reprendre le paiement</button>
         <div class="lcdp-actions-centrees">
-          <button class="lcdp-button lcdp-button-primary lcdp-button--haut-etroit lcdp-button--deux-niveaux" id="bouton-payer" type="submit" disabled><span>Payer<br><strong data-lcdp-montant-payer>—</strong></span></button>
+          <button class="lcdp-button lcdp-button-accueil-blue lcdp-button--haut-etroit lcdp-button--deux-niveaux" id="bouton-payer" type="submit" disabled><span>Payez MA<br><strong>commande</strong></span></button>
         </div>
       </form>
-      <button type="button" class="lcdp-stripe__reprendre" id="commande-abandon">Quitter le paiement</button>
+      <div class="lcdp-actions-centrees">
+        <button type="button" class="lcdp-dialogue-ref__bouton lcdp-dialogue-ref__bouton--secondaire lcdp-button--compact lcdp-button--neutre" id="commande-abandon">Quitter le paiement</button>
+      </div>
     </section>
-    <footer class="lcdp-stripe__pied">Paiement traité par Stripe</footer>
     </main>
   </div>
   <script>document.write('<script src="' + window.SITE_CONFIG.objetUrl('/JSBASE/04-verrouillage-sortie.js?v=20261203-v1') + '"><\/script>');</script>
