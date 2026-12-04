@@ -723,7 +723,6 @@
     "/HTMLBASE/04-liste-card.html",
     "/HTMLBASE/04-card-parc.html",
     "/HTMLBASE/04-liste-card-diaporama.html",
-    "/HTMLBASE/04-card-parc-diaporama.html",
     "/HTMLBASE/04-shift-detail-parc.html",
     "/HTMLBASE/04-card-jour-in-calendrier-mois.html",
     "/HTMLBASE/04-card-heure-in-calendrier-jour.html",
@@ -2547,7 +2546,6 @@
       fragmentListe,
       fragmentCard,
       fragmentListeDiaporama,
-      fragmentCardDiaporama,
       fragmentShiftDetailParc,
       fragmentJour,
       fragmentHeure
@@ -2555,7 +2553,6 @@
       chargerFragmentListeParcs("/HTMLBASE/04-liste-card.html"),
       chargerFragmentListeParcs("/HTMLBASE/04-card-parc.html"),
       chargerFragmentListeParcs("/HTMLBASE/04-liste-card-diaporama.html"),
-      chargerFragmentListeParcs("/HTMLBASE/04-card-parc-diaporama.html"),
       chargerFragmentListeParcs("/HTMLBASE/04-shift-detail-parc.html"),
       chargerFragmentListeParcs("/HTMLBASE/04-card-jour-in-calendrier-mois.html"),
       chargerFragmentListeParcs("/HTMLBASE/04-card-heure-in-calendrier-jour.html")
@@ -2573,7 +2570,7 @@
 
     etatPage.templateCardParc = fragmentCard.querySelector("[data-lcdp-box-card-parc]");
     etatPage.templateListeParcsDiaporama = fragmentListeDiaporama.querySelector("[data-lcdp-liste-card-diaporama]");
-    etatPage.templateCardParcDiaporama = fragmentCardDiaporama.querySelector("[data-lcdp-card-parc-diaporama]");
+    etatPage.templateCardParcDiaporama = fragmentCard.querySelector("[data-lcdp-card-parc]") || fragmentCard.querySelector("[data-lcdp-card-parc-diaporama]");
 
     // Styles du diaporama chargés directement par le CSS central.
     etatPage.templateShiftDetailParc = fragmentShiftDetailParc.querySelector("[data-lcdp-box-shift-detail-parc]");
@@ -2677,7 +2674,7 @@
     const liste = etatPage.templateListeParcsDiaporama.cloneNode(true);
     const zone = liste.querySelector("[data-lcdp-liste-card-diaporama-list]");
     if (!zone) return;
-    for (const parc of etatPage.parcs) zone.appendChild(creerCardParcDiaporama(parc));
+    for (const parc of etatPage.parcs) zone.appendChild(creerCardParc(parc));
     if (!etatPage.parcs.length) {
       const message = document.createElement("p");
       message.setAttribute("role", "status");
@@ -2688,11 +2685,11 @@
     navigation.zoneDiaporama.replaceChildren(liste);
   }
 
-  function creerCardParcDiaporama(parc) {
+  function creerCardParc(parc) {
     const card = etatPage.templateCardParcDiaporama.cloneNode(true);
     // Les boutons du verso utilisent exactement le format de la Card Parc Réserver.
     card.classList.add("lcdp-box-card-parc--reserver");
-    const cardListe = creerCardParc(parc, { afficherTitreTexte: true });
+    const cardListe = remplirCardParc(parc, { afficherTitreTexte: true });
     const idparc = String(parc.idparc || parc.id || "");
     const nom = String(parc.nom || parc.nomparc || "Parc").trim() || "Parc";
     const retourner = card.querySelector("[data-lcdp-diaporama-retourner]");
@@ -2896,7 +2893,7 @@
         carteNavigation: true,
         creerCardParcCarte: parc => {
           const original = parcs.find(item => String(item.idparc || item.id || "") === String(parc.idparc || parc.id || ""));
-          return original ? creerCardParcDiaporama(original) : null;
+          return original ? creerCardParc(original) : null;
         }
       });
       if (!estCourante()) { controleur?.detruire(); return; }
@@ -4351,7 +4348,7 @@
     });
   }
 
-  function creerCardParc(parc, options = {}) {
+  function remplirCardParc(parc, options = {}) {
     const card = etatPage.templateCardParc.cloneNode(true);
 
     const idparc = String(parc.idparc || parc.id || "");

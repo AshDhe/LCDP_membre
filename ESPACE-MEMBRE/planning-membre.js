@@ -55,7 +55,7 @@
     moisCourant: debutMois(dateAujourdhuiParis()),
     templateJour: null,
     templateReservation: null,
-    templateCardParcDiaporama: null,
+    templateCardAccesPlanifie: null,
     templateListeParcsDiaporama: null,
     workflowPlanning: null,
     contenuWorkflowPlanning: null,
@@ -418,13 +418,13 @@
     }
 
     const [fragmentCardParc, fragmentListeParcs, fragmentReservation] = await Promise.all([
-      chargerFragmentObjet("/HTMLBASE/04-card-parc-diaporama.html"),
+      chargerFragmentObjet("/HTMLBASE/04-card-acces-planifie.html"),
       chargerFragmentObjet("/HTMLBASE/04-liste-card-diaporama.html"),
       chargerFragmentObjet("/HTMLBASE/04-card-reservation-membre.html")
     ]);
-    etat.templateCardParcDiaporama = fragmentCardParc.querySelector("[data-lcdp-card-parc-diaporama]");
+    etat.templateCardAccesPlanifie = fragmentCardParc.querySelector("[data-lcdp-card-acces-planifie]");
     etat.templateListeParcsDiaporama = fragmentListeParcs.querySelector("[data-lcdp-liste-card-diaporama]");
-    if (!etat.templateCardParcDiaporama || !etat.templateListeParcsDiaporama) throw new Error("Gabarits diaporama Parc indisponibles.");
+    if (!etat.templateCardAccesPlanifie || !etat.templateListeParcsDiaporama) throw new Error("Gabarits Accès planifié indisponibles.");
     etat.templateReservation = fragmentReservation.querySelector("[data-lcdp-box-card-reservation-membre]");
 
     if (!etat.templateReservation) {
@@ -754,7 +754,7 @@
           );
 
           card.classList.add("lcdp-box-card-reservation-membre--liste");
-          zoneCartes.appendChild(creerCarteVisiteDiaporama(
+          zoneCartes.appendChild(creerCardAccesPlanifie(
             card, reservation, doublons.has(String(reservation.idflux || "").trim())
           ));
         }
@@ -823,13 +823,13 @@
     return badge;
   }
 
-  function creerCarteVisiteDiaporama(cardReservation, reservation, enDoublon = false) {
-    if (!etat.templateCardParcDiaporama) {
+  function creerCardAccesPlanifie(cardReservation, reservation, enDoublon = false) {
+    if (!etat.templateCardAccesPlanifie) {
       if (enDoublon) cardReservation.querySelector("[data-lcdp-card-reservation-heure]")
         ?.insertAdjacentElement("afterend", creerBadgeDoublonPlanning());
       return cardReservation;
     }
-    const carte = etat.templateCardParcDiaporama.cloneNode(true);
+    const carte = etat.templateCardAccesPlanifie.cloneNode(true);
     carte.classList.add("lcdp-box-card-parc--reserver", "lcdp-planning-carte-visite", "lcdp-carte-acces-visuel");
     carte.dataset.idflux = String(reservation.idflux || "");
     const ouvrir = carte.querySelector("[data-lcdp-diaporama-retourner]");
@@ -2209,7 +2209,7 @@
     for (const reservation of reservations) {
       const carteReservation = creerCardReservation(reservation,{contexte:"liste"});
       carteReservation.classList.add("lcdp-box-card-reservation-membre--liste");
-      liste.appendChild(creerCarteVisiteDiaporama(carteReservation,reservation));
+      liste.appendChild(creerCardAccesPlanifie(carteReservation,reservation));
     }
     vue.appendChild(galerie);
     vues.appendChild(vue);
