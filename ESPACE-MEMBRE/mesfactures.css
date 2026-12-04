@@ -44,3 +44,9 @@
 #lcdp-mes-factures-page [data-lcdp-financier-card-facture-ligne][hidden] {
   display: none !important;
 }
+
+/* Couleur du nom produit spécifique à l'affichage des listes MES FACTURES. */
+#lcdp-mes-factures-page [data-lcdp-financier-card-produit] {
+  color: var(--lcdp-color-orange);
+  font-weight: 400;
+}
