@@ -129,12 +129,12 @@
         lireObjet('/HTMLBASE/04-card-dfa.html?v=20261203-cartes-standard-v1','template[data-lcdp-card-dfa-produit]'),
         lireObjet('/HTMLBASE/04-card-prix.html?v=20261203-cartes-produits-v2','[data-lcdp-box-card-prix]'),
         lireObjet('/HTMLBASE/04-card-paiement.html?v=20261203-cartes-produits-v2','[data-lcdp-box-card-paiement]'),
-        lireObjet('/HTMLBASE/04-card-membre.html','template[data-lcdp-card-membre-identite]'),
+        lireObjet('/HTMLBASE/04-card-membre.html','[data-lcdp-card-membre]'),
         lireObjet('/HTMLBASE/04-card-mail.html','[data-lcdp-box-card-mail]')
       ]).then(([communs,choix,carrousel,abonnement,dfa,prix,paiement,membre,mail])=>{
         const carteAbonnement=abonnement, carteDfa=dfa.content.firstElementChild;
         if(!carteAbonnement?.matches('[data-lcdp-box-card-abo-souscrit]')||!carteDfa?.matches('[data-lcdp-box-card-dfa]'))throw Error('Variantes de carte de consultation indisponibles.');
-        return [communs.champ,choix,carrousel,carteAbonnement,carteDfa,prix,paiement,membre.content.firstElementChild,mail];
+        return [communs.champ,choix,carrousel,carteAbonnement,carteDfa,prix,paiement,membre,mail];
       })
         .catch(erreur=>{composantsBienfaiteur=null;throw erreur;});
     }
@@ -1361,11 +1361,14 @@
       const cartesBeneficiaire=parent=>{
         const groupe=elem('div','lcdp-box-formulaire__fields');
         const membre=modeleMembre.cloneNode(true);
+        membre.classList.add('lcdp-box-card-membre--identite');
         membre.querySelector('[data-lcdp-card-membre-nom]').textContent=identite.nom.toLocaleUpperCase('fr-FR');
         membre.querySelector('[data-lcdp-card-membre-prenom]').textContent=identite.prenom;
         const mail=modeleMail.cloneNode(true);
         mail.querySelector('[data-lcdp-card-mail-valeur]').textContent=identite.email;
-        groupe.append(membre,mail);
+        const listeMembre=elem('ul','lcdp-box-card-membre__liste-identite');
+        listeMembre.append(membre);
+        groupe.append(listeMembre,mail);
         parent.append(groupe);
       };
       const prix=(parent,lignes,variant)=>{
