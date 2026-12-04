@@ -541,7 +541,7 @@
     label.textContent="Accessoires d’accès";
     labelZone.classList.add("lcdp-box-champ-formulaire__label-zone--sans-retour");
     const acheter=document.createElement("a");
-    acheter.className="lcdp-ui-badge--action lcdp-ui-badge--amber";
+    acheter.className="lcdp-ui-badge--action";
     acheter.textContent="Nouvel accessoire";
     acheter.href=construireUrlMembre("/ESPACE-MEMBRE/accessoires-acces.html");
     acheter.addEventListener("click", ouvrirAccessoiresDepuisCompte);
@@ -1548,7 +1548,7 @@
     }
   }
 
-  // Ma DFA : même présentation et compteur dépliable que l’historique des abonnements.
+  // DFA personnelles : versements effectués pendant l’année civile en cours.
   let versionChargementDfaCompte = 0;
   function ajouterBlocDfaCompte(fields, adresse) {
     if (fields.querySelector("#lcdp-compte-dfa")) return;
@@ -1556,17 +1556,24 @@
     section.id = "lcdp-compte-dfa";
     section.className = "lcdp-box-formulaire";
     section.dataset.lcdpCompteSection = "dfa";
-    section.setAttribute("aria-labelledby","lcdp-mon-compte-titre-dfa");
+    section.setAttribute("aria-label","DFA personnelle cette année");
     section.innerHTML =
-      '<h2 id="lcdp-mon-compte-titre-dfa" class="lcdp-boxtext__title">Ma DFA</h2>' +
-      '<div class="lcdp-box-formulaire__fields">' +
+      '<div class="lcdp-box-champ-formulaire" data-lcdp-box-champ-formulaire>' +
         '<div class="lcdp-box-formulaire__options lcdp-box-formulaire__options--lecture">' +
-          '<div class="lcdp-boxtext__content"><span class="lcdp-box-champ-formulaire__label">Dernière DFA</span><span id="lcdp-compte-dfa-resume" class="lcdp-text-muted">–</span></div>' +
-          '<button type="button" id="lcdp-compte-dfa-compteur" class="lcdp-button--compteur" aria-expanded="false" aria-controls="lcdp-compte-dfa-liste" aria-label="Afficher l’historique des DFA" disabled><span id="lcdp-compte-dfa-nombre">–</span></button>' +
-          '<a id="lcdp-compte-dfa-attestation" class="lcdp-ui-badge--action" target="_blank" rel="noopener noreferrer" hidden>Attestation</a>' +
+          '<span class="lcdp-box-champ-formulaire__label">Ma DFA</span>' +
+          '<a id="lcdp-compte-dfa-action" class="lcdp-ui-badge--action">Nouvelle DFA</a>' +
         '</div>' +
-        '<div id="lcdp-compte-dfa-liste" class="lcdp-boxtext__content lcdp-box-formulaire__liste-depliee" data-lcdp-compte-relations-liste aria-live="polite" hidden></div>' +
+        '<div class="lcdp-box-formulaire__options lcdp-box-formulaire__options--lecture">' +
+          '<span class="lcdp-text-muted">DFA personnelle cette année</span>' +
+          '<div class="lcdp-box-formulaire__options">' +
+            '<span id="lcdp-compte-dfa-nombre" class="lcdp-pastille-compteur" aria-label="Nombre de DFA personnelles versées cette année">–</span>' +
+            '<button type="button" id="lcdp-compte-dfa-compteur" class="lcdp-button--repli" aria-expanded="true" aria-controls="lcdp-compte-dfa-liste" aria-label="Replier les DFA" disabled>−</button>' +
+          '</div>' +
+        '</div>' +
+        '<div id="lcdp-compte-dfa-liste" class="lcdp-box-formulaire__fields lcdp-box-formulaire__contenu-repliable" aria-live="polite"></div>' +
+        '<span id="lcdp-compte-dfa-resume" class="lcdp-text-muted" hidden></span>' +
       '</div>';
+    section.querySelector("#lcdp-compte-dfa-action").href=construireUrlMembre("/ESPACE-MEMBRE/dfa-membre.html?origine=mon-compte&vue=versement");
     if (adresse) fields.insertBefore(section, adresse);
     else {
       const club = fields.querySelector('[data-lcdp-compte-section="participation"]');
@@ -1574,18 +1581,38 @@
       else fields.appendChild(section);
     }
     const bouton=section.querySelector("#lcdp-compte-dfa-compteur");
-    const liste=section.querySelector("#lcdp-compte-dfa-liste");
     bouton.addEventListener("click",()=>{
-      if(bouton.disabled)return;
-      liste.hidden=!liste.hidden;
-      bouton.setAttribute("aria-expanded",String(!liste.hidden));
+      if(!bouton.disabled)basculerDfaCompte(section,bouton.getAttribute("aria-expanded")!=="true");
     });
   }
 
+  function basculerDfaCompte(section, ouvert) {
+    const bouton=section.querySelector("#lcdp-compte-dfa-compteur");
+    const liste=section.querySelector("#lcdp-compte-dfa-liste");
+    liste.hidden=!ouvert;
+    liste.inert=!ouvert;
+    bouton.textContent=ouvert?"−":"+";
+    bouton.setAttribute("aria-expanded",String(ouvert));
+    bouton.setAttribute("aria-label",ouvert?"Replier les DFA":"Déployer les DFA");
+  }
+
+  function dateVersementDfaCompte(dfa) {
+    return new Intl.DateTimeFormat("fr-FR",{timeZone:"Europe/Paris",day:"2-digit",month:"2-digit",year:"numeric"}).format(new Date(dfa.datepaiement));
+  }
+
+  function montantDfaCompte(dfa) {
+    return new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR"}).format(dfa.montantCentimes/100);
+  }
+
   function libelleDfaCompte(dfa) {
-    const date = new Intl.DateTimeFormat("fr-FR",{timeZone:"Europe/Paris",day:"2-digit",month:"2-digit",year:"numeric"}).format(new Date(dfa.datepaiement));
-    const montant = new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR"}).format(dfa.montantCentimes/100);
-    return date + " · " + montant;
+    return dateVersementDfaCompte(dfa)+" · "+montantDfaCompte(dfa);
+  }
+
+  function filtrerDfaAnneeCompte(dotations, maintenant=new Date()) {
+    const annee=new Intl.DateTimeFormat("fr-FR",{timeZone:"Europe/Paris",year:"numeric"});
+    const courante=annee.format(maintenant);
+    return dotations.filter(dfa=>annee.format(new Date(dfa.datepaiement))===courante)
+      .sort((a,b)=>Date.parse(b.datepaiement)-Date.parse(a.datepaiement)||b.iddfa.localeCompare(a.iddfa));
   }
 
   function raccorderAttestationDfaCompte(lien, dfa) {
@@ -1605,15 +1632,12 @@
     const bouton=section.querySelector("#lcdp-compte-dfa-compteur");
     const nombre=section.querySelector("#lcdp-compte-dfa-nombre");
     const liste=section.querySelector("#lcdp-compte-dfa-liste");
-    const attestation=section.querySelector("#lcdp-compte-dfa-attestation");
     resume.textContent="Chargement…";
-    resume.classList.add("lcdp-text-muted");
+    resume.hidden=false;
     nombre.textContent="–";
     bouton.disabled=true;
-    bouton.setAttribute("aria-expanded","false");
-    liste.hidden=true;
     liste.replaceChildren();
-    raccorderAttestationDfaCompte(attestation,null);
+    basculerDfaCompte(section,true);
     try {
       if(!ENDPOINT_MON_COMPTE_MEMBRE)throw Error("Service DFA non configuré.");
       const r=await fetch(ENDPOINT_MON_COMPTE_MEMBRE+"/dfa",{credentials:"include",cache:"no-store",signal:AbortSignal.timeout(15000),headers:{Accept:"application/json"}});
@@ -1623,36 +1647,45 @@
       if(version!==versionChargementDfaCompte)return;
       const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
       if(d.dotations.some(x=>!uuid.test(x?.iddfa||"")||!Number.isFinite(Date.parse(x.datepaiement))||!Number.isSafeInteger(x.montantCentimes)||typeof x.attestationDisponible!=="boolean"))throw Error("Historique DFA invalide.");
-      const dotations=d.dotations.slice().sort((a,b)=>Date.parse(b.datepaiement)-Date.parse(a.datepaiement)||b.iddfa.localeCompare(a.iddfa));
-      if(!dotations.length){resume.textContent="–";return;}
-      resume.classList.remove("lcdp-text-muted");
-      resume.textContent=libelleDfaCompte(dotations[0]);
-      nombre.textContent=libelleCompteurCompte(dotations.length);
-      bouton.disabled=false;
-      raccorderAttestationDfaCompte(attestation,dotations[0]);
-      const ul=document.createElement("ul");
-      ul.className="lcdp-boxtext__content";
+      const dotations=filtrerDfaAnneeCompte(d.dotations);
+      nombre.textContent=String(dotations.length);
+      if(!dotations.length){resume.textContent="Aucune DFA versée cette année";return;}
+      const fragment=await chargerFragmentObjet("/HTMLBASE/04-card-dfa.html?v=20261203-cartes-standard-v1");
+      if(version!==versionChargementDfaCompte)return;
+      const modele=fragment.querySelector("template[data-lcdp-card-dfa-produit]");
+      if(!modele?.content.firstElementChild)throw Error("Carte DFA indisponible.");
+      const cartes=document.createDocumentFragment();
       for(const dfa of dotations){
-        const li=document.createElement("li"),ligne=document.createElement("div"),texte=document.createElement("span");
-        ligne.className="lcdp-box-formulaire__options lcdp-box-formulaire__options--lecture";
-        texte.className="lcdp-text-strong-left";
-        texte.textContent=libelleDfaCompte(dfa);
-        ligne.appendChild(texte);
+        const carte=modele.content.firstElementChild.cloneNode(true);
+        const montant=carte.querySelector("[data-lcdp-card-dfa-montant]");
+        const date=carte.querySelector("[data-lcdp-card-dfa-attribution]");
+        const label=date?.previousElementSibling;
+        if(!montant||!date||!label)throw Error("Carte DFA incomplète.");
+        montant.textContent=montantDfaCompte(dfa);
+        label.textContent="Versement";
+        date.textContent=dateVersementDfaCompte(dfa);
         const lien=document.createElement("a");
         lien.className="lcdp-ui-badge--action";
         lien.textContent="Attestation";lien.target="_blank";lien.rel="noopener noreferrer";
         raccorderAttestationDfaCompte(lien,dfa);
-        if(!lien.hidden)ligne.appendChild(lien);
+        if(!lien.hidden)montant.closest(".lcdp-box-card-produit__ligne").appendChild(lien);
         else {
-          const detail=document.createElement("span");detail.className="lcdp-text-muted";detail.textContent="Attestation indisponible";ligne.appendChild(detail);
+          const detail=document.createElement("span");
+          detail.className="lcdp-text-muted";
+          detail.textContent="Attestation indisponible";
+          montant.closest(".lcdp-box-card-produit__ligne").appendChild(detail);
         }
-        li.appendChild(ligne);ul.appendChild(li);
+        cartes.appendChild(carte);
       }
-      liste.replaceChildren(ul);
+      liste.replaceChildren(cartes);
+      resume.hidden=true;
+      bouton.disabled=false;
+      basculerDfaCompte(section,true);
     } catch (error) {
       if(version!==versionChargementDfaCompte)return;
       console.error("Historique DFA indisponible :",error);
       resume.textContent="Impossible de charger les DFA.";
+      resume.hidden=false;
       nombre.textContent="–";
       bouton.disabled=true;
     }
