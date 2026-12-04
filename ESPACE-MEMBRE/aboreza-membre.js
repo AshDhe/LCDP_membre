@@ -1327,6 +1327,7 @@
       const anneeBienfaiteur=offre.dateDebut.slice(0,4);
       const engagement=(offre.reprise?.statutBon==='transmis'&&offre.reprise?.engagement)||"Je déclare répondre aux conditions d’inscription en qualité de membre bienfaiteur du club La Clé du Parc.\n\nMon inscription implique la souscription d’un abonnement permanent PASSION (1A) du 1er janvier au 31 décembre "+anneeBienfaiteur+" (12 mois), sans possibilité de rétractation, ainsi que le versement d’une dotation financière annuelle (DFA) personnelle de 150 € pour l’année "+anneeBienfaiteur+".";
       let accepte=true,bonCommande=offre.reprise||null,preparationEnCours=false;
+      let informerReprise=Boolean(offre.reprise);
       const figerIdentite=bon=>{
         const i=bon?.identite;
         if(!i||!['nom','prenom','email','adresse1','adresse2','adresse3'].every(k=>typeof i[k]==='string'))throw Error('Identité du bon de commande indisponible.');
@@ -1638,6 +1639,19 @@
           });
           actions.replaceChildren(annuler,payer);
           actualiser();
+          if(informerReprise){
+            informerReprise=false;
+            const workflow=fields.closest('[data-lcdp-box-workflow-commande]');
+            window.requestAnimationFrame(async()=>{
+              if(!fields.isConnected)return;
+              const inertInitial=workflow?.inert;
+              if(workflow)workflow.inert=true;
+              try{
+                await bridge()?.informer?.('Vous avez une commande en cours.',{titre:'Information',libelleBouton:'OK'});
+              }catch(e){console.error('Information de reprise indisponible :',e);}
+              finally{if(workflow)workflow.inert=inertInitial;}
+            });
+          }
         }}
       ];
       function afficherRecapitulatif(fields,actualiser){
