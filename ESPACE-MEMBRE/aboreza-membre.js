@@ -1357,17 +1357,7 @@
       const statutModification=parent=>{
         const statut=elem('p','lcdp-box-formulaire__note lcdp-commande-confirmation-statut');
         statut.setAttribute('role','status');statut.hidden=true;parent.append(statut);
-        return (texte,enCours=false)=>{
-          statut.replaceChildren();
-          statut.classList.toggle('lcdp-commande-confirmation-statut--attente',enCours);
-          if(enCours){
-            const spinner=creerSpinnerAboReza();
-            spinner.classList.add('lcdp-picto--attente-32');
-            statut.append(spinner);
-          }
-          statut.append(document.createTextNode(texte));
-          statut.hidden=!texte;
-        };
+        return texte=>{statut.textContent=texte;statut.hidden=!texte;};
       };
       const modifier=async(bouton,action,actualiser,statut)=>{
         if(modificationEnCours)return;
