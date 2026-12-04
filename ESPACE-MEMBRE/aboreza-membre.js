@@ -1329,6 +1329,7 @@
         annuler.addEventListener('click',()=>finir(null));
         actions.replaceChildren(annuler,suivant);
       };
+      let indexChampConsultation=0;
       const liste=(fields,lignes)=>{
         const groupe=elem('div','lcdp-box-formulaire__fields');
         fields.append(groupe);
@@ -1337,9 +1338,14 @@
           const zone=champ.querySelector('[data-lcdp-champ-label-zone]');
           const controle=champ.querySelector('[data-lcdp-champ-control]');
           if(!zone||!controle)throw Error('Champ de formulaire propriétaire incomplet.');
-          const libelle=elem('span','lcdp-box-champ-formulaire__label',nom);
-          const lecture=elem('span','lcdp-box-champ-formulaire__lecture');
-          lecture.append(elem('strong','',valeur));
+          const id='lcdp-commande-lecture-'+(++indexChampConsultation);
+          const libelle=elem('label','lcdp-box-champ-formulaire__label',nom);
+          libelle.htmlFor=id;
+          const lecture=elem('output','lcdp-box-champ-formulaire__lecture');
+          lecture.id=id;
+          lecture.setAttribute('aria-readonly','true');
+          lecture.value=valeur;
+          champ.classList.add('lcdp-box-champ-formulaire--lecture','lcdp-box-champ-formulaire--lecture-seule-info');
           zone.append(libelle);
           if(action)zone.append(action);
           controle.append(lecture);
@@ -1463,11 +1469,8 @@
         };
         [...adresse.children].forEach((champ,i)=>{
           champ.querySelector('[data-lcdp-champ-label-zone]')?.remove();
-          const lecture=elem('output','lcdp-box-champ-formulaire__lecture');
+          const lecture=champ.querySelector('.lcdp-box-champ-formulaire__lecture');
           lecture.setAttribute('aria-label',libellesAdresse[i]);
-          lecture.setAttribute('aria-readonly','true');
-          champ.classList.add('lcdp-box-champ-formulaire--lecture','lcdp-box-champ-formulaire--lecture-seule-info');
-          champ.querySelector('.lcdp-box-champ-formulaire__lecture').replaceWith(lecture);
         });
         afficherAdresse();
         if(modifiable){
