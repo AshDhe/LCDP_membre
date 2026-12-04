@@ -38,10 +38,7 @@
     }
 
     try {
-      const facture = await chargerFacture(orderid);
-      await afficherFactureA4(racine, facture);
-
-      document.title = "Facture " + (facture?.orderid || orderid) + " - La Clé du Parc";
+      await window.LCDP_DOCUMENT_FINANCIER.ouvrir(racine, "facture", orderid);
 
     } catch (error) {
       console.error("Erreur facture abonnement :", error);
