@@ -1616,6 +1616,32 @@
     if (!lien.hidden) {
       lien.href = ENDPOINT_MON_COMPTE_MEMBRE + "/dfa/attestation?iddfa=" + encodeURIComponent(dfa.iddfa);
       lien.setAttribute("aria-label","Consulter l’attestation de versement du " + libelleDfaCompte(dfa));
+      lien.removeAttribute("target");
+      lien.addEventListener("click", async event => {
+        event.preventDefault();
+        if (lien.getAttribute("aria-busy") === "true") return;
+        lien.setAttribute("aria-busy","true");
+        try {
+          if (!window.LCDP_ATTESTATION_DFA) throw Error("Objet attestation indisponible.");
+          const [reponse,fragment] = await Promise.all([
+            fetch(lien.href,{credentials:"include",cache:"no-store",signal:AbortSignal.timeout(15000),headers:{Accept:"text/html"}}),
+            chargerFragmentObjet("/HTMLBASE/04-attestation-dfa.html?v=20261204-dfa-document-v1")
+          ]);
+          if(reponse.status===401){redirigerConnexionMembre("inactive");return;}
+          if(!reponse.ok)throw Error("Attestation archivée indisponible.");
+          await window.LCDP_ATTESTATION_DFA.ouvrir({
+            html:await reponse.text(),dfa,fragment,
+            slot:document.getElementById("lcdp-lightbox-slot"),
+            urlObjet:construireUrlObjet,
+            afficherErreur:afficherAlerte
+          });
+        } catch(error) {
+          console.error("Attestation DFA :",error);
+          await afficherAlerte(error?.message||"Impossible de consulter l’attestation.");
+        } finally {
+          lien.removeAttribute("aria-busy");
+        }
+      });
     }
   }
 
