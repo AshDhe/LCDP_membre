@@ -150,11 +150,11 @@
       : messageDefaut;
   }
 
-  async function chargerFragmentObjet(chemin) {
+  async function chargerFragmentObjet(chemin, cache = "no-cache") {
     const reponse = await fetch(construireUrlObjet(chemin), {
       method: "GET",
       credentials: "omit",
-      cache: "no-cache"
+      cache
     });
 
     if (!reponse.ok) {
@@ -1298,10 +1298,18 @@
           : null
     };
 
-    await completerContexteInviterBurger(contexte);
-
+    // Mon compte charge le contexte et le fragment en parallèle ; les autres pages gardent leur fonctionnement.
+    let fragment;
+    if (options.chargementParallele === true) {
+      [, fragment] = await Promise.all([
+        completerContexteInviterBurger(contexte),
+        chargerFragmentObjet("/HTMLBASE/02-menu-burger.html", "default")
+      ]);
+    } else {
+      await completerContexteInviterBurger(contexte);
+      fragment = await chargerFragmentObjet("/HTMLBASE/02-menu-burger.html");
+    }
     // Conserver le bouton déjà visible jusqu’à ce que le nouveau menu soit prêt.
-    const fragment = await chargerFragmentObjet("/HTMLBASE/02-menu-burger.html");
     slot.replaceChildren(fragment);
 
     const boutonBurger = slot.querySelector("[data-lcdp-burger-button]");
