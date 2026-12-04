@@ -23,18 +23,29 @@
       const base = String(c.objetBaseUrl || c.OBJET_BASE || 
         (String(c.publicBaseUrl || c.PUBLIC_BASE || '').replace(/\/+$/, '') + '/OBJET')).replace(/\/+$/, '');
       window.LCDP_urlObjet = typeof c.objetUrl === 'function' ? c.objetUrl : (p => base + '/' + p.replace(/^\/+/, ''));
-      for (const path of ['/CSSBASE/lcdp-central-mobile-first.css?v=187d777edcab9a9713bbf87001711980de61610e']) {
+      window.LCDP_paiementCssPret = new Promise(resolve => {
         const link = document.createElement('link');
-        link.rel = 'stylesheet'; link.href = window.LCDP_urlObjet(path); document.head.appendChild(link);
-      }
+        link.rel = 'stylesheet';
+        link.href = window.LCDP_urlObjet('/CSSBASE/lcdp-central-mobile-first.css?v=1422c8b06a7f8fa48501da96721d54a965873967');
+        link.onload = () => resolve(true);
+        link.onerror = () => resolve(false);
+        document.head.appendChild(link);
+      });
     })();
   </script>
   <script defer src="https://js.stripe.com/endive/stripe.js"></script>
   <script defer src="./origine-commande.js?v=20261203-v1"></script>
-  <script defer src="./paiement-stripe-membre.js?v=dfa695e0a7341e19badd23e000e57e098299d71e"></script>
+  <script defer src="./paiement-stripe-membre.js?v=fb99acaaa7aad21f2bca88ad015f49593f1fb66e"></script>
 </head>
 <body data-lcdp-suivi-vt-abo="vt-paiement-stripe-membre" class="lcdp-app-page lcdp-page-reserver lcdp-stripe-page">
-  <div class="lcdp-app-wrapper lcdp-app-wriper--sans" data-lcdp-tunnel>
+  <div id="paiement-attente" class="lcdp-attente-plein-ecran" role="status" aria-live="polite" aria-label="Chargement du paiement sécurisé">
+    <div class="lcdp-loading-spinner" aria-hidden="true">
+      <svg class="lcdp-loading-spinner__track" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3"></circle></svg>
+      <svg class="lcdp-loading-spinner__arc" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-dasharray="100" stroke-dashoffset="75" stroke-linecap="round" stroke-width="3"></circle></svg>
+      <span class="lcdp-loading-spinner__dot"></span>
+    </div>
+  </div>
+  <div class="lcdp-app-wrapper lcdp-app-wriper--sans" data-lcdp-tunnel id="paiement-tunnel" aria-busy="true" inert hidden>
     <main class="lcdp-stripe lcdp-site-main" aria-labelledby="paiement-titre">
     <div id="paiement-bandeau-slot"></div>
     <section class="lcdp-stripe__corps">
