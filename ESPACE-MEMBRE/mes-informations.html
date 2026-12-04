@@ -97,11 +97,11 @@
         "/CSSBASE/lcdp-formulaire.css?v=20261204-moncompte-v1",
         "/CSSBASE/lcdp-filtre.css?v=20261204-moncompte-v1",
         "/CSSBASE/lcdp-box-texte.css?v=20261204-moncompte-v1",
-        "/CSSBASE/lcdp-image.css?v=20261204-moncompte-v1",
+        "/CSSBASE/lcdp-image.css?v=20261204-selfie-generique-v2",
         "/CSSBASE/lcdp-objets-specifiques.css?v=20261203-wrapper-tunnels-v1",
         "/CSSBASE/lcdp-planning.css?v=20261204-moncompte-v1",
         "/CSSBASE/lcdp-bouton-lien-picto.css?v=20261204-moncompte-v1",
-        "/CSSBASE/moncompte.css?v=20261204-extraction-v1",
+        "/CSSBASE/moncompte.css?v=20261204-dedoublonnage-v2",
       ];
 
       feuillesCssObjet.forEach((chemin) => {
@@ -116,7 +116,7 @@
 </head>
 
 <body data-lcdp-suivi-compte="compte-mes-informations" class="lcdp-page-mon-compte lcdp-app-page lcdp-formulaire-unifie">
-  <div class="lcdp-attente-plein-ecran" id="lcdp-mon-compte-attente-initiale" role="status" aria-label="Chargement de mon compte">
+  <div class="lcdp-attente-plein-ecran lcdp-attente-arrivee--masque-page" id="lcdp-mon-compte-attente-initiale" role="status" aria-label="Chargement de mon compte">
     <div class="lcdp-loading-spinner" aria-hidden="true">
       <svg class="lcdp-loading-spinner__track" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"></circle></svg>
       <svg class="lcdp-loading-spinner__arc" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="100" stroke-dashoffset="75"></circle></svg>
@@ -162,6 +162,6 @@
 
   <script src="./alerte-planifier-formulaire.js?v=20261126-ig-express-v1"></script>
   <script>document.write('<script src="' + window.SITE_CONFIG.objetUrl('/JSBASE/04-controle-statut.js?v=20261203-v2') + '"><\/script>');</script>
-  <script src="./mes-informations.js?v=20261204-action-abonnement-controles-v9"></script>
+  <script src="./mes-informations.js?v=20261204-selfie-generique-v10"></script>
 </body>
 </html>
