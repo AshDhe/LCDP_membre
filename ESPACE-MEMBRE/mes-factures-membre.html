@@ -82,6 +82,8 @@
         "/CSSBASE/cssbase.css",
         "/CSSBASE/lcdp-central-mobile-first.css?v=20261204-factures-cards-v1",
         "/CSSBASE/lcdp-navigation-onglets.css",
+        "/CSSBASE/facture.css?v=20261204-dfa-logique-v1",
+        "/CSSBASE/avoir.css?v=20261204-dfa-logique-v1",
 
 
       ].forEach((path) => {
@@ -176,6 +178,7 @@
     })();
   </script>
 
-  <script src="./mes-factures-membre.js?v=20261204-archive-a4-v3"></script>
+  <script>document.write('<script src="' + window.LCDP_urlObjet('/JSBASE/04-document-financier.js?v=20261204-dfa-logique-v1') + '"><\/script>');</script>
+  <script src="./mes-factures-membre.js?v=20261204-dfa-logique-v1"></script>
 </body>
 </html>
