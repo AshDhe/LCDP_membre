@@ -1006,8 +1006,8 @@
       });
       const data=await reponse.json();
       if(!reponse.ok||data?.ok!==true||!Array.isArray(data.offres))throw Error('Offres indisponibles.');
-      const o=data.offres?.find(o=>o.groupeabo==='1A');
-      if(!o||o.nomabo.toUpperCase()!==offre.nom||centimesBienfaiteur(o.prixabottc)!==offre.prix)throw Error('Le détail de cette offre est indisponible.');
+      const o=data.offres?.find(o=>o.groupeabo===offre.codeTarif);
+      if(!o||o.nomabo.toUpperCase()!==offre.nomTarif.toUpperCase()||centimesBienfaiteur(o.prixabottc)!==offre.prix)throw Error('Le détail de cette offre est indisponible.');
       dialogue=await lireObjet('/HTMLBASE/02-dialogue-reference-information.html','[data-lcdp-dialogue-reference="information"]');
       const titre=dialogue.querySelector('[data-lcdp-dialogue-titre]');
       const message=dialogue.querySelector('[data-lcdp-dialogue-message]');
@@ -1019,7 +1019,7 @@
       dialogue.querySelector('.lcdp-dialogue-ref__icone')?.remove();
       titre.textContent='Détail de votre abonnement';
       const ligne=await window.LCDP_creerCardAboStandardDetail(o,{
-        code:'1A',duree:'12 mois',debut:periodeBienfaiteur(offre),detail:'Paiement en 1X',avecSouscription:false
+        code:offre.codeTarif,duree:offre.duree+' mois',debut:periodeBienfaiteur(offre),detail:'Paiement en 1X',avecSouscription:false
       });
       const contenu=elem('div','lcdp-offre-abonnement');
       const note=elem('p','lcdp-box-formulaire__note lcdp-box-formulaire__note--after-control');
@@ -1062,13 +1062,16 @@
   async function lireOffreBienfaiteur(){
     const reponse=await api('/bienfaiteur');
     const q=reponse.reprise||reponse.devis;
-    if(!q||Number(q.dfaCentimes)!==15000||Number(q.tauxTva)!==10||!Number.isFinite(Number(q.prixAbonnementTtc))||Number(q.prixAbonnementTtc)<=0||!Array.isArray(q.options)||q.options.length!==0||!/^\d{4}-01-01$/.test(q.dateDebut)||q.dateFin!==q.dateDebut.slice(0,4)+'-12-31')
+    if(!q||Number(q.dfaCentimes)!==15000||Number(q.tauxTva)!==10||!Number.isFinite(Number(q.prixAbonnementTtc))||Number(q.prixAbonnementTtc)<=0||!Array.isArray(q.options)||q.options.length!==0||!/^\d{4}-0[123]-01$/.test(q.dateDebut)||q.dateFin!==q.dateDebut.slice(0,4)+'-12-31')
       throw Error('L’offre bienfaiteur est indisponible.');
+    const mois=Number(q.dateDebut.slice(5,7)),duree=13-mois;
+    const formule=duree+'M',codeTarif=formule==='12M'?'1A':formule;
+    if(q.formule!=null&&q.formule!==formule)throw Error('Formule bienfaiteur incohérente.');
     const prix=centimesBienfaiteur(q.prixAbonnementTtc);
     if(reponse.reprise&&(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(q.idpanier||'')||Number(q.totalCentimes)!==prix+15000||!/^LCDP-\d{6}-[A-F0-9]{12}-[1-9]\d*$/.test(q.numeroCommande||'')))
       throw Error('La commande bienfaiteur est à vérifier.');
     if(!reponse.reprise&&typeof reponse.codeRequis!=='boolean')throw Error('Le contrôle du code de souscription est indisponible.');
-    return {dateDebut:q.dateDebut,dateFin:q.dateFin,prix,nom:'PASSION',tauxTva:Number(q.tauxTva),dfa:15000,reprise:reponse.reprise||null,codeRequis:!reponse.reprise&&reponse.codeRequis===true,codeSouscription:null};
+    return {dateDebut:q.dateDebut,dateFin:q.dateFin,prix,nom:'PASSION',nomTarif:q.nomabo||(formule==='12M'?'PASSION':'PASSION '+formule),formule,codeTarif,duree,tauxTva:Number(q.tauxTva),dfa:15000,reprise:reponse.reprise||null,codeRequis:!reponse.reprise&&reponse.codeRequis===true,codeSouscription:null};
   }
   // Réutilisation du dialogue CHOIX et du champ générique, sans nouvelle CSS.
   async function demanderCodeSouscriptionBienfaiteur(){
@@ -1374,7 +1377,7 @@
       const ht=Math.round(offre.prix*100/(100+offre.tauxTva)),tva=offre.prix-ht;
       const reference=offre.reprise?.idpanier||crypto.randomUUID();
       const anneeBienfaiteur=offre.dateDebut.slice(0,4);
-      const engagement=(offre.reprise?.statutBon==='transmis'&&offre.reprise?.engagement)||"Je déclare répondre aux conditions d’inscription en qualité de membre bienfaiteur du club La Clé du Parc. Mon inscription implique la souscription d’un abonnement permanent PASSION (1A) du 1er janvier au 31 décembre "+anneeBienfaiteur+" (12 mois), sans possibilité de rétractation, ainsi que le versement d’une dotation financière annuelle (DFA) personnelle de 150 € pour l’année "+anneeBienfaiteur+".";
+      const engagement=(offre.reprise?.statutBon==='transmis'&&offre.reprise?.engagement)||"Je déclare répondre aux conditions d’inscription en qualité de membre bienfaiteur du club La Clé du Parc. Mon inscription implique la souscription d’un abonnement permanent PASSION ("+offre.codeTarif+") du 1er "+['janvier','février','mars'][12-offre.duree]+" au 31 décembre "+anneeBienfaiteur+" ("+offre.duree+" mois), sans possibilité de rétractation, ainsi que le versement d’une dotation financière annuelle (DFA) personnelle de 150 € pour l’année "+anneeBienfaiteur+".";
       let accepte=true,bonCommande=offre.reprise||null,preparationEnCours=false;
       let informerReprise=Boolean(offre.reprise);
       const figerIdentite=bon=>{
@@ -1532,7 +1535,7 @@
       const carteAbonnement=(parent,miseEnAvant=false,avecDetail=false)=>{
         const carte=modeleAbonnement.cloneNode(true);
         carte.classList.toggle('lcdp-box-card-abo-souscrit--mise-en-avant',miseEnAvant);
-        carte.querySelector('[data-lcdp-card-abonnement-type]').textContent=offre.nom+' (1A) – 1 an';
+        carte.querySelector('[data-lcdp-card-abonnement-type]').textContent=offre.nom+' ('+offre.codeTarif+') – '+offre.duree+' mois';
         carte.querySelector('[data-lcdp-card-abonnement-periode]').textContent=periodeBienfaiteur(offre);
         const detail=carte.querySelector('[data-lcdp-card-abonnement-detail]');
         detail.hidden=!avecDetail;
@@ -1593,18 +1596,6 @@
       const etapes=[
         {titre:'BÉNÉFICIAIRE',actionPrincipale:'confirmer',installer:(fields,actions,finir)=>{
           fields.classList.add('lcdp-commande-confirmations');
-          const rubriqueCode=ajouterRubrique(fields,'CODE DE SOUSCRIPTION');
-          const champCode=modeleChamp.cloneNode(true);
-          const zoneCode=champCode.querySelector('[data-lcdp-champ-label-zone]');
-          const controleCode=champCode.querySelector('[data-lcdp-champ-control]');
-          if(!zoneCode||!controleCode)throw Error('Champ de souscription indisponible.');
-          const libelleCode=elem('label','lcdp-box-champ-formulaire__label','Votre code d’accès au formulaire');
-          const codeSouscription=elem('input','lcdp-box-champ-formulaire__input');
-          codeSouscription.id='lcdp-code-souscription-bienfaiteur';
-          codeSouscription.type='text';codeSouscription.maxLength=256;codeSouscription.required=true;
-          codeSouscription.autocomplete='off';codeSouscription.spellcheck=false;
-          libelleCode.htmlFor=codeSouscription.id;
-          zoneCode.append(libelleCode);controleCode.append(codeSouscription);rubriqueCode.groupe.append(champCode);
           const beneficiaire=ajouterRubrique(fields,'BÉNÉFICIAIRE');
           cartesBeneficiaire(beneficiaire.groupe,true,()=>actualiser(),beneficiaire.heading);
           const c1=confirmation(beneficiaire.groupe,"Je confirme l’exactitude de ces informations.");
@@ -1630,7 +1621,6 @@
           indication.append(texteIndication);actions.after(indication);
           const actualiser=()=>{
             const messages=[];
-            if(!codeSouscription.value.trim())messages.push('Vous devez renseigner votre code de souscription.');
             if(!adresseValide())messages.push('Vous devez renseigner votre adresse de facturation.');
             if(!etatCivilSynchronise())messages.push('Vous devez enregistrer votre état civil.');
             if(!cases.every(c=>c.checked))messages.push('Vous devez accepter toutes les confirmations.');
@@ -1638,7 +1628,6 @@
             annuler.disabled=preparationEnCours;
             texteIndication.textContent=messages.join(' ');indication.hidden=!messages.length;
           };
-          codeSouscription.addEventListener('input',actualiser);
           cases.forEach(c=>c.addEventListener('change',actualiser));
           annuler.textContent='Annuler';
           annuler.addEventListener('click',()=>{if(!annuler.disabled)finir(null);});
@@ -1647,7 +1636,7 @@
             preparationEnCours=true;actualiser();
             try{
               const r=await api('/bienfaiteur/preparer','POST',{
-                demandeId:reference,totalCentimes:total,identite:{...identite},confirmations:cases.map(c=>c.checked),codeSouscription:codeSouscription.value,codeSouscription:offre.codeSouscription
+                demandeId:reference,totalCentimes:total,identite:{...identite},confirmations:cases.map(c=>c.checked),codeSouscription:offre.codeSouscription
               });
               const b=r.bon;
               if(b?.idpanier!==reference||Number(b.totalCentimes)!==total||!/^LCDP-\d{6}-[A-F0-9]{12}-[1-9]\d*$/.test(b.numeroCommande||''))throw Error('Numéro de commande non confirmé.');
