@@ -1268,7 +1268,7 @@ form.dataset.lcdpTransmissionDaEnCours =
       retirerAttenteDa();
 
       const confirmationLue = await afficherAlerteDa(
-        "Votre demande de DA est à l’étude. Nous vous tenons informé(e).",
+        "Merci pour votre demande. Nous vous tenons informé(e).",
         {
           profil: "information",
           titre: "Demande de DA envoyée",
