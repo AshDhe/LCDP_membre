@@ -114,8 +114,11 @@
       ...options
     });
     const donnees = await reponse.json().catch(() => null);
-    if (!reponse.ok || !donnees?.ok)
+    if (!reponse.ok || !donnees?.ok) {
+      if (donnees?.code === 'RETENUE_EXPIREE')
+        throw new Error('Votre panier de commande a expiré.');
       throw new Error(donnees?.message || 'Le service Paiement est indisponible.');
+    }
     return donnees;
   }
 
