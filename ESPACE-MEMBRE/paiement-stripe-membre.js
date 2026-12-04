@@ -14,10 +14,10 @@
   const erreur = el('paiement-erreur');
   const fmtEuro = new Intl.NumberFormat('fr-FR', {style:'currency', currency:'EUR'});
   const logoUrl = typeof window.LCDP_urlObjet === 'function'
-    ? window.LCDP_urlObjet('/IMAG/LOGO/logo-bouton-navigation-76.webp') : '';
+    ? window.LCDP_urlObjet('/IMAG/LOGO/logo-bandeau-2.webp') : '';
   if (logoUrl) {
     const logo = el('logo-lcdp');
-    logo.addEventListener('load', () => { logo.hidden = false; el('logo-attente').hidden = true; }, {once:true});
+    logo.addEventListener('load', () => { logo.hidden = false; }, {once:true});
     logo.src = logoUrl;
   }
   function afficherErreur(message) { erreur.textContent = message || 'Paiement indisponible.'; erreur.hidden = false; }
@@ -89,6 +89,65 @@
     const nombre = Number(valeur);
     return Number.isFinite(nombre) ? fmtEuro.format(nombre) : 'Non disponible';
   }
+  function afficherTitreBienfaiteur() {
+    el('paiement-titre').textContent = 'Membre bienfaiteur';
+    el('paiement-sous-titre').hidden = false;
+    el('description-commande').hidden = true;
+    const numero = el('bienfaiteur-numero-bon');
+    if (!numero.contains(el('numero-commande'))) numero.append(el('numero-commande'));
+    numero.hidden = false;
+    el('paiement-resume').hidden = true;
+    lienDetails.hidden = true;
+    details.hidden = true;
+  }
+  async function chargerCarte(nom, selecteur) {
+    const url = window.LCDP_urlObjet('/HTMLBASE/' + nom);
+    const reponse = await fetch(url, {cache:'no-cache'});
+    if (!reponse.ok) throw new Error('Carte de commande indisponible.');
+    const doc = new DOMParser().parseFromString(await reponse.text(),'text/html');
+    const modele = doc.querySelector(selecteur);
+    if (!modele) throw new Error('Carte de commande incomplète.');
+    return (modele.tagName === 'TEMPLATE' ? modele.content.firstElementChild : modele).cloneNode(true);
+  }
+  async function afficherCartesBienfaiteur(panier,devis,commande) {
+    const [abo,dfa,prix,paiement] = await Promise.all([
+      chargerCarte('04-card-abo-souscrit.html?v=20261203-card-abo-v3','[data-lcdp-box-card-abo-souscrit]'),
+      chargerCarte('04-card-dfa.html?v=20261203-cartes-standard-v1','template[data-lcdp-card-dfa-produit]'),
+      chargerCarte('04-card-prix.html?v=20261203-cartes-produits-v2','[data-lcdp-box-card-prix]'),
+      chargerCarte('04-card-paiement.html?v=20261203-cartes-produits-v2','[data-lcdp-box-card-paiement]')
+    ]);
+    const format = new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',minimumFractionDigits:0,maximumFractionDigits:2});
+    const debut = String(panier.dateDebut || '');
+    const fin = String(panier.dateFin || '');
+    const annee = debut.slice(0,4);
+    if (!/^\d{4}-01-01$/.test(debut) || fin !== annee+'-12-31') throw new Error('Période annuelle non confirmée.');
+    const marchand = Math.round(Number(devis.montantMarchandTtc)*100);
+    const taux = Number(devis.tauxTva);
+    const donation = Number(devis.dfaCentimes);
+    const total = Math.round(Number(commande.premiereEcheanceTtc)*100);
+    if (![marchand,taux,donation,total].every(Number.isFinite) || taux !== 10 || donation !== 15000 || marchand + donation !== total)
+      throw new Error('Ventilation de la commande non confirmée.');
+    const ht = Math.round(marchand*100/(100+taux)), tva = marchand-ht;
+    const remplir = (carte,selecteur,valeur) => {const node=carte.querySelector(selecteur); if(!node)throw new Error('Carte de commande incomplète.');node.textContent=valeur;};
+    remplir(abo,'[data-lcdp-card-abonnement-type]','PASSION (1A) – 1 an');
+    remplir(abo,'[data-lcdp-card-abonnement-periode]','Du 1er janvier au 31 décembre '+annee);
+    abo.querySelector('[data-lcdp-card-abonnement-detail]').hidden=true;
+    remplir(dfa,'[data-lcdp-card-dfa-montant]',format.format(donation/100));
+    remplir(dfa,'[data-lcdp-card-dfa-attribution]',annee);
+    prix.classList.add('lcdp-box-card-prix--total');
+    remplir(prix,'[data-lcdp-card-prix-ttc-label]','Total TTC à payer');
+    const montant=prix.querySelector('[data-lcdp-card-prix-ttc]');
+    const fort=document.createElement('strong');fort.textContent=format.format(total/100);montant.replaceChildren(fort);
+    remplir(prix,'[data-lcdp-card-prix-tva-label]','TVA '+taux+' %');
+    remplir(prix,'[data-lcdp-card-prix-tva]',format.format(tva/100));
+    remplir(prix,'[data-lcdp-card-prix-ht-label]','Total HT');
+    remplir(prix,'[data-lcdp-card-prix-ht]',format.format((ht+donation)/100));
+    remplir(paiement,'[data-lcdp-card-paiement-echeance]','Paiement 1x à la commande');
+    const conteneur=el('bienfaiteur-cartes');
+    conteneur.replaceChildren(abo,dfa,prix,paiement);
+    conteneur.hidden=false;
+    afficherTitreBienfaiteur();
+  }
   async function chargerDetailCommande() {
     const [rp, rd, re] = await Promise.all([
       fetch(String(config.workerAboRezaUrl || config.WORKER_ABOREZA_URL ||
@@ -148,8 +207,8 @@
       ajouterLigneDetail('Total marchand TTC',euros(devis.montantMarchandTtc),true);
       ajouterLigneDetail('Dotation financière annuelle',euros(150));
       ajouterLigneDetail('Total à payer',euros(commande.premiereEcheanceTtc),true);
-      statutDetails.textContent='Paiement en une fois. La DFA est distincte du prix de l’abonnement.';
-      el('description-commande').textContent='Membre bienfaiteur · Conditions de paiement consultables ci-dessous.';
+      afficherTitreBienfaiteur();
+      await afficherCartesBienfaiteur(panier,devis,commande);
       return {panier,devis,commande};
     }
     ajouterLigneDetail('Abonnement', String(panier.formule || 'Non renseigné'));
@@ -199,7 +258,7 @@
     if (d?.numeroCommande) el('numero-commande').textContent = d.numeroCommande;
     if (typeof d?.montantEcheanceTtc === 'number')
       el('montant-commande').textContent = euros(d.montantEcheanceTtc);
-    await detailEnCours;
+    const detailCharge = await detailEnCours;
     if (!reponse.ok || !d?.ok) {
       const reprisePossible = await proposerRepriseSessionExpiree(d?.code).catch(() => false);
       if (reprisePossible) return;
@@ -217,10 +276,19 @@
         !secretSession.includes('_secret_'))
       throw new Error('Les paramètres Stripe de la session ne correspondent pas au même environnement.');
     if (typeof window.Stripe !== 'function') throw new Error('Le service sécurisé Stripe ne s’est pas chargé.');
-    el('environnement-test').hidden = !d.publishableKey.startsWith('pk_test_');
     el('reference-commande').textContent = d.orderid || '—';
-    if (!el('description-commande').textContent.includes('Conditions de paiement'))
-      el('description-commande').textContent = Number(d.dfaCentimes)===15000 ? 'Membre bienfaiteur · Paiement en une fois' : d.formule ? 'Abonnement ' + d.formule + ' · Échéance à payer' : 'Échéance de votre commande';
+    if (Number(d.dfaCentimes)===15000) {
+      afficherTitreBienfaiteur();
+      if (!detailCharge) {
+        const statut=el('bienfaiteur-cartes-statut');
+        statut.textContent=statutDetails.textContent;
+        statut.hidden=false;
+      }
+    } else {
+      if (!el('description-commande').textContent.includes('Conditions de paiement'))
+        el('description-commande').textContent = d.formule ? 'Abonnement ' + d.formule + ' · Échéance à payer' : 'Échéance de votre commande';
+      el('description-commande').hidden=false;
+    }
     const stripe = window.Stripe(d.publishableKey, {locale:'fr'});
     const checkout = stripe.initCheckoutElementsSdk({
       clientSecret:d.clientSecret,
@@ -237,7 +305,7 @@
     if (!montantStripe) throw new Error('Montant Stripe indisponible.');
     const montantAffiche = montantStripe.replace(/([0-9]),00(?=\s*€(?:\s|$))/u, '$1');
     el('montant-commande').textContent = montantAffiche;
-    bouton.querySelector('[data-lcdp-montant-payer]').textContent = montantAffiche;
+    bouton.setAttribute('aria-label', 'Payez ma commande — ' + montantAffiche);
     checkout.createPaymentElement({layout:{type:'accordion'}}).mount('#stripe-payment-element');
     const email = el('email-paiement');
     const emailCompte = typeof d.emailMembre === 'string' ? d.emailMembre.trim() : '';
