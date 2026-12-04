@@ -91,7 +91,7 @@
     // Sur le bouton, réutiliser une copie du spinner officiel de la page,
     // sans fabriquer un indicateur de chargement différent.
     const spinnerOfficiel = document.querySelector(
-      "#lcdp-planning-attente .lcdp-loading-spinner, #lcdp-attente-arrivee .lcdp-loading-spinner"
+      "#lcdp-mes-acces-attente .lcdp-loading-spinner, #lcdp-attente-arrivee .lcdp-loading-spinner"
     );
     // L'absence du spinner ne doit jamais bloquer l'ouverture du formulaire.
     const spinnerEnregistrement = spinnerOfficiel ? spinnerOfficiel.cloneNode(true) : null;

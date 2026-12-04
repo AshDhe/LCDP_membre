@@ -21,13 +21,13 @@
     return data;
   }
   function select(id,options){
-    const el=node("select","lcdp-planning-filtres__select");el.id=id;el.name=id;
+    const el=node("select","lcdp-filtres-acces__select");el.id=id;el.name=id;
     for(const [value,label] of options)el.add(new Option(label,value));
     return el;
   }
   function champ(label,control){
-    const div=node("div","lcdp-planning-filtres__champ");
-    const etiquette=node("label","lcdp-planning-filtres__label",label);etiquette.htmlFor=control.id;
+    const div=node("div","lcdp-filtres-acces__champ");
+    const etiquette=node("label","lcdp-filtres-acces__label",label);etiquette.htmlFor=control.id;
     div.append(etiquette,control);return div;
   }
   function groupe(parent,cle,nom,options,maximum,kind="select"){
@@ -38,7 +38,7 @@
     for(let i=0;i<maximum;i++){
       let input;
       if(kind==="select")input=select("lcdp-alerte-"+cle+"-"+i,[["","Indifférent"],...options]);
-      else{input=node("input","lcdp-planning-filtres__select");input.id="lcdp-alerte-"+cle+"-"+i;input.type=kind;}
+      else{input=node("input","lcdp-filtres-acces__select");input.id="lcdp-alerte-"+cle+"-"+i;input.type=kind;}
       input.dataset.critereValeur=cle;input.setAttribute("aria-label",nom+" "+(i+1));
       if(cle==="parcs")input.addEventListener("change",()=>{});
       ligne.append(input);
@@ -88,21 +88,21 @@
     ajusterParcs(reinitialiser);
   }
   function formulaire(){
-    const form=node("form","lcdp-planning-filtres lcdp-alerte-filtres");
+    const form=node("form","lcdp-filtres-acces lcdp-alerte-filtres");
     form.setAttribute("aria-label","Créer une recherche RECHERCHE ENREGISTRÉE");
     form.addEventListener("submit",async event=>{event.preventDefault();await enregistrer();});
     const titre=node("h2","lcdp-title-section","RECHERCHE ENREGISTRÉE");
     const description=node("p","lcdp-alerte-filtres__intro","Enregistrez une recherche, ou deux avec un abonnement permanent. Elles sont relancées uniquement à votre demande.");
     form.append(titre,description);
-    const champs=node("div","lcdp-planning-filtres__champs");
-    const nom=node("input","lcdp-planning-filtres__select");nom.id="lcdp-alerte-titre";nom.maxLength=80;nom.required=true;nom.placeholder="Ex. Week-ends dans le Loiret";
-    const nomChamp=champ("Nom de l'alerte",nom);nomChamp.classList.add("lcdp-planning-filtres__champ--pleine-largeur");champs.append(nomChamp);
+    const champs=node("div","lcdp-filtres-acces__champs");
+    const nom=node("input","lcdp-filtres-acces__select");nom.id="lcdp-alerte-titre";nom.maxLength=80;nom.required=true;nom.placeholder="Ex. Week-ends dans le Loiret";
+    const nomChamp=champ("Nom de l'alerte",nom);nomChamp.classList.add("lcdp-filtres-acces__champ--pleine-largeur");champs.append(nomChamp);
     groupe(champs,"departements","Départements",etat.references.departements.map(d=>[d.code,d.code+" - "+d.nom]),3);
     const parcs=groupe(champs,"parcs","Parcs",[],3);
     for(const el of champs.querySelectorAll('[data-critere-valeur="departements"]'))el.addEventListener("change",async()=>{
       try{await chargerParcs(true);}catch(e){message(e.message);}
     });
-    const cat=select("lcdp-alerte-categorie",types),catChamp=champ("Invités",cat);catChamp.classList.add("lcdp-planning-filtres__champ--pleine-largeur");champs.append(catChamp);
+    const cat=select("lcdp-alerte-categorie",types),catChamp=champ("Invités",cat);catChamp.classList.add("lcdp-filtres-acces__champ--pleine-largeur");champs.append(catChamp);
     groupe(champs,"plages","Plages horaires",plages,3);
     groupe(champs,"mois","Mois (avec année)",[],3,"month");
     groupe(champs,"jours","Jours de semaine",jours,3);

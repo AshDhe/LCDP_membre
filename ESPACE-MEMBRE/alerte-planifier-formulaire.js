@@ -102,17 +102,17 @@
       const n=noeud("button","lcdp-button "+(principal?"lcdp-button-primary":"lcdp-button-secondary"),libelle);
       n.type="button";n.addEventListener("click",action,{signal:controller.signal});return n;
     };
-    const formulaire=noeud("form","lcdp-planning-filtres lcdp-alerte-formulaire");
+    const formulaire=noeud("form","lcdp-filtres-acces lcdp-alerte-formulaire");
     formulaire.setAttribute("aria-label","Filtres RECHERCHE ENREGISTRÉE");
-    const champs=noeud("div","lcdp-planning-filtres__champs");
+    const champs=noeud("div","lcdp-filtres-acces__champs");
     const etiquette=(texte,id)=>{
-      const label=noeud("label","lcdp-planning-filtres__label",texte);
+      const label=noeud("label","lcdp-filtres-acces__label",texte);
       if(id)label.htmlFor=id;
       return label;
     };
-    const champNom=noeud("div","lcdp-planning-filtres__champ");
+    const champNom=noeud("div","lcdp-filtres-acces__champ");
     champNom.classList.add("lcdp-alerte-champ-complet");
-    const nom=noeud("input","lcdp-planning-filtres__select");
+    const nom=noeud("input","lcdp-filtres-acces__select");
     nom.id="lcdp-alerte-nom";nom.required=true;nom.maxLength=80;
     nom.placeholder="Nom de cette recherche";
     nom.value=source?.titre||"";
@@ -286,7 +286,7 @@
       rapides.append(periodes.ajouter);periodes.n.append(rapides);
     }else periodes.n.append(periodes.ajouter);
     const choixPlage=document.createElement("select");
-    choixPlage.className="lcdp-planning-filtres__select";
+    choixPlage.className="lcdp-filtres-acces__select";
     choixPlage.setAttribute("aria-label","Choisir une plage horaire");
     plagesReference.forEach(([code,lib])=>choixPlage.add(new Option(lib,code)));
     horaires.ajouter=bouton("+ Ajouter",()=>{
