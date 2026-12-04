@@ -694,6 +694,7 @@
     if(champ){champ.textContent=String(texte);champ.hidden=false;}
   }
   async function traiterRetourStripe(){
+    if (window.LCDP_retourPaiementRedirige) return;
     const q=new URLSearchParams(location.search);
     if(q.get('paiement')!=='retour')return;
     const id=q.get('idpanier');
