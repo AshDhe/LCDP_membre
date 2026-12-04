@@ -339,7 +339,7 @@
       const url=ENDPOINT_FACTUPAIEMENT+(type==="avoir"?"/avoir-document?idavoir=":"/facture-document?orderid=")+encodeURIComponent(id);
       const [reponse,fragment,asso,destinataire,prix,champ,prestations,paiement]=await Promise.all([
         fetch(url,{credentials:"include",cache:"no-store",signal:AbortSignal.timeout(15000),headers:{Accept:"text/html"}}),
-        chargerFragmentObjet("/HTMLBASE/04-document-"+type+".html?v=20261204-facture-blocs-v3"),
+        chargerFragmentObjet("/HTMLBASE/04-document-"+type+".html?v=20261204-facture-blocs-v4"),
         chargerFragmentObjet("/HTMLBASE/04-card-asso.html?v=20261204-coordonnees-v4"),
         chargerFragmentObjet("/HTMLBASE/04-card-donateur.html"),
         chargerFragmentObjet("/HTMLBASE/04-card-prix.html"),
