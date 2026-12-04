@@ -23,7 +23,7 @@
       const base = String(c.objetBaseUrl || c.OBJET_BASE || 
         (String(c.publicBaseUrl || c.PUBLIC_BASE || '').replace(/\/+$/, '') + '/OBJET')).replace(/\/+$/, '');
       window.LCDP_urlObjet = typeof c.objetUrl === 'function' ? c.objetUrl : (p => base + '/' + p.replace(/^\/+/, ''));
-      for (const path of ['/CSSBASE/lcdp-central-mobile-first.css?v=bef090d1a73241247c3cbb25bb35fe91946a049b']) {
+      for (const path of ['/CSSBASE/lcdp-central-mobile-first.css?v=187d777edcab9a9713bbf87001711980de61610e']) {
         const link = document.createElement('link');
         link.rel = 'stylesheet'; link.href = window.LCDP_urlObjet(path); document.head.appendChild(link);
       }
@@ -31,7 +31,7 @@
   </script>
   <script defer src="https://js.stripe.com/endive/stripe.js"></script>
   <script defer src="./origine-commande.js?v=20261203-v1"></script>
-  <script defer src="./paiement-stripe-membre.js?v=20261204-paiement-action-v5"></script>
+  <script defer src="./paiement-stripe-membre.js?v=dfa695e0a7341e19badd23e000e57e098299d71e"></script>
 </head>
 <body data-lcdp-suivi-vt-abo="vt-paiement-stripe-membre" class="lcdp-app-page lcdp-page-reserver lcdp-stripe-page">
   <div class="lcdp-app-wrapper lcdp-app-wriper--sans" data-lcdp-tunnel>
