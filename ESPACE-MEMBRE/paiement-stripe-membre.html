@@ -23,7 +23,7 @@
       const base = String(c.objetBaseUrl || c.OBJET_BASE || 
         (String(c.publicBaseUrl || c.PUBLIC_BASE || '').replace(/\/+$/, '') + '/OBJET')).replace(/\/+$/, '');
       window.LCDP_urlObjet = typeof c.objetUrl === 'function' ? c.objetUrl : (p => base + '/' + p.replace(/^\/+/, ''));
-      for (const path of ['/CSSBASE/lcdp-central-mobile-first.css?v=ff5360e00b3f53fa30610577f7946f5453072fc3']) {
+      for (const path of ['/CSSBASE/lcdp-central-mobile-first.css?v=38fbf24e3462d8e7b061b5652704e7cb6e98d1a8']) {
         const link = document.createElement('link');
         link.rel = 'stylesheet'; link.href = window.LCDP_urlObjet(path); document.head.appendChild(link);
       }
