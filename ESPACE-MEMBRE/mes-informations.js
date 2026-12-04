@@ -410,6 +410,7 @@
   }
 
   async function initialiserFormulaireInformations() {
+    performance.mark("lcdp-compte-formulaire-debut");
     await (window.LCDP_compteRessources?.formulaire || attendreCreateurFormulaire());
 
     const form = await window.LCDP_creerFormulaire("lcdp-mes-informations-slot", {
@@ -493,6 +494,8 @@
     const actionsPoints = document.getElementById("voir-mes-points")?.closest(".lcdp-box-formulaire__actions");
     if (champPoints) champPoints.hidden = true;
     if (actionsPoints) actionsPoints.hidden = true;
+    performance.mark("lcdp-compte-formulaire-fin");
+    performance.measure("lcdp-compte-formulaire", "lcdp-compte-formulaire-debut", "lcdp-compte-formulaire-fin");
   }
 
   // Équipements effectivement attribués au membre, jamais de bracelet de démonstration.
@@ -3072,9 +3075,10 @@
   }
 
   async function actualiserBurgerMembre(compte) {
-    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/box-menu-burger-membre.js?v=20261202-da-fluidite-v2");
+    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/box-menu-burger-membre.js?v=20261204-performance-v1");
     if (typeof window.LCDP_initialiserMenuBurgerMembre === "function") {
       await window.LCDP_initialiserMenuBurgerMembre({
+        chargementParallele: true,
         etatMembre: { ...compte, abonne: compteIndiqueAbonne(compte) }
       });
     }
@@ -5232,9 +5236,12 @@ function afficherResumePointsPassion(compte) {
 
     slot.innerHTML = "";
 
+    performance.mark("lcdp-compte-bandeau-debut");
     const bandeau = await chargerFragmentMembre("/ESPACE-MEMBRE/box-bandeau-nav-membre.html");
     slot.appendChild(bandeau);
     appliquerRoutesSite(slot);
+    performance.mark("lcdp-compte-bandeau-fin");
+    performance.measure("lcdp-compte-bandeau", "lcdp-compte-bandeau-debut", "lcdp-compte-bandeau-fin");
 
   }
 
@@ -5267,21 +5274,28 @@ function afficherResumePointsPassion(compte) {
     });
   }
 
+  // Cache local à cette page, exclusivement pour les gabarits HTML publics.
+  // Une erreur de téléchargement n'est jamais conservée.
+  const fragmentsObjetCompte = new Map();
   async function chargerFragmentObjet(chemin) {
-    const reponse = await fetch(construireUrlObjet(chemin), {
-      method: "GET",
-      credentials: "omit",
-      cache: "default"
-    });
-
-    if (!reponse.ok) {
-      throw new Error("Fragment OBJET introuvable : " + chemin);
+    if (!fragmentsObjetCompte.has(chemin)) {
+      const promesse = (async () => {
+        const reponse = await fetch(construireUrlObjet(chemin), {
+          method: "GET",
+          credentials: "omit",
+          cache: "default"
+        });
+        if (!reponse.ok) throw new Error("Fragment OBJET introuvable : " + chemin);
+        const template = document.createElement("template");
+        template.innerHTML = (await reponse.text()).trim();
+        return template;
+      })().catch(error => {
+        fragmentsObjetCompte.delete(chemin);
+        throw error;
+      });
+      fragmentsObjetCompte.set(chemin, promesse);
     }
-
-    const html = await reponse.text();
-    const template = document.createElement("template");
-    template.innerHTML = html.trim();
-
+    const template = await fragmentsObjetCompte.get(chemin);
     return template.content.cloneNode(true);
   }
 
