@@ -1071,7 +1071,7 @@
     const nomTarif=q.nomabo.trim(),suffixe=' '+formule;
     const nomCommercial=nomTarif.toUpperCase().endsWith(suffixe.toUpperCase())?nomTarif.slice(0,-suffixe.length).trim():nomTarif;
     const prix=centimesBienfaiteur(q.prixAbonnementTtc);
-    if(reponse.reprise&&(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(q.idpanier||'')||Number(q.totalCentimes)!==prix+15000||!/^LCDP-\d{6}-[A-F0-9]{12}-[1-9]\d*$/.test(q.numeroCommande||'')))
+    if(reponse.reprise&&(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(q.idpanier||'')||Number(q.totalCentimes)!==prix+15000||!/^(?:C-)?LCDP-\d{6}-[A-F0-9]{12}-[1-9]\d*$/.test(q.numeroCommande||'')))
       throw Error('La commande bienfaiteur est à vérifier.');
     if(!reponse.reprise&&typeof reponse.codeRequis!=='boolean')throw Error('Le contrôle du code de souscription est indisponible.');
     return {dateDebut:q.dateDebut,dateFin:q.dateFin,prix,nom:nomCommercial,nomTarif:q.nomabo.trim(),formule,codeTarif,duree,tauxTva:Number(q.tauxTva),dfa:15000,reprise:reponse.reprise||null,codeRequis:!reponse.reprise&&reponse.codeRequis===true,codeSouscription:null};
@@ -1642,7 +1642,7 @@
                 demandeId:reference,totalCentimes:total,identite:{...identite},confirmations:cases.map(c=>c.checked),codeSouscription:offre.codeSouscription
               });
               const b=r.bon;
-              if(b?.idpanier!==reference||Number(b.totalCentimes)!==total||!/^LCDP-\d{6}-[A-F0-9]{12}-[1-9]\d*$/.test(b.numeroCommande||''))throw Error('Numéro de commande non confirmé.');
+              if(b?.idpanier!==reference||Number(b.totalCentimes)!==total||!/^(?:C-)?LCDP-\d{6}-[A-F0-9]{12}-[1-9]\d*$/.test(b.numeroCommande||''))throw Error('Numéro de commande non confirmé.');
               offre.codeSouscription=null;figerIdentite(b);bonCommande=b;
               finir('confirmer');
             }catch(e){
@@ -1659,7 +1659,7 @@
           const texteIndication=elem('span','lcdp-legal-lightbox__status--error');
           indication.append(texteIndication);indication.setAttribute('role','status');
           actions.after(indication);
-          if(!bonCommande||!/^LCDP-\d{6}-[A-F0-9]{12}-[1-9]\d*$/.test(bonCommande.numeroCommande||''))throw Error('Bon de commande non numéroté.');
+          if(!bonCommande||!/^(?:C-)?LCDP-\d{6}-[A-F0-9]{12}-[1-9]\d*$/.test(bonCommande.numeroCommande||''))throw Error('Bon de commande non numéroté.');
           let annulationEnCours=false;
           const actualiser=()=>{
             const messages=[];
