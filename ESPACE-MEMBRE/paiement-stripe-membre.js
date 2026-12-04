@@ -78,7 +78,7 @@
             (data.commande?.idpanier && data.commande.idpanier !== idpanier))
           throw new Error(data?.message || 'Impossible de reprendre la session de paiement.');
         if (data.commande?.statut === 'paye') {
-          location.assign(origine.transmettre('./reserver-membre.html?paiement=retour&retour=verification&idpanier=' + encodeURIComponent(idpanier),source));
+          location.replace(urlRetourPaiement());
           return;
         }
         const cible = data.paymentPageUrl || data.checkoutUrl;
@@ -258,8 +258,7 @@
       if (bouton.disabled) return;
       retirerErreur(); bouton.disabled = true;
       try {
-        const retour = new URL('./reserver-membre.html', location.href);
-        retour.search = new URLSearchParams({paiement:'retour',idpanier,retour:'verification'}).toString();
+        const retour = urlRetourPaiement();
         if (!email.validity.valid) { email.reportValidity(); synchroniser(); return; }
         const emailResultat = await actions.updateEmail(email.value.trim());
         if (emailResultat.type === 'error') {
@@ -272,16 +271,92 @@
           synchroniser();
         } else {
           // Le statut définitif provient du webhook, jamais du navigateur.
-          location.assign(origine.transmettre(retour.href,source));
+          location.replace(retour);
         }
       } catch (e) { afficherErreur(e.message); synchroniser(); }
     });
+  }
+  function urlRetourPaiement() {
+    const retour = new URL('./paiement-stripe-membre.html', location.href);
+    retour.search = new URLSearchParams({paiement:'retour',idpanier,retour:'verification'}).toString();
+    return origine.transmettre(retour.href,source);
+  }
+  async function traiterRetourAutonome() {
+    // Lecture exclusivement : ne jamais relancer Stripe ni réémettre une commande.
+    const tunnel = el('paiement-tunnel');
+    const pageCompte = new URL('./mes-informations.html',location.href).href;
+    let racine;
+    try {
+      racine = await chargerCarte('02-dialogue-reference-information.html','[data-lcdp-dialogue-reference="information"]');
+    } catch (e) {
+      // Même grammaire des objets de référence si le fragment est indisponible.
+      racine = document.createElement('div');
+      racine.className = 'lcdp-dialogue-ref lcdp-dialogue-ref--information lcdp-boite-dialogue';
+      racine.setAttribute('role','alertdialog');
+      racine.innerHTML = '<div class="lcdp-dialogue-ref__card"><h3 class="lcdp-dialogue-ref__titre" data-lcdp-dialogue-titre></h3><p class="lcdp-dialogue-ref__message" data-lcdp-dialogue-message></p><div class="lcdp-dialogue-ref__actions"><button type="button" class="lcdp-dialogue-ref__bouton lcdp-dialogue-ref__bouton--principal lcdp-button--compact lcdp-button--foret" data-lcdp-dialogue-action="compris"></button></div></div>';
+    }
+    const titre=racine.querySelector('[data-lcdp-dialogue-titre]');
+    const message=racine.querySelector('[data-lcdp-dialogue-message]');
+    const action=racine.querySelector('[data-lcdp-dialogue-action="compris"]');
+    if(!titre||!message||!action)throw new Error('Dialogue de paiement incomplet.');
+    racine.setAttribute('data-lcdp-retour-paiement','');
+    racine.setAttribute('aria-modal','true');
+    titre.id='lcdp-retour-paiement-titre';
+    message.id='lcdp-retour-paiement-message';
+    racine.setAttribute('aria-labelledby',titre.id);
+    racine.setAttribute('aria-describedby',message.id);
+    tunnel.setAttribute('data-lcdp-paiement-retour','');
+    tunnel.replaceChildren(racine);
+    let terminal=false;
+    const afficher=(t,m,libelle)=>{titre.textContent=t;message.textContent=m;action.textContent=libelle;};
+    afficher('Vérification du paiement','Nous vérifions la confirmation de votre règlement auprès du service de paiement. Ne réglez pas une seconde fois.','Mon compte');
+    action.addEventListener('click',()=>{
+      if(terminal && origine.quitter(source))return;
+      location.replace(terminal?new URL('./accueil-membre.html',location.href).href:pageCompte);
+    });
+    afficherTunnel();
+    titre.tabIndex=-1;
+    titre.focus({preventScroll:true});
+    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(idpanier)){
+      afficher('Référence de commande indisponible','Consultez votre compte pour vérifier le règlement. Ne réglez pas une seconde fois.','Mon compte');
+      return;
+    }
+    for(let i=0;i<38 && racine.isConnected;i++){
+      try {
+        const r=await fetchLecture(endpoint+'/etat?idpanier='+encodeURIComponent(idpanier),{credentials:'include',cache:'no-store',headers:{Accept:'application/json'}});
+        const data=await r.json().catch(()=>null);
+        const commande=data?.commande;
+        if(r.ok && data?.ok && commande?.idpanier===idpanier){
+          if(commande.statut==='paye'){
+            terminal=true;
+            afficher('Paiement confirmé','Votre paiement est confirmé. Merci pour votre confiance et à très bientôt dans les parcs !','Fermer');
+            return;
+          }
+          if(commande.statut==='annule'){
+            afficher('Commande annulée','Cette commande est annulée. Consultez votre compte pour vérifier sa situation.','Mon compte');
+            return;
+          }
+          if(commande.statut==='incident'){
+            afficher('Paiement à vérifier','Votre paiement nécessite une vérification. Ne réglez pas une seconde fois.','Mon compte');
+            return;
+          }
+        }
+        if(r.status===401 || r.status===403)break;
+      } catch(e){console.warn('Vérification du paiement :',e);}
+      if(i===7)afficher('Merci pour votre commande','Nous attendons encore la confirmation définitive de votre paiement. Ne réglez pas une seconde fois.','Mon compte');
+      await new Promise(resolve=>setTimeout(resolve,i<8?1500:3000));
+    }
+    if(racine.isConnected)afficher('Paiement à vérifier','La confirmation définitive est momentanément indisponible. Consultez votre compte avant toute nouvelle tentative.','Mon compte');
   }
   async function initialiser() {
     try {
       const cssPret=await avecDelai(window.LCDP_paiementCssPret,20000,'Présentation du paiement indisponible.');
       if(!cssPret)throw new Error('Présentation du paiement indisponible.');
       el('paiement-tunnel').hidden=false;
+      if (new URLSearchParams(location.search).get('paiement') === 'retour') {
+        await traiterRetourAutonome();
+        return;
+      }
       const bandeauPret=monterBandeauMembre().catch(e=>console.error('Bandeau membre :',e));
       // Attendre également le bandeau si le formulaire rencontre une erreur.
       const resultat=await Promise.allSettled([bandeauPret,demarrer()]);
