@@ -26,7 +26,7 @@
       window.LCDP_paiementCssPret = new Promise(resolve => {
         const link = document.createElement('link');
         link.rel = 'stylesheet';
-        link.href = window.LCDP_urlObjet('/CSSBASE/lcdp-central-mobile-first.css?v=b40324440dcabcacf89185c9428c58b364687611');
+        link.href = window.LCDP_urlObjet('/CSSBASE/lcdp-central-mobile-first.css?v=436356ff5b00806eb0ae851b478678480c11b930');
         link.onload = () => resolve(true);
         link.onerror = () => resolve(false);
         document.head.appendChild(link);
@@ -35,7 +35,7 @@
   </script>
   <script defer src="https://js.stripe.com/endive/stripe.js"></script>
   <script defer src="./origine-commande.js?v=20261203-v1"></script>
-  <script defer src="./paiement-stripe-membre.js?v=fb99acaaa7aad21f2bca88ad015f49593f1fb66e"></script>
+  <script defer src="./paiement-stripe-membre.js?v=b53d5e0bb08015ad556905ce345142d70c8c1b08"></script>
 </head>
 <body data-lcdp-suivi-vt-abo="vt-paiement-stripe-membre" class="lcdp-app-page lcdp-page-reserver lcdp-stripe-page">
   <div id="paiement-attente" class="lcdp-attente-plein-ecran" role="status" aria-live="polite" aria-label="Chargement du paiement sécurisé">
