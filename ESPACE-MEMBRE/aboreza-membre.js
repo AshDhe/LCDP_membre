@@ -1593,6 +1593,18 @@
       const etapes=[
         {titre:'BÉNÉFICIAIRE',actionPrincipale:'confirmer',installer:(fields,actions,finir)=>{
           fields.classList.add('lcdp-commande-confirmations');
+          const rubriqueCode=ajouterRubrique(fields,'CODE DE SOUSCRIPTION');
+          const champCode=modeleChamp.cloneNode(true);
+          const zoneCode=champCode.querySelector('[data-lcdp-champ-label-zone]');
+          const controleCode=champCode.querySelector('[data-lcdp-champ-control]');
+          if(!zoneCode||!controleCode)throw Error('Champ de souscription indisponible.');
+          const libelleCode=elem('label','lcdp-box-champ-formulaire__label','Votre code d’accès au formulaire');
+          const codeSouscription=elem('input','lcdp-box-champ-formulaire__input');
+          codeSouscription.id='lcdp-code-souscription-bienfaiteur';
+          codeSouscription.type='text';codeSouscription.maxLength=256;codeSouscription.required=true;
+          codeSouscription.autocomplete='off';codeSouscription.spellcheck=false;
+          libelleCode.htmlFor=codeSouscription.id;
+          zoneCode.append(libelleCode);controleCode.append(codeSouscription);rubriqueCode.groupe.append(champCode);
           const beneficiaire=ajouterRubrique(fields,'BÉNÉFICIAIRE');
           cartesBeneficiaire(beneficiaire.groupe,true,()=>actualiser(),beneficiaire.heading);
           const c1=confirmation(beneficiaire.groupe,"Je confirme l’exactitude de ces informations.");
@@ -1618,6 +1630,7 @@
           indication.append(texteIndication);actions.after(indication);
           const actualiser=()=>{
             const messages=[];
+            if(!codeSouscription.value.trim())messages.push('Vous devez renseigner votre code de souscription.');
             if(!adresseValide())messages.push('Vous devez renseigner votre adresse de facturation.');
             if(!etatCivilSynchronise())messages.push('Vous devez enregistrer votre état civil.');
             if(!cases.every(c=>c.checked))messages.push('Vous devez accepter toutes les confirmations.');
@@ -1625,6 +1638,7 @@
             annuler.disabled=preparationEnCours;
             texteIndication.textContent=messages.join(' ');indication.hidden=!messages.length;
           };
+          codeSouscription.addEventListener('input',actualiser);
           cases.forEach(c=>c.addEventListener('change',actualiser));
           annuler.textContent='Annuler';
           annuler.addEventListener('click',()=>{if(!annuler.disabled)finir(null);});
@@ -1633,7 +1647,7 @@
             preparationEnCours=true;actualiser();
             try{
               const r=await api('/bienfaiteur/preparer','POST',{
-                demandeId:reference,totalCentimes:total,identite:{...identite},confirmations:cases.map(c=>c.checked),codeSouscription:offre.codeSouscription
+                demandeId:reference,totalCentimes:total,identite:{...identite},confirmations:cases.map(c=>c.checked),codeSouscription:codeSouscription.value,codeSouscription:offre.codeSouscription
               });
               const b=r.bon;
               if(b?.idpanier!==reference||Number(b.totalCentimes)!==total||!/^LCDP-\d{6}-[A-F0-9]{12}-[1-9]\d*$/.test(b.numeroCommande||''))throw Error('Numéro de commande non confirmé.');
