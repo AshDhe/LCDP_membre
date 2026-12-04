@@ -1252,8 +1252,8 @@
         if(!principal)throw Error('Action principale de commande indisponible.');
         principal.textContent=contexteCommande==='Membre bienfaiteur'&&etape===1?'Commander':actionPrincipale==='confirmer'?'Confirmer':'Suivant';
         if(contexteCommande==='Membre bienfaiteur'&&actionPrincipale==='confirmer'){
-          principal.classList.remove('lcdp-dialogue-ref__bouton--principal','lcdp-button--foret');
-          principal.classList.add('lcdp-button-accueil-blue');
+          principal.classList.remove('lcdp-dialogue-ref__bouton--principal','lcdp-button--foret','lcdp-button-accueil-blue');
+          principal.classList.add(etape===1?'lcdp-button-accueil-green':'lcdp-button-accueil-blue');
         }
         if(actionPrincipale==='confirmer'&&confirmee)principal.disabled=true;
       }
@@ -1442,23 +1442,18 @@
         if(modifiable){
           const statut=statutModification(groupe);
           (heading||membre).append(pictoModification("Modifier le nom et le prénom",bouton=>modifier(bouton,async()=>{
-            const valeur=await bridge().ouvrirEtatCivilCommande(identite);
+            const valeur=await bridge().ouvrirEtatCivilCommande(identite,async data=>{
+              const r=await api('/bienfaiteur/etat-civil','POST',{
+                nom:data.nom,prenom:data.prenom,
+                nomActuel:etatCivilCompte.nom,prenomActuel:etatCivilCompte.prenom
+              });
+              if(typeof r.compte?.nom!=='string'||typeof r.compte?.prenom!=='string'||!r.compte.nom.trim()||!r.compte.prenom.trim())throw Error('Enregistrement de l’état civil non confirmé.');
+              Object.assign(etatCivilCompte,{nom:r.compte.nom,prenom:r.compte.prenom});
+            },creerSpinnerAboReza);
             if(!valeur)return;
-            membre.setAttribute('aria-busy','true');
-            statut("Enregistrement en cours…",true);
-            try{
-            const r=await api('/bienfaiteur/etat-civil','POST',{
-              nom:valeur.nom,prenom:valeur.prenom,
-              nomActuel:etatCivilCompte.nom,prenomActuel:etatCivilCompte.prenom
-            });
-            if(typeof r.compte?.nom!=='string'||typeof r.compte?.prenom!=='string'||!r.compte.nom.trim()||!r.compte.prenom.trim())throw Error('Enregistrement de l’état civil non confirmé.');
-            Object.assign(etatCivilCompte,{nom:r.compte.nom,prenom:r.compte.prenom});
             Object.assign(identite,etatCivilCompte);
             afficherIdentite();
             statut("Mise à jour enregistrée.");
-            }finally{
-              membre.removeAttribute('aria-busy');
-            }
           },actualiser,statut)));
         }
         parent.append(groupe);
@@ -1480,23 +1475,11 @@
         afficher();
         const statut=statutModification(parent);
         heading.append(pictoModification("Modifier l’adresse de facturation",bouton=>modifier(bouton,async()=>{
-          let enregistrementDemarre=false;
-          try{
-            const compte=await bridge().ouvrirAdresseFacturation(identite,()=>{
-              enregistrementDemarre=true;
-              conteneur.setAttribute('aria-busy','true');
-              statut("Enregistrement en cours…",true);
-            });
-            if(!compte){
-              if(enregistrementDemarre)statut("");
-              return;
-            }
-            clesAdresse.forEach(k=>identite[k]=nettoyerAdresse(compte[k]));
-            afficher();
-            statut("Mise à jour enregistrée.");
-          }finally{
-            conteneur.removeAttribute('aria-busy');
-          }
+          const compte=await bridge().ouvrirAdresseFacturation(identite,creerSpinnerAboReza);
+          if(!compte)return;
+          clesAdresse.forEach(k=>identite[k]=nettoyerAdresse(compte[k]));
+          afficher();
+          statut("Mise à jour enregistrée.");
         },actualiser,statut)));
       };
       const prix=(parent,lignes,variant)=>{
