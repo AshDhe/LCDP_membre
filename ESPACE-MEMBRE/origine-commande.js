@@ -55,7 +55,7 @@
       case 'boutique':return urlP('/ESPACE-PUBLIC/boutique.html?retour='+(d.vue==='versement'?'dfa':d.vue==='dfa'?'bienfaiteur':'abonnement')+'#'+(d.vue==='versement'||d.vue==='dfa'?'dfa':'abonnement'));
       case 'abonnement':return urlM('/ESPACE-MEMBRE/abonnement-membre.html#'+(d.vue==='dfa'?'lcdp-devenir-bienfaiteur':'lcdp-demarrer-abonnement'));
       case 'tabloabo':return urlM('/ESPACE-MEMBRE/abonnement-membre.html#lcdp-afficher-tableaux-abonnements');
-      case 'mon-compte':return urlM('/ESPACE-MEMBRE/mes-informations.html#lcdp-compte-abonnement');
+      case 'mon-compte':return urlM('/ESPACE-MEMBRE/mes-informations.html#'+(d.vue==='versement'?'lcdp-compte-dfa':'lcdp-compte-abonnement'));
       case 'mes-acces':return urlM('/ESPACE-MEMBRE/planning-membre.html');
       case 'accueil-public':return urlP('/ESPACE-PUBLIC/accueil-public.html');
       case 'accueil-membre':return urlM('/ESPACE-MEMBRE/accueil-membre.html');
