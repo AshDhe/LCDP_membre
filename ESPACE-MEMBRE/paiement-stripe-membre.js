@@ -110,6 +110,7 @@
     if (typeof d.numeroCommande !== 'string' || !d.numeroCommande.trim())
       throw new Error('Numéro de commande indisponible.');
     if (Number(d.dfaCentimes)===15000) {
+      document.body.setAttribute('data-lcdp-paiement-bienfaiteur','');
       el('paiement-titre').textContent = 'Membre bienfaiteur';
       el('paiement-sous-titre').hidden = false;
     }
@@ -118,7 +119,9 @@
       clientSecret:d.clientSecret,
       elementsOptions:{appearance:{theme:'stripe', variables:{
         colorPrimary:'#4b6333', colorText:'#292524', colorBackground:'#ffffff',
-        colorDanger:'#be123c', borderRadius:'12px', fontSizeBase:'16px',
+        colorDanger:'#be123c', borderRadius:'12px',
+        fontSizeBase:window.matchMedia('(hover: none) and (pointer: coarse)').matches?'16px':'14px',
+        spacingUnit:'3px',
         fontFamily:'system-ui, -apple-system, Segoe UI, sans-serif'
       }}}
     });
