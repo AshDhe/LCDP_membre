@@ -2161,8 +2161,7 @@
       Object.assign(masque.style, {
         position: "absolute", inset: "0", width: "100%", height: "100%",
         zIndex: "2147483647", display: "flex", alignItems: "center",
-        justifyContent: "center", margin: "0", padding: "0",
-        background: "rgba(255,255,255,0.94)"
+        justifyContent: "center", margin: "0", padding: "0"
       });
       Object.assign(gif.style, { margin: "0", flex: "none" });
       masque.appendChild(gif);
@@ -3924,7 +3923,7 @@
     Object.assign(masque.style, {
       position: "absolute", inset: "0", display: "flex", alignItems: "center",
       justifyContent: "center", zIndex: "2147483645",
-      background: "rgba(255,255,255,0.94)", pointerEvents: "auto"
+      pointerEvents: "auto"
     });
     hoteDialoguesPlanifier().appendChild(masque);
     return masque;
