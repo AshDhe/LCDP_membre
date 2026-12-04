@@ -80,7 +80,7 @@
 
       [
         "/CSSBASE/cssbase.css",
-        "/CSSBASE/lcdp-central-mobile-first.css",
+        "/CSSBASE/lcdp-central-mobile-first.css?v=20261204-factures-cards-v1",
         "/CSSBASE/lcdp-navigation-onglets.css",
 
 
@@ -120,18 +120,18 @@
           <div class="lcdp-page-content lcdp-stack-large">
             <header class="lcdp-editorial-page-heading">
               <a class="lcdp-editorial-back-link" href="./mes-informations.html"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="m15 19-7-7 7-7"></path></svg><span>Retour à mon compte</span></a>
-              <h1 class="lcdp-title-page-center">Mes factures</h1>
+              <h1 class="lcdp-boxtext__title lcdp-boxtext__title--center">MES FACTURES</h1>
             </header>
 
             <section
-              class="lcdp-component lcdp-box-carousel lcdp-editorial-card"
+              class="lcdp-component lcdp-box-carousel lcdp-editorial-card lcdp-box-formulaire--lecture-compacte"
               aria-labelledby="lcdp-titre-abonnement-factures"
             >
               <h2
                 id="lcdp-titre-abonnement-factures"
-                class="lcdp-box-carousel__title"
+                class="lcdp-box-card-consultation__titre-rubrique"
               >
-                Abonnement
+                ABONNEMENTS
               </h2>
 
               <div
@@ -141,14 +141,14 @@
             </section>
 
             <section
-              class="lcdp-component lcdp-box-carousel lcdp-editorial-card"
+              class="lcdp-component lcdp-box-carousel lcdp-editorial-card lcdp-box-formulaire--lecture-compacte"
               aria-labelledby="lcdp-titre-boutique-factures"
             >
               <h2
                 id="lcdp-titre-boutique-factures"
-                class="lcdp-box-carousel__title"
+                class="lcdp-box-card-consultation__titre-rubrique"
               >
-                Boutique
+                BOUTIQUE
               </h2>
 
               <div
@@ -173,14 +173,9 @@
         '"><\/script>'
       );
 
-      document.write(
-        '<script src="' +
-        window.LCDP_urlObjet("/JSBASE/05-table-lecture.js") +
-        '"><\/script>'
-      );
     })();
   </script>
 
-  <script src="./mes-factures-membre.js?v=e1a96148f180aeacab566b4fcce296054915bedf"></script>
+  <script src="./mes-factures-membre.js?v=20261204-cards-financieres-v1"></script>
 </body>
 </html>
