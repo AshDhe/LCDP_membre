@@ -16,7 +16,7 @@
     const url = typeof config.membreUrl === 'function'
       ? config.membreUrl('/ESPACE-MEMBRE/box-bandeau-nav-membre.html')
       : new URL('./box-bandeau-nav-membre.html',location.href).href;
-    const r=await fetch(url,{cache:'no-cache'});
+    const r=await fetchLecture(url,{cache:'no-cache'});
     if(!r.ok)throw new Error('Bandeau membre indisponible.');
     const doc=new DOMParser().parseFromString(await r.text(),'text/html');
     const modele=doc.querySelector('[data-lcdp-box-bandeau-nav]');
@@ -32,8 +32,26 @@
     identite.append(...lien.childNodes);
     lien.replaceWith(identite);
     el('paiement-bandeau-slot').replaceChildren(bandeau);
+    if(typeof logo.decode==='function') await avecDelai(logo.decode(),4000,'Logo indisponible.').catch(()=>{});
   }
-  monterBandeauMembre().catch(e=>console.error('Bandeau membre :',e));
+  function avecDelai(promise,ms,message) {
+    let timer;
+    return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(message)),ms);})])
+      .finally(()=>clearTimeout(timer));
+  }
+  async function fetchLecture(url,options={}) {
+    const controleur=new AbortController();
+    const timer=setTimeout(()=>controleur.abort(),15000);
+    try{return await fetch(url,{...options,signal:controleur.signal});}
+    finally{clearTimeout(timer);}
+  }
+  function afficherTunnel() {
+    const tunnel=el('paiement-tunnel');
+    tunnel.hidden=false;
+    tunnel.removeAttribute('inert');
+    tunnel.setAttribute('aria-busy','false');
+    el('paiement-attente').hidden=true;
+  }
   function afficherErreur(message) { erreur.textContent = message || 'Paiement indisponible.'; erreur.hidden = false; }
   function retirerErreur() { erreur.hidden = true; erreur.textContent = ''; }
   const boutonReprise = el('reprendre-paiement');
@@ -81,7 +99,7 @@
   }
   async function chargerCarte(nom, selecteur) {
     const url = window.LCDP_urlObjet('/HTMLBASE/' + nom);
-    const reponse = await fetch(url, {cache:'no-cache'});
+    const reponse = await fetchLecture(url, {cache:'no-cache'});
     if (!reponse.ok) throw new Error('Carte de commande indisponible.');
     const doc = new DOMParser().parseFromString(await reponse.text(),'text/html');
     const modele = doc.querySelector(selecteur);
@@ -130,7 +148,7 @@
     el('paiement-montant').hidden=true;
   }
   async function chargerCartesBienfaiteur(session) {
-    const r=await fetch(endpoint+'/devis?idpanier='+encodeURIComponent(idpanier),{
+    const r=await fetchLecture(endpoint+'/devis?idpanier='+encodeURIComponent(idpanier),{
       credentials:'include',cache:'no-store',headers:{Accept:'application/json'}
     });
     const data=await r.json().catch(()=>null);
@@ -145,7 +163,7 @@
   async function demarrer() {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(idpanier))
       throw new Error('Référence de commande invalide. Retournez au planning.');
-    const reponse = await fetch(endpoint + '/elements-session?idpanier=' + encodeURIComponent(idpanier), {
+    const reponse = await fetchLecture(endpoint + '/elements-session?idpanier=' + encodeURIComponent(idpanier), {
       method:'GET', cache:'no-store', credentials:'include', headers:{Accept:'application/json'}
     });
     const d = await reponse.json().catch(() => null);
@@ -171,12 +189,13 @@
     if (typeof window.Stripe !== 'function') throw new Error('Le service sécurisé Stripe ne s’est pas chargé.');
     if (typeof d.numeroCommande !== 'string' || !d.numeroCommande.trim())
       throw new Error('Numéro de commande indisponible.');
+    let cartesPretes=Promise.resolve();
     if (Number(d.dfaCentimes)===15000) {
       document.body.setAttribute('data-lcdp-paiement-bienfaiteur','');
       el('paiement-titre').textContent = 'Membre bienfaiteur';
       el('paiement-titre').classList.add('lcdp-etiquette-statut-membre');
       el('paiement-sous-titre').hidden = false;
-      chargerCartesBienfaiteur(d).catch(e=>console.warn('Cartes de commande :',e.message));
+      cartesPretes=chargerCartesBienfaiteur(d).catch(e=>console.warn('Cartes de commande :',e.message));
     }
     const stripe = window.Stripe(d.publishableKey, {locale:'fr', developerTools:{assistant:{enabled:false}}});
     const checkout = stripe.initCheckoutElementsSdk({
@@ -189,7 +208,7 @@
         fontFamily:'system-ui, -apple-system, Segoe UI, sans-serif'
       }}}
     });
-    const loaded = await checkout.loadActions();
+    const loaded = await avecDelai(checkout.loadActions(),20000,'Le formulaire bancaire ne répond pas. Actualisez la page.');
     if (loaded.type !== 'success') throw new Error(loaded.error?.message || 'Impossible de préparer le paiement.');
     const actions = loaded.actions;
     const montantStripe = actions.getSession()?.total?.total?.amount;
@@ -197,7 +216,14 @@
     const montantAffiche = montantStripe.replace(/([0-9]),00(?=\s*€(?:\s|$))/u, '$1');
     el('montant-commande').textContent = montantAffiche;
     bouton.setAttribute('aria-label', 'Payez ma commande — ' + montantAffiche);
-    checkout.createPaymentElement({layout:{type:'accordion'}}).mount('#stripe-payment-element');
+    const elementPaiement=checkout.createPaymentElement({layout:{type:'accordion'}});
+    const formulairePret=avecDelai(new Promise((resolve,reject)=>{
+      elementPaiement.on('ready',resolve);
+      elementPaiement.on('loaderror',()=>reject(new Error('Le formulaire bancaire n’a pas pu se charger.')));
+      elementPaiement.mount('#stripe-payment-element');
+    }),20000,'Le formulaire bancaire ne répond pas. Actualisez la page.');
+    // Capturer une erreur précoce avant l’attente conjointe ci-dessous.
+    formulairePret.catch(()=>{});
     const email = el('email-paiement');
     const emailCompte = typeof d.emailMembre === 'string' ? d.emailMembre.trim() : '';
     if (emailCompte) email.value = emailCompte;
@@ -215,7 +241,7 @@
     // Le compte membre possède déjà un email validé. Stripe doit le recevoir
     // AVANT que canConfirm puisse devenir true, et non au clic sur le bouton.
     if (emailCompte && email.validity.valid) {
-      const synchronisationEmail = await actions.updateEmail(email.value.trim());
+      const synchronisationEmail = await avecDelai(actions.updateEmail(email.value.trim()),15000,'La vérification de l’adresse e-mail ne répond pas.');
       if (synchronisationEmail.type === 'error') {
         // Ne pas bloquer silencieusement : rendre le champ visible si Stripe
         // demande une correction, sans tenter de confirmer le paiement.
@@ -225,6 +251,7 @@
         afficherErreur(synchronisationEmail.error?.message || 'Adresse e-mail à vérifier.');
       }
     }
+    await Promise.all([cartesPretes,formulairePret]);
     synchroniser();
     el('paiement-formulaire').addEventListener('submit', async event => {
       event.preventDefault();
@@ -250,5 +277,20 @@
       } catch (e) { afficherErreur(e.message); synchroniser(); }
     });
   }
-  demarrer().catch(e => { afficherErreur(e.message); bouton.disabled = true; });
+  async function initialiser() {
+    try {
+      const cssPret=await avecDelai(window.LCDP_paiementCssPret,20000,'Présentation du paiement indisponible.');
+      if(!cssPret)throw new Error('Présentation du paiement indisponible.');
+      el('paiement-tunnel').hidden=false;
+      const bandeauPret=monterBandeauMembre().catch(e=>console.error('Bandeau membre :',e));
+      // Attendre également le bandeau si le formulaire rencontre une erreur.
+      const resultat=await Promise.allSettled([bandeauPret,demarrer()]);
+      if(resultat[1].status==='rejected')throw resultat[1].reason;
+    } catch(e) {
+      afficherErreur(e.message); bouton.disabled=true;
+    } finally {
+      afficherTunnel();
+    }
+  }
+  initialiser();
 })();
