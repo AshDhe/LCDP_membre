@@ -80,6 +80,69 @@
     }, {once:false});
     return true;
   }
+  async function chargerCarte(nom, selecteur) {
+    const url = window.LCDP_urlObjet('/HTMLBASE/' + nom);
+    const reponse = await fetch(url, {cache:'no-cache'});
+    if (!reponse.ok) throw new Error('Carte de commande indisponible.');
+    const doc = new DOMParser().parseFromString(await reponse.text(),'text/html');
+    const modele = doc.querySelector(selecteur);
+    if (!modele) throw new Error('Carte de commande incomplète.');
+    return (modele.tagName === 'TEMPLATE' ? modele.content.firstElementChild : modele).cloneNode(true);
+  }
+  async function afficherCartesBienfaiteur(panier,devis,commande) {
+    const [abo,dfa,prix,paiement] = await Promise.all([
+      chargerCarte('04-card-abo-souscrit.html?v=20261203-card-abo-v3','[data-lcdp-box-card-abo-souscrit]'),
+      chargerCarte('04-card-dfa.html?v=20261203-cartes-standard-v1','template[data-lcdp-card-dfa-produit]'),
+      chargerCarte('04-card-prix.html?v=20261203-cartes-produits-v2','[data-lcdp-box-card-prix]'),
+      chargerCarte('04-card-paiement.html?v=20261203-cartes-produits-v2','[data-lcdp-box-card-paiement]')
+    ]);
+    const format = fmtEuro;
+    const formatDfa = new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',minimumFractionDigits:0,maximumFractionDigits:2});
+    const dateNumerique = iso => new Intl.DateTimeFormat('fr-FR',{timeZone:'UTC',day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date(iso+'T12:00:00Z'));
+    const debut = String(panier.dateDebut || '');
+    const fin = String(panier.dateFin || '');
+    const annee = debut.slice(0,4);
+    if (!/^\d{4}-01-01$/.test(debut) || fin !== annee+'-12-31') throw new Error('Période annuelle non confirmée.');
+    const marchand = Math.round(Number(devis.montantMarchandTtc)*100);
+    const taux = Number(devis.tauxTva);
+    const donation = Number(devis.dfaCentimes);
+    const total = Math.round(Number(commande.premiereEcheanceTtc)*100);
+    if (![marchand,taux,donation,total].every(Number.isFinite) || taux !== 10 || donation !== 15000 || marchand + donation !== total)
+      throw new Error('Ventilation de la commande non confirmée.');
+    const ht = Math.round(marchand*100/(100+taux)), tva = marchand-ht;
+    const remplir = (carte,selecteur,valeur) => {const node=carte.querySelector(selecteur); if(!node)throw new Error('Carte de commande incomplète.');node.textContent=valeur;};
+    remplir(abo,'[data-lcdp-card-abonnement-type]','PASSION (1A) – 1 an');
+    remplir(abo,'[data-lcdp-card-abonnement-periode]','du '+dateNumerique(debut)+' au '+dateNumerique(fin));
+    abo.querySelector('[data-lcdp-card-abonnement-detail]').hidden=true;
+    remplir(dfa,'[data-lcdp-card-dfa-montant]',formatDfa.format(donation/100));
+    remplir(dfa,'[data-lcdp-card-dfa-attribution]',annee);
+    prix.classList.add('lcdp-box-card-prix--total');
+    remplir(prix,'[data-lcdp-card-prix-ttc-label]','Total TTC à payer');
+    const montant=prix.querySelector('[data-lcdp-card-prix-ttc]');
+    const fort=document.createElement('strong');fort.textContent=format.format(total/100);montant.replaceChildren(fort);
+    remplir(prix,'[data-lcdp-card-prix-tva-label]','TVA '+taux+' %');
+    remplir(prix,'[data-lcdp-card-prix-tva]',format.format(tva/100));
+    remplir(prix,'[data-lcdp-card-prix-ht-label]','Total HT');
+    remplir(prix,'[data-lcdp-card-prix-ht]',format.format((ht+donation)/100));
+    remplir(paiement,'[data-lcdp-card-paiement-echeance]','Paiement 1x à la commande');
+    const conteneur=el('bienfaiteur-cartes');
+    conteneur.replaceChildren(abo,dfa,prix,paiement);
+    conteneur.hidden=false;
+    el('paiement-montant').hidden=true;
+  }
+  async function chargerCartesBienfaiteur(session) {
+    const r=await fetch(endpoint+'/devis?idpanier='+encodeURIComponent(idpanier),{
+      credentials:'include',cache:'no-store',headers:{Accept:'application/json'}
+    });
+    const data=await r.json().catch(()=>null);
+    const devis=data?.devis;
+    if(!r.ok||!data?.ok||devis?.idpanier!==idpanier)
+      throw new Error('Détail commercial indisponible.');
+    await afficherCartesBienfaiteur(
+      {dateDebut:devis.debut,dateFin:devis.fin},
+      devis,{premiereEcheanceTtc:session.montantEcheanceTtc}
+    );
+  }
   async function demarrer() {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(idpanier))
       throw new Error('Référence de commande invalide. Retournez au planning.');
@@ -113,6 +176,7 @@
       document.body.setAttribute('data-lcdp-paiement-bienfaiteur','');
       el('paiement-titre').textContent = 'Membre bienfaiteur';
       el('paiement-sous-titre').hidden = false;
+      chargerCartesBienfaiteur(d).catch(e=>console.warn('Cartes de commande :',e.message));
     }
     const stripe = window.Stripe(d.publishableKey, {locale:'fr'});
     const checkout = stripe.initCheckoutElementsSdk({
