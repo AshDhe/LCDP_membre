@@ -1739,7 +1739,7 @@
   }
 
   function joursRestantsRetractationCompte(abo, maintenant = new Date()) {
-    if (abo?.retractationPossible !== true) return null;
+    if (abo?.origineBienfaiteur === true || abo?.motifRetractation === "bienfaiteur" || abo?.retractationPossible !== true) return null;
     const date = new Date(abo.dateSouscription || "");
     if (!Number.isFinite(date.getTime()) || date > maintenant) return null;
     const format = new Intl.DateTimeFormat("en-CA", {
@@ -1799,12 +1799,13 @@
           bouton.className = "lcdp-ui-badge--action lcdp-ui-badge--" + (jours === null ? "neutral" : "red");
           bouton.textContent = "Annuler" + (jours === null ? "" : " · J-" + jours);
           bouton.setAttribute("aria-label", bouton.textContent + " : " + texte.textContent);
+          bouton.disabled = abo.origineBienfaiteur === true || abo.motifRetractation === "bienfaiteur";
           return jours;
         };
         actualiser();
         let parcoursEnCours = false;
         bouton.addEventListener("click", async () => {
-          if (parcoursEnCours) return;
+          if (bouton.disabled || parcoursEnCours) return;
           parcoursEnCours = true;
           let parcours = null;
           try {
