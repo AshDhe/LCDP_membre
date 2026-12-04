@@ -275,7 +275,7 @@
     if (!id) return null;
     const lien = document.createElement("a");
     lien.className = "lcdp-ui-badge--action";
-    lien.href = ENDPOINT_FACTUPAIEMENT + (avoir ? "/avoir-document?idavoir=" : "/facture-document?orderid=") + encodeURIComponent(id);
+    lien.href = urlMembre("/ESPACE-MEMBRE/" + (avoir ? "avoir-abonnement.html?idavoir=" : "facture-abonnement.html?orderid=") + encodeURIComponent(id));
     lien.target = "_blank";
     lien.rel = "noopener noreferrer";
     lien.textContent = "Voir";
