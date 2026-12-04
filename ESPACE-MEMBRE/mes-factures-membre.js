@@ -251,7 +251,7 @@
       "cash-out": "04-card-cash-out.html"
     };
     return Object.fromEntries(await Promise.all(Object.entries(objets).map(async ([type, fichier]) => {
-      const fragment = await chargerFragmentObjet("/HTMLBASE/" + fichier + "?v=20261204-v1");
+      const fragment = await chargerFragmentObjet("/HTMLBASE/" + fichier + "?v=20261204-cards-reference-v2");
       if (!fragment.querySelector('[data-lcdp-financier-card="' + type + '"]')) {
         throw new Error("Objet financier introuvable : " + fichier);
       }
@@ -259,23 +259,70 @@
     })));
   }
 
+  function typeArchive(d) {
+    return d.typeCard === "cash-out" || d.typeCard === "avoir" || d.typeDocument === "avoir" ? "avoir" : "facture";
+  }
+
   function numeroDocumentAffiche(d) {
-    const valeurs = [d.numeroDocument, d.numeroFacture, d.referenceDocument];
-    // Un remboursement porte le numéro de l’avoir, jamais celui de sa facture d’origine.
-    if (d.typeCard === "cash-out" || d.typeDocument === "avoir") valeurs.splice(1, 1);
-    return valeurs.map(v => String(v ?? "").trim()).find(Boolean) || "";
+    const type = typeArchive(d);
+    const valeurs = [d.referenceArchive, d.referenceDocument, d.numeroDocument];
+    if (type === "facture") valeurs.push(d.numeroFacture);
+    const prefixe = type === "avoir" ? /^A(?:-|[0-9])/i : /^F(?:-|[0-9])/i;
+    return valeurs.map(v => String(v ?? "").trim()).find(v => prefixe.test(v)) || "";
+  }
+
+  const referencesArchives = new Map();
+
+  function chargerReferenceArchive(d) {
+    const doc = d.document || d;
+    const type = typeArchive(d);
+    const id = type === "avoir" ? doc.idavoir : doc.orderid;
+    const lireReference = window.LCDP_DOCUMENT_FINANCIER?.lireReferenceArchive;
+    if (!id || doc.documentDisponible !== true || !lireReference) return Promise.resolve("");
+    const cle = type + ":" + id;
+    if (!referencesArchives.has(cle)) {
+      const url = ENDPOINT_FACTUPAIEMENT + (type === "avoir" ? "/avoir-document?idavoir=" : "/facture-document?orderid=") + encodeURIComponent(id);
+      const requete = fetch(url, { credentials: "include", cache: "no-store",
+        signal: AbortSignal.timeout(10000), headers: { Accept: "text/html" } })
+        .then(async r => {
+          if (!r.ok || !/^text\/html\b/i.test(r.headers.get("Content-Type") || "")) return "";
+          const reference = lireReference(await r.text(), type);
+          const prefixe = type === "avoir" ? /^A(?:-|[0-9])/i : /^F(?:-|[0-9])/i;
+          return prefixe.test(reference) ? reference : "";
+        }).catch(error => {
+          console.warn("Référence du document indisponible :", error?.message || error);
+          return "";
+        });
+      referencesArchives.set(cle, requete);
+    }
+    return referencesArchives.get(cle);
+  }
+
+  function formaterMontantDocument(d) {
+    const montant = nombreOuNull(d.montant);
+    if (montant === null) return "Non renseigné";
+    if (d.typeCard === "avoir") return "(-" + formaterMontant(Math.abs(montant)) + " TTC)";
+    return formaterMontant(montant) + " TTC";
   }
 
   function remplirCardFinanciere(d, modeles) {
     const card = modeles[d.typeCard]?.cloneNode(true);
     if (!card) throw new Error("Objet financier non reconnu.");
-    const estMouvement = d.typeCard.startsWith("cash-");
-    const numero = numeroDocumentAffiche(d) || "Numéro non renseigné";
-    card.querySelector("[data-lcdp-financier-card-reference]").textContent = numero;
+    const reference = card.querySelector("[data-lcdp-financier-card-reference]");
+    const numero = numeroDocumentAffiche(d);
+    reference.textContent = numero || "Référence indisponible";
+    if (!numero) {
+      chargerReferenceArchive(d).then(valeur => {
+        if (!valeur) return;
+        d.referenceArchive = valeur;
+        reference.textContent = valeur;
+        const lien = card.querySelector("[data-lcdp-financier-card-voir]");
+        if (lien && !lien.hidden) lien.setAttribute("aria-label", "Voir le document " + valeur);
+      });
+    }
     const date = d.date && Number.isFinite(Date.parse(d.date)) ? formaterDate(d.date) : "Date non renseignée";
     card.querySelector("[data-lcdp-financier-card-detail]").textContent = d.nature + " · " + date;
-    card.querySelector("[data-lcdp-financier-card-montant]").textContent =
-      formaterMontant(d.montant) + (!estMouvement && d.montant !== null ? " TTC" : "");
+    card.querySelector("[data-lcdp-financier-card-montant]").textContent = formaterMontantDocument(d);
     const ligneFacture = card.querySelector("[data-lcdp-financier-card-facture-ligne]");
     if (ligneFacture) {
       const numeroFacture = String(d.numeroFacture || d.referenceFacture || "").trim();
