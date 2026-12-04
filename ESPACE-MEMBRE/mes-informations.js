@@ -1011,7 +1011,7 @@
     async function ouvrirCameraSelfie(){
       if(!actif||!peutCapturer())return;
       d.dataset.etape="capture";
-      d.innerHTML='<div class="lcdp-box-dialogue-champ" role="region"><div class="lcdp-box-dialogue-champ__card"><h2 id="titre-selfie" class="lcdp-box-dialogue-champ__title">Selfie</h2><video autoplay playsinline muted aria-label="Aperçu de votre selfie" hidden></video><p class="lcdp-box-formulaire__note" role="status" aria-live="polite" data-selfie-message>Placez votre visage au centre de l’image.</p><div class="lcdp-box-dialogue-champ__actions"><button type="button" class="lcdp-button lcdp-button-secondary" data-selfie-fermer>Annuler</button><button type="button" class="lcdp-button lcdp-button-primary" data-selfie-capture disabled>Prendre la photo</button></div></div></div>';
+      d.innerHTML='<div class="lcdp-dialogue-ref" role="region"><div class="lcdp-dialogue-ref__card lcdp-box-formulaire"><h2 id="titre-selfie" class="lcdp-box-formulaire__title">Selfie</h2><video autoplay playsinline muted aria-label="Aperçu de votre selfie" hidden></video><p class="lcdp-box-formulaire__note" role="status" aria-live="polite" data-selfie-message>Placez votre visage au centre de l’image.</p><div class="lcdp-box-formulaire__actions"><button type="button" class="lcdp-button lcdp-button-secondary" data-selfie-fermer>Annuler</button><button type="button" class="lcdp-button lcdp-button-primary" data-selfie-capture disabled>Prendre la photo</button></div></div></div>';
       video=d.querySelector("video");
       const message=d.querySelector("[data-selfie-message]"),capture=d.querySelector("[data-selfie-capture]"),fermer=d.querySelector("[data-selfie-fermer]");
       fermer.onclick=()=>{if(!occupe)fermerParcours();};
@@ -1064,7 +1064,7 @@
       apercuUrl=URL.createObjectURL(blob);
       arreterCamera();
       d.dataset.etape="apercu";
-      d.innerHTML='<div class="lcdp-box-dialogue-champ" role="region"><div class="lcdp-box-dialogue-champ__card"><h2 id="titre-selfie" class="lcdp-box-dialogue-champ__title">Vérifier mon selfie</h2><img data-selfie-apercu alt="Votre selfie avant validation"><p role="status" aria-live="polite" data-selfie-message>Cette photo vous convient-elle ?</p><div class="lcdp-box-dialogue-champ__actions"><button type="button" class="lcdp-button lcdp-button-secondary" data-selfie-reprendre>Reprendre</button><button type="button" class="lcdp-button lcdp-button-primary" data-selfie-valider>Valider</button><button type="button" class="lcdp-button lcdp-button-secondary" data-selfie-fermer data-selfie-annulation-seule>Annuler</button></div></div></div>';
+      d.innerHTML='<div class="lcdp-dialogue-ref" role="region"><div class="lcdp-dialogue-ref__card lcdp-box-formulaire"><h2 id="titre-selfie" class="lcdp-box-formulaire__title">Vérifier mon selfie</h2><img data-selfie-apercu alt="Votre selfie avant validation"><p role="status" aria-live="polite" data-selfie-message>Cette photo vous convient-elle ?</p><div class="lcdp-box-formulaire__actions"><button type="button" class="lcdp-button lcdp-button-secondary" data-selfie-reprendre>Reprendre</button><button type="button" class="lcdp-button lcdp-button-primary" data-selfie-valider>Valider</button><button type="button" class="lcdp-button lcdp-button-secondary" data-selfie-fermer data-selfie-annulation-seule>Annuler</button></div></div></div>';
       d.querySelector("[data-selfie-apercu]").src=apercuUrl;
       const message=d.querySelector("[data-selfie-message]"),reprendre=d.querySelector("[data-selfie-reprendre]"),valider=d.querySelector("[data-selfie-valider]"),fermer=d.querySelector("[data-selfie-fermer]");
       fermer.onclick=()=>{if(!occupe)fermerParcours();};
@@ -1408,7 +1408,7 @@
     libelle.textContent="Afficher mon CODR";
     montrer.append(afficher,libelle);
     const erreur=document.createElement("p");
-    erreur.className="lcdp-box-dialogue-champ__error";
+    erreur.className="lcdp-box-formulaire__note lcdp-legal-lightbox__status--error";
     erreur.setAttribute("role","status");
     erreur.setAttribute("aria-live","polite");
     erreur.hidden=true;
@@ -4054,15 +4054,15 @@ function afficherResumePointsPassion(compte) {
     mention.textContent=estCoda?"Afficher mon CODA":"Afficher mon CODR";
     montrer.append(afficher,mention);fields.appendChild(montrer);
     const erreur=document.createElement("p");
-    erreur.className="lcdp-box-dialogue-champ__error";
+    erreur.className="lcdp-box-formulaire__note lcdp-legal-lightbox__status--error";
     erreur.setAttribute("role","status");erreur.setAttribute("aria-live","polite");erreur.hidden=true;
     const actions=document.createElement("div");
-    actions.className="lcdp-box-dialogue-champ__actions";
+    actions.className="lcdp-box-formulaire__actions";
     const annuler=document.createElement("button");
     annuler.type="button";annuler.className="lcdp-button lcdp-button-secondary";annuler.textContent="Annuler";
     const valider=document.createElement("button");
     valider.type="submit";valider.className="lcdp-button lcdp-button-primary";valider.textContent=estCoda?"Suivant":"Confirmer";
-    actions.append(annuler,valider);
+    actions.append(valider,annuler);
     form.append(entete,consignes);
     if(!estCoda)form.appendChild(avertissement);
     form.append(fields,erreur,actions);
@@ -4521,18 +4521,15 @@ function afficherResumePointsPassion(compte) {
     const slot = slotParcours || document.getElementById("lcdp-lightbox-slot");
     if (!slot) return null;
 
-    slot.innerHTML = "";
-
     const fragment = await chargerFragmentObjet("/HTMLBASE/04-dialogue-champ.html");
-    slot.appendChild(fragment);
 
-    const dialogue = slot.querySelector("[data-lcdp-box-dialogue-champ]");
-    const titre = slot.querySelector("[data-lcdp-dialogue-champ-title]");
-    const formulaire = slot.querySelector("[data-lcdp-dialogue-champ-form]");
-    const zoneContent = slot.querySelector("[data-lcdp-dialogue-champ-content]");
-    const erreur = slot.querySelector("[data-lcdp-dialogue-champ-error]");
-    const boutonFermer = slot.querySelector("[data-lcdp-dialogue-champ-close]");
-    const boutonAnnuler = slot.querySelector("[data-lcdp-dialogue-champ-cancel]");
+    const dialogue = fragment.querySelector("[data-lcdp-box-dialogue-champ]");
+    const titre = fragment.querySelector("[data-lcdp-dialogue-champ-title]");
+    const formulaire = fragment.querySelector("[data-lcdp-dialogue-champ-form]");
+    const zoneContent = fragment.querySelector("[data-lcdp-dialogue-champ-content]");
+    const erreur = fragment.querySelector("[data-lcdp-dialogue-champ-error]");
+    const boutonFermer = fragment.querySelector("[data-lcdp-dialogue-champ-close]");
+    const boutonAnnuler = fragment.querySelector("[data-lcdp-dialogue-champ-cancel]");
 
     if (!dialogue || !titre || !formulaire || !zoneContent || !erreur || !boutonFermer || !boutonAnnuler) {
       throw new Error("Structure de dialogue champ incomplète.");
@@ -4546,7 +4543,7 @@ function afficherResumePointsPassion(compte) {
       dialogue.removeAttribute("aria-modal");
       boutonFermer.hidden=true;
     }
-    const boutonValider = slot.querySelector("[data-lcdp-dialogue-champ-submit]");
+    const boutonValider = fragment.querySelector("[data-lcdp-dialogue-champ-submit]");
     if (options.libelleValider && boutonValider) boutonValider.textContent = options.libelleValider;
     if (options.message) {
       const note=document.createElement("p");
@@ -4565,6 +4562,11 @@ function afficherResumePointsPassion(compte) {
       note.textContent=options.noteFin;
       zoneContent.appendChild(note);
     }
+
+    // Afficher le formulaire complet en une seule fois.
+    boutonFermer.hidden=true;
+    if(!slotParcours)dialogue.dataset.lcdpDialogueContext="conteneur";
+    slot.replaceChildren(fragment);
 
     return new Promise((resolve) => {
       let resolu = false;
