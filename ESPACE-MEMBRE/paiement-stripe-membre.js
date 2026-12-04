@@ -307,12 +307,10 @@
     racine.setAttribute('aria-describedby',message.id);
     tunnel.setAttribute('data-lcdp-paiement-retour','');
     tunnel.replaceChildren(racine);
-    let terminal=false;
     const afficher=(t,m,libelle)=>{titre.textContent=t;message.textContent=m;action.textContent=libelle;};
     afficher('Vérification du paiement','Nous vérifions la confirmation de votre règlement auprès du service de paiement. Ne réglez pas une seconde fois.','Mon compte');
     action.addEventListener('click',()=>{
-      if(terminal && origine.quitter(source))return;
-      location.replace(terminal?new URL('./accueil-membre.html',location.href).href:pageCompte);
+      location.replace(pageCompte);
     });
     afficherTunnel();
     titre.tabIndex=-1;
@@ -328,8 +326,7 @@
         const commande=data?.commande;
         if(r.ok && data?.ok && commande?.idpanier===idpanier){
           if(commande.statut==='paye'){
-            terminal=true;
-            afficher('Paiement confirmé','Votre paiement est confirmé. Merci pour votre confiance et à très bientôt dans les parcs !','Fermer');
+            afficher('Paiement confirmé','Votre paiement est confirmé. Retrouvez vos documents dans votre compte membre. Merci pour votre confiance !','Mon compte');
             return;
           }
           if(commande.statut==='annule'){
