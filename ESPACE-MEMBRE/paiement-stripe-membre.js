@@ -215,7 +215,7 @@
     if (!montantStripe) throw new Error('Montant Stripe indisponible.');
     const montantAffiche = montantStripe.replace(/([0-9]),00(?=\s*€(?:\s|$))/u, '$1');
     el('montant-commande').textContent = montantAffiche;
-    bouton.setAttribute('aria-label', 'Payez ma commande — ' + montantAffiche);
+    bouton.setAttribute('aria-label', 'Payer ma commande — ' + montantAffiche);
     const elementPaiement=checkout.createPaymentElement({layout:{type:'accordion'}});
     const formulairePret=avecDelai(new Promise((resolve,reject)=>{
       elementPaiement.on('ready',resolve);

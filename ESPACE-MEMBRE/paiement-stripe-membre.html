@@ -35,7 +35,7 @@
   </script>
   <script defer src="https://js.stripe.com/endive/stripe.js"></script>
   <script defer src="./origine-commande.js?v=20261203-v1"></script>
-  <script defer src="./paiement-stripe-membre.js?v=21c61fafc52f1417d8b8a7640e16faa7aca4414a"></script>
+  <script defer src="./paiement-stripe-membre.js?v=20261204-libelle-payer-v1"></script>
 </head>
 <body data-lcdp-suivi-vt-abo="vt-paiement-stripe-membre" class="lcdp-app-page lcdp-page-reserver lcdp-stripe-page">
   <div id="paiement-attente" class="lcdp-attente-plein-ecran" role="status" aria-live="polite" aria-label="Chargement du paiement sécurisé">
@@ -64,7 +64,7 @@
         <p class="lcdp-stripe__erreur" id="paiement-erreur" role="alert" hidden></p>
         <button type="button" class="lcdp-stripe__reprendre" id="reprendre-paiement" hidden>Reprendre le paiement</button>
         <div class="lcdp-actions-centrees">
-          <button class="lcdp-dialogue-ref__bouton lcdp-button--compact lcdp-button-accueil-blue lcdp-button--deux-niveaux" id="bouton-payer" type="submit" disabled><span>Payez MA<br><strong>commande</strong></span></button>
+          <button class="lcdp-dialogue-ref__bouton lcdp-button--compact lcdp-button-accueil-blue lcdp-button--deux-niveaux" id="bouton-payer" type="submit" disabled><span>Payer ma<br><strong>commande</strong></span></button>
         </div>
       </form>
     </section>
