@@ -128,11 +128,13 @@
         lireObjet('/HTMLBASE/04-card-abo-souscrit.html?v=20261203-card-abo-v3','[data-lcdp-box-card-abo-souscrit]'),
         lireObjet('/HTMLBASE/04-card-dfa.html?v=20261203-cartes-standard-v1','template[data-lcdp-card-dfa-produit]'),
         lireObjet('/HTMLBASE/04-card-prix.html?v=20261203-cartes-produits-v2','[data-lcdp-box-card-prix]'),
-        lireObjet('/HTMLBASE/04-card-paiement.html?v=20261203-cartes-produits-v2','[data-lcdp-box-card-paiement]')
-      ]).then(([communs,choix,carrousel,abonnement,dfa,prix,paiement])=>{
+        lireObjet('/HTMLBASE/04-card-paiement.html?v=20261203-cartes-produits-v2','[data-lcdp-box-card-paiement]'),
+        lireObjet('/HTMLBASE/04-card-membre.html','template[data-lcdp-card-membre-identite]'),
+        lireObjet('/HTMLBASE/04-card-mail.html','[data-lcdp-box-card-mail]')
+      ]).then(([communs,choix,carrousel,abonnement,dfa,prix,paiement,membre,mail])=>{
         const carteAbonnement=abonnement, carteDfa=dfa.content.firstElementChild;
         if(!carteAbonnement?.matches('[data-lcdp-box-card-abo-souscrit]')||!carteDfa?.matches('[data-lcdp-box-card-dfa]'))throw Error('Variantes de carte de consultation indisponibles.');
-        return [communs.champ,choix,carrousel,carteAbonnement,carteDfa,prix,paiement];
+        return [communs.champ,choix,carrousel,carteAbonnement,carteDfa,prix,paiement,membre.content.firstElementChild,mail];
       })
         .catch(erreur=>{composantsBienfaiteur=null;throw erreur;});
     }
@@ -1308,7 +1310,7 @@
       afficherAttenteFormules('Chargement du parcours bienfaiteur');
       const contexteCommande='Membre bienfaiteur';
       // Le bandeau d'identité est requis uniquement au montage de cet écran.
-      const [[modeleChamp,modeleChoix,modeleCarrousel,modeleAbonnement,modeleDfa,modelePrix,modelePaiement]]=await Promise.all([
+      const [[modeleChamp,modeleChoix,modeleCarrousel,modeleAbonnement,modeleDfa,modelePrix,modelePaiement,modeleMembre,modeleMail]]=await Promise.all([
         chargerTemplatesBienfaiteur(),bridge()?.attendreBandeauCommande?.()
       ]);
       const dfa=offre.dfa,total=offre.prix+dfa;
@@ -1355,6 +1357,16 @@
           groupe.append(champ);
         }
         return groupe;
+      };
+      const cartesBeneficiaire=parent=>{
+        const groupe=elem('div','lcdp-box-formulaire__fields');
+        const membre=modeleMembre.cloneNode(true);
+        membre.querySelector('[data-lcdp-card-membre-nom]').textContent=identite.nom.toLocaleUpperCase('fr-FR');
+        membre.querySelector('[data-lcdp-card-membre-prenom]').textContent=identite.prenom;
+        const mail=modeleMail.cloneNode(true);
+        mail.querySelector('[data-lcdp-card-mail-valeur]').textContent=identite.email;
+        groupe.append(membre,mail);
+        parent.append(groupe);
       };
       const prix=(parent,lignes,variant)=>{
         const bloc=modelePrix.cloneNode(true);
@@ -1403,16 +1415,16 @@
         parent.append(carte);
       };
       const etapes=[
-        {titre:'Informations personnelles',actionPrincipale:'confirmer',installer:(fields,actions,finir)=>{
-          liste(fields,[['Nom',identite.nom],['Prénom',identite.prenom],['E-mail',identite.email]]);
+        {titre:'BÉNÉFICIAIRE',actionPrincipale:'confirmer',installer:(fields,actions,finir)=>{
+          cartesBeneficiaire(fields);
           navigation(actions,finir);
         }},
-        {titre:"Souscription",actionPrincipale:'confirmer',installer:(fields,actions,finir)=>{
+        {titre:'ABONNEMENT',actionPrincipale:'confirmer',installer:(fields,actions,finir)=>{
           carteAbonnement(fields,false,true);
           prixAbonnement(fields);
           navigation(actions,finir);
         }},
-        {titre:'DFA personnelle',actionPrincipale:'confirmer',installer:(fields,actions,finir)=>{
+        {titre:'DFA PERSONNELLE',actionPrincipale:'confirmer',installer:(fields,actions,finir)=>{
           carteDfa(fields);
           prixDfa(fields);
           navigation(actions,finir);
@@ -1448,14 +1460,14 @@
           const repliable=modifiable&&Boolean(idRepli);
           const section=elem('section','lcdp-box-formulaire--lecture-compacte lcdp-paiement-refonte__section');
           const groupe=elem('div','lcdp-box-formulaire__fields');
-          const heading=elem('h3','lcdp-box-champ-formulaire__heading',titre);
+          const heading=elem('h3','lcdp-box-champ-formulaire__heading lcdp-box-card-consultation__titre-rubrique',titre);
           if(repliable)heading.id='lcdp-bienfaiteur-'+idRepli;
           section.append(heading,groupe);
           fields.append(section);
           return {section,groupe,heading};
         };
         const beneficiaire=rubrique('Bénéficiaire','beneficiaire');
-        liste(beneficiaire.groupe,[['Nom',identite.nom],['Prénom',identite.prenom],['E-mail',identite.email]]);
+        cartesBeneficiaire(beneficiaire.groupe);
         const facturation=rubrique('Adresse de facturation','facturation');
         const requis=elem('span','lcdp-box-champ-formulaire__required','*');
         requis.setAttribute('aria-label','Obligatoire');
@@ -1471,6 +1483,7 @@
           requis.hidden=!modifiable||adresseValide();
         };
         [...adresse.children].forEach((champ,i)=>{
+          champ.classList.add('lcdp-box-card-adresse');
           champ.querySelector('[data-lcdp-champ-label-zone]')?.remove();
           const lecture=champ.querySelector('.lcdp-box-champ-formulaire__lecture');
           lecture.setAttribute('aria-label',libellesAdresse[i]);
@@ -1522,10 +1535,9 @@
         carteDfa(dotation.groupe);
         prixDfa(dotation.groupe);
         const somme=rubrique('Total de la commande');
-        somme.heading.className='lcdp-box-champ-formulaire__heading';
-        somme.heading.replaceChildren(elem('span','lcdp-panier-existant__valeur','TOTAL DE LA COMMANDE'));
+        somme.heading.textContent='TOTAL DE LA COMMANDE';
         prix(somme.groupe,[['Total TTC à payer',euroBienfaiteur(total)],['TVA '+offre.tauxTva+' %',euroBienfaiteur(tva)],['Total HT',euroBienfaiteur(ht+dfa)]],'total');
-        cartePaiement(fields,['Paiement une fois à la commande']);
+        cartePaiement(fields,['Paiement 1X à la commande']);
         const label=elem('label','lcdp-box-champ-formulaire__checkbox-line');
         const check=elem('input');check.type='checkbox';check.required=true;check.checked=accepte;check.disabled=!modifiable;
         const texte=elem('span');engagement.split('\n\n').forEach(p=>texte.append(elem('p','',p)));
