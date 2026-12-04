@@ -737,6 +737,8 @@
       titre.textContent = "Autorisation";
       submit.textContent = "VALIDER";
       cancel?.remove();
+      close.hidden=false;close.classList.add("lcdp-box-dialogue-bouton__close");
+      dialogue.dataset.lcdpDialogueContext="conteneur";
       const choix = [
         ["famille", "Avec FAMILLE"],
         ["coach", "Avec COACH"],
@@ -846,7 +848,7 @@
       const fragment = await chargerDialogueFiltrePlanifier();
       enveloppe.appendChild(fragment);
       const dialogue = enveloppe.querySelector("[data-lcdp-box-dialogue-champ]");
-      const carte = enveloppe.querySelector(".lcdp-box-dialogue-champ__card");
+      const carte = enveloppe.querySelector(".lcdp-dialogue-ref__card");
       const titre = enveloppe.querySelector("[data-lcdp-dialogue-champ-title]");
       const form = enveloppe.querySelector("[data-lcdp-dialogue-champ-form]");
       const content = enveloppe.querySelector("[data-lcdp-dialogue-champ-content]");
@@ -859,7 +861,8 @@
       dialogue.classList.add("lcdp-boite-dialogue--montage");
       // Un seul titre, mis à jour lors du changement de département.
       titre.textContent = libelleDepartementListeParcs();
-      form.querySelector(".lcdp-box-dialogue-champ__actions")?.remove();
+      form.querySelector("[data-lcdp-dialogue-champ-actions]")?.remove();
+      close.hidden=false;close.classList.add("lcdp-box-dialogue-bouton__close");
       content.append(barre,liste);
       // Garder le pictogramme hors de la box jusqu’à la fin du chargement.
       // Évite le changement visible de dimensions de la box.
@@ -7301,6 +7304,8 @@
 
     titre.textContent = options.titre || "";
     boutonAnnuler?.remove();
+    boutonFermer.hidden=false;boutonFermer.classList.add("lcdp-box-dialogue-bouton__close");
+    dialogue.dataset.lcdpDialogueContext="conteneur";
     for (const champ of options.champs || []) {
       zoneContent.appendChild(await creerChampDialogue(champ));
     }
