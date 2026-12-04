@@ -181,6 +181,8 @@
       return [{ ...m, nature: natureDocument(m), montant, document: doc?.document,
         numeroDocument: doc?.numeroDocument || m.numeroDocument || "",
         numeroFacture: facture?.numeroDocument || m.numeroFacture || "",
+        referenceDocument: doc?.referenceDocument || m.referenceDocument || "",
+        referenceFacture: facture?.referenceDocument || m.referenceFacture || "",
         date: m.date || "" }];
     });
   }
@@ -199,6 +201,7 @@
         lignes.push({ typeCard: "cash-in", nature: facture.nature, montant,
           date: abo["datepaiement" + n] || "",
           numeroDocument: facture.numeroDocument, numeroFacture: facture.numeroDocument,
+          referenceDocument: facture.referenceDocument, referenceFacture: facture.referenceDocument,
           document: facture.document });
       }
     }
@@ -215,7 +218,9 @@
       if (!avoir || avoir.etat !== "emise") continue;
       lignes.push({ typeCard: "cash-out", nature: avoir.nature, montant,
         date: ligne.paiement, numeroDocument: avoir.numeroDocument,
-        numeroFacture: facture?.numeroDocument, document: avoir.document });
+        numeroFacture: facture?.numeroDocument,
+        referenceDocument: avoir.referenceDocument, referenceFacture: facture?.referenceDocument,
+        document: avoir.document });
     }
     return lignes;
   }
@@ -243,7 +248,7 @@
     };
     const entete = ligne();
     const estMouvement = d.typeCard.startsWith("cash-");
-    const numero = d.numeroDocument || "Numéro non attribué";
+    const numero = d.referenceDocument || "Référence non attribuée";
     texte(entete, "strong", "lcdp-box-card-produit__nom",
       titres[d.typeCard] + (estMouvement ? "" : " " + numero));
     const lien = creerLienDocumentArchive(d.document);
@@ -251,8 +256,8 @@
     if (estMouvement) {
       const reference = d.typeCard === "cash-out" ? "AVOIR " : "FACTURE ";
       texte(card, "span", "lcdp-box-card-produit__valeur", reference + numero);
-      if (d.typeCard === "cash-out" && d.numeroFacture) {
-        texte(card, "span", "lcdp-box-card-produit__valeur", "FACTURE " + d.numeroFacture);
+      if (d.typeCard === "cash-out" && d.referenceFacture) {
+        texte(card, "span", "lcdp-box-card-produit__valeur", "FACTURE " + d.referenceFacture);
       }
     }
     const detail = ligne();
@@ -274,7 +279,7 @@
     lien.target = "_blank";
     lien.rel = "noopener noreferrer";
     lien.textContent = "Voir";
-    lien.setAttribute("aria-label", "Voir " + (avoir ? "l’avoir" : "la facture") + (d.numeroDocument ? " " + d.numeroDocument : ""));
+    lien.setAttribute("aria-label", "Voir " + (avoir ? "l’avoir" : "la facture") + (d.referenceDocument ? " " + d.referenceDocument : ""));
     return lien;
   }
 
