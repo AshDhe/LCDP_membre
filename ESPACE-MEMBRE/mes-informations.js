@@ -1582,18 +1582,13 @@
     }
     const bouton=section.querySelector("#lcdp-compte-dfa-compteur");
     bouton.addEventListener("click",()=>{
-      if(!bouton.disabled)basculerDfaCompte(section,bouton.getAttribute("aria-expanded")!=="true");
+      if(!bouton.disabled)basculerDfaCompte(section,bouton.getAttribute("aria-expanded")!=="true",true);
     });
   }
 
-  function basculerDfaCompte(section, ouvert) {
-    const bouton=section.querySelector("#lcdp-compte-dfa-compteur");
-    const liste=section.querySelector("#lcdp-compte-dfa-liste");
-    liste.hidden=!ouvert;
-    liste.inert=!ouvert;
-    bouton.textContent=ouvert?"−":"+";
-    bouton.setAttribute("aria-expanded",String(ouvert));
-    bouton.setAttribute("aria-label",ouvert?"Replier les DFA":"Déployer les DFA");
+  function basculerDfaCompte(section, ouvert, conserverPosition = false) {
+    window.LCDP_actualiserRepli(section.querySelector("#lcdp-compte-dfa-compteur"),
+      section.querySelector("#lcdp-compte-dfa-liste"), ouvert, "les DFA", conserverPosition);
   }
 
   function dateVersementDfaCompte(dfa) {
@@ -1724,18 +1719,13 @@
     membre.insertAdjacentElement("afterend", section);
     const bouton = section.querySelector("#lcdp-compte-abonnement-compteur");
     bouton.addEventListener("click", () => {
-      if (!bouton.disabled) basculerAbonnementsCompte(section, bouton.getAttribute("aria-expanded") !== "true");
+      if (!bouton.disabled) basculerAbonnementsCompte(section, bouton.getAttribute("aria-expanded") !== "true", true);
     });
   }
 
-  function basculerAbonnementsCompte(section, ouvert) {
-    const bouton = section.querySelector("#lcdp-compte-abonnement-compteur");
-    const liste = section.querySelector("#lcdp-compte-abonnement-liste");
-    liste.hidden = !ouvert;
-    liste.inert = !ouvert;
-    bouton.textContent = ouvert ? "−" : "+";
-    bouton.setAttribute("aria-expanded", String(ouvert));
-    bouton.setAttribute("aria-label", ouvert ? "Replier les abonnements" : "Déployer les abonnements");
+  function basculerAbonnementsCompte(section, ouvert, conserverPosition = false) {
+    window.LCDP_actualiserRepli(section.querySelector("#lcdp-compte-abonnement-compteur"),
+      section.querySelector("#lcdp-compte-abonnement-liste"), ouvert, "les abonnements", conserverPosition);
   }
 
   function lireDateAbonnementCompte(valeur) {
