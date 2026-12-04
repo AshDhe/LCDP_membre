@@ -25,31 +25,34 @@
   async function initialiserPage() {
     try {
       await Promise.all([initialiserBandeau(), initialiserFooter()]);
-
-      const [abonnement] = await Promise.all([initialiserOngletsFactures(), initialiserOngletsBoutique()]);
-      const zonePaiements = document.createElement("div");
-      const zoneRemboursements = document.createElement("div");
-      abonnement.zones.paiements.replaceChildren(zonePaiements, zoneRemboursements);
-      const [tableFactures, tablePaiements, tableRemboursements] = await Promise.all([
-        initialiserTable(abonnement.zones.factures, {
-          ariaLabel: "Factures et avoirs abonnement",
-          emptyMessage: "Aucune facture ni aucun avoir.",
-          columns: [{key:"dateDocument",label:"Date",type:"date"},{key:"nature",label:"Nature"},{key:"document",label:"Document"},{key:"montant",label:"Montant TTC"}],
-          renderCell: ({column,value}) => column.key === "document" ? creerLienDocumentArchive(value) : null
-        }),
-        initialiserTable(zonePaiements, {
-          ariaLabel: "Paiements abonnement",
-          emptyMessage: "Aucun paiement.",
-          columns: [{key:"facture",label:"Commande"},{key:"paiement1",label:"Paiement 1"},{key:"paiement2",label:"Paiement 2"},{key:"paiement3",label:"Paiement 3"}],
-          renderCell: ({column,value}) => column.key.startsWith("paiement") ? creerAffichagePaiement(value) : null
-        }),
-        initialiserTable(zoneRemboursements, {
-            ariaLabel: "Remboursements abonnement",
-            emptyMessage: "Aucun remboursement.",
-            columns: [{key:"facture",label:"Commande"},{key:"avoir",label:"Avoir"},{key:"date",label:"Date",type:"date"},{key:"paiement",label:"Remboursement"}]
-        })
+      const [abonnement, boutique] = await Promise.all([initialiserOngletsFactures(), initialiserOngletsBoutique()]);
+      const [aboDocs, aboCash, accDocs, accCash] = await Promise.all([
+        initialiserListe(abonnement.zones.factures, "Factures et avoirs abonnements"),
+        initialiserListe(abonnement.zones.paiements, "Paiements et remboursements abonnements"),
+        initialiserListe(boutique.zones.factures, "Factures et avoirs boutique"),
+        initialiserListe(boutique.zones.paiements, "Paiements et remboursements boutique")
       ]);
-      await Promise.all([chargerFacturesEtPaiements(tableFactures, tablePaiements), chargerRemboursements(tableRemboursements)]);
+      if (!ENDPOINT_FACTUPAIEMENT) throw new Error("Le service facturation n’est pas configuré.");
+      const data = await lireApi(ENDPOINT_FACTUPAIEMENT + "/mes-factures");
+      const documents = construireLignesDocuments(data);
+      aboDocs.afficher(documents.filter(d => d.nature === "ABO"), "Aucune facture ni aucun avoir.");
+      accDocs.afficher(documents.filter(d => d.nature === "ACC"), "Aucune facture ni aucun avoir.");
+      let operations = [];
+      let erreurCash = "";
+      if (Array.isArray(data.mouvements)) {
+        operations = construireMouvements(data.mouvements, documents);
+      } else {
+        operations = construireEncaissements(data, documents);
+        try {
+          if (!ENDPOINT_AVOIR_ABO) throw new Error("Le service des avoirs n’est pas configuré.");
+          const remboursements = await lireApi(ENDPOINT_AVOIR_ABO + "/mes-remboursements");
+          operations.push(...construireRemboursements(remboursements, documents));
+        } catch (error) {
+          erreurCash = String(error?.message || error);
+        }
+      }
+      aboCash.afficher(operations.filter(d => d.nature === "ABO"), "Aucun paiement ni remboursement enregistré.", erreurCash);
+      accCash.afficher(operations.filter(d => d.nature === "ACC"), "Aucun paiement ni remboursement enregistré.");
     } catch (error) {
       console.error("Erreur Mes factures membre :", error);
       window.LCDP_terminerAttentePageMembre?.();
@@ -61,7 +64,7 @@
 
   async function initialiserOngletsFactures() {
     return initialiserNavigationDocuments(
-      "lcdp-mes-factures-membre-slot", "lcdp-mes-factures", "Abonnement"
+      "lcdp-mes-factures-membre-slot", "lcdp-mes-factures", "Abonnements"
     );
   }
 
@@ -114,148 +117,165 @@
     return controleur;
   }
 
-  // Les panneaux abonnement utilisent les documents archivés et les échéances du membre.
-
-  async function initialiserTable(zone, options) {
-    if (!zone) throw new Error("Zone de tableau introuvable.");
-    if (!window.LCDP_TABLE_LECTURE) {
-      throw new Error("Objet générique de lecture indisponible.");
-    }
-
-    zone.innerHTML = "";
-    zone.appendChild(await chargerFragmentObjet("/HTMLBASE/05-table-lecture.html"));
-
-    return window.LCDP_TABLE_LECTURE.initialiser({
-      slot: zone,
-      ariaLabel: options.ariaLabel,
-      emptyMessage: options.emptyMessage,
-      columns: options.columns,
-      rows: [],
-      renderCell: options.renderCell
-    });
-  }
-
-  async function chargerFacturesEtPaiements(tableFactures, tablePaiements) {
-    if (!ENDPOINT_FACTUPAIEMENT) {
-      const message = "Le service facturation n’est pas configuré.";
-      tableFactures.afficherErreur(message);
-      tablePaiements.afficherErreur(message);
-      return;
-    }
-
-    try {
-      const data = await lireApi(ENDPOINT_FACTUPAIEMENT + "/mes-factures");
-
-      const factures = construireLignesDocuments(data);
-
-      const paiements = (Array.isArray(data.paiements) ? data.paiements : []).map((ligne) => ({
-        facture: ligne.orderid || "—",
-        paiement1: libellePaiement(ligne, 1),
-        paiement2: Number(ligne.ech || 1) >= 2 ? libellePaiement(ligne, 2) : "—",
-        paiement3: Number(ligne.ech || 1) >= 3 ? libellePaiement(ligne, 3) : "—"
-      }));
-
-      tableFactures.mettreAJour(factures);
-      tablePaiements.mettreAJour(paiements);
-    } catch (error) {
-      tableFactures.afficherErreur(String(error?.message || error));
-      tablePaiements.afficherErreur(String(error?.message || error));
-    }
-  }
-
-  async function chargerRemboursements(tableRemboursements) {
-    if (!ENDPOINT_AVOIR_ABO) {
-      tableRemboursements.afficherErreur("Le service des avoirs n’est pas configuré.");
-      return;
-    }
-
-    try {
-      const data = await lireApi(ENDPOINT_AVOIR_ABO + "/mes-remboursements");
-      const rows = (Array.isArray(data.remboursements) ? data.remboursements : []).map((ligne) => ({
-        facture: ligne.orderid || "—",
-        avoir: ligne.avoirid || "—",
-        date: ligne.date || "",
-        paiement: libelleRemboursement(ligne)
-      }));
-
-      tableRemboursements.mettreAJour(rows);
-    } catch (error) {
-      tableRemboursements.afficherErreur(String(error?.message || error));
-    }
-  }
-
-  function construireLignesDocuments(data) {
-    // Compatibilité durant l'import du worker : seules les factures archivées
-    // sont visibles jusqu'à la disponibilité du journal commun.
-    const docs = Array.isArray(data.documents) ? data.documents :
-      (Array.isArray(data.factures) ? data.factures : []).map(f=>({...f,typeDocument:"facture",numeroDocument:f.numeroFacture,dateDocument:f.datefacture}));
-    return docs.slice().sort((a,b)=>Date.parse(b.dateDocument)-Date.parse(a.dateDocument))
-      .map(d=>({
-        commande:d.orderid||"—", nature:(d.typeDocument==="avoir"?"Avoir":"Facture")+(d.etat==="test"?" — Test":""),
-        document:{typeDocument:d.typeDocument,orderid:d.orderid,idavoir:d.idavoir,numeroDocument:d.numeroDocument,etat:d.etat,documentDisponible:d.documentDisponible},
-        dateDocument:d.dateDocument||"",montant:formaterMontant(d.montantTtc)
-      }));
-  }
-
-  function creerLienDocumentArchive(d) {
-    if (!d || d.documentDisponible !== true) return document.createTextNode("Non archivé");
-    const avoir=d.typeDocument==="avoir";
-    const id=avoir?d.idavoir:d.orderid;
-    if (!id) return document.createTextNode("Non archivé");
-    const lien=document.createElement("a");
-    lien.href=ENDPOINT_FACTUPAIEMENT+(avoir?"/avoir-document?idavoir=":"/facture-document?orderid=")+encodeURIComponent(id);
-    lien.target="_blank";
-    lien.rel="noopener noreferrer";
-    lien.textContent=d.numeroDocument||(d.etat==="test"?"Document test":id);
-    return lien;
-  }
-
-  function libellePaiement(ligne, numero) {
-    const date = ligne?.["datemois" + String(numero)];
-    const etat = String(ligne?.["etatmois" + String(numero)] || "")
-      .trim()
-      .toLowerCase();
-
-    if (!date) return "—";
-
+  // LISTE CARD mutualisée : un mouvement financier ou document par card.
+  async function initialiserListe(zone, ariaLabel) {
+    if (!zone) throw new Error("Zone de liste introuvable.");
+    zone.replaceChildren(await chargerFragmentObjet("/HTMLBASE/04-liste-card.html"));
+    const racine = zone.querySelector("[data-lcdp-box-liste-card]");
+    if (!racine) throw new Error("Objet liste card indisponible.");
+    racine.setAttribute("aria-label", ariaLabel);
+    racine.querySelector(".lcdp-box-liste-card__header")?.remove();
+    const liste = racine.querySelector("[data-lcdp-liste-card-list]");
+    const message = racine.querySelector("[data-lcdp-liste-card-message]");
+    if (!liste || !message) throw new Error("Structure liste card incomplète.");
+    message.setAttribute("role", "status");
     return {
-      principal: etat === "paye"
-        ? formaterMontant(ligne?.["valmois" + String(numero)])
-        : (dateFuture(date) ? "À venir" : "Non payé"),
-      secondaire: "le " + formaterDate(date)
+      afficher(lignes, vide, erreur = "") {
+        liste.replaceChildren(...lignes.slice().sort(comparerDate).map(creerCardFinanciere));
+        message.hidden = lignes.length > 0 && !erreur;
+        message.textContent = erreur || (lignes.length ? "" : vide);
+      }
     };
   }
 
-  function creerAffichagePaiement(value) {
-    if (!value || typeof value !== "object") {
-      return document.createTextNode(String(value || "—"));
-    }
-
-    const fragment = document.createDocumentFragment();
-    fragment.appendChild(
-      document.createTextNode(String(value.principal || "—"))
-    );
-
-    if (value.secondaire) {
-      fragment.appendChild(document.createElement("br"));
-      fragment.appendChild(
-        document.createTextNode(String(value.secondaire))
-      );
-    }
-
-    return fragment;
+  function comparerDate(a, b) {
+    const dateA = Date.parse(a.date || "") || 0;
+    const dateB = Date.parse(b.date || "") || 0;
+    return dateB - dateA || String(b.numeroDocument || "").localeCompare(String(a.numeroDocument || ""));
   }
 
-  function libelleRemboursement(ligne) {
-    const net = nombreOuNull(ligne?.net) ?? 0;
-    const montant = Math.abs(Math.min(0, net));
+  function natureDocument(d) {
+    return String(d?.nature || "").toUpperCase() === "ACC" ? "ACC" : "ABO";
+  }
 
-    if (montant === 0) return formaterMontant(0);
-    if (ligne?.paiement) {
-      return formaterMontant(montant) + " le " + formaterDate(ligne.paiement);
+  function construireLignesDocuments(data) {
+    const docs = Array.isArray(data.documents) ? data.documents :
+      (Array.isArray(data.factures) ? data.factures : []).map(f => ({
+        ...f, typeDocument: "facture", numeroDocument: f.numeroFacture, dateDocument: f.datefacture
+      }));
+    return docs.filter(d => d && ["facture", "avoir"].includes(d.typeDocument)).map(d => ({
+      ...d, typeCard: d.typeDocument,
+      nature: natureDocument(d),
+      date: d.dateEmission || d.dateDocument || "",
+      montant: nombreOuNull(d.montantTtc),
+      document: d
+    }));
+  }
+
+  function trouverFacture(documents, orderid) {
+    return documents.find(d => d.typeDocument === "facture" && d.orderid === orderid);
+  }
+
+  function trouverAvoir(documents, idavoir) {
+    return documents.find(d => d.typeDocument === "avoir" && d.idavoir === idavoir);
+  }
+
+  function construireMouvements(mouvements, documents) {
+    return mouvements.flatMap(m => {
+      if (!["cash-in", "cash-out"].includes(m.typeCard)) return [];
+      const montant = nombreOuNull(m.montant);
+      if (!(montant > 0)) return [];
+      const facture = trouverFacture(documents, m.orderid);
+      const avoir = m.typeCard === "cash-out" ? trouverAvoir(documents, m.idavoir) : null;
+      const doc = m.typeCard === "cash-out" ? avoir : facture;
+      return [{ ...m, nature: natureDocument(m), montant, document: doc?.document,
+        numeroDocument: doc?.numeroDocument || m.numeroDocument || "",
+        numeroFacture: facture?.numeroDocument || m.numeroFacture || "",
+        date: m.date || "" }];
+    });
+  }
+
+  function construireEncaissements(data, documents) {
+    const lignes = [];
+    for (const abo of Array.isArray(data.paiements) ? data.paiements : []) {
+      const facture = trouverFacture(documents, abo.orderid);
+      // Une échéance prévue n'est pas une date d'encaissement.
+      // Les dates de paiement effectif proviennent exclusivement du service financier.
+      if (!facture || facture.etat !== "emise") continue;
+      for (let n = 1; n <= 3; n++) {
+        if (String(abo["etatmois" + n]).toLowerCase() !== "paye") continue;
+        const montant = nombreOuNull(abo["valmois" + n]);
+        if (!(montant > 0)) continue;
+        lignes.push({ typeCard: "cash-in", nature: facture.nature, montant,
+          date: abo["datepaiement" + n] || "",
+          numeroDocument: facture.numeroDocument, numeroFacture: facture.numeroDocument,
+          document: facture.document });
+      }
     }
+    return lignes;
+  }
 
-    return formaterMontant(montant) + " à venir";
+  function construireRemboursements(data, documents) {
+    const lignes = [];
+    for (const ligne of Array.isArray(data.remboursements) ? data.remboursements : []) {
+      const montant = -(nombreOuNull(ligne.net) ?? 0);
+      if (ligne.statutremboursement !== "paye" || !ligne.paiement || !(montant > 0)) continue;
+      const avoir = trouverAvoir(documents, ligne.idavoir);
+      const facture = trouverFacture(documents, ligne.orderid);
+      if (!avoir || avoir.etat !== "emise") continue;
+      lignes.push({ typeCard: "cash-out", nature: avoir.nature, montant,
+        date: ligne.paiement, numeroDocument: avoir.numeroDocument,
+        numeroFacture: facture?.numeroDocument, document: avoir.document });
+    }
+    return lignes;
+  }
+
+  function creerCardFinanciere(d) {
+    const classes = {
+      facture: "lcdp-box-card-facture--liste", avoir: "lcdp-box-card-avoir",
+      "cash-in": "lcdp-box-card-cash-in", "cash-out": "lcdp-box-card-cash-out"
+    };
+    const titres = { facture: "FACTURE", avoir: "AVOIR", "cash-in": "PAIEMENT", "cash-out": "REMBOURSEMENT" };
+    const card = document.createElement("article");
+    card.className = classes[d.typeCard];
+    const ligne = () => {
+      const el = document.createElement("div");
+      el.className = "lcdp-box-card-document-financier__ligne";
+      card.appendChild(el);
+      return el;
+    };
+    const texte = (parent, tag, classe, valeur) => {
+      const el = document.createElement(tag);
+      el.className = classe;
+      el.textContent = valeur;
+      parent.appendChild(el);
+      return el;
+    };
+    const entete = ligne();
+    const estMouvement = d.typeCard.startsWith("cash-");
+    const numero = d.numeroDocument || "Numéro non attribué";
+    texte(entete, "strong", "lcdp-box-card-produit__nom",
+      titres[d.typeCard] + (estMouvement ? "" : " " + numero));
+    const lien = creerLienDocumentArchive(d.document);
+    if (lien) entete.appendChild(lien);
+    if (estMouvement) {
+      const reference = d.typeCard === "cash-out" ? "AVOIR " : "FACTURE ";
+      texte(card, "span", "lcdp-box-card-produit__valeur", reference + numero);
+      if (d.typeCard === "cash-out" && d.numeroFacture) {
+        texte(card, "span", "lcdp-box-card-produit__valeur", "FACTURE " + d.numeroFacture);
+      }
+    }
+    const detail = ligne();
+    const date = d.date && Number.isFinite(Date.parse(d.date)) ? formaterDate(d.date) : "Date non renseignée";
+    texte(detail, "span", "lcdp-box-card-produit__valeur", d.nature + " · " + date);
+    texte(detail, "strong", "lcdp-box-card-document-financier__montant",
+      formaterMontant(d.montant) + (!estMouvement && d.montant !== null ? " TTC" : ""));
+    return card;
+  }
+
+  function creerLienDocumentArchive(d) {
+    if (!d || d.documentDisponible !== true) return null;
+    const avoir = d.typeDocument === "avoir";
+    const id = avoir ? d.idavoir : d.orderid;
+    if (!id) return null;
+    const lien = document.createElement("a");
+    lien.className = "lcdp-ui-badge--action";
+    lien.href = ENDPOINT_FACTUPAIEMENT + (avoir ? "/avoir-document?idavoir=" : "/facture-document?orderid=") + encodeURIComponent(id);
+    lien.target = "_blank";
+    lien.rel = "noopener noreferrer";
+    lien.textContent = "Voir";
+    lien.setAttribute("aria-label", "Voir " + (avoir ? "l’avoir" : "la facture") + (d.numeroDocument ? " " + d.numeroDocument : ""));
+    return lien;
   }
 
   function creerLienFacture(orderid) {
