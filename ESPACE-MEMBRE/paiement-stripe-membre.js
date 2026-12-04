@@ -13,13 +13,28 @@
   const bouton = el('bouton-payer');
   const erreur = el('paiement-erreur');
   const fmtEuro = new Intl.NumberFormat('fr-FR', {style:'currency', currency:'EUR'});
-  const logoUrl = typeof window.LCDP_urlObjet === 'function'
-    ? window.LCDP_urlObjet('/IMAG/LOGO/logo-bandeau-2.webp') : '';
-  if (logoUrl) {
-    const logo = el('logo-lcdp');
-    logo.addEventListener('load', () => { logo.hidden = false; }, {once:true});
-    logo.src = logoUrl;
+  async function monterBandeauMembre() {
+    const url = typeof config.membreUrl === 'function'
+      ? config.membreUrl('/ESPACE-MEMBRE/box-bandeau-nav-membre.html')
+      : new URL('./box-bandeau-nav-membre.html',location.href).href;
+    const r=await fetch(url,{cache:'no-cache'});
+    if(!r.ok)throw new Error('Bandeau membre indisponible.');
+    const doc=new DOMParser().parseFromString(await r.text(),'text/html');
+    const modele=doc.querySelector('[data-lcdp-box-bandeau-nav]');
+    if(!modele)throw new Error('Bandeau membre incomplet.');
+    const bandeau=modele.cloneNode(true);
+    bandeau.querySelector('[data-lcdp-burger-slot]')?.remove();
+    const lien=bandeau.querySelector('.lcdp-box-bandeau-nav__logo-link');
+    const logo=lien?.querySelector('[data-site-src]');
+    if(!lien||!logo)throw new Error('Identité du bandeau membre indisponible.');
+    logo.src=window.LCDP_urlObjet(logo.getAttribute('data-site-src').replace(/^\/OBJET/,''));
+    const identite=document.createElement('div');
+    identite.className=lien.className;
+    identite.append(...lien.childNodes);
+    lien.replaceWith(identite);
+    el('paiement-bandeau-slot').replaceChildren(bandeau);
   }
+  monterBandeauMembre().catch(e=>console.error('Bandeau membre :',e));
   function afficherErreur(message) { erreur.textContent = message || 'Paiement indisponible.'; erreur.hidden = false; }
   function retirerErreur() { erreur.hidden = true; erreur.textContent = ''; }
   const boutonReprise = el('reprendre-paiement');
@@ -94,9 +109,9 @@
     el('paiement-sous-titre').hidden = false;
     el('description-commande').hidden = true;
     const numero = el('bienfaiteur-numero-bon');
-    if (!numero.contains(el('numero-commande'))) numero.append(el('numero-commande'));
+    numero.textContent = el('numero-commande').textContent;
     numero.hidden = false;
-    el('paiement-resume').hidden = true;
+    el('paiement-resume').hidden = !el('bienfaiteur-cartes').hidden;
     lienDetails.hidden = true;
     details.hidden = true;
   }
@@ -116,7 +131,9 @@
       chargerCarte('04-card-prix.html?v=20261203-cartes-produits-v2','[data-lcdp-box-card-prix]'),
       chargerCarte('04-card-paiement.html?v=20261203-cartes-produits-v2','[data-lcdp-box-card-paiement]')
     ]);
-    const format = new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',minimumFractionDigits:0,maximumFractionDigits:2});
+    const format = fmtEuro;
+    const formatDfa = new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',minimumFractionDigits:0,maximumFractionDigits:2});
+    const dateNumerique = iso => new Intl.DateTimeFormat('fr-FR',{timeZone:'UTC',day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date(iso+'T12:00:00Z'));
     const debut = String(panier.dateDebut || '');
     const fin = String(panier.dateFin || '');
     const annee = debut.slice(0,4);
@@ -130,9 +147,9 @@
     const ht = Math.round(marchand*100/(100+taux)), tva = marchand-ht;
     const remplir = (carte,selecteur,valeur) => {const node=carte.querySelector(selecteur); if(!node)throw new Error('Carte de commande incomplète.');node.textContent=valeur;};
     remplir(abo,'[data-lcdp-card-abonnement-type]','PASSION (1A) – 1 an');
-    remplir(abo,'[data-lcdp-card-abonnement-periode]','Du 1er janvier au 31 décembre '+annee);
+    remplir(abo,'[data-lcdp-card-abonnement-periode]','du '+dateNumerique(debut)+' au '+dateNumerique(fin));
     abo.querySelector('[data-lcdp-card-abonnement-detail]').hidden=true;
-    remplir(dfa,'[data-lcdp-card-dfa-montant]',format.format(donation/100));
+    remplir(dfa,'[data-lcdp-card-dfa-montant]',formatDfa.format(donation/100));
     remplir(dfa,'[data-lcdp-card-dfa-attribution]',annee);
     prix.classList.add('lcdp-box-card-prix--total');
     remplir(prix,'[data-lcdp-card-prix-ttc-label]','Total TTC à payer');
@@ -149,16 +166,13 @@
     afficherTitreBienfaiteur();
   }
   async function chargerDetailCommande() {
-    const [rp, rd, re] = await Promise.all([
-      fetch(String(config.workerAboRezaUrl || config.WORKER_ABOREZA_URL ||
-        (typeof config.apiUrl === 'function' ? config.apiUrl('aboreza-api') : 'https://aboreza-api.lacleduparc.fr')).replace(/\/+$/, '') +
-        '/panier', {credentials:'include',cache:'no-store',headers:{Accept:'application/json'}}),
+    const [rd, re] = await Promise.all([
       fetch(endpoint + '/devis?idpanier=' + encodeURIComponent(idpanier),
         {credentials:'include',cache:'no-store',headers:{Accept:'application/json'}}),
       fetch(endpoint + '/etat?idpanier=' + encodeURIComponent(idpanier),
         {credentials:'include',cache:'no-store',headers:{Accept:'application/json'}})
     ]);
-    const [dp, dd, de] = await Promise.all([rp.json().catch(()=>null),rd.json().catch(()=>null),re.json().catch(()=>null)]);
+    const [dd, de] = await Promise.all([rd.json().catch(()=>null),re.json().catch(()=>null)]);
     const commande = re.ok && de?.ok && de.commande?.idpanier === idpanier ? de.commande : null;
     if (commande) {
       el('reference-commande').textContent = commande.orderid || '—';
@@ -166,10 +180,24 @@
       if (Number.isFinite(Number(commande.premiereEcheanceTtc)))
         el('montant-commande').textContent = euros(commande.premiereEcheanceTtc);
     }
-    if (!rp.ok || !dp?.ok || dp?.panier?.idpanier !== idpanier || !rd.ok || !dd?.ok || !dd.devis)
+    if (!rd.ok || !dd?.ok || !dd.devis || !commande)
       throw new Error('Le détail de cette commande ne peut pas être vérifié.');
-    const panier = dp.panier, devis = dd.devis;
-    if (!commande) throw new Error('Référence de commande indisponible.');
+    const devis=dd.devis;
+    // Le devis bienfaiteur est établi par le Worker depuis la commande figée
+    // et son panier identifié, y compris au statut transmis_paiement.
+    if(Number(commande.dfaCentimes)===15000){
+      if(devis.idpanier!==idpanier || Number(devis.dfaCentimes)!==15000)
+        throw new Error('Ventilation bienfaiteur incohérente.');
+      const panier={dateDebut:devis.debut,dateFin:devis.fin,formule:devis.formule};
+      await afficherCartesBienfaiteur(panier,devis,commande);
+      return {panier,devis,commande};
+    }
+    const rp=await fetch(String(config.workerAboRezaUrl || config.WORKER_ABOREZA_URL ||
+      (typeof config.apiUrl === 'function' ? config.apiUrl('aboreza-api') : 'https://aboreza-api.lacleduparc.fr')).replace(/\/+$/, '') +
+      '/panier',{credentials:'include',cache:'no-store',headers:{Accept:'application/json'}});
+    const dp=await rp.json().catch(()=>null);
+    if(!rp.ok||!dp?.ok||dp?.panier?.idpanier!==idpanier)throw new Error('Le détail de cette commande ne peut pas être vérifié.');
+    const panier=dp.panier;
     if (!commande.numeroCommande) {
       const rNumero = await fetch(endpoint + '/numero-commande', {
         method:'POST',credentials:'include',cache:'no-store',
@@ -198,19 +226,6 @@
     const prixAvantRemise = montantComptant !== null && remise > 0
       ? Math.round((montantComptant + remise)*100)/100
       : montantComptant;
-    if(Number(devis.dfaCentimes)===15000){
-      if(Number(commande.dfaCentimes)!==15000||Math.round((Number(devis.montantMarchandTtc)+150)*100)!==Math.round(Number(commande.premiereEcheanceTtc)*100))throw new Error('Ventilation bienfaiteur incohérente.');
-      ajouterLigneDetail('Abonnement','PASSION un an');
-      ajouterLigneDetail('Début',dateFr(panier.dateDebut));ajouterLigneDetail('Fin',dateFr(panier.dateFin));
-      ajouterLigneDetail('Prix abonnement TTC',euros(devis.prixAbonnementTtc));
-      for(const option of devis.options||[])ajouterLigneDetail('Extension '+String(option.code||''),euros(option.totalTtc));
-      ajouterLigneDetail('Total marchand TTC',euros(devis.montantMarchandTtc),true);
-      ajouterLigneDetail('Dotation financière annuelle',euros(150));
-      ajouterLigneDetail('Total à payer',euros(commande.premiereEcheanceTtc),true);
-      afficherTitreBienfaiteur();
-      await afficherCartesBienfaiteur(panier,devis,commande);
-      return {panier,devis,commande};
-    }
     ajouterLigneDetail('Abonnement', String(panier.formule || 'Non renseigné'));
     if (panier.dateDebut) ajouterLigneDetail('Début', dateFr(panier.dateDebut));
     if (panier.dateFin) ajouterLigneDetail('Fin', dateFr(panier.dateFin));
