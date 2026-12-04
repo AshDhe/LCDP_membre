@@ -635,14 +635,14 @@
     // La page PLANIFIER porte les contrôles d’ouverture et les composants de recherche.
     const section = document.querySelector("[data-lcdp-workflow-planning]");
     if(section)section.hidden=true;
-    if(!etat.abonne || etat.abonnementSuspendu === true || etat.abonnementAnnuleNonPaye === true) {
+    const idalerte = url.searchParams.get("idalerte");
+    if(idalerte===null && (!etat.abonne || etat.abonnementSuspendu === true)) {
       await afficherDialogueInformationPlanifier({titre:"Recherche enregistrée",
         message: !etat.abonne ? "Un abonnement est nécessaire." : "Votre abonnement ne permet pas cette fonctionnalité.",
         onAffiche:reveler});
       quitter();return;
     }
     const permanent = ["1A","11M","10M"].includes(String(etat.typeabo || "").trim().toUpperCase());
-    const idalerte = url.searchParams.get("idalerte");
     let alerte=null;
     if(idalerte!==null){
       const cfg=window.SITE_CONFIG||{};
