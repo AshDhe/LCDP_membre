@@ -199,7 +199,6 @@
     templateListeParcs: null,
     templateCardParc: null,
     templateListeParcsDiaporama: null,
-    templateCardParcDiaporama: null,
     templateJourMois: null,
     templateHeureJour: null,
     templateShiftDetailParc: null,
@@ -2568,9 +2567,8 @@
     listeCard.classList.add("lcdp-box-liste-card--encadree");
     etatPage.templateListeParcs = listeCard;
 
-    etatPage.templateCardParc = fragmentCard.querySelector("[data-lcdp-box-card-parc]");
+    etatPage.templateCardParc = fragmentCard.querySelector("[data-lcdp-card-parc]");
     etatPage.templateListeParcsDiaporama = fragmentListeDiaporama.querySelector("[data-lcdp-liste-card-diaporama]");
-    etatPage.templateCardParcDiaporama = fragmentCard.querySelector("[data-lcdp-card-parc]") || fragmentCard.querySelector("[data-lcdp-card-parc-diaporama]");
 
     // Styles du diaporama chargés directement par le CSS central.
     etatPage.templateShiftDetailParc = fragmentShiftDetailParc.querySelector("[data-lcdp-box-shift-detail-parc]");
@@ -2583,7 +2581,6 @@
       !etatPage.templateListeParcs ||
       !etatPage.templateCardParc ||
       !etatPage.templateListeParcsDiaporama ||
-      !etatPage.templateCardParcDiaporama ||
       !etatPage.templateShiftDetailParc ||
       !etatPage.templateJourMois ||
       !etatPage.templateHeureJour
@@ -2670,7 +2667,7 @@
 
   function afficherDiaporamaParcs() {
     const navigation = navigationParcs;
-    if (!navigation || !etatPage.templateListeParcsDiaporama || !etatPage.templateCardParcDiaporama) return;
+    if (!navigation || !etatPage.templateListeParcsDiaporama || !etatPage.templateCardParc) return;
     const liste = etatPage.templateListeParcsDiaporama.cloneNode(true);
     const zone = liste.querySelector("[data-lcdp-liste-card-diaporama-list]");
     if (!zone) return;
@@ -2686,10 +2683,12 @@
   }
 
   function creerCardParc(parc) {
-    const card = etatPage.templateCardParcDiaporama.cloneNode(true);
+    const card = etatPage.templateCardParc.cloneNode(true);
     // Les boutons du verso utilisent exactement le format de la Card Parc Réserver.
     card.classList.add("lcdp-box-card-parc--reserver");
-    const cardListe = remplirCardParc(parc, { afficherTitreTexte: true });
+    const contenuParc = card.querySelector("[data-lcdp-box-card-parc]");
+    if (!contenuParc) throw new Error("Contenu de la Card Parc introuvable.");
+    const cardListe = remplirCardParc(contenuParc, parc, { afficherTitreTexte: true });
     const idparc = String(parc.idparc || parc.id || "");
     const nom = String(parc.nom || parc.nomparc || "Parc").trim() || "Parc";
     const retourner = card.querySelector("[data-lcdp-diaporama-retourner]");
@@ -4348,8 +4347,7 @@
     });
   }
 
-  function remplirCardParc(parc, options = {}) {
-    const card = etatPage.templateCardParc.cloneNode(true);
+  function remplirCardParc(card, parc, options = {}) {
 
     const idparc = String(parc.idparc || parc.id || "");
     const nom = String(parc.nom || parc.nomparc || "Parc").trim() || "Parc";
@@ -4814,7 +4812,7 @@
           construireUrlImageCardParc:
             construireUrlImageParc,
           appliquerRoutes: appliquerRoutesSite,
-          templateCardParc: etatPage.templateCardParc,
+          templateCardParc: etatPage.templateCardParc?.querySelector("[data-lcdp-box-card-parc]"),
           templateJourMois: etatPage.templateJourMois,
           templateHeureJour: etatPage.templateHeureJour,
           chargerDroitsPlanning:
