@@ -1892,11 +1892,7 @@
     bouton.setAttribute("aria-expanded", "false");
     liste.hidden = true;
     liste.replaceChildren();
-    if (da !== "oui") {
-      afficherAbonnementVideCompte(resume, bouton, action, false);
-      return;
-    }
-
+    // La DA conditionne la souscription ordinaire, jamais la consultation des abonnements déjà souscrits.
     try {
       if (!ENDPOINT_ABONNEMENTS_COMPTE) throw new Error("Service non configuré.");
       const reponse = await fetch(ENDPOINT_ABONNEMENTS_COMPTE + "/mes-abonnements", {
@@ -1916,7 +1912,7 @@
 
       const abonnements = donnees.abonnements;
       if (!abonnements.length) {
-        afficherAbonnementVideCompte(resume, bouton, action, true);
+        afficherAbonnementVideCompte(resume, bouton, action, da === "oui");
         return;
       }
       resume.classList.remove("lcdp-text-muted");
@@ -1940,10 +1936,12 @@
           : debut && fin ? type + " du " + debut + " au " + fin : resume.textContent;
       }
       remplirHistoriqueAbonnementsCompte(liste, tries);
-      action.classList.add("lcdp-ui-badge--amber");
-      action.textContent = "Nouvel abonnement";
-      action.href = construireUrlMembre("/ESPACE-MEMBRE/reserver-membre.html?mode=aboreza&origine=mon-compte");
-      action.hidden = false;
+      if (da === "oui") {
+        action.classList.add("lcdp-ui-badge--amber");
+        action.textContent = "Nouvel abonnement";
+        action.href = construireUrlMembre("/ESPACE-MEMBRE/reserver-membre.html?mode=aboreza&origine=mon-compte");
+        action.hidden = false;
+      }
     } catch (erreur) {
       if (version !== versionChargementAbonnementsCompte) return;
       console.error("Historique des abonnements indisponible :", erreur);
