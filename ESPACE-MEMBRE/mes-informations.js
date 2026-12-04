@@ -1610,6 +1610,7 @@
       .sort((a,b)=>Date.parse(b.datepaiement)-Date.parse(a.datepaiement)||b.iddfa.localeCompare(a.iddfa));
   }
 
+  let attestationDfaCompteEnCours = false;
   function raccorderAttestationDfaCompte(lien, dfa) {
     lien.hidden = !dfa?.attestationDisponible;
     lien.removeAttribute("href");
@@ -1619,26 +1620,37 @@
       lien.removeAttribute("target");
       lien.addEventListener("click", async event => {
         event.preventDefault();
-        if (lien.getAttribute("aria-busy") === "true") return;
+        if (attestationDfaCompteEnCours || document.querySelector("[data-lcdp-attestation-dfa]")) return;
+        attestationDfaCompteEnCours = true;
         lien.setAttribute("aria-busy","true");
+        const attente = document.createElement("div");
+        attente.className="lcdp-attente-plein-ecran";
+        attente.setAttribute("role","status");
+        attente.setAttribute("aria-label","Chargement de l’attestation DFA");
+        attente.innerHTML='<div class="lcdp-loading-spinner" aria-hidden="true"><svg class="lcdp-loading-spinner__track" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3"/></svg><svg class="lcdp-loading-spinner__arc" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="100 75"/></svg><span class="lcdp-loading-spinner__dot"></span></div>';
+        document.body.append(attente);
         try {
           if (!window.LCDP_ATTESTATION_DFA) throw Error("Objet attestation indisponible.");
-          const [reponse,fragment] = await Promise.all([
+          const [reponse,fragment,cardAsso] = await Promise.all([
             fetch(lien.href,{credentials:"include",cache:"no-store",signal:AbortSignal.timeout(15000),headers:{Accept:"text/html"}}),
-            chargerFragmentObjet("/HTMLBASE/04-attestation-dfa.html?v=20261204-dfa-document-v1")
+            chargerFragmentObjet("/HTMLBASE/04-attestation-dfa.html?v=20261204-dfa-document-v2"),
+            chargerFragmentObjet("/HTMLBASE/04-card-asso.html?v=20261204-asso-courte-v1")
           ]);
           if(reponse.status===401){redirigerConnexionMembre("inactive");return;}
           if(!reponse.ok)throw Error("Attestation archivée indisponible.");
           await window.LCDP_ATTESTATION_DFA.ouvrir({
-            html:await reponse.text(),dfa,fragment,
+            html:await reponse.text(),dfa,fragment,cardAsso,
             slot:document.getElementById("lcdp-lightbox-slot"),
             urlObjet:construireUrlObjet,
             afficherErreur:afficherAlerte
           });
         } catch(error) {
           console.error("Attestation DFA :",error);
+          attente.remove();
           await afficherAlerte(error?.message||"Impossible de consulter l’attestation.");
         } finally {
+          attente.remove();
+          attestationDfaCompteEnCours=false;
           lien.removeAttribute("aria-busy");
         }
       });
