@@ -31,7 +31,7 @@
   </script>
   <script defer src="https://js.stripe.com/endive/stripe.js"></script>
   <script defer src="./origine-commande.js?v=20261203-v1"></script>
-  <script defer src="./paiement-stripe-membre.js?v=20261204-cartes-bon-v2"></script>
+  <script defer src="./paiement-stripe-membre.js?v=20261204-paiement-simple-v1"></script>
 </head>
 <body data-lcdp-suivi-vt-abo="vt-paiement-stripe-membre" class="lcdp-app-page lcdp-page-reserver lcdp-stripe-page">
   <div class="lcdp-app-wrapper lcdp-app-wriper--sans" data-lcdp-tunnel>
@@ -40,20 +40,10 @@
     <section class="lcdp-stripe__corps">
       <h1 id="paiement-titre">Règlement de votre commande</h1>
       <div class="lcdp-stripe__etape" id="paiement-sous-titre" hidden>Règlement de votre commande</div>
-      <p class="lcdp-commande-numero-bon" id="bienfaiteur-numero-bon" hidden></p>
-      <p class="lcdp-stripe__commande" id="description-commande" hidden></p>
-      <section id="bienfaiteur-cartes" class="lcdp-box-formulaire__fields" aria-label="Récapitulatif de la commande" hidden></section>
-      <p id="bienfaiteur-cartes-statut" class="lcdp-stripe__erreur" role="status" hidden></p>
       <div id="paiement-resume" class="lcdp-stripe__resume" aria-label="Récapitulatif du règlement">
         <div><span>Numéro de commande</span><strong id="numero-commande">—</strong></div>
         <div><span>Montant à payer</span><strong id="montant-commande">—</strong></div>
       </div>
-      <button type="button" id="voir-detail-commande" class="lcdp-stripe__detail-lien" aria-expanded="false" aria-controls="detail-commande">Voir le détail</button>
-      <section id="detail-commande" class="lcdp-stripe__detail" aria-label="Détail de la commande et conditions de paiement" hidden>
-        <p id="detail-commande-statut">Chargement du détail de votre commande…</p>
-        <div class="lcdp-stripe__detail-reference"><span>Référence de commande</span><strong id="reference-commande">—</strong></div>
-        <dl id="detail-commande-lignes"></dl>
-      </section>
       <form id="paiement-formulaire" novalidate>
         <h2>Payer par carte bancaire</h2>
         <p class="lcdp-stripe__aide lcdp-stripe__aide--securite">Vos informations bancaires sont saisies directement dans le formulaire de paiement sécurisé.</p>
