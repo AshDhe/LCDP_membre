@@ -293,10 +293,10 @@
       if (typeof window.LCDP_ouvrirDialogueEtatCivilCommande !== "function") throw Error("Dialogue état civil indisponible.");
       return window.LCDP_ouvrirDialogueEtatCivilCommande(compte);
     },
-    ouvrirAdresseFacturation: async compte => {
+    ouvrirAdresseFacturation: async (compte, surEnregistrement) => {
       await chargerScriptMembreUneFois("/ESPACE-MEMBRE/mes-informations.js");
       if (typeof window.LCDP_ouvrirDialogueAdresseFacturationMembre !== "function") throw Error("Dialogue adresse de facturation indisponible.");
-      return window.LCDP_ouvrirDialogueAdresseFacturationMembre(compte);
+      return window.LCDP_ouvrirDialogueAdresseFacturationMembre(compte, surEnregistrement);
     },
     choisirPrivileges: options => afficherChoixPrivilegesPlanifier(options),
     confirmerPrivileges: () => afficherChoixPrivilegesPlanifier({ confirmation: true }),
