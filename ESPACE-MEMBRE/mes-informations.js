@@ -559,6 +559,7 @@
       contenu.append(fragment);
       ligne.append(contenu);
     }
+    ligne.appendChild(creerActionFacturesCompte("voir-factures-accessoires-membre"));
     liste.replaceChildren(ligne);
   }
   // Navigation directe : ne jamais rendre la boutique publique intermédiaire.
@@ -1756,6 +1757,7 @@
       '</div>' +
       '<div id="lcdp-compte-abonnement-liste" class="lcdp-box-formulaire__fields lcdp-box-formulaire__contenu-repliable" aria-live="polite"></div>' +
       '<span id="lcdp-compte-abonnement-resume" class="lcdp-text-muted" hidden></span>';
+    section.appendChild(creerActionFacturesCompte("voir-factures-abonnements-membre"));
     const action = section.querySelector("#lcdp-compte-abonnement-action");
     action.addEventListener("click", () => {
       // Même grisé, ce raccourci passe par les contrôles d’ouverture d’ABO-RÉZA.
@@ -2803,23 +2805,28 @@
     if (lienConfig.sansValeur === true) champ.querySelector("[data-lcdp-champ-control]")?.remove();
   }
 
+  function creerActionFacturesCompte(id) {
+    const wrapper = document.createElement("div");
+    wrapper.className = "lcdp-box-formulaire__actions";
+
+    const boutonFactures = document.createElement("button");
+    boutonFactures.id = id;
+    boutonFactures.type = "button";
+    boutonFactures.className = "lcdp-button lcdp-button-secondary";
+    boutonFactures.textContent = "Voir mes factures";
+    boutonFactures.addEventListener("click", ouvrirPageFacturesMembre);
+
+    wrapper.appendChild(boutonFactures);
+    return wrapper;
+  }
+
   function ajouterActionsAdresseFacturation() {
     const input = document.getElementById("champ-adresse3-membre");
     const champ = input ? input.closest("[data-lcdp-box-champ-formulaire]") : null;
 
     if (!champ || document.getElementById("voir-factures-membre")) return;
 
-    const wrapper = document.createElement("div");
-    wrapper.className = "lcdp-box-formulaire__actions";
-
-    const boutonFactures = document.createElement("button");
-    boutonFactures.id = "voir-factures-membre";
-    boutonFactures.type = "button";
-    boutonFactures.className = "lcdp-button lcdp-button-secondary";
-    boutonFactures.textContent = "Voir mes factures";
-
-    wrapper.appendChild(boutonFactures);
-    champ.insertAdjacentElement("afterend", wrapper);
+    champ.insertAdjacentElement("afterend", creerActionFacturesCompte("voir-factures-membre"));
   }
 
   function ajouterBoutonModificationApresChamp(champId, action) {
@@ -2936,7 +2943,6 @@
       { bouton: document.getElementById("modifier-adresse2-membre"), champ: "adresse2", label: "Code postal et ville" },
       { bouton: document.getElementById("modifier-adresse3-membre"), champ: "adresse3", label: "Complément (facultatif)" }
     ].filter((action) => action.bouton);
-    const boutonFactures = document.getElementById("voir-factures-membre");
     const boutonIban = document.getElementById("modifier-iban-membre");
     const boutonSwift = document.getElementById("modifier-swift-membre");
     const boutonRib = document.getElementById("modifier-rib-membre");
@@ -2950,7 +2956,6 @@
     actionsAdresseFacturation.forEach((action) => {
       action.bouton.addEventListener("click", () => ouvrirDialogueAdresseFacturationMembre());
     });
-    if (boutonFactures) boutonFactures.addEventListener("click", ouvrirPageFacturesMembre);
     if (boutonIban) boutonIban.addEventListener("click", () => ouvrirDialogueCoordonneeRemboursementMembre("iban", "IBAN"));
     if (boutonSwift) boutonSwift.addEventListener("click", () => ouvrirDialogueCoordonneeRemboursementMembre("swift", "SWIFT"));
     if (boutonRib) boutonRib.addEventListener("click", () => ouvrirDialogueCoordonneeRemboursementMembre("rib", "Nom du titulaire"));
