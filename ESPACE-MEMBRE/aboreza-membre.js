@@ -1218,14 +1218,7 @@
       const pied=elem('footer','lcdp-paiement-refonte__pied');
       // Le composant CHOIX possède deux colonnes de largeur identique.
       if(recapBienfaiteur){
-        if(actionPrincipale==='bon')titreElement.textContent='BON DE COMMANDE';
-        else titreElement.textContent='BON DE COMMANDE';
-        const note=elem('p','lcdp-box-formulaire__note');
-        const cgv=elem('a','','CGV');
-        cgv.href=window.LCDP_urlMembre('/ESPACE-MEMBRE/cgv-lcdp.html');
-        cgv.target='_blank';cgv.rel='noopener noreferrer';
-        note.append('Selon ',cgv,' applicables');
-        contenu.append(note);
+        titreElement.textContent='BON DE COMMANDE N°';
       }else if(contexteCommande!=='Membre bienfaiteur')contenu.append(sousTitre);
       pied.append(actions);
       const mentions=[];
@@ -1331,7 +1324,8 @@
       const dfa=offre.dfa,total=offre.prix+dfa;
       const ht=Math.round(offre.prix*100/(100+offre.tauxTva)),tva=offre.prix-ht;
       const reference=offre.reprise?.idpanier||crypto.randomUUID();
-      const engagement=offre.reprise?.engagement||"Je déclare répondre aux conditions d’inscription en qualité de membre bienfaiteur du club La Clé du Parc.\n\nMon inscription implique la souscription d’un abonnement permanent PASSION (1A, soit douze mois), sans possibilité de rétractation, ainsi que le versement d’une dotation financière annuelle (DFA) personnelle de 150 €.";
+      const anneeBienfaiteur=offre.dateDebut.slice(0,4);
+      const engagement=(offre.reprise?.statutBon==='transmis'&&offre.reprise?.engagement)||"Je déclare répondre aux conditions d’inscription en qualité de membre bienfaiteur du club La Clé du Parc.\n\nMon inscription implique la souscription d’un abonnement permanent PASSION (1A) du 1er janvier au 31 décembre "+anneeBienfaiteur+" (12 mois), sans possibilité de rétractation, ainsi que le versement d’une dotation financière annuelle (DFA) personnelle de 150 € pour l’année "+anneeBienfaiteur+".";
       let accepte=true,bonCommande=offre.reprise||null,preparationEnCours=false;
       const figerIdentite=bon=>{
         const i=bon?.identite;
@@ -1474,6 +1468,7 @@
       };
       const prix=(parent,lignes,variant)=>{
         const bloc=modelePrix.cloneNode(true);
+        if(variant==='total')bloc.classList.add('lcdp-box-card-prix--total');
         ['ttc','tva','ht'].forEach((cle,i)=>{
           const [nom,valeur]=lignes[i];
           bloc.querySelector('[data-lcdp-card-prix-'+cle+'-label]').textContent=nom;
@@ -1531,12 +1526,12 @@
         section.append(heading,groupe);parent.append(section);
         return {section,groupe,heading};
       };
-      const mentionCgv=(parent,article,objet)=>{
+      const mentionCgv=parent=>{
         const mention=elem('p','lcdp-box-formulaire__note lcdp-commande-confirmation-cgv');
-        const lien=elem('a','','CGV');
-        lien.href=window.LCDP_urlMembre('/ESPACE-MEMBRE/cgv-lcdp.html')+'#article-'+article;
+        const lien=elem('a','','Conditions générales de vente');
+        lien.href=window.LCDP_urlMembre('/ESPACE-MEMBRE/cgv-lcdp.html');
         lien.target='_blank';lien.rel='noopener noreferrer';
-        mention.append(lien,' applicables ('+objet+')');
+        mention.append(lien,' applicables');
         parent.append(mention);
       };
       const confirmation=(parent,texte)=>{
@@ -1566,11 +1561,7 @@
           const cases=[c1,cAdresse,c2,c3];
           const annuler=actions.querySelector('[data-lcdp-dialogue-action="annuler"]');
           if(!commander||!annuler)throw Error('Actions de commande indisponibles.');
-          const mention=elem('p','lcdp-box-formulaire__note lcdp-commande-confirmation-cgv');
-          const lien=elem('a','','Conditions générales de vente');
-          lien.href=window.LCDP_urlMembre('/ESPACE-MEMBRE/cgv-lcdp.html');
-          lien.target='_blank';lien.rel='noopener noreferrer';
-          mention.append(lien,' applicables');fields.append(mention);
+          mentionCgv(fields);
           const indication=elem('p','lcdp-box-formulaire__note lcdp-commande-indication');
           indication.setAttribute('role','status');
           const texteIndication=elem('span','lcdp-legal-lightbox__status--error');
@@ -1623,10 +1614,13 @@
             texteIndication.replaceChildren(...messages.flatMap((message,i)=>i?[elem('br'),document.createTextNode(message)]:[document.createTextNode(message)]));
             indication.hidden=!messages.length;
           };
-          fields.append(elem('p','lcdp-text-strong-left lcdp-commande-numero-bon',bonCommande.numeroCommande));
+          const titreBon=fields.parentElement.querySelector('header .lcdp-paiement-refonte__identification > h2');
+          if(!titreBon)throw Error('Titre du bon de commande indisponible.');
+          titreBon.after(elem('p','lcdp-commande-numero-bon',bonCommande.numeroCommande));
           afficherRecapitulatif(fields,actualiser);
+          mentionCgv(fields);
           payer.textContent='Payer';annuler.textContent='Annuler';
-          payer.classList.remove('lcdp-button-accueil-blue','lcdp-dialogue-ref__bouton--principal');
+          payer.classList.remove('lcdp-button-accueil-blue','lcdp-button-accueil-green','lcdp-button--foret','lcdp-dialogue-ref__bouton--principal');
           payer.classList.add('lcdp-button-accueil-orange');
           payer.addEventListener('click',()=>{if(!payer.disabled)finir('paiement');});
           annuler.addEventListener('click',async()=>{
@@ -1648,14 +1642,9 @@
       ];
       function afficherRecapitulatif(fields,actualiser){
         const rubrique=titre=>ajouterRubrique(fields,titre);
-        const confirmationFigee=(parent,texte)=>{
-          const c=confirmation(parent,texte);
-          c.disabled=true;
-        };
         fields.classList.add('lcdp-commande-confirmations');
         const beneficiaire=rubrique('BÉNÉFICIAIRE');
         cartesBeneficiaire(beneficiaire.groupe);
-        confirmationFigee(beneficiaire.groupe,"Je confirme l’exactitude de ces informations.");
         const facturation=rubrique('ADRESSE DE FACTURATION');
         const adresse=liste(facturation.groupe,clesAdresse.map((k,i)=>[libellesAdresse[i],identite[k]||libellesAdresse[i]]));
         [...adresse.children].forEach((champ,i)=>{
@@ -1665,17 +1654,12 @@
           lecture.setAttribute('aria-label',libellesAdresse[i]);
           lecture.classList.toggle('lcdp-text-muted',!identite[clesAdresse[i]]);
         });
-        confirmationFigee(facturation.groupe,"Je confirme l’exactitude de ces informations.");
         const abonnement=rubrique('ABONNEMENT');
         carteAbonnement(abonnement.groupe);
         prixAbonnement(abonnement.groupe);
-        confirmationFigee(abonnement.groupe,'Je confirme passer commande.');
-        mentionCgv(abonnement.groupe,10,'souscription d’un abonnement');
         const dotation=rubrique('DFA PERSONNELLE');
         carteDfa(dotation.groupe);
         prixDfa(dotation.groupe);
-        confirmationFigee(dotation.groupe,'Je confirme effectuer ce versement.');
-        mentionCgv(dotation.groupe,12,'DFA personnelle');
         const somme=rubrique('TOTAL DE LA COMMANDE');
         somme.section.querySelector('h3').classList.add('lcdp-commande-total-titre');
         prix(somme.groupe,[['Total TTC à payer',euroBienfaiteur(total)],['TVA '+offre.tauxTva+' %',euroBienfaiteur(tva)],['Total HT',euroBienfaiteur(ht+dfa)]],'total');
