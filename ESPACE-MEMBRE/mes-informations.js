@@ -1672,15 +1672,17 @@
     section.innerHTML =
       '<div class="lcdp-box-formulaire__options lcdp-box-formulaire__options--lecture">' +
         '<span class="lcdp-box-champ-formulaire__label">Abonnement</span>' +
+        '<a id="lcdp-compte-abonnement-action" class="lcdp-ui-badge--action" hidden></a>' +
+      '</div>' +
+      '<div class="lcdp-box-formulaire__options lcdp-box-formulaire__options--lecture">' +
+        '<span class="lcdp-text-muted">En cours / à venir</span>' +
         '<div class="lcdp-box-formulaire__options">' +
           '<span id="lcdp-compte-abonnement-nombre" class="lcdp-pastille-compteur" aria-label="Nombre d’abonnements en cours ou à venir">–</span>' +
           '<button type="button" id="lcdp-compte-abonnement-compteur" class="lcdp-button--repli" aria-expanded="true" aria-controls="lcdp-compte-abonnement-liste" aria-label="Replier les abonnements" disabled>−</button>' +
         '</div>' +
       '</div>' +
-      '<span class="lcdp-text-muted">En cours / à venir</span>' +
       '<div id="lcdp-compte-abonnement-liste" class="lcdp-box-formulaire__fields lcdp-box-formulaire__contenu-repliable" aria-live="polite"></div>' +
-      '<span id="lcdp-compte-abonnement-resume" class="lcdp-text-muted" hidden></span>' +
-      '<a id="lcdp-compte-abonnement-action" class="lcdp-ui-badge--action" hidden></a>';
+      '<span id="lcdp-compte-abonnement-resume" class="lcdp-text-muted" hidden></span>';
     membre.insertAdjacentElement("afterend", section);
     const bouton = section.querySelector("#lcdp-compte-abonnement-compteur");
     bouton.addEventListener("click", () => {
@@ -1880,7 +1882,7 @@
     resume.classList.add("lcdp-text-muted");
     resume.hidden = false;
     bouton.disabled = true;
-    action.classList.toggle("lcdp-ui-badge--amber", daValidee);
+    action.classList.remove("lcdp-ui-badge--amber");
     action.textContent = daValidee ? "Nouvel abonnement" : "Être invité(e)";
     action.href = construireUrlMembre(daValidee
       ? "/ESPACE-MEMBRE/reserver-membre.html?mode=aboreza&origine=mon-compte"
@@ -1945,7 +1947,7 @@
       bouton.disabled = false;
       basculerAbonnementsCompte(section, true);
       if (da === "oui") {
-        action.classList.add("lcdp-ui-badge--amber");
+        action.classList.remove("lcdp-ui-badge--amber");
         action.textContent = "Nouvel abonnement";
         action.href = construireUrlMembre("/ESPACE-MEMBRE/reserver-membre.html?mode=aboreza&origine=mon-compte");
         action.hidden = false;
