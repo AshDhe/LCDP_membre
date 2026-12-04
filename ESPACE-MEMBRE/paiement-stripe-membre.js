@@ -6,7 +6,6 @@
   const origine=window.LCDP_origineCommande;
   const source=origine.lire();
   // Une actualisation du paiement conserve la même commande et sa session serveur.
-  document.getElementById('commande-abandon')?.addEventListener('click',()=>{if(!origine.quitter(source))location.replace('./reserver-membre.html');});
   const endpoint = String(config.workerPaiementUrl || config.WORKER_PAIEMENT_URL ||
     (typeof config.apiUrl === 'function' ? config.apiUrl('paiement-api') : 'https://paiement-api.lacleduparc.fr')).replace(/\/+$/, '');
   const el = id => document.getElementById(id);
