@@ -1357,7 +1357,17 @@
       const statutModification=parent=>{
         const statut=elem('p','lcdp-box-formulaire__note lcdp-commande-confirmation-statut');
         statut.setAttribute('role','status');statut.hidden=true;parent.append(statut);
-        return texte=>{statut.textContent=texte;statut.hidden=!texte;};
+        return (texte,enCours=false)=>{
+          statut.replaceChildren();
+          statut.classList.toggle('lcdp-commande-confirmation-statut--attente',enCours);
+          if(enCours){
+            const spinner=creerSpinnerAboReza();
+            spinner.classList.add('lcdp-picto--attente-32');
+            statut.append(spinner);
+          }
+          statut.append(document.createTextNode(texte));
+          statut.hidden=!texte;
+        };
       };
       const modifier=async(bouton,action,actualiser,statut)=>{
         if(modificationEnCours)return;
@@ -1464,11 +1474,23 @@
         afficher();
         const statut=statutModification(parent);
         heading.append(pictoModification("Modifier l’adresse de facturation",bouton=>modifier(bouton,async()=>{
-          const compte=await bridge().ouvrirAdresseFacturation(identite);
-          if(!compte)return;
-          clesAdresse.forEach(k=>identite[k]=nettoyerAdresse(compte[k]));
-          afficher();
-          statut("Mise à jour enregistrée.");
+          let enregistrementDemarre=false;
+          try{
+            const compte=await bridge().ouvrirAdresseFacturation(identite,()=>{
+              enregistrementDemarre=true;
+              conteneur.setAttribute('aria-busy','true');
+              statut("Enregistrement en cours…",true);
+            });
+            if(!compte){
+              if(enregistrementDemarre)statut("");
+              return;
+            }
+            clesAdresse.forEach(k=>identite[k]=nettoyerAdresse(compte[k]));
+            afficher();
+            statut("Mise à jour enregistrée.");
+          }finally{
+            conteneur.removeAttribute('aria-busy');
+          }
         },actualiser,statut)));
       };
       const prix=(parent,lignes,variant)=>{
