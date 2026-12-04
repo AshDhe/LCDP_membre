@@ -1585,7 +1585,7 @@
   function libelleDfaCompte(dfa) {
     const date = new Intl.DateTimeFormat("fr-FR",{timeZone:"Europe/Paris",day:"2-digit",month:"2-digit",year:"numeric"}).format(new Date(dfa.datepaiement));
     const montant = new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR"}).format(dfa.montantCentimes/100);
-    return date + " · " + montant + (dfa.modeTest ? " (test)" : "");
+    return date + " · " + montant;
   }
 
   function raccorderAttestationDfaCompte(lien, dfa) {
@@ -1622,7 +1622,7 @@
       if(!r.ok||d?.ok!==true||!Array.isArray(d.dotations))throw Error(d?.message||"Historique DFA indisponible.");
       if(version!==versionChargementDfaCompte)return;
       const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-      if(d.dotations.some(x=>!uuid.test(x?.iddfa||"")||!Number.isFinite(Date.parse(x.datepaiement))||!Number.isSafeInteger(x.montantCentimes)||typeof x.modeTest!=="boolean"||typeof x.attestationDisponible!=="boolean"))throw Error("Historique DFA invalide.");
+      if(d.dotations.some(x=>!uuid.test(x?.iddfa||"")||!Number.isFinite(Date.parse(x.datepaiement))||!Number.isSafeInteger(x.montantCentimes)||typeof x.attestationDisponible!=="boolean"))throw Error("Historique DFA invalide.");
       const dotations=d.dotations.slice().sort((a,b)=>Date.parse(b.datepaiement)-Date.parse(a.datepaiement)||b.iddfa.localeCompare(a.iddfa));
       if(!dotations.length){resume.textContent="–";return;}
       resume.classList.remove("lcdp-text-muted");
