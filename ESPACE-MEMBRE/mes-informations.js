@@ -414,7 +414,9 @@
         id: champ.id,
         name: champ.name,
         label: champ.label,
-        type: champ.type || "text"
+        type: champ.type || "text",
+        className: champ.name === "email" ? "lcdp-box-card-email" :
+          ["nom", "prenom"].includes(champ.name) ? "lcdp-box-card-identite" : ""
       }))
     });
 
