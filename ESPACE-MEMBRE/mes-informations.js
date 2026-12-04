@@ -1671,11 +1671,12 @@
     section.setAttribute("aria-label", "Abonnements en cours / à venir");
     section.innerHTML =
       '<div class="lcdp-box-formulaire__options lcdp-box-formulaire__options--lecture">' +
-        '<span class="lcdp-box-champ-formulaire__label">Abonnements en cours / à venir</span>' +
-        '<div class="lcdp-box-formulaire__options lcdp-box-formulaire__options--lecture">' +
-          '<span id="lcdp-compte-abonnement-nombre" class="lcdp-pastille-compteur" aria-label="Nombre d’abonnements en cours ou à venir">–</span>' +
-          '<button type="button" id="lcdp-compte-abonnement-compteur" class="lcdp-button--repli" aria-expanded="true" aria-controls="lcdp-compte-abonnement-liste" aria-label="Replier les abonnements" disabled>−</button>' +
-        '</div>' +
+        '<span class="lcdp-box-champ-formulaire__label">Abonnement</span>' +
+        '<button type="button" id="lcdp-compte-abonnement-compteur" class="lcdp-button--repli" aria-expanded="true" aria-controls="lcdp-compte-abonnement-liste" aria-label="Replier les abonnements" disabled>−</button>' +
+      '</div>' +
+      '<div class="lcdp-box-formulaire__options lcdp-box-formulaire__options--lecture">' +
+        '<span class="lcdp-text-muted">En cours / à venir</span>' +
+        '<span id="lcdp-compte-abonnement-nombre" class="lcdp-pastille-compteur" aria-label="Nombre d’abonnements en cours ou à venir">–</span>' +
       '</div>' +
       '<div id="lcdp-compte-abonnement-liste" class="lcdp-box-formulaire__fields lcdp-box-formulaire__contenu-repliable" aria-live="polite"></div>' +
       '<span id="lcdp-compte-abonnement-resume" class="lcdp-text-muted" hidden></span>' +
@@ -1714,6 +1715,19 @@
     const brut = String(abo?.typabo || abo?.abonnement || "").trim();
     const match = brut.toUpperCase().match(/^(1J|1M|3M|6M|1A)(?:F(?:4|7|10))?$/);
     return match ? match[1] : brut;
+  }
+
+  function libelleCommercialAbonnementCompte(abo) {
+    const brut = String(abo?.typabo || abo?.abonnement || "").trim().toUpperCase();
+    const base = brut.replace(/F(?:4|7|10)$/, "");
+    const duree = base === "1A" ? "12M" : base;
+    const noms = {"1J":"DÉCOUVERTE","1M":"EXPLORATION","3M":"SAISON","5M":"AMBITION","10M":"PASSION","11M":"PASSION","12M":"PASSION"};
+    const nomBase = noms[duree];
+    const nomTarif = typeof abo?.nomabo === "string" ? abo.nomabo.trim() : "";
+    const nom = nomTarif.replace(/\s*(?:\(\s*(?:1A|\d+\s*[MJ])\s*\)|(?:1A|\d+\s*[MJ]))$/i, "").trim();
+    if (nomBase) return (nom || nomBase) + " (" + duree + ")";
+    if (nomTarif && duree) return (nom || nomTarif) + " (" + duree + ")";
+    return nomTarif || brut || "Nom d’abonnement indisponible";
   }
 
   function abonnementAnnuleCompte(abo) {
@@ -1795,7 +1809,7 @@
       const debut = formaterDateAbonnementCompte(abo.debutParis || abo.debut);
       const fin = formaterDateAbonnementCompte(abo.finParis || abo.fin);
       const annule = abonnementAnnuleCompte(abo);
-      texte.textContent = typeof abo.nomabo === "string" && abo.nomabo.trim() ? abo.nomabo.trim() : "Nom d’abonnement indisponible";
+      texte.textContent = libelleCommercialAbonnementCompte(abo);
       periode.textContent = debut && fin ? "du " + debut + " au " + fin : "Période indisponible";
       if (!annule) {
         const bouton = document.createElement("button");
