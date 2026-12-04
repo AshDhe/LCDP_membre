@@ -1644,7 +1644,7 @@
           informerReprise=false;
           const inertInitial=workflow.inert;
           workflow.inert=true;
-          Promise.resolve().then(()=>bridge().informerRepriseCommande())
+          Promise.resolve().then(()=>bridge().informer('Vous avez une commande en cours.',{titre:'Information',libelleBouton:'OK'}))
             .catch(e=>console.error('Information de reprise indisponible :',e))
             .finally(()=>{workflow.inert=inertInitial;});
         }}
