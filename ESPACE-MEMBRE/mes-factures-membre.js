@@ -276,11 +276,76 @@
     const lien = document.createElement("a");
     lien.className = "lcdp-ui-badge--action";
     lien.href = urlMembre("/ESPACE-MEMBRE/" + (avoir ? "avoir-abonnement.html?idavoir=" : "facture-abonnement.html?orderid=") + encodeURIComponent(id));
-    lien.target = "_blank";
-    lien.rel = "noopener noreferrer";
     lien.textContent = "Voir";
+    lien.addEventListener("click", event => {
+      if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+      event.preventDefault();
+      ouvrirArchiveFinanciere(avoir?"avoir":"facture",id,lien).catch(gererErreurDocument);
+    });
     lien.setAttribute("aria-label", "Voir " + (avoir ? "l’avoir" : "la facture") + (d.referenceDocument ? " " + d.referenceDocument : ""));
     return lien;
+  }
+
+
+  let archiveFinanciereEnCours=false;
+  function ouvrirParcoursFinancier(id,libelle){
+    const main=document.querySelector(".lcdp-site-page > .lcdp-site-main");
+    if(!main||main.querySelector("[data-lcdp-compte-parcours]"))return null;
+    const retourFocus=document.activeElement;
+    const anciens=Array.from(main.children).map(element=>({element,hidden:element.hidden}));
+    const ancienScroll=main.scrollTop;
+    const section=document.createElement("section");
+    section.className="lcdp-page-section";
+    section.setAttribute("data-lcdp-compte-parcours","");
+    section.setAttribute("aria-label",libelle);
+    const contenu=document.createElement("div");
+    contenu.id=id;
+    contenu.setAttribute("data-lcdp-compte-parcours-contenu","");
+    section.appendChild(contenu);
+    anciens.forEach(({element})=>{element.hidden=true;});
+    main.appendChild(section);main.scrollTop=0;
+    let ferme=false;
+    return {contenu,fermer(){
+      if(ferme)return;
+      ferme=true;section.remove();
+      anciens.forEach(({element,hidden})=>{if(element.isConnected)element.hidden=hidden;});
+      main.scrollTop=ancienScroll;
+      if(retourFocus?.isConnected)retourFocus.focus();
+    }};
+  }
+
+  async function ouvrirArchiveFinanciere(type,id,lien) {
+    if(archiveFinanciereEnCours||document.querySelector("[data-lcdp-document-financier]"))return;
+    if(!window.LCDP_DOCUMENT_FINANCIER)throw Error("Objet financier indisponible.");
+    if(!ENDPOINT_FACTUPAIEMENT)throw Error("Service de facturation indisponible.");
+    archiveFinanciereEnCours=true;
+    lien?.setAttribute("aria-busy","true");
+    const attente=document.createElement("div");
+    attente.className="lcdp-attente-plein-ecran";
+    attente.setAttribute("role","status");
+    attente.setAttribute("aria-label","Chargement du document");
+    attente.innerHTML='<div class="lcdp-loading-spinner" aria-hidden="true"><svg class="lcdp-loading-spinner__track" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3"/></svg><svg class="lcdp-loading-spinner__arc" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="100 75"/></svg><span class="lcdp-loading-spinner__dot"></span></div>';
+    document.body.append(attente);
+    try{
+      const url=ENDPOINT_FACTUPAIEMENT+(type==="avoir"?"/avoir-document?idavoir=":"/facture-document?orderid=")+encodeURIComponent(id);
+      const [reponse,fragment,asso,destinataire,prix,champ]=await Promise.all([
+        fetch(url,{credentials:"include",cache:"no-store",signal:AbortSignal.timeout(15000),headers:{Accept:"text/html"}}),
+        chargerFragmentObjet("/HTMLBASE/04-document-"+type+".html?v=20261204-dfa-logique-v1"),
+        chargerFragmentObjet("/HTMLBASE/04-card-asso.html?v=20261204-coordonnees-v4"),
+        chargerFragmentObjet("/HTMLBASE/04-card-donateur.html"),
+        chargerFragmentObjet("/HTMLBASE/04-card-prix.html"),
+        chargerFragmentObjet("/HTMLBASE/03-champ-formulaire.html")
+      ]);
+      if(reponse.status===401){redirigerConnexion();return;}
+      if(!reponse.ok||!/^text\/html\b/i.test(reponse.headers.get("Content-Type")||""))throw Error("Document archivé indisponible.");
+      const html=await reponse.text();
+      const parcours=ouvrirParcoursFinancier("lcdp-document-financier-contenu",type==="avoir"?"Avoir":"Facture");
+      if(!parcours)throw Error("Parcours de consultation indisponible.");
+      try{await window.LCDP_DOCUMENT_FINANCIER.ouvrir({html,type,fragment,cards:{asso,destinataire,prix,champ},parcours,afficherErreur:afficherAlerte});}
+      catch(e){parcours.fermer();throw e;}
+    }finally{
+      attente.remove();archiveFinanciereEnCours=false;lien?.removeAttribute("aria-busy");
+    }
   }
 
   function creerLienFacture(orderid) {
