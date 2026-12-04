@@ -1668,28 +1668,33 @@
     section.id = "lcdp-compte-abonnement";
     section.className = "lcdp-box-champ-formulaire";
     section.setAttribute("data-lcdp-box-champ-formulaire", "");
-    section.setAttribute("aria-label", "Abonnement");
+    section.setAttribute("aria-label", "Abonnements en cours / à venir");
     section.innerHTML =
-      '<div class="lcdp-box-champ-formulaire__label-zone lcdp-box-champ-formulaire__label-zone--sans-retour"><span class="lcdp-box-champ-formulaire__label">Abonnement</span><a id="lcdp-compte-abonnement-action" class="lcdp-ui-badge--action" hidden></a></div>' +
-      '<div class="lcdp-box-champ-formulaire__control lcdp-box-formulaire__options lcdp-box-formulaire__options--lecture">' +
-          '<span id="lcdp-compte-abonnement-resume" class="lcdp-text-muted"></span>' +
-          '<button type="button" id="lcdp-compte-abonnement-compteur" ' +
-            'class="lcdp-button--compteur" aria-expanded="false" ' +
-            'aria-controls="lcdp-compte-abonnement-liste" ' +
-            'aria-label="Afficher la liste des abonnements souscrits" disabled>' +
-            '<span id="lcdp-compte-abonnement-nombre">–</span>' +
-          '</button>' +
+      '<div class="lcdp-box-formulaire__options lcdp-box-formulaire__options--lecture">' +
+        '<span class="lcdp-box-champ-formulaire__label">Abonnements en cours / à venir</span>' +
+        '<div class="lcdp-box-formulaire__options lcdp-box-formulaire__options--lecture">' +
+          '<span id="lcdp-compte-abonnement-nombre" class="lcdp-pastille-compteur" aria-label="Nombre d’abonnements en cours ou à venir">–</span>' +
+          '<button type="button" id="lcdp-compte-abonnement-compteur" class="lcdp-button--repli" aria-expanded="true" aria-controls="lcdp-compte-abonnement-liste" aria-label="Replier les abonnements" disabled>−</button>' +
         '</div>' +
-        '<div id="lcdp-compte-abonnement-liste" class="lcdp-boxtext__content lcdp-box-formulaire__liste-depliee" data-lcdp-compte-relations-liste ' +
-          'aria-live="polite" hidden></div>';
+      '</div>' +
+      '<div id="lcdp-compte-abonnement-liste" class="lcdp-box-formulaire__fields lcdp-box-formulaire__contenu-repliable" aria-live="polite"></div>' +
+      '<span id="lcdp-compte-abonnement-resume" class="lcdp-text-muted" hidden></span>' +
+      '<a id="lcdp-compte-abonnement-action" class="lcdp-ui-badge--action" hidden></a>';
     membre.insertAdjacentElement("afterend", section);
     const bouton = section.querySelector("#lcdp-compte-abonnement-compteur");
-    const liste = section.querySelector("#lcdp-compte-abonnement-liste");
     bouton.addEventListener("click", () => {
-      if (bouton.disabled) return;
-      liste.hidden = !liste.hidden;
-      bouton.setAttribute("aria-expanded", String(!liste.hidden));
+      if (!bouton.disabled) basculerAbonnementsCompte(section, bouton.getAttribute("aria-expanded") !== "true");
     });
+  }
+
+  function basculerAbonnementsCompte(section, ouvert) {
+    const bouton = section.querySelector("#lcdp-compte-abonnement-compteur");
+    const liste = section.querySelector("#lcdp-compte-abonnement-liste");
+    liste.hidden = !ouvert;
+    liste.inert = !ouvert;
+    bouton.textContent = ouvert ? "−" : "+";
+    bouton.setAttribute("aria-expanded", String(ouvert));
+    bouton.setAttribute("aria-label", ouvert ? "Replier les abonnements" : "Déployer les abonnements");
   }
 
   function lireDateAbonnementCompte(valeur) {
@@ -1775,22 +1780,23 @@
     return "Le droit de rétractation n’est pas disponible ou n’a pas pu être vérifié.";
   }
 
-  function remplirHistoriqueAbonnementsCompte(conteneur, abonnements) {
-    const liste = document.createElement("ul");
-    liste.className = "lcdp-boxtext__content";
+  async function remplirHistoriqueAbonnementsCompte(conteneur, abonnements, version) {
+    const fragment = await chargerFragmentObjet("/HTMLBASE/04-card-abo-souscrit.html");
+    const modele = fragment.querySelector("[data-lcdp-box-card-abo-souscrit]");
+    if (!modele) throw new Error("Card abonnement indisponible.");
+    if (version !== versionChargementAbonnementsCompte || !conteneur.isConnected) return;
+    const liste = document.createDocumentFragment();
     abonnements.forEach(abo => {
-      const item = document.createElement("li");
-      const ligne = document.createElement("div");
-      ligne.className = "lcdp-box-formulaire__options lcdp-box-formulaire__options--lecture";
-      const texte = document.createElement("span");
-      texte.className = "lcdp-text-strong-left";
-      const debut = formaterDateAbonnementCompte(abo.debut);
-      const fin = formaterDateAbonnementCompte(abo.fin);
+      const item = modele.cloneNode(true);
+      const ligne = item.querySelector(".lcdp-box-card-abo-souscrit__entete");
+      const texte = item.querySelector("[data-lcdp-card-abonnement-type]");
+      const periode = item.querySelector("[data-lcdp-card-abonnement-periode]");
+      if (!ligne || !texte || !periode) throw new Error("Card abonnement incomplète.");
+      const debut = formaterDateAbonnementCompte(abo.debutParis || abo.debut);
+      const fin = formaterDateAbonnementCompte(abo.finParis || abo.fin);
       const annule = abonnementAnnuleCompte(abo);
-      texte.textContent = [annule ? "Annulé –" : "", libelleAbonnementCompte(abo),
-        debut && fin ? "du " + debut + " au " + fin : ""].filter(Boolean).join(" ");
-      ligne.appendChild(texte);
-      item.appendChild(ligne);
+      texte.textContent = typeof abo.nomabo === "string" && abo.nomabo.trim() ? abo.nomabo.trim() : "Nom d’abonnement indisponible";
+      periode.textContent = debut && fin ? "du " + debut + " au " + fin : "Période indisponible";
       if (!annule) {
         const bouton = document.createElement("button");
         bouton.type = "button";
@@ -1861,7 +1867,7 @@
       ? "Aucun abonnement souscrit"
       : "Vous ne pouvez pas encore souscrire d’abonnement";
     resume.classList.add("lcdp-text-muted");
-    bouton.hidden = true;
+    resume.hidden = false;
     bouton.disabled = true;
     action.classList.toggle("lcdp-ui-badge--amber", daValidee);
     action.textContent = daValidee ? "Nouvel abonnement" : "Être invité(e)";
@@ -1884,14 +1890,13 @@
     const liste = section.querySelector("#lcdp-compte-abonnement-liste");
     const action = section.querySelector("#lcdp-compte-abonnement-action");
     resume.textContent = "Chargement des abonnements…";
+    resume.hidden = false;
     resume.classList.add("lcdp-text-muted");
     nombre.textContent = "–";
     bouton.disabled = true;
-    bouton.hidden = true;
     action.hidden = true;
     action.removeAttribute("href");
-    bouton.setAttribute("aria-expanded", "false");
-    liste.hidden = true;
+    basculerAbonnementsCompte(section, true);
     liste.replaceChildren();
     // La DA conditionne la souscription ordinaire, jamais la consultation des abonnements déjà souscrits.
     try {
@@ -1912,31 +1917,22 @@
       if (version !== versionChargementAbonnementsCompte) return;
 
       const abonnements = donnees.abonnements;
-      if (!abonnements.length) {
-        afficherAbonnementVideCompte(resume, bouton, action, da === "oui");
-        return;
-      }
-      resume.classList.remove("lcdp-text-muted");
-      resume.textContent = abonnements.length + (abonnements.length === 1 ? " abonnement souscrit" : " abonnements souscrits");
-      nombre.textContent = libelleCompteurCompte(abonnements.length);
-      bouton.hidden = false;
-      bouton.disabled = false;
-
       const maintenant = new Date();
       const aujourdHui = new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate());
       const tries = trierAbonnementsCompte(abonnements);
       abonnementPermanentCompte = tries.some(abo => rangAbonnementCompte(abo, aujourdHui) === 0 && ["1A","11M","10M"].includes(String(abo?.typabo || abo?.abonnement || "").trim().toUpperCase()));
-      const principal = tries.find(abo => rangAbonnementCompte(abo, aujourdHui) === 0) ||
-        tries.find(abo => rangAbonnementCompte(abo, aujourdHui) === 1);
-      if (principal) {
-        const type = libelleAbonnementCompte(principal);
-        const debut = formaterDateAbonnementCompte(principal.debut);
-        const fin = formaterDateAbonnementCompte(principal.fin);
-        resume.textContent = rangAbonnementCompte(principal, aujourdHui) === 0 && fin
-          ? type + " jusqu'au " + fin
-          : debut && fin ? type + " du " + debut + " au " + fin : resume.textContent;
+      const visibles = tries.filter(abo => !abonnementAnnuleCompte(abo) && (typeof abo.enCoursOuAvenir === "boolean" ? abo.enCoursOuAvenir : rangAbonnementCompte(abo, aujourdHui) < 2));
+      nombre.textContent = String(visibles.length);
+      if (!visibles.length) {
+        afficherAbonnementVideCompte(resume, bouton, action, da === "oui");
+        resume.textContent = "Aucun abonnement en cours ou à venir.";
+        return;
       }
-      remplirHistoriqueAbonnementsCompte(liste, tries);
+      await remplirHistoriqueAbonnementsCompte(liste, visibles, version);
+      if (version !== versionChargementAbonnementsCompte || !section.isConnected) return;
+      resume.hidden = true;
+      bouton.disabled = false;
+      basculerAbonnementsCompte(section, true);
       if (da === "oui") {
         action.classList.add("lcdp-ui-badge--amber");
         action.textContent = "Nouvel abonnement";
@@ -1947,9 +1943,9 @@
       if (version !== versionChargementAbonnementsCompte) return;
       console.error("Historique des abonnements indisponible :", erreur);
       resume.textContent = "Impossible de charger les abonnements.";
+      resume.hidden = false;
       nombre.textContent = "–";
       bouton.disabled = true;
-      bouton.hidden = true;
       action.hidden = true;
     }
   }
