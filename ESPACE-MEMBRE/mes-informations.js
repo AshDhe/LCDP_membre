@@ -51,6 +51,7 @@
 
   const PAGE_CONNEXION_MEMBRE = construireUrlPublic("/ESPACE-PUBLIC/connexion-membre.html");
 
+  const fragmentsObjetCompte = new Map();
   let pageInitialisee = false;
   let redirectionCompteEnCours = false;
   let emailMembreActuel = "";
@@ -5276,7 +5277,6 @@ function afficherResumePointsPassion(compte) {
 
   // Cache local à cette page, exclusivement pour les gabarits HTML publics.
   // Une erreur de téléchargement n'est jamais conservée.
-  const fragmentsObjetCompte = new Map();
   async function chargerFragmentObjet(chemin) {
     if (!fragmentsObjetCompte.has(chemin)) {
       const promesse = (async () => {
