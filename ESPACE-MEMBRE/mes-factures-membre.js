@@ -10,12 +10,6 @@
     "factupaiement-api"
   );
 
-  const ENDPOINT_ABONNEMENTS = construireEndpointApi(
-    "workerAboMembreUrl",
-    "WORKER_ABO_MEMBRE_URL",
-    "abo-membre-api"
-  );
-
   const ENDPOINT_AVOIR_ABO = construireEndpointApi(
     "workerAvoirAboUrl",
     "WORKER_AVOIR_ABO_URL",
@@ -38,7 +32,6 @@
       if (!ENDPOINT_FACTUPAIEMENT) throw new Error("Le service facturation n’est pas configuré.");
       const data = await lireApi(ENDPOINT_FACTUPAIEMENT + "/mes-factures");
       const documents = construireLignesDocuments(data);
-      await enrichirFacturesAbonnements(documents);
       let operations = [];
       let erreurCash = "";
       if (Array.isArray(data.mouvements)) {
@@ -187,58 +180,6 @@
     }));
   }
 
-  // Même source métier et même libellé commercial que la card souscrite de Mon compte.
-  function libelleCommercialAbonnement(abo) {
-    const nom = typeof abo?.nomabo === "string" ? abo.nomabo.trim() : "";
-    const duree = String(abo?.dureeAbonnement || abo?.typabo || abo?.abonnement || "").trim();
-    if (!nom) return duree ? "Nom d’abonnement indisponible (" + duree + ")" : "Nom d’abonnement indisponible";
-    if (!duree || nom === duree) return nom;
-    const suffixe = " " + duree;
-    const base = nom.toUpperCase().endsWith(suffixe.toUpperCase()) ? nom.slice(0, -suffixe.length).trim() : nom;
-    return base + " (" + duree + ")";
-  }
-
-  function dateSouscriptionAffichee(valeur) {
-    const m = String(valeur || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
-    if (!m) return "";
-    const date = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-    if (date.getFullYear() !== Number(m[1]) || date.getMonth() !== Number(m[2]) - 1 ||
-        date.getDate() !== Number(m[3])) return "";
-    return date.toLocaleDateString("fr-FR");
-  }
-
-  function associerAbonnementFacture(facture, abonnements) {
-    const orderid = String(facture.orderid || "").trim();
-    const idabo = String(facture.idabo || "").trim();
-    const correspondances = abonnements.filter(abo => {
-      const commande = String(abo.orderid || "").trim();
-      const identifiant = String(abo.idabo || "").trim();
-      if (orderid && commande) return orderid === commande && (!idabo || !identifiant || idabo === identifiant);
-      return Boolean(idabo && identifiant && idabo === identifiant);
-    });
-    if (correspondances.length !== 1) return null;
-    return correspondances[0];
-  }
-
-  async function enrichirFacturesAbonnements(documents) {
-    const factures = documents.filter(d => d.typeCard === "facture" && d.nature === "ABO");
-    if (!factures.length || !ENDPOINT_ABONNEMENTS) return;
-    try {
-      const data = await lireApi(ENDPOINT_ABONNEMENTS + "/mes-abonnements");
-      if (!Array.isArray(data.abonnements)) return;
-      for (const facture of factures) {
-        const abo = associerAbonnementFacture(facture, data.abonnements);
-        if (!abo) continue;
-        facture.libelleSouscription = libelleCommercialAbonnement(abo);
-        const debut = dateSouscriptionAffichee(abo.debutParis || abo.debut);
-        const fin = dateSouscriptionAffichee(abo.finParis || abo.fin);
-        if (debut && fin) facture.periodeSouscription = "du " + debut + " au " + fin;
-      }
-    } catch (error) {
-      console.warn("Données des abonnements indisponibles :", error?.message || error);
-    }
-  }
-
   function trouverFacture(documents, orderid) {
     return documents.find(d => d.typeDocument === "facture" && d.orderid === orderid);
   }
@@ -330,31 +271,60 @@
     return valeurs.map(v => String(v ?? "").trim()).find(v => prefixe.test(v)) || "";
   }
 
-  const referencesArchives = new Map();
+  // Inventaire des pièces comptables : une seule lecture de chaque archive par page.
+  const archivesFinancieres = new Map();
 
-  function chargerReferenceArchive(d) {
+  function chargerHtmlArchive(d) {
     const doc = d.document || d;
     const type = typeArchive(d);
     const id = type === "avoir" ? doc.idavoir : doc.orderid;
-    const lireReference = window.LCDP_DOCUMENT_FINANCIER?.lireReferenceArchive;
-    if (!id || doc.documentDisponible !== true || !lireReference) return Promise.resolve("");
+    if (!id || doc.documentDisponible !== true || !ENDPOINT_FACTUPAIEMENT) return Promise.resolve("");
     const cle = type + ":" + id;
-    if (!referencesArchives.has(cle)) {
+    if (!archivesFinancieres.has(cle)) {
       const url = ENDPOINT_FACTUPAIEMENT + (type === "avoir" ? "/avoir-document?idavoir=" : "/facture-document?orderid=") + encodeURIComponent(id);
       const requete = fetch(url, { credentials: "include", cache: "no-store",
         signal: AbortSignal.timeout(10000), headers: { Accept: "text/html" } })
         .then(async r => {
           if (!r.ok || !/^text\/html\b/i.test(r.headers.get("Content-Type") || "")) return "";
-          const reference = lireReference(await r.text(), type);
-          const prefixe = type === "avoir" ? /^A(?:-|[0-9])/i : /^F(?:-|[0-9])/i;
-          return prefixe.test(reference) ? reference : "";
+          return r.text();
         }).catch(error => {
-          console.warn("Référence du document indisponible :", error?.message || error);
+          console.warn("Pièce comptable indisponible :", error?.message || error);
           return "";
+        }).then(html => {
+          if (!html) archivesFinancieres.delete(cle);
+          return html;
         });
-      referencesArchives.set(cle, requete);
+      archivesFinancieres.set(cle, requete);
     }
-    return referencesArchives.get(cle);
+    return archivesFinancieres.get(cle);
+  }
+
+  async function chargerReferenceArchive(d) {
+    try {
+      const lireReference = window.LCDP_DOCUMENT_FINANCIER?.lireReferenceArchive;
+      if (!lireReference) return "";
+      const html = await chargerHtmlArchive(d);
+      if (!html) return "";
+      const type = typeArchive(d);
+      const reference = lireReference(html, type);
+      const prefixe = type === "avoir" ? /^A(?:-|[0-9])/i : /^F(?:-|[0-9])/i;
+      return prefixe.test(reference) ? reference : "";
+    } catch (error) {
+      console.warn("Référence du document indisponible :", error?.message || error);
+      return "";
+    }
+  }
+
+  async function chargerResumeFacture(d) {
+    try {
+      const lireResume = window.LCDP_DOCUMENT_FINANCIER?.lireResumeFacture;
+      if (!lireResume) return null;
+      const html = await chargerHtmlArchive(d);
+      return html ? lireResume(html) : null;
+    } catch (error) {
+      console.warn("Résumé de facture indisponible :", error?.message || error);
+      return null;
+    }
   }
 
   function formaterMontantDocument(d) {
@@ -385,13 +355,16 @@
     if (d.typeCard === "facture") {
       const produit = card.querySelector("[data-lcdp-financier-card-produit]");
       const periode = card.querySelector("[data-lcdp-financier-card-periode]");
-      if (d.nature === "ABO") {
-        produit.textContent = d.libelleSouscription || "Nom d’abonnement indisponible";
-        periode.textContent = d.periodeSouscription || "Période indisponible";
-      } else {
-        produit.textContent = "Nom du produit indisponible";
-        periode.textContent = date;
-      }
+      produit.textContent = "—";
+      periode.textContent = "—";
+      chargerResumeFacture(d).then(resume => {
+        if (!resume) {
+          produit.textContent = "Désignation de la facture indisponible";
+          return;
+        }
+        produit.textContent = resume.libelle || "—";
+        periode.textContent = resume.periode || "—";
+      });
     }
     card.querySelector("[data-lcdp-financier-card-montant]").textContent = formaterMontantDocument(d);
     const ligneFacture = card.querySelector("[data-lcdp-financier-card-facture-ligne]");
