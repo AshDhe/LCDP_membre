@@ -1068,11 +1068,13 @@
     const formule=duree+'M',codeTarif=formule==='12M'?'1A':formule;
     if(q.formule!=null&&q.formule!==formule)throw Error('Formule bienfaiteur incohérente.');
     if(typeof q.nomabo!=='string'||!q.nomabo.trim())throw Error('Nom commercial de l’abonnement indisponible.');
+    const nomTarif=q.nomabo.trim(),suffixe=' '+formule;
+    const nomCommercial=nomTarif.toUpperCase().endsWith(suffixe.toUpperCase())?nomTarif.slice(0,-suffixe.length).trim():nomTarif;
     const prix=centimesBienfaiteur(q.prixAbonnementTtc);
     if(reponse.reprise&&(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(q.idpanier||'')||Number(q.totalCentimes)!==prix+15000||!/^LCDP-\d{6}-[A-F0-9]{12}-[1-9]\d*$/.test(q.numeroCommande||'')))
       throw Error('La commande bienfaiteur est à vérifier.');
     if(!reponse.reprise&&typeof reponse.codeRequis!=='boolean')throw Error('Le contrôle du code de souscription est indisponible.');
-    return {dateDebut:q.dateDebut,dateFin:q.dateFin,prix,nom:q.nomabo.trim(),nomTarif:q.nomabo.trim(),formule,codeTarif,duree,tauxTva:Number(q.tauxTva),dfa:15000,reprise:reponse.reprise||null,codeRequis:!reponse.reprise&&reponse.codeRequis===true,codeSouscription:null};
+    return {dateDebut:q.dateDebut,dateFin:q.dateFin,prix,nom:nomCommercial,nomTarif:q.nomabo.trim(),formule,codeTarif,duree,tauxTva:Number(q.tauxTva),dfa:15000,reprise:reponse.reprise||null,codeRequis:!reponse.reprise&&reponse.codeRequis===true,codeSouscription:null};
   }
   // Réutilisation du dialogue CHOIX et du champ générique, sans nouvelle CSS.
   async function demanderCodeSouscriptionBienfaiteur(){
