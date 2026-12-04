@@ -3583,8 +3583,8 @@ function afficherResumePointsPassion(compte) {
     titre: "Modifier l'état civil",
     libelleValider: "Enregistrer",
     champs: [
-      {id:"commande-modification-nom",name:"nom",label:"Nom",placeholder:"Nom",sansLibelle:true,autocomplete:"family-name",required:true,value:compte.nom,nettoyer:nettoyerTexteSimple},
-      {id:"commande-modification-prenom",name:"prenom",label:"Prénom",placeholder:"Prénom",sansLibelle:true,autocomplete:"given-name",required:true,value:compte.prenom,nettoyer:nettoyerTexteSimple}
+      {id:"commande-modification-nom",name:"nom",label:"Nom",placeholder:"Nom",sansLibelle:true,autocomplete:"family-name",maxlength:120,required:true,value:compte.nom,nettoyer:nettoyerTexteSimple},
+      {id:"commande-modification-prenom",name:"prenom",label:"Prénom",placeholder:"Prénom",sansLibelle:true,autocomplete:"given-name",maxlength:120,required:true,value:compte.prenom,nettoyer:nettoyerTexteSimple}
     ]
   });
   window.LCDP_ouvrirDialogueAdresseFacturationMembre = ouvrirDialogueAdresseFacturationMembre;
