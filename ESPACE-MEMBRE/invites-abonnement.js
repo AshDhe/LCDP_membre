@@ -516,7 +516,7 @@
           const gabarit = fragmentCarteMembre?.querySelector("[data-lcdp-card-membre]");
           const ligne = gabarit?.cloneNode(true) || creerElement("li","lcdp-box-card-membre");
           ligne.classList.add("lcdp-duoactif-ligne");
-          const nom = [personne.prenom,personne.nom].map(s => String(s || "").trim()).filter(Boolean).join(" ") || "Membre";
+          const nom = [String(personne.nom || "").trim().toLocaleUpperCase("fr-FR"),String(personne.prenom || "").trim()].filter(Boolean).join(" ") || "Membre";
           const avatar = ligne.querySelector("[data-lcdp-card-membre-portrait]") || creerElement("span","lcdp-box-card-membre__portrait");
           avatar.classList.add("lcdp-duoactif-avatar");
           avatar.hidden = false;
@@ -537,7 +537,7 @@
           identite.classList.add("lcdp-duoactif-identite");
           const nomCarte = ligne.querySelector("[data-lcdp-card-membre-nom]") || creerElement("span","lcdp-box-card-membre__nom");
           nomCarte.textContent = nom;
-          const information = ligne.querySelector("[data-lcdp-card-membre-information]") || creerElement("span","lcdp-box-card-membre__information");
+          const information = creerElement("span","lcdp-box-card-membre__information");
           information.classList.add("lcdp-duoactif-checkouts");
           information.hidden = false;
           information.textContent = libelleCompteur;
