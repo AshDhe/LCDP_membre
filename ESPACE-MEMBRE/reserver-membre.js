@@ -329,6 +329,7 @@
   }
 
   async function initialiserPage() {
+    if (window.LCDP_retourPaiementRedirige) return;
     if (pageInitialisee) return;
     pageInitialisee = true;
     // L'origine de commande est un identifiant interne, jamais une URL libre.
