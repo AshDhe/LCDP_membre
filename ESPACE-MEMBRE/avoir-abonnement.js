@@ -28,6 +28,13 @@
 
     if (!racine) return;
 
+    const idavoir = String(params.get("idavoir") || "").trim();
+    if (idavoir) {
+      try { await window.LCDP_DOCUMENT_FINANCIER.ouvrir(racine, "avoir", idavoir); }
+      catch (error) { afficherMessage(racine, error.message || "Impossible de charger l’avoir."); }
+      return;
+    }
+
     if (!avoirid && !idabo) {
       afficherMessage(racine, "Numéro d'avoir manquant.");
       return;
