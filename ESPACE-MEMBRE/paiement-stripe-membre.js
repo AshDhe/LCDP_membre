@@ -178,7 +178,7 @@
       el('paiement-sous-titre').hidden = false;
       chargerCartesBienfaiteur(d).catch(e=>console.warn('Cartes de commande :',e.message));
     }
-    const stripe = window.Stripe(d.publishableKey, {locale:'fr'});
+    const stripe = window.Stripe(d.publishableKey, {locale:'fr', developerTools:{assistant:{enabled:false}}});
     const checkout = stripe.initCheckoutElementsSdk({
       clientSecret:d.clientSecret,
       elementsOptions:{appearance:{theme:'stripe', variables:{
