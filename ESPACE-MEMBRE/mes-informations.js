@@ -1672,7 +1672,7 @@
     section.innerHTML =
       '<div class="lcdp-box-formulaire__options lcdp-box-formulaire__options--lecture">' +
         '<span class="lcdp-box-champ-formulaire__label">Abonnement</span>' +
-        '<button type="button" id="lcdp-compte-abonnement-action" class="lcdp-ui-badge--action lcdp-ui-badge--neutral" disabled>Nouvel abonnement</button>' +
+        '<button type="button" id="lcdp-compte-abonnement-action" class="lcdp-ui-badge--action lcdp-ui-badge--neutral">Nouvel abonnement</button>' +
       '</div>' +
       '<div class="lcdp-box-formulaire__options lcdp-box-formulaire__options--lecture">' +
         '<span class="lcdp-text-muted">En cours / à venir</span>' +
@@ -1685,7 +1685,7 @@
       '<span id="lcdp-compte-abonnement-resume" class="lcdp-text-muted" hidden></span>';
     const action = section.querySelector("#lcdp-compte-abonnement-action");
     action.addEventListener("click", () => {
-      if (action.disabled) return;
+      // Même grisé, ce raccourci passe par les contrôles d’ouverture d’ABO-RÉZA.
       window.location.href = construireUrlMembre("/ESPACE-MEMBRE/reserver-membre.html?mode=aboreza&origine=mon-compte");
     });
     membre.insertAdjacentElement("afterend", section);
@@ -1891,7 +1891,6 @@
 
   function actualiserActionNouvelAbonnementCompte(action, statuda) {
     const autorise = normaliserStatudaCompte(statuda) === "oui";
-    action.disabled = !autorise;
     action.classList.toggle("lcdp-ui-badge--neutral", !autorise);
   }
 
@@ -1933,7 +1932,7 @@
       }
       if (version !== versionChargementAbonnementsCompte) return;
 
-      // La réponse authentifiée du Worker fait foi ; aucun accès sans DA validée.
+      // Le statut de DA détermine la couleur ; les contrôles d’accès restent dans ABO-RÉZA.
       da = normaliserStatudaCompte(donnees.statuda);
       actualiserActionNouvelAbonnementCompte(action, da);
       const abonnements = donnees.abonnements;
