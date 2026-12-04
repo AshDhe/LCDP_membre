@@ -1444,6 +1444,9 @@
           (heading||membre).append(pictoModification("Modifier le nom et le prénom",bouton=>modifier(bouton,async()=>{
             const valeur=await bridge().ouvrirEtatCivilCommande(identite);
             if(!valeur)return;
+            membre.setAttribute('aria-busy','true');
+            statut("Enregistrement en cours…",true);
+            try{
             const r=await api('/bienfaiteur/etat-civil','POST',{
               nom:valeur.nom,prenom:valeur.prenom,
               nomActuel:etatCivilCompte.nom,prenomActuel:etatCivilCompte.prenom
@@ -1453,6 +1456,9 @@
             Object.assign(identite,etatCivilCompte);
             afficherIdentite();
             statut("Mise à jour enregistrée.");
+            }finally{
+              membre.removeAttribute('aria-busy');
+            }
           },actualiser,statut)));
         }
         parent.append(groupe);
