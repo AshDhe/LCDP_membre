@@ -1672,7 +1672,7 @@
     section.innerHTML =
       '<div class="lcdp-box-formulaire__options lcdp-box-formulaire__options--lecture">' +
         '<span class="lcdp-box-champ-formulaire__label">Abonnement</span>' +
-        '<a id="lcdp-compte-abonnement-action" class="lcdp-ui-badge--action">Nouvel abonnement</a>' +
+        '<button type="button" id="lcdp-compte-abonnement-action" class="lcdp-ui-badge--action lcdp-ui-badge--neutral" disabled>Nouvel abonnement</button>' +
       '</div>' +
       '<div class="lcdp-box-formulaire__options lcdp-box-formulaire__options--lecture">' +
         '<span class="lcdp-text-muted">En cours / à venir</span>' +
@@ -1683,7 +1683,11 @@
       '</div>' +
       '<div id="lcdp-compte-abonnement-liste" class="lcdp-box-formulaire__fields lcdp-box-formulaire__contenu-repliable" aria-live="polite"></div>' +
       '<span id="lcdp-compte-abonnement-resume" class="lcdp-text-muted" hidden></span>';
-    section.querySelector("#lcdp-compte-abonnement-action").href = construireUrlMembre("/ESPACE-MEMBRE/reserver-membre.html?mode=aboreza&origine=mon-compte");
+    const action = section.querySelector("#lcdp-compte-abonnement-action");
+    action.addEventListener("click", () => {
+      if (action.disabled) return;
+      window.location.href = construireUrlMembre("/ESPACE-MEMBRE/reserver-membre.html?mode=aboreza&origine=mon-compte");
+    });
     membre.insertAdjacentElement("afterend", section);
     const bouton = section.querySelector("#lcdp-compte-abonnement-compteur");
     bouton.addEventListener("click", () => {
@@ -1885,12 +1889,20 @@
     bouton.disabled = true;
   }
 
+  function actualiserActionNouvelAbonnementCompte(action, statuda) {
+    const autorise = normaliserStatudaCompte(statuda) === "oui";
+    action.disabled = !autorise;
+    action.classList.toggle("lcdp-ui-badge--neutral", !autorise);
+  }
+
   async function actualiserBlocAbonnementCompte(compte) {
     const section = document.getElementById("lcdp-compte-abonnement");
     if (!section) return;
     const version = ++versionChargementAbonnementsCompte;
     abonnementPermanentCompte = false;
-    const da = normaliserStatudaCompte(compte?.statuda || compte?.statutDa || compte?.da || "");
+    let da = "";
+    const action = section.querySelector("#lcdp-compte-abonnement-action");
+    actualiserActionNouvelAbonnementCompte(action, null);
     section.hidden = false;
     const resume = section.querySelector("#lcdp-compte-abonnement-resume");
     const nombre = section.querySelector("#lcdp-compte-abonnement-nombre");
@@ -1921,6 +1933,9 @@
       }
       if (version !== versionChargementAbonnementsCompte) return;
 
+      // La réponse authentifiée du Worker fait foi ; aucun accès sans DA validée.
+      da = normaliserStatudaCompte(donnees.statuda);
+      actualiserActionNouvelAbonnementCompte(action, da);
       const abonnements = donnees.abonnements;
       const maintenant = new Date();
       const aujourdHui = new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate());
