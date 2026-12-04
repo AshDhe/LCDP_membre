@@ -281,6 +281,20 @@
     retour.search = new URLSearchParams({paiement:'retour',idpanier,retour:'verification'}).toString();
     return origine.transmettre(retour.href,source);
   }
+  function boutonLogoConfirmation(bouton) {
+    const logo = document.createElement('img');
+    logo.className = 'lcdp-button-logo__image';
+    logo.src = window.LCDP_urlObjet('/IMAG/LOGO/logo-bouton-navigation-192.webp');
+    logo.alt = '';
+    logo.setAttribute('aria-hidden', 'true');
+    bouton.className = 'lcdp-button-logo';
+    bouton.setAttribute('aria-label', 'Fermer');
+    bouton.title = 'Fermer';
+    const libelle = document.createElement('span');
+    libelle.className = 'lcdp-sr-only';
+    libelle.textContent = 'Fermer';
+    bouton.replaceChildren(logo, libelle);
+  }
   async function traiterRetourAutonome() {
     // Lecture exclusivement : ne jamais relancer Stripe ni réémettre une commande.
     const tunnel = el('paiement-tunnel');
@@ -326,7 +340,8 @@
         const commande=data?.commande;
         if(r.ok && data?.ok && commande?.idpanier===idpanier){
           if(commande.statut==='paye'){
-            afficher('Paiement confirmé','Votre paiement est confirmé. Retrouvez vos documents dans votre compte membre. Merci pour votre confiance !','Mon compte');
+            afficher('Paiement enregistré','Votre paiement est enregistré. Merci. À bientôt dans les parcs.','Fermer');
+            boutonLogoConfirmation(action);
             return;
           }
           if(commande.statut==='annule'){

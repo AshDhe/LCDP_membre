@@ -696,6 +696,20 @@
     const champ=recap.querySelector('[data-lcdp-recaporder-message]');
     if(champ){champ.textContent=String(texte);champ.hidden=false;}
   }
+  function boutonLogoConfirmation(bouton) {
+    const logo = document.createElement('img');
+    logo.className = 'lcdp-button-logo__image';
+    logo.src = cheminObjet('/IMAG/LOGO/logo-bouton-navigation-192.webp');
+    logo.alt = '';
+    logo.setAttribute('aria-hidden', 'true');
+    bouton.className = 'lcdp-button-logo';
+    bouton.setAttribute('aria-label', 'Fermer');
+    bouton.title = 'Fermer';
+    const libelle = document.createElement('span');
+    libelle.className = 'lcdp-sr-only';
+    libelle.textContent = 'Fermer';
+    bouton.replaceChildren(logo, libelle);
+  }
   async function traiterRetourStripe(){
     if (window.LCDP_retourPaiementRedirige) return;
     const q=new URLSearchParams(location.search);
@@ -717,7 +731,7 @@
         const reponse=await apiPaiement('/etat?idpanier='+encodeURIComponent(id));
         if(reponse.commande?.statut==='paye'){
           await afficherRetourEnAttente(
-            'Votre paiement est confirmé. Merci pour votre confiance et à très bientôt dans les parcs !',
+            'Votre paiement est enregistré. Merci. À bientôt dans les parcs.',
             null, true
           );
           return;
@@ -734,8 +748,9 @@
       try {
         const reponse=await apiPaiement('/etat?idpanier='+encodeURIComponent(id));
         if(reponse.commande?.statut==='paye') {
-          dialogue.titre.textContent='Paiement confirmé';
-          dialogue.texte.textContent='Votre paiement est confirmé. Merci pour votre confiance et à très bientôt dans les parcs !';
+          dialogue.titre.textContent='Paiement enregistré';
+          dialogue.texte.textContent='Votre paiement est enregistré. Merci. À bientôt dans les parcs.';
+          boutonLogoConfirmation(dialogue.bouton);
           return;
         }
       } catch (e) { console.error('Confirmation Paiement',e); }
@@ -755,7 +770,7 @@
       const texte = racine.querySelector('[data-lcdp-dialogue-message]');
       const bouton = racine.querySelector('[data-lcdp-dialogue-action="compris"]');
       if (!titre || !texte || !bouton) throw new Error('Structure INFORMATION paiement incomplète.');
-      titre.textContent = confirme ? 'Paiement confirmé' : (panierAReprendre ? 'Reprise du paiement' : 'Merci pour votre commande');
+      titre.textContent = confirme ? 'Paiement enregistré' : (panierAReprendre ? 'Reprise du paiement' : 'Merci pour votre commande');
       texte.textContent = message;
       const fermer = () => {
         racine.remove();
@@ -786,6 +801,7 @@
         });
       } else {
         bouton.textContent = 'Fermer';
+        if (confirme) boutonLogoConfirmation(bouton);
         bouton.addEventListener('click', fermer);
       }
       const hote = document.getElementById('lcdp-planifier-dialogues-slot') ||
