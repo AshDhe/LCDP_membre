@@ -8,7 +8,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
   <!-- Voile initial fourni par le CSS propriétaire d’attente. -->
-  <link rel="stylesheet" href="https://lacleduparc.fr/OBJET/CSSBASE/lcdp-attente.css?v=20261202-etat-attente-v2">
+  <link rel="stylesheet" href="https://lacleduparc.fr/OBJET/CSSBASE/lcdp-attente.css?v=20261204-moncompte-v1">
   <meta name="description" content="Consulter et modifier votre compte membre La Clé du Parc.">
 
   <script src="../config.js?v=20261202-css-dialogues-v2"></script>
@@ -88,19 +88,20 @@
       // Coque commune : wrapper, bandeau, burger, footer et composants métier.
       // Tous les parcours du compte utilisent exclusivement les feuilles propriétaires.
       const feuillesCssObjet = [
-        "/CSSBASE/cssbase.css?v=20261202-compte-proprietaires-v1",
+        "/CSSBASE/cssbase.css?v=20261204-moncompte-v1",
         "/CSSBASE/lcdp-bandeau-nav.css?v=20261202-compte-proprietaires-v1",
         "/CSSBASE/lcdp-menu-burger.css",
         "/CSSBASE/lcdp-footer.css?v=20261202-compte-proprietaires-v1",
-        "/CSSBASE/lcdp-wrapper.css?v=20261203-tunnels-plein-ecran-v1",
-        "/CSSBASE/lcdp-boite-dialogue.css?v=20261203-listes-invitations-v1",
-        "/CSSBASE/lcdp-formulaire.css?v=20261203-wrapper-tunnels-v1",
-        "/CSSBASE/lcdp-filtre.css?v=20261203-filtre-dedoublonnage-v3",
-        "/CSSBASE/lcdp-box-texte.css?v=f2429d3387bdd7bd4ac4f63dd05a940e8df138e5",
-        "/CSSBASE/lcdp-image.css?v=20261203-card-membre-v1",
+        "/CSSBASE/lcdp-wrapper.css?v=20261204-moncompte-v1",
+        "/CSSBASE/lcdp-boite-dialogue.css?v=20261204-moncompte-v1",
+        "/CSSBASE/lcdp-formulaire.css?v=20261204-moncompte-v1",
+        "/CSSBASE/lcdp-filtre.css?v=20261204-moncompte-v1",
+        "/CSSBASE/lcdp-box-texte.css?v=20261204-moncompte-v1",
+        "/CSSBASE/lcdp-image.css?v=20261204-moncompte-v1",
         "/CSSBASE/lcdp-objets-specifiques.css?v=20261203-wrapper-tunnels-v1",
-        "/CSSBASE/lcdp-planning.css?v=20261203-planning-simplification-v9",
-        "/CSSBASE/lcdp-bouton-lien-picto.css",
+        "/CSSBASE/lcdp-planning.css?v=20261204-moncompte-v1",
+        "/CSSBASE/lcdp-bouton-lien-picto.css?v=20261204-moncompte-v1",
+        "/CSSBASE/moncompte.css?v=20261204-extraction-v1",
       ];
 
       feuillesCssObjet.forEach((chemin) => {
