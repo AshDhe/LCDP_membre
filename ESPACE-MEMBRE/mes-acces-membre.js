@@ -289,7 +289,7 @@
     img.alt = '';
   }
 
-  // Les mêmes balises que HTMLBASE/04-card-parc-diaporama.html et son CSS.
+  // Les mêmes balises que HTMLBASE/04-card-parc.html et son CSS.
   function creerCarte(r) {
     const article = etat.cardModele.cloneNode(true);
     const recto = article.querySelector('[data-lcdp-diaporama-retourner]');
@@ -326,20 +326,20 @@
     }
 
     const ajouterBouton = (libelle, action, style='lcdp-button-secondary') => {
-      const b = textEl('button', 'lcdp-button lcdp-box-card-parc__action ' + style, libelle);
+      const b = textEl('button', 'lcdp-button lcdp-card-action ' + style, libelle);
       b.type = 'button';
       b.addEventListener('click', action);
       actions.appendChild(b);
     };
 
     if (etat.periode === 'avenir' && !statutAnnule(r)) {
-      const annuler = textEl('button', 'lcdp-button lcdp-box-card-parc__action lcdp-button-secondary', 'Annuler');
+      const annuler = textEl('button', 'lcdp-button lcdp-card-action lcdp-button-secondary', 'Annuler');
       annuler.type = 'button';
       annuler.addEventListener('click', () => void demanderAnnulation(r));
       actions.appendChild(annuler);
       if (!estRecue(r)) {
         const nombre = etat.disponibiliteStats ? statsActifs(r) : null;
-        const inviter = textEl('button', 'lcdp-button lcdp-box-card-parc__action lcdp-button-secondary', '');
+        const inviter = textEl('button', 'lcdp-button lcdp-card-action lcdp-button-secondary', '');
         inviter.type = 'button';
         const icone = document.createElement('span');
         icone.setAttribute('aria-hidden', 'true');
@@ -915,27 +915,27 @@
     } finally { etat.annulationEnCours = false; }
   }
 
-  // Structure reprenant HTMLBASE/04-card-parc-diaporama.html.
+  // Structure reprenant HTMLBASE/04-card-parc.html.
   // Une panne de téléchargement de fragment ne doit jamais empêcher le chargement des réservations.
   // Structure conforme aux classes du composant officiel 04-card-parc-diaporama.
   function creerModeleCarte() {
     const template=document.createElement('template');
-    template.innerHTML=`<article class="lcdp-box-card-parc-diaporama" data-lcdp-card-parc-diaporama>
-      <div class="lcdp-box-card-parc-diaporama__scene"><div class="lcdp-box-card-parc-diaporama__faces">
-        <div class="lcdp-box-card-parc-diaporama__face lcdp-box-card-parc-diaporama__face--recto">
-          <button class="lcdp-box-card-parc-diaporama__ouvrir" type="button" data-lcdp-diaporama-retourner aria-expanded="false" aria-label="Détails de l'accès">
+    template.innerHTML=`<article class="lcdp-card-recto-verso" data-lcdp-card-recto-verso>
+      <div class="lcdp-card-recto-verso__scene"><div class="lcdp-card-recto-verso__faces">
+        <div class="lcdp-card-recto-verso__face lcdp-card-recto-verso__face--recto">
+          <button class="lcdp-card-recto-verso__ouvrir" type="button" data-lcdp-diaporama-retourner aria-expanded="false" aria-label="Détails de l'accès">
             <span class="lcdp-box-card-parc__media lcdp-box-card-parc__media--avec-nom">
               <img class="lcdp-box-card-parc__image" data-lcdp-diaporama-image alt="" loading="lazy" decoding="async">
               <span class="lcdp-box-card-parc__nom-image" data-lcdp-diaporama-nom></span>
             </span>
           </button>
         </div>
-        <div class="lcdp-box-card-parc-diaporama__face lcdp-box-card-parc-diaporama__face--verso lcdp-box-card-parc--reserver" data-lcdp-diaporama-dos aria-hidden="true">
-          <button type="button" class="lcdp-box-card-parc-diaporama__fermer" data-lcdp-diaporama-fermer aria-label="Revenir à la photo">×</button>
-          <div class="lcdp-box-card-parc-diaporama__contenu">
+        <div class="lcdp-card-recto-verso__face lcdp-card-recto-verso__face--verso lcdp-card--commandes" data-lcdp-diaporama-dos aria-hidden="true">
+          <button type="button" class="lcdp-card-recto-verso__fermer" data-lcdp-diaporama-fermer aria-label="Revenir à la photo">×</button>
+          <div class="lcdp-card-recto-verso__contenu">
             <div class="lcdp-box-card-parc__body">
               <div class="lcdp-box-card-parc__text"><h3 class="lcdp-box-card-parc__title" data-lcdp-diaporama-nom-dos></h3></div>
-              <p class="lcdp-box-card-parc__description" data-lcdp-diaporama-description></p>\n               <div class="lcdp-box-card-parc__actions--reserver" data-lcdp-diaporama-actions></div>
+              <p class="lcdp-box-card-parc__description" data-lcdp-diaporama-description></p>\n               <div class="lcdp-card-actions--reserver" data-lcdp-diaporama-actions></div>
             </div>
           </div>
         </div>

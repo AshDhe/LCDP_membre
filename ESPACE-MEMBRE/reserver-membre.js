@@ -2685,7 +2685,7 @@
   function creerCardParc(parc) {
     const card = etatPage.templateCardParc.cloneNode(true);
     // Les boutons du verso utilisent exactement le format de la Card Parc Réserver.
-    card.classList.add("lcdp-box-card-parc--reserver");
+    card.classList.add("lcdp-card--commandes");
     const contenuParc = card.querySelector("[data-lcdp-box-card-parc]");
     if (!contenuParc) throw new Error("Contenu de la Card Parc introuvable.");
     const cardListe = remplirCardParc(contenuParc, parc, { afficherTitreTexte: true });
@@ -2707,10 +2707,10 @@
       // Libellé spécifique au diaporama ; la Card Parc classique reste inchangée.
       const boutonPlanifier = contenuVerso.querySelector('[data-action="voir-planning-parc"]');
       if (boutonPlanifier) {
-        const libellePlanifier = boutonPlanifier.querySelector(".lcdp-box-card-parc__action-libelle");
+        const libellePlanifier = boutonPlanifier.querySelector(".lcdp-card-action-libelle");
         if (libellePlanifier) libellePlanifier.textContent = "Planifier";
         boutonPlanifier.setAttribute("aria-label", "Planifier une visite au parc " + nom);
-        if (!boutonPlanifier.classList.contains("lcdp-box-card-parc__action--projet")) {
+        if (!boutonPlanifier.classList.contains("lcdp-card-action--projet")) {
           boutonPlanifier.title = "Planifier une visite au parc " + nom;
         }
       }
@@ -4371,10 +4371,10 @@
     const titre = card.querySelector("[data-lcdp-card-parc-title]");
     const meta = card.querySelector("[data-lcdp-card-parc-meta]");
     const texte = card.querySelector("[data-lcdp-card-parc-description]");
-    const actions = card.querySelector(".lcdp-box-card-parc__actions");
+    const actions = card.querySelector(".lcdp-card-actions");
 
     card.dataset.idparc = idparc;
-    card.classList.add("lcdp-box-card-parc--reserver");
+    card.classList.add("lcdp-card--commandes");
 
     if (image) {
       image.src = construireUrlImageParc(parc);
@@ -4424,7 +4424,7 @@
 
     if (actions) {
       actions.classList.add(
-        "lcdp-box-card-parc__actions--reserver"
+        "lcdp-card-actions--reserver"
       );
       actions.replaceChildren(
         creerBoutonActionCardParc({
@@ -4447,7 +4447,7 @@
 
       const boutonPlanning = actions.querySelector('[data-action="voir-planning-parc"]');
       if (boutonPlanning && estParcProjet(parc)) {
-        boutonPlanning.classList.add("lcdp-box-card-parc__action--projet");
+        boutonPlanning.classList.add("lcdp-card-action--projet");
         boutonPlanning.setAttribute("aria-disabled", "true");
         boutonPlanning.title = "Ce parc n'est pas encore accessible.";
       }
@@ -4465,8 +4465,8 @@
     bouton.type = "button";
     bouton.className =
       "lcdp-button " +
-      "lcdp-box-card-parc__action " +
-      "lcdp-box-card-parc__action--" +
+      "lcdp-card-action " +
+      "lcdp-card-action--" +
       configuration.variante;
     bouton.dataset.action = configuration.action;
     bouton.dataset.idparc = configuration.idparc;
@@ -4475,8 +4475,8 @@
 
     const icone = document.createElement("img");
     icone.className =
-      "lcdp-box-card-parc__action-icone " +
-      "lcdp-box-card-parc__action-icone--" +
+      "lcdp-card-action-icone " +
+      "lcdp-card-action-icone--" +
       configuration.icone;
     icone.src = construireUrlObjet(
       "/IMAG/PICTO/picto-" + configuration.icone + ".svg"
@@ -4489,12 +4489,12 @@
     icone.setAttribute("aria-hidden", "true");
 
     const libelle = document.createElement("span");
-    libelle.className = "lcdp-box-card-parc__action-libelle";
+    libelle.className = "lcdp-card-action-libelle";
     libelle.textContent = configuration.libelle;
 
     if (configuration.icone === "planning") {
       const support = document.createElement("span");
-      support.className = "lcdp-box-card-parc__action-icone lcdp-planifier-picto-planning";
+      support.className = "lcdp-card-action-icone lcdp-planifier-picto-planning";
       support.setAttribute("aria-hidden", "true");
       support.innerHTML = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" aria-hidden=\"true\">\n  <rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"4\" ry=\"4\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n  <rect x=\"7\" y=\"7\" width=\"2.3\" height=\"2.3\" rx=\"0.4\" fill=\"currentColor\"/>\n  <rect x=\"10.85\" y=\"7\" width=\"2.3\" height=\"2.3\" rx=\"0.4\" fill=\"currentColor\"/>\n  <rect x=\"14.7\" y=\"7\" width=\"2.3\" height=\"2.3\" rx=\"0.4\" fill=\"currentColor\"/>\n  <rect x=\"7\" y=\"10.85\" width=\"2.3\" height=\"2.3\" rx=\"0.4\" fill=\"currentColor\"/>\n  <rect x=\"10.85\" y=\"10.85\" width=\"2.3\" height=\"2.3\" rx=\"0.4\" fill=\"currentColor\"/>\n  <rect x=\"14.7\" y=\"10.85\" width=\"2.3\" height=\"2.3\" rx=\"0.4\" fill=\"currentColor\"/>\n  <rect x=\"7\" y=\"14.7\" width=\"2.3\" height=\"2.3\" rx=\"0.4\" fill=\"currentColor\"/>\n  <rect x=\"10.85\" y=\"14.7\" width=\"2.3\" height=\"2.3\" rx=\"0.4\" fill=\"currentColor\"/>\n  <rect x=\"14.7\" y=\"14.7\" width=\"2.3\" height=\"2.3\" rx=\"0.4\" fill=\"currentColor\"/>\n</svg>";
       bouton.appendChild(support);

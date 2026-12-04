@@ -126,7 +126,7 @@
       if (!controle?.verifierOuverture) throw Error("Contrôle du compte indisponible.");
       const resultat = await controle.verifierOuverture({
         origine:"planifier",
-        onAffiche:()=>document.documentElement.classList.add("lcdp-planning-membre-ready")
+        onAffiche:()=>document.documentElement.classList.add("lcdp-mes-acces-ready")
       });
       if (resultat !== "autorise") {
         if (resultat !== "navigation_sortie") {
@@ -153,7 +153,7 @@
       afficherErreurCalendrier(error.message || "Erreur technique. Merci de réessayer.");
     } finally {
       // Aucun fragment ou cartouche ne doit apparaître isolément pendant l'initialisation.
-      document.documentElement.classList.add("lcdp-planning-membre-ready");
+      document.documentElement.classList.add("lcdp-mes-acces-ready");
     }
   }
 
@@ -291,7 +291,7 @@
   }
 
   async function initialiserPlanningCalendrier() {
-    const slot = document.getElementById("lcdp-planning-calendrier-slot");
+    const slot = document.getElementById("lcdp-mes-acces-slot");
 
     if (!slot) {
       throw new Error("Slot planning calendrier introuvable.");
@@ -312,7 +312,7 @@
     workflow.removeAttribute("role");
     workflow.removeAttribute("aria-modal");
     workflow.classList.add(
-      "lcdp-box-workflow-reservation--planning-page",
+      "lcdp-box-workflow-reservation--mes-acces",
       "lcdp-box-workflow-reservation--calendrier-mois",
       "lcdp-workflow-reservation-box"
     );
@@ -328,7 +328,7 @@
       throw new Error("Structure wrapper planning membre incomplète.");
     }
 
-    wrapperPlanning.classList.add("lcdp-box-liste-card--planning-membre");
+    wrapperPlanning.classList.add("lcdp-box-liste-card--mes-acces");
 
     if (titreWrapper) {
       titreWrapper.textContent = "Mes accès";
@@ -375,7 +375,7 @@
     if (boutonFermer) boutonFermer.hidden = true;
 
     calendrier.classList.add(
-      "lcdp-box-calendrier-mois--planning-membre",
+      "lcdp-box-calendrier-mois--mes-acces",
       "lcdp-box-calendrier-mois--inline"
     );
 
@@ -515,7 +515,7 @@
 
     const boutonAffichage = document.createElement("button");
     boutonAffichage.type = "button";
-    boutonAffichage.className = "lcdp-navigation-onglets__onglet lcdp-planning-membre-affichage-button";
+    boutonAffichage.className = "lcdp-navigation-onglets__onglet lcdp-mes-acces-affichage-button";
     boutonAffichage.dataset.lcdpPlanningAffichage = "true";
     definirContenuBoutonVue(boutonAffichage, "Planning", 0);
     boutonAffichage.setAttribute("aria-pressed","false");
@@ -599,7 +599,7 @@
 
     etat.commandeBar
       .querySelectorAll(
-        "[data-lcdp-planning-periode]"
+        "[data-lcdp-mes-acces-periode]"
       )
       .forEach((bouton) => {
         const periode = bouton.dataset.lcdpPlanningPeriode;
@@ -830,7 +830,7 @@
       return cardReservation;
     }
     const carte = etat.templateCardAccesPlanifie.cloneNode(true);
-    carte.classList.add("lcdp-box-card-parc--reserver", "lcdp-planning-carte-visite", "lcdp-carte-acces-visuel");
+    carte.classList.add("lcdp-card--commandes", "lcdp-card-acces-planifie", "lcdp-carte-acces-visuel");
     carte.dataset.idflux = String(reservation.idflux || "");
     const ouvrir = carte.querySelector("[data-lcdp-diaporama-retourner]");
     const fermer = carte.querySelector("[data-lcdp-diaporama-fermer]");
@@ -857,7 +857,7 @@
         image.alt = img.alt;
         image.loading = "lazy";
         image.decoding = "async";
-        image.className = "lcdp-planning-carte-visite__image lcdp-carte-acces-visuel__image";
+        image.className = "lcdp-card-acces-planifie__image lcdp-carte-acces-visuel__image";
         image.addEventListener("error", () => {
           const secours = construireUrlObjet("/IMAG/PARC/cardlogo.webp");
           if (image.src !== secours) image.src = secours;
@@ -867,7 +867,7 @@
     }
     if (!ouvrir.querySelector("img")) {
       const imageAbsente = document.createElement("span");
-      imageAbsente.className = "lcdp-planning-carte-visite__sans-image";
+      imageAbsente.className = "lcdp-card-acces-planifie__sans-image";
       imageAbsente.textContent = nomAvecDepartement;
       ouvrir.appendChild(imageAbsente);
     }
@@ -910,23 +910,23 @@
     if (detailVerso && parcVerso && dateVerso) {
       detailVerso.prepend(parcVerso);
       // La croix partage réellement la ligne du nom du parc.
-      fermer.classList.add("lcdp-planning-verso-fermer-inline");
+      fermer.classList.add("lcdp-acces-verso-fermer-inline");
       parcVerso.appendChild(fermer);
-      parcVerso.classList.add("lcdp-planning-verso-parc-titre");
-      dateVerso.classList.add("lcdp-planning-verso-date");
+      parcVerso.classList.add("lcdp-acces-verso-parc-titre");
+      dateVerso.classList.add("lcdp-acces-verso-date");
     }
     if (actionsVerso) {
-      actionsVerso.classList.add("lcdp-planning-verso-actions");
+      actionsVerso.classList.add("lcdp-acces-verso-actions");
       // Ligne 1 : Annuler puis Acces, deux boutons blancs de meme dimension.
       // Ligne 2 : Invites et D-ACTIF, avec leurs compteurs respectifs.
       const ligneAcces = document.createElement("div");
-      ligneAcces.className = "lcdp-planning-verso-ligne-acces";
+      ligneAcces.className = "lcdp-acces-verso-ligne-acces";
       const ligneInvites = document.createElement("div");
-      ligneInvites.className = "lcdp-planning-verso-ligne-invites";
+      ligneInvites.className = "lcdp-acces-verso-ligne-invites";
       actionsVerso.prepend(ligneAcces, ligneInvites);
       if (reservationHorsAbonnementMembre(reservation)) {
         const rond = document.createElement("span");
-        rond.className = "lcdp-planning-verso-pastille lcdp-planning-verso-pastille--invitation";
+        rond.className = "lcdp-acces-verso-pastille lcdp-acces-verso-pastille--invitation";
         rond.title = reservation.origine_ig === true ? "Inscription garantie (IG)" : "Invitation reçue";
         rond.setAttribute("role", "img");
         rond.setAttribute("aria-label", rond.title);
@@ -934,7 +934,7 @@
       }
       if (annulerVerso) {
         ligneAcces.appendChild(annulerVerso);
-        annulerVerso.classList.add("lcdp-planning-verso-action", "lcdp-planning-verso-annuler");
+        annulerVerso.classList.add("lcdp-acces-verso-action", "lcdp-acces-verso-annuler");
 
         annulerVerso.textContent = "Annuler";
         annulerVerso.setAttribute("aria-label","Annuler cet accès");
@@ -944,7 +944,7 @@
       }
       if (accesVerso) {
         ligneAcces.appendChild(accesVerso);
-        accesVerso.classList.add("lcdp-planning-verso-action", "lcdp-planning-verso-acces-bouton");
+        accesVerso.classList.add("lcdp-acces-verso-action", "lcdp-acces-verso-acces-bouton");
       }
       if (inviterVerso) {
         ligneInvites.appendChild(inviterVerso);
@@ -955,12 +955,12 @@
           reservation.droitExercable !== false && reservation.abonnementSuspendu !== true) {
         const duoActif = document.createElement("button");
         duoActif.type = "button";
-        duoActif.className = "lcdp-planning-verso-action lcdp-planning-verso-dactif";
+        duoActif.className = "lcdp-acces-verso-action lcdp-acces-verso-dactif";
         duoActif.dataset.action = "duoactif";
         duoActif.dataset.id = String(reservation.idflux || "");
         duoActif.setAttribute("aria-label","Consulter les demandes Duo Actif de ce parc");
         const compteur = document.createElement("span");
-        compteur.className = "lcdp-planning-verso-compteur";
+        compteur.className = "lcdp-acces-verso-compteur";
         compteur.textContent = "−";
         compteur.setAttribute("aria-label","Chargement du nombre de demandes");
         duoActif.append(document.createTextNode("D-ACTIF"), compteur);
@@ -977,7 +977,7 @@
     const idParc = String(reservation.idparc || parc.idparc || parc.id || "").trim();
     if (idParc) {
       const liensParc = document.createElement("div");
-      liensParc.className = "lcdp-box-card-parc__actions lcdp-box-card-parc__actions--reserver lcdp-planning-verso-liens";
+      liensParc.className = "lcdp-card-actions lcdp-card-actions--reserver lcdp-acces-verso-liens";
       liensParc.setAttribute("aria-label", "Consulter le parc");
       for (const [libelle, vue, icone, variante] of [
         ["Fiche parc", "fiche", "presentation", "vert-plein"],
@@ -985,15 +985,15 @@
       ]) {
         const bouton = document.createElement("button");
         bouton.type = "button";
-        bouton.className = "lcdp-button lcdp-box-card-parc__action lcdp-box-card-parc__action--" + variante;
+        bouton.className = "lcdp-button lcdp-card-action lcdp-card-action--" + variante;
         bouton.setAttribute("aria-label", libelle + " : " + nomAvecDepartement);
         const img = document.createElement("img");
-        img.className = "lcdp-box-card-parc__action-icone lcdp-box-card-parc__action-icone--" + icone;
+        img.className = "lcdp-card-action-icone lcdp-card-action-icone--" + icone;
         img.src = construireUrlObjet("/IMAG/PICTO/picto-" + icone + ".svg");
         img.alt = "";
         img.setAttribute("aria-hidden", "true");
         const texte = document.createElement("span");
-        texte.className = "lcdp-box-card-parc__action-libelle";
+        texte.className = "lcdp-card-action-libelle";
         texte.textContent = libelle;
         bouton.append(img, texte);
         bouton.addEventListener("click", () => {
@@ -1266,7 +1266,7 @@
       const id = String(bouton.dataset.id || "");
       const reservation = trouverReservationPlanningParId(id);
       if (String(reservation?.idparc || reservation?.parc?.idparc || "") !== parcRecherche) return;
-      const compteur = bouton.querySelector(".lcdp-planning-verso-compteur");
+      const compteur = bouton.querySelector(".lcdp-acces-verso-compteur");
       if (!compteur) return;
       compteur.textContent = "−";
       void chargerCompteurDuoActif(id, compteur);
@@ -1276,8 +1276,8 @@
   function habillerBoutonInvitesVerso(bouton, reservation) {
     if (!bouton) return;
     const estInviteRecu = reservationHorsAbonnementMembre(reservation);
-    bouton.classList.add("lcdp-planning-verso-action");
-    bouton.classList.toggle("lcdp-planning-verso-action--consulter", estInviteRecu);
+    bouton.classList.add("lcdp-acces-verso-action");
+    bouton.classList.toggle("lcdp-acces-verso-action--consulter", estInviteRecu);
     bouton.classList.remove("lcdp-box-card-reservation-membre__micro-action--invit-recu");
     const icone = document.createElement("span");
     icone.setAttribute("aria-hidden", "true");
@@ -1292,7 +1292,7 @@
     } else {
       const nombre = nombreInvitesEnvoyesPlanning(reservation);
       const compteur = document.createElement("span");
-      compteur.className = "lcdp-planning-verso-compteur";
+      compteur.className = "lcdp-acces-verso-compteur";
       compteur.textContent = nombre > 0 ? String(nombre) : "−";
       bouton.replaceChildren(icone, document.createTextNode("Invités"), compteur);
       const retraitSeul = reservation.droitExercable === false || reservation.abonnementSuspendu === true;
@@ -1323,23 +1323,23 @@
     const tools = etat.wrapperPlanning?.querySelector("[data-lcdp-liste-card-tools]");
     if (!tools) return;
     const formulaire = document.createElement("form");
-    formulaire.className = "lcdp-planning-filtres";
+    formulaire.className = "lcdp-filtres-acces";
     formulaire.setAttribute("aria-label","Filtres des accès à venir");
     formulaire.addEventListener("submit", event => event.preventDefault());
 
     const champs = document.createElement("div");
-    champs.className = "lcdp-planning-filtres__champs";
+    champs.className = "lcdp-filtres-acces__champs";
     for (const [cle, nom] of [["mois","Période"],["departement","Département"],["parc","Parc"]]) {
       const champ = document.createElement("div");
-      champ.className = "lcdp-planning-filtres__champ";
+      champ.className = "lcdp-filtres-acces__champ";
       champ.dataset.lcdpFiltreChamp = cle;
       const etiquette = document.createElement("label");
-      etiquette.className = "lcdp-planning-filtres__label";
-      etiquette.htmlFor = "lcdp-planning-filtre-" + cle;
+      etiquette.className = "lcdp-filtres-acces__label";
+      etiquette.htmlFor = "lcdp-filtre-acces-" + cle;
       etiquette.textContent = nom;
       const select = document.createElement("select");
-      select.id = "lcdp-planning-filtre-" + cle;
-      select.className = "lcdp-planning-filtres__select";
+      select.id = "lcdp-filtre-acces-" + cle;
+      select.className = "lcdp-filtres-acces__select";
       select.dataset.lcdpFiltre = cle;
       select.setAttribute("aria-label","Filtrer par " + nom.toLowerCase());
       select.appendChild(new Option("Tous",""));
@@ -1355,10 +1355,10 @@
     formulaire.appendChild(champs);
 
     const groupe = document.createElement("div");
-    groupe.className = "lcdp-planning-filtres__invitations";
+    groupe.className = "lcdp-filtres-acces__invitations";
     for (const [cle, libelle] of [["recues","Invitations"],["envoyees","Invités"]]) {
       const label = document.createElement("label");
-      label.className = "lcdp-planning-filtres__option";
+      label.className = "lcdp-filtres-acces__option";
       const input = document.createElement("input");
       input.type = "checkbox";
       input.checked = true;
@@ -1380,13 +1380,13 @@
     // Le service Mes accès ne fournit pas de catégories de présence Coach :
     // laisser les quatre filtres visibles mais inactifs, sans filtrage fictif.
     const coach = document.createElement("div");
-    coach.className = "lcdp-planning-filtres__champ lcdp-mes-acces-filtres-coach";
+    coach.className = "lcdp-filtres-acces__champ lcdp-mes-acces-filtres-coach";
     coach.dataset.lcdpMesAccesFiltresCoach = "true";
     coach.setAttribute("role","group");
     coach.setAttribute("aria-labelledby","lcdp-mes-acces-filtres-coach-titre");
     const titreCoach = document.createElement("div");
     titreCoach.id = "lcdp-mes-acces-filtres-coach-titre";
-    titreCoach.className = "lcdp-planning-filtres__label lcdp-mes-acces-filtres-coach__titre";
+    titreCoach.className = "lcdp-filtres-acces__label lcdp-mes-acces-filtres-coach__titre";
     titreCoach.textContent = "Coach";
     const ligneCoach = document.createElement("div");
     ligneCoach.className = "lcdp-box-legende__ligne";
@@ -1426,15 +1426,15 @@
     formulaire.appendChild(coach);
 
     const pied = document.createElement("div");
-    pied.className = "lcdp-planning-filtres__actions";
+    pied.className = "lcdp-filtres-acces__actions";
     const resultat = document.createElement("span");
-    resultat.className = "lcdp-planning-filtres__resultat";
+    resultat.className = "lcdp-filtres-acces__resultat";
     resultat.dataset.lcdpFiltresResultat = "true";
     resultat.setAttribute("role","status");
     resultat.setAttribute("aria-live","polite");
     const effacer = document.createElement("button");
     effacer.type = "button";
-    effacer.className = "lcdp-planning-filtres__effacer";
+    effacer.className = "lcdp-filtres-acces__effacer";
     effacer.dataset.lcdpEffacerFiltres = "true";
     effacer.textContent = "Effacer";
     effacer.addEventListener("click", () => {
@@ -1451,8 +1451,8 @@
     // Commande de divulgation compacte : le filtrage reste actif même replié.
     const commandeFiltres = document.createElement("button");
     commandeFiltres.type = "button";
-    commandeFiltres.className = "lcdp-planning-filtres__bascule";
-    commandeFiltres.setAttribute("aria-controls", "lcdp-planning-filtres-contenu");
+    commandeFiltres.className = "lcdp-filtres-acces__bascule";
+    commandeFiltres.setAttribute("aria-controls", "lcdp-filtres-acces-contenu");
     commandeFiltres.setAttribute("aria-expanded", "false");
     commandeFiltres.setAttribute("aria-label", "Afficher les filtres");
 
@@ -1463,7 +1463,7 @@
     signeFiltres.setAttribute("aria-hidden", "true");
 
     commandeFiltres.append(libelleFiltres, signeFiltres);
-    formulaire.id = "lcdp-planning-filtres-contenu";
+    formulaire.id = "lcdp-filtres-acces-contenu";
     formulaire.hidden = true;
 
     commandeFiltres.addEventListener("click", () => {
@@ -1649,12 +1649,12 @@
       !estListe
     );
     // Le titre/les onglets gardent exactement le même ancrage dans les trois modes.
-    etat.wrapperPlanning.classList.add("lcdp-planning-navigation-permanente");
+    etat.wrapperPlanning.classList.add("lcdp-mes-acces-navigation-permanente");
   }
 
   function actualiserBoutonAffichagePlanningMembre() {
     const bouton = etat.wrapperPlanning
-      ? etat.wrapperPlanning.querySelector("[data-lcdp-planning-affichage]")
+      ? etat.wrapperPlanning.querySelector("[data-lcdp-mes-acces-affichage]")
       : null;
 
     if (!bouton) return;
@@ -1800,7 +1800,7 @@
   const attentesMesAcces = new Map();
   let etatAttenteMesAcces = null;
   function afficherAttenteOuvertureInvites(libelle = "Chargement des invités") {
-    const attente = document.getElementById("lcdp-planning-attente");
+    const attente = document.getElementById("lcdp-mes-acces-attente");
     if (!attente) return () => {};
     if (!attentesMesAcces.size) etatAttenteMesAcces = {
       active: attente.classList.contains("lcdp-attente--active"),
@@ -1940,7 +1940,7 @@
     const calendrier = etat.calendrierMois;
 
     if (!calendrier) {
-      const slot = document.getElementById("lcdp-planning-calendrier-slot");
+      const slot = document.getElementById("lcdp-mes-acces-slot");
       if (slot) slot.textContent = messageTexte || "Erreur technique.";
       return;
     }
@@ -2143,7 +2143,7 @@
   // Consultation d'une journée DANS le wrapper membre : aucune lightbox globale.
   function fermerReservationsJourPlanning() {
     const slot = etat.slotPlanning;
-    if (!slot || !slot.querySelector("[data-lcdp-planning-jour-inline]")) return;
+    if (!slot || !slot.querySelector("[data-lcdp-acces-jour-inline]")) return;
     slot.replaceChildren(etat.calendrierMois);
     afficherCalendrierMois();
     const retour = slot.querySelector('[data-lcdp-card-jour-mois][data-date="' +
@@ -2170,15 +2170,15 @@
     if (!reservations.length) return;
 
     const page = document.createElement("section");
-    page.className = "lcdp-planning-jour-inline";
+    page.className = "lcdp-acces-jour-inline";
     page.dataset.lcdpPlanningJourInline = "true";
     const entete = document.createElement("header");
-    entete.className = "lcdp-planning-jour-entete";
+    entete.className = "lcdp-acces-jour-entete";
     const titre = document.createElement("h2");
     titre.textContent = "Accès du " + formaterJourMoisDateIso(dateIso);
     const fermer = document.createElement("button");
     fermer.type = "button";
-    fermer.className = "lcdp-planning-jour-fermer";
+    fermer.className = "lcdp-acces-jour-fermer";
     fermer.textContent = "Retour au planning";
     fermer.addEventListener("click", fermerReservationsJourPlanning);
     entete.append(titre,fermer);
@@ -2192,20 +2192,20 @@
     if (!workflow || !contenu) throw new Error("Gabarit workflow réservation introuvable.");
     workflow.removeAttribute("role");
     workflow.removeAttribute("aria-modal");
-    workflow.classList.add("lcdp-box-workflow-reservation--planning-page",
-      "lcdp-planning-jour-workflow-inline");
+    workflow.classList.add("lcdp-box-workflow-reservation--mes-acces",
+      "lcdp-acces-jour-workflow-inline");
     const vues = document.createElement("div");
-    vues.className = "lcdp-planning-reservation-vues";
+    vues.className = "lcdp-acces-reservation-vues";
     vues.dataset.lcdpPlanningReservationVues = "true";
     const vue = document.createElement("div");
-    vue.className = "lcdp-planning-reservation-vue lcdp-planning-reservation-vue--active";
+    vue.className = "lcdp-acces-reservation-vue lcdp-acces-reservation-vue--active";
     vue.dataset.lcdpPlanningVue = "reservation";
 
     const galerie = etat.templateListeParcsDiaporama
       ? etat.templateListeParcsDiaporama.cloneNode(true)
       : document.createElement("div");
     const liste = galerie.querySelector?.("[data-lcdp-liste-card-diaporama-list]") || galerie;
-    liste.classList.add("lcdp-planning-jour-liste");
+    liste.classList.add("lcdp-acces-jour-liste");
     for (const reservation of reservations) {
       const carteReservation = creerCardReservation(reservation,{contexte:"liste"});
       carteReservation.classList.add("lcdp-box-card-reservation-membre--liste");
@@ -2230,7 +2230,7 @@
     if (!main || !etat.slotPlanning?.isConnected) return null;
     const contenuInitial = main.querySelector(":scope > .lcdp-page-section");
     const precedentesVues = Array.from(
-      main.querySelectorAll(":scope > [data-lcdp-planning-vue-secondaire]")
+      main.querySelectorAll(":scope > [data-lcdp-mes-acces-vue-secondaire]")
     ).map(element => ({ element, hidden: element.hidden, inert: element.inert }));
     const etatInitial = {
       hidden: contenuInitial?.hidden === true,
@@ -2245,7 +2245,7 @@
       contenuInitial.inert = true;
     }
     const conteneur = document.createElement("section");
-    conteneur.className = "lcdp-planning-vue-secondaire";
+    conteneur.className = "lcdp-mes-acces-vue-secondaire";
     conteneur.dataset.lcdpPlanningVueSecondaire = "true";
     // Évite d'afficher une box vide pendant le chargement de son fragment.
     // Le spinner disparaît dès qu'un véritable composant est monté.
@@ -2276,7 +2276,7 @@
             element.inert = inert;
           }
         });
-        const autresVues = main.querySelector(":scope > [data-lcdp-planning-vue-secondaire]");
+        const autresVues = main.querySelector(":scope > [data-lcdp-mes-acces-vue-secondaire]");
         if (!autresVues) {
           if (contenuInitial) {
             contenuInitial.hidden = etatInitial.hidden;
@@ -2304,7 +2304,7 @@
   function vueSecondaireAuPremierPlan(conteneur) {
     if (!conteneur?.isConnected) return false;
     const main = document.querySelector("body.lcdp-mes-acces-page > .lcdp-app-wrapper > .lcdp-site-main");
-    const vues = main?.querySelectorAll(":scope > [data-lcdp-planning-vue-secondaire]");
+    const vues = main?.querySelectorAll(":scope > [data-lcdp-mes-acces-vue-secondaire]");
     return !!vues?.length && vues[vues.length - 1] === conteneur;
   }
 
@@ -2322,23 +2322,23 @@
 
       preparerDialogueDansWrapper(workflow);
       workflow.classList.add(
-        "lcdp-box-workflow-reservation--planning-page",
-        "lcdp-box-workflow-reservation--planning-reservation",
-        "lcdp-planning-jour-workflow-inline"
+        "lcdp-box-workflow-reservation--mes-acces",
+        "lcdp-box-workflow-reservation--detail-acces",
+        "lcdp-acces-jour-workflow-inline"
       );
 
       const boutonRetour = document.createElement("button");
       boutonRetour.type = "button";
-      boutonRetour.className = "lcdp-planning-vue-retour";
+      boutonRetour.className = "lcdp-mes-acces-vue-retour";
       boutonRetour.textContent = "Retour à mes accès";
       slot.insertBefore(boutonRetour, workflow);
 
       const vues = document.createElement("div");
-      vues.className = "lcdp-planning-reservation-vues";
+      vues.className = "lcdp-acces-reservation-vues";
       vues.dataset.lcdpPlanningReservationVues = "true";
 
       const vueReservation = document.createElement("div");
-      vueReservation.className = "lcdp-planning-reservation-vue lcdp-planning-reservation-vue--active";
+      vueReservation.className = "lcdp-acces-reservation-vue lcdp-acces-reservation-vue--active";
       vueReservation.dataset.lcdpPlanningVue = "reservation";
       vueReservation.appendChild(creerCardReservation(reservation, {contexte:"detail"}));
       vues.appendChild(vueReservation);
@@ -2618,7 +2618,7 @@
       event.preventDefault();
       event.stopPropagation();
       const cardReservation = boutonAdresse.closest("[data-lcdp-box-card-reservation-membre]");
-      const carteVerso = boutonAdresse.closest(".lcdp-planning-carte-visite");
+      const carteVerso = boutonAdresse.closest(".lcdp-card-acces-planifie");
       const idflux = String(boutonAdresse.dataset.id || cardReservation?.dataset.idflux ||
         carteVerso?.dataset.idflux || "").trim();
       if (carteVerso) {
@@ -2632,7 +2632,7 @@
     if (boutonDuoActif) {
       event.preventDefault();
       event.stopPropagation();
-      const idflux = String(boutonDuoActif.dataset.id || boutonDuoActif.closest(".lcdp-planning-carte-visite")?.dataset.idflux || "").trim();
+      const idflux = String(boutonDuoActif.dataset.id || boutonDuoActif.closest(".lcdp-card-acces-planifie")?.dataset.idflux || "").trim();
       const reservation = trouverReservationPlanningParId(idflux);
       if (!reservation || reservationHorsAbonnementMembre(reservation)) return;
       try {
@@ -2801,17 +2801,17 @@
 
     if (!workflow) return;
 
-    const vues = workflow.querySelector("[data-lcdp-planning-reservation-vues]");
-    const vueReservation = workflow.querySelector('[data-lcdp-planning-vue="reservation"]');
+    const vues = workflow.querySelector("[data-lcdp-acces-reservation-vues]");
+    const vueReservation = workflow.querySelector('[data-lcdp-mes-acces-vue="reservation"]');
 
     if (!vues || !vueReservation) return;
 
-    let vueAcces = workflow.querySelector('[data-lcdp-planning-vue="acces"]');
+    let vueAcces = workflow.querySelector('[data-lcdp-mes-acces-vue="acces"]');
     let boxAcces = vueAcces ? vueAcces.querySelector("[data-lcdp-box-card-acces-parc]") : null;
 
     if (!vueAcces || !boxAcces) {
       vueAcces = document.createElement("div");
-      vueAcces.className = "lcdp-planning-reservation-vue";
+      vueAcces.className = "lcdp-acces-reservation-vue";
       vueAcces.dataset.lcdpPlanningVue = "acces";
       vueAcces.hidden = true;
 
@@ -2834,10 +2834,10 @@
     workflow._lcdpDernierDeclencheurAcces = declencheur || null;
 
     vueReservation.hidden = true;
-    vueReservation.classList.remove("lcdp-planning-reservation-vue--active");
+    vueReservation.classList.remove("lcdp-acces-reservation-vue--active");
 
     vueAcces.hidden = false;
-    vueAcces.classList.add("lcdp-planning-reservation-vue--active");
+    vueAcces.classList.add("lcdp-acces-reservation-vue--active");
     workflow.classList.add("lcdp-box-workflow-reservation--acces-parc-ouvert");
 
     const retour = boxAcces.querySelector("[data-lcdp-card-acces-parc-retour]");
@@ -2902,17 +2902,17 @@
     const racine = workflow || etat.slotPlanning?.querySelector("[data-lcdp-box-workflow-reservation]");
     if (!racine) return;
 
-    const vueReservation = racine.querySelector('[data-lcdp-planning-vue="reservation"]');
-    const vueAcces = racine.querySelector('[data-lcdp-planning-vue="acces"]');
+    const vueReservation = racine.querySelector('[data-lcdp-mes-acces-vue="reservation"]');
+    const vueAcces = racine.querySelector('[data-lcdp-mes-acces-vue="acces"]');
 
     if (vueAcces) {
       vueAcces.hidden = true;
-      vueAcces.classList.remove("lcdp-planning-reservation-vue--active");
+      vueAcces.classList.remove("lcdp-acces-reservation-vue--active");
     }
 
     if (vueReservation) {
       vueReservation.hidden = false;
-      vueReservation.classList.add("lcdp-planning-reservation-vue--active");
+      vueReservation.classList.add("lcdp-acces-reservation-vue--active");
     }
 
     racine.classList.remove("lcdp-box-workflow-reservation--acces-parc-ouvert");
@@ -3416,7 +3416,7 @@
         "lcdp-box-card-reservation-membre__micro-action--invit-recu"
       );
 
-      if (reservationHorsAbonnementMembre(reservation) && !bouton.closest(".lcdp-planning-carte-visite")) {
+      if (reservationHorsAbonnementMembre(reservation) && !bouton.closest(".lcdp-card-acces-planifie")) {
         bouton.textContent = "Invités";
         bouton.classList.add("lcdp-box-card-reservation-membre__micro-action--invit-recu");
         bouton.setAttribute("aria-disabled", "false");
@@ -3424,7 +3424,7 @@
         return;
       }
 
-      if (bouton.closest(".lcdp-planning-carte-visite")) {
+      if (bouton.closest(".lcdp-card-acces-planifie")) {
         habillerBoutonInvitesVerso(bouton, reservation);
       } else {
         bouton.textContent = "Invités";
