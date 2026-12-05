@@ -6,9 +6,13 @@
         ? location.origin + "/LCDP_public" : "https://lacleduparc.fr";
       const link = document.createElement("link");
       link.rel = "stylesheet";
-      link.href = base + "/OBJET/CSSBASE/lcdp-wrapper.css?v=20261203-tunnels-plein-ecran-v1";
+      const systeme = document.createElement("link");
+      systeme.rel = "stylesheet";
+      systeme.href = base + "/OBJET/CSSBASE/lcdp-ecrans-systeme.css?v=20261205-proprietaires-fin-v1";
+      document.head.appendChild(systeme);
+      link.href = base + "/OBJET/CSSBASE/lcdp-wrapper.css?v=20261205-proprietaires-fin-v1";
       document.head.appendChild(link);
     })();
   </script>
-  <noscript><link rel="stylesheet" href="https://lacleduparc.fr/OBJET/CSSBASE/lcdp-wrapper.css?v=20261203-tunnels-plein-ecran-v1"></noscript>
+  <noscript><link rel="stylesheet" href="https://lacleduparc.fr/OBJET/CSSBASE/lcdp-ecrans-systeme.css?v=20261205-proprietaires-fin-v1"><link rel="stylesheet" href="https://lacleduparc.fr/OBJET/CSSBASE/lcdp-wrapper.css?v=20261205-proprietaires-fin-v1"></noscript>
 <style>html{font-family:system-ui,Arial,sans-serif;background:#151718;color:#fff}h1{font-size:1.55rem}p{line-height:1.6;color:#e1e1e1}</style></head><body class="lcdp-app-page lcdp-app-page--securite"><div class="lcdp-app-wrapper lcdp-app-wriper--sans lcdp-app-wrapper--securite"><main class="lcdp-site-main"><h1>Compte en cours de récupération</h1><p>Ce compte est temporairement inaccessible. Une récupération de sécurité est en cours.</p></main></div></body></html>
