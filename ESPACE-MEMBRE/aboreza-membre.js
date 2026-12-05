@@ -2560,7 +2560,18 @@
             const messages=[];if(!adresseValide())messages.push('Vous devez renseigner votre adresse de facturation.');if(!cases.every(c=>c.checked))messages.push('Vous devez accepter toutes les confirmations.');
             commander.disabled=operation||messages.length>0;annulation.disabled=operation;indication.textContent=messages.join(' ');indication.hidden=!messages.length;
           };
-          cases.forEach(c=>c.addEventListener('change',actualiser));
+          // La validation appartient au contrôleur de commande, pas aux bulles natives.
+          cases.forEach(c=>{
+            c.required=false;
+            c.setAttribute('aria-required','true');
+            const actualiserConfirmation=()=>{
+              c.setAttribute('aria-invalid',String(!c.checked));
+              if(c.checked)c.removeAttribute('data-lcdp-tooltip');
+              else c.setAttribute('data-lcdp-tooltip','Veuillez cocher cette case si vous souhaitez continuer.');
+            };
+            c.addEventListener('change',()=>{actualiserConfirmation();actualiser();});
+            actualiserConfirmation();
+          });
           annulation.textContent='Annuler';annulation.addEventListener('click',async()=>{if(!annulation.disabled){await annuler(finir,false);actualiser();}});
           commander.addEventListener('click',async()=>{
             if(commander.disabled)return;operation=true;actualiser();fields.inert=true;
