@@ -909,3 +909,29 @@
       assurerChargeurCommun().then(api => api.chargerCssDialogueUneFois(href));
   }
 })();
+
+/* Attente commune des vues internes : le propriétaire c085 fournit le motif et le voile. */
+(function () {
+  "use strict";
+  window.LCDP_ouvrirAttenteVue = function (libelle = "Chargement en cours") {
+    const attente = document.createElement("div");
+    attente.className = "lcdp-attente-plein-ecran";
+    attente.setAttribute("role", "status");
+    attente.setAttribute("aria-label", libelle);
+    const indicateur = document.createElement("span");
+    indicateur.className = "lcdp-attente-indicateur";
+    indicateur.setAttribute("aria-hidden", "true");
+    attente.appendChild(indicateur);
+    const wrapper = document.querySelector(".lcdp-site-page.lcdp-app-wrapper");
+    const inertInitial = wrapper?.inert;
+    if (wrapper) wrapper.inert = true;
+    document.body.appendChild(attente);
+    let termine = false;
+    return function terminer() {
+      if (termine) return;
+      termine = true;
+      attente.remove();
+      if (wrapper) wrapper.inert = inertInitial;
+    };
+  };
+})();

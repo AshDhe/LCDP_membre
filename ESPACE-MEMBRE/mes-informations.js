@@ -1198,8 +1198,7 @@
     ouvertureControleCompteEnCours=true;
     try{
       await window.LCDP_compteRessources?.controle;
-      const controle=window.LCDP_controleCommande;
-      if(!controle?.verifierOuverture)throw Error("Contrôle du compte indisponible.");
+      const controle=await window.LCDP_chargerControleCommande();
       await controle.ouvrirDestination(destination,{origine:"mon-compte",...options});
     }catch(error){await afficherAlerte(error?.message||"Impossible de vérifier les conditions d’ouverture.");}
     finally{ouvertureControleCompteEnCours=false;}
@@ -1656,8 +1655,7 @@
       action.setAttribute("aria-busy", "true");
       try {
         await window.LCDP_compteRessources?.controle;
-        const controle = window.LCDP_controleCommande;
-        if (!controle?.verifierOuverture) throw Error("Contrôle du compte indisponible.");
+        const controle=await window.LCDP_chargerControleCommande();
         await controle.ouvrirDestination(construireUrlMembre("/ESPACE-MEMBRE/dfa-membre.html?origine=mon-compte&vue=versement"),{
           origine:"mon-compte",
           verificationComplementaire:async()=>{
@@ -3422,6 +3420,7 @@ let ouvertureDaCompteEnCours = false;
 async function ouvrirDemandeDaDepuisCompte() {
   if (ouvertureDaCompteEnCours || document.getElementById("lcdp-da-membre-overlay-slot")) return;
   ouvertureDaCompteEnCours = true;
+  const terminerAttente = window.LCDP_ouvrirAttenteVue("Chargement de la demande de DA");
   try {
     if (typeof window.LCDP_ouvrirPremiereDaMembre !== "function") {
       await chargerScriptMembreUneFois("/ESPACE-MEMBRE/da-membre.js");
@@ -3430,6 +3429,7 @@ async function ouvrirDemandeDaDepuisCompte() {
       throw new Error("Le formulaire de demande de DA est indisponible.");
     }
     await window.LCDP_ouvrirPremiereDaMembre({
+      onAffiche: terminerAttente,
       contexte: {...compteMembreActuel},
       onStatudaChange: donnees => {
         if (!compteMembreActuel) return;
@@ -3442,8 +3442,10 @@ async function ouvrirDemandeDaDepuisCompte() {
       }
     });
   } catch (erreur) {
+    terminerAttente();
     await afficherAlerte(erreur.message || "Le formulaire de demande de DA est indisponible.");
   } finally {
+    terminerAttente();
     ouvertureDaCompteEnCours = false;
   }
 }

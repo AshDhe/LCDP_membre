@@ -70,7 +70,7 @@
     return base + "/" + String(chemin).replace(/^\/+/, "");
   }
 
-  async function ouvrirDaDepuisPresentation(donneesDaVerifiees = null) {
+  async function ouvrirDaDepuisPresentation(donneesDaVerifiees = null, onAffiche) {
     if (typeof window.LCDP_ouvrirPresentationDaMembre !== "function") {
       await new Promise((resolve, reject) => {
         const script = document.createElement("script");
@@ -83,7 +83,7 @@
     if (typeof window.LCDP_ouvrirPresentationDaMembre !== "function") {
       throw new Error("Module DA membre indisponible.");
     }
-    await window.LCDP_ouvrirPresentationDaMembre(donneesDaVerifiees ? { donneesDaVerifiees } : {});
+    await window.LCDP_ouvrirPresentationDaMembre({ donneesDaVerifiees, onAffiche });
   }
 
   // Même contexte et mêmes conditions d'éligibilité que le worker DA.
@@ -150,7 +150,7 @@
     }
   }
 
-  async function ouvrirInformationSouscription(situation) {
+  async function ouvrirInformationSouscription(situation, onAffiche) {
     const slot = document.getElementById("lcdp-lightbox-slot");
     const wrapper = slot?.closest(".lcdp-site-page.lcdp-app-wrapper");
     if (!slot || !wrapper || slot.children.length) return;
@@ -197,6 +197,7 @@
     slot.appendChild(fragment);
     etats.forEach(([element]) => { element.inert = true; });
     document.addEventListener("keydown", gererClavier);
+    onAffiche?.();
     titre.tabIndex=-1;titre.focus({preventScroll:true});
   }
 
@@ -651,17 +652,19 @@
     controleSouscriptionEnCours = true;
     boutonDa.setAttribute("aria-busy", "true");
     boutonDa.disabled = true;
+    const terminerAttente = window.LCDP_ouvrirAttenteVue("Chargement de la demande de DA");
     try {
       const situation = await lireSituationDaSouscription();
       if (situation.type === "absente" || situation.type === "renouvelable") {
-        await ouvrirDaDepuisPresentation(situation.donneesDaVerifiees);
+        await ouvrirDaDepuisPresentation(situation.donneesDaVerifiees, terminerAttente);
       } else {
-        await ouvrirInformationSouscription(situation);
+        await ouvrirInformationSouscription(situation, terminerAttente);
       }
     } catch (error) {
       console.error("Ouverture de la demande de DA impossible :", error);
-      await ouvrirInformationSouscription({ type: "inconnu" });
+      await ouvrirInformationSouscription({ type: "inconnu" }, terminerAttente);
     } finally {
+      terminerAttente();
       boutonDa.removeAttribute("aria-busy");
       boutonDa.disabled = false;
       controleSouscriptionEnCours = false;
@@ -689,12 +692,7 @@
 
   // Le mode DA garde le pictogramme d'attente jusqu'à la vue complète.
   if (new URLSearchParams(window.location.search).get("mode") === "da") {
-    Promise.all([faqPrete, navigationPrete]).then(() => ouvrirDaDepuisPresentation()).then(() => {
-      if (!document.querySelector("#lcdp-da-membre-overlay-slot .lcdp-document-legal")) {
-        throw new Error("Présentation DA non montée.");
-      }
-      window.LCDP_terminerInitialisationDa?.(true);
-    }).catch(error => {
+    Promise.all([faqPrete, navigationPrete]).then(() => ouvrirDaDepuisPresentation(null, () => window.LCDP_terminerInitialisationDa?.(true))).catch(error => {
       console.error("Ouverture de la demande de DA impossible :", error);
       window.LCDP_terminerInitialisationDa?.(false);
     });
