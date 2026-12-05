@@ -548,7 +548,7 @@
         }
         // Entrée COMMANDE directe dans le wrapper commun, sans données de planning.
         const verifierEcran = () => {
-          if (document.querySelector("#lcdp-aboreza-workflow-slot:not([hidden]) > [data-lcdp-box-workflow-commande], #lcdp-planifier-dialogues-slot [data-lcdp-dialogue-reference], #lcdp-planifier-dialogues-slot .lcdp-box-alerte, #lcdp-lightbox-slot [data-lcdp-dialogue-reference], #lcdp-lightbox-slot .lcdp-box-alerte")) revelerEntree();
+          if (document.querySelector("#lcdp-aboreza-workflow-slot:not([hidden]) > [data-lcdp-box-workflow-commande], #lcdp-planifier-dialogues-slot [data-lcdp-dialogue-reference], #lcdp-lightbox-slot [data-lcdp-dialogue-reference]")) revelerEntree();
         };
         observerEntree = new MutationObserver(verifierEcran);
         observerEntree.observe(document.querySelector(".lcdp-planifier-wrapper"),{childList:true,subtree:true,attributes:true,attributeFilter:["hidden"]});
@@ -879,7 +879,7 @@
       titre.textContent = "Autorisation";
       submit.textContent = "VALIDER";
       cancel?.remove();
-      close.hidden=false;close.classList.add("lcdp-box-dialogue-bouton__close");
+      close.hidden=false;
       dialogue.dataset.lcdpDialogueContext="conteneur";
       const choix = [
         ["famille", "Avec FAMILLE"],
@@ -1051,7 +1051,7 @@
         entete.append(sousTitre, barre);
       }
       form.querySelector("[data-lcdp-dialogue-champ-actions]")?.remove();
-      close.hidden=false;close.classList.add("lcdp-box-dialogue-bouton__close");
+      close.hidden=false;
       if (catalogueParcsLight()) content.append(liste);
       else content.append(barre,liste);
       // Garder le pictogramme hors de la box jusqu’à la fin du chargement.
@@ -1244,7 +1244,7 @@
           ouvrir:onAffiche=>proposerDuoActif(parc,{onAffiche,attenteLocale:true})},
         {label:"Fermer",valeur:"fermer",style:"lcdp-button--neutre"}
       ];
-      await ouvrirDialogueBoutonsSuperpose({question:true,titre,texte,boutons:boutonsJour,onAffiche:contexte.onAffiche});
+      await ouvrirDialogueBoutonsSuperpose({titre,texte,boutons:boutonsJour,onAffiche:contexte.onAffiche});
       return true;
     }
     const boutonAbonnement = {label:"Abonnement",valeur:"abonnement"};
@@ -1264,7 +1264,7 @@
         annulable: !(depassement && daValidee),onAffiche:contexte.onAffiche
       });
     } else {
-      choix = await afficherChoixPlanifier(texte,{
+      choix = await afficherChoixPlanifier(texte,{profil:"information-actions",
         titre,libelleAnnuler:boutons[1].label,libelleConfirmer:boutons[0].label,
         principalEnPremier:true,fermetureFondValeur:null,annulable:true,onAffiche:contexte.onAffiche
       });
@@ -1775,10 +1775,10 @@
     const message = "Vous devez être abonné permanent (1A, 11M, 10M) pour suivre les coachs.";
     const formule = periodeSouscriptionPermanenteCoach();
     if (!formule) {
-      await ouvrirDialogueBoutonsSuperpose({titre:"COACH", texte:message, boutons:[]});
+      await afficherDialogueInformationPlanifier({titre:"COACH", message});
       return;
     }
-    const choix = await afficherChoixPlanifier(message, { titre: "Abonnement", libelleAnnuler: "Annuler", libelleConfirmer: "M'abonner" });
+    const choix = await afficherChoixPlanifier(message, { profil:"information-actions", titre: "Abonnement", libelleAnnuler: "Annuler", libelleConfirmer: "M'abonner" });
     if (choix !== true) return;
     // Le catalogue ABO-RÉZA décide des formules réellement disponibles.
     // Aucun paiement ni réservation n'est créé directement ici.
@@ -5279,7 +5279,7 @@
         if (event.target === racine) fermerShiftDetailParc();
       });
       const gererEscape = (event) => {
-        if (document.querySelector("[data-lcdp-box-dialogue-bouton], [data-lcdp-box-alerte]")) return;
+        if (document.querySelector("#lcdp-planifier-dialogues-slot [data-lcdp-dialogue-reference], #lcdp-lightbox-slot [data-lcdp-dialogue-reference], [data-lcdp-box-dialogue-champ][aria-modal='true']")) return;
         if (event.key === "Escape" && document.body.contains(racine)) {
           fermerShiftDetailParc();
         }
@@ -7171,13 +7171,14 @@
     const enveloppe = document.createElement('div');
     hoteDialoguesPlanifier().appendChild(enveloppe);
     try {
-      enveloppe.appendChild(profil === 'information'
+      const reference = profil === "information" && Array.isArray(actions) && actions.length ? "information-actions" : profil;
+      enveloppe.appendChild(reference === 'information'
         ? await modeleDialoguePrivileges('information')
-        : await chargerFragmentObjet((profil === "choix" ? "/HTMLBASE/02-dialogue-question-choix.html" : '/HTMLBASE/02-dialogue-reference-' + profil + '.html')));
-      const dialogue = enveloppe.querySelector('[data-lcdp-dialogue-reference="' + profil + '"]');
+        : await chargerFragmentObjet(reference === "information-actions" ? "/HTMLBASE/02-dialogue-information-choix.html" : (reference === "choix" ? "/HTMLBASE/02-dialogue-question-choix.html" : '/HTMLBASE/02-dialogue-reference-' + reference + '.html')));
+      const dialogue = enveloppe.querySelector('[data-lcdp-dialogue-reference="' + reference + '"]');
       const titre = enveloppe.querySelector('[data-lcdp-dialogue-titre]');
       const message = enveloppe.querySelector('[data-lcdp-dialogue-message]');
-      const fermer = enveloppe.querySelector(profil === "erreur" ? '[data-lcdp-dialogue-action="fermer"]' : '[data-lcdp-dialogue-action="compris"]');
+      const fermer = enveloppe.querySelector(profil === "erreur" ? '[data-lcdp-dialogue-action="fermer"]' : reference === "information-actions" || reference === "choix" ? '[data-lcdp-dialogue-action="confirmer"]' : '[data-lcdp-dialogue-action="compris"]');
       if (!dialogue || !titre || !message || !fermer) {
         throw new Error('Structure du dialogue INFORMATION incomplète.');
       }
@@ -7240,6 +7241,7 @@
         if (Array.isArray(actions) && actions.length) {
           const zone = fermer.parentElement;
           zone.replaceChildren();
+          zone.classList.remove("lcdp-dialogue-ref__actions--choix");
           for (const action of actions) {
             const bouton = fermer.cloneNode(false);
             bouton.removeAttribute("data-lcdp-dialogue-action");
@@ -7430,10 +7432,11 @@
       return {titre:"Votre accès est confirmé", message:"", libelle:"Fermer", valeur:"confirme"};
     };
     const reponse = await ouvrirDialogueBoutonsSuperpose({
-      titre: 'Planifier votre accès ?', contenu,
+      question: true, titre: 'Planifier votre accès ?', contenu,
       classe: 'lcdp-aboreza-confirmation-acces',
       onAffiche: choix.onAffiche,
-      boutons: [{label:'Confirmer', valeur:'confirmer',style:'lcdp-button-primary',executer}]
+      boutons: [{label:'Confirmer', valeur:'confirmer',style:'lcdp-button-primary',executer},
+        {label:'Annuler', valeur:'annuler',style:'lcdp-button--neutre'}]
     });
     if (reponse === "commander" && suiteCommande) await suiteCommande();
     if (reponse === "annuler_panier") await annulerPanierGarantie();
@@ -7810,33 +7813,42 @@
 
     let fragment;
     const question = options.question === true;
-    try { fragment = await chargerFragmentObjet(question ? "/HTMLBASE/02-dialogue-question-choix.html" : "/HTMLBASE/02-dialogue-bouton.html"); }
+    const profil = question ? "choix" : "information-actions";
+    try { fragment = await chargerFragmentObjet(question ? "/HTMLBASE/02-dialogue-question-choix.html" : "/HTMLBASE/02-dialogue-information-choix.html"); }
     catch (erreur) { conteneur.remove(); throw erreur; }
     conteneur.appendChild(fragment);
 
-    const dialogue = conteneur.querySelector(question ? '[data-lcdp-dialogue-reference="choix"]' : "[data-lcdp-box-dialogue-bouton]");
-    const titre = conteneur.querySelector(question ? "[data-lcdp-dialogue-titre]" : "[data-lcdp-dialogue-title]");
-    const texte = conteneur.querySelector(question ? "[data-lcdp-dialogue-message]" : "[data-lcdp-dialogue-text]");
-    const actions = conteneur.querySelector(question ? ".lcdp-dialogue-ref__actions" : "[data-lcdp-dialogue-actions]");
-    const boutonFermer = conteneur.querySelector("[data-lcdp-dialogue-close]");
-    const carte = dialogue?.querySelector(question ? ".lcdp-dialogue-ref__card" : ".lcdp-box-dialogue-bouton__card");
+    const dialogue = conteneur.querySelector('[data-lcdp-dialogue-reference="' + profil + '"]');
+    const titre = conteneur.querySelector("[data-lcdp-dialogue-titre]");
+    const texte = conteneur.querySelector("[data-lcdp-dialogue-message]");
+    const actions = conteneur.querySelector(".lcdp-dialogue-ref__actions");
+    const carte = dialogue?.querySelector(".lcdp-dialogue-ref__card");
+    const modelePrincipal = actions?.querySelector('[data-lcdp-dialogue-action="confirmer"]');
+    const modeleSecondaire = actions?.querySelector('[data-lcdp-dialogue-action="annuler"]');
 
-    if (!dialogue || !titre || !texte || !actions || (!question && !boutonFermer) || !carte) {
+    if (!dialogue || !titre || !texte || !actions || !carte || !modelePrincipal || !modeleSecondaire) {
       conteneur.remove();
-      throw new Error("Structure de dialogue bouton incomplète.");
+      throw new Error("Structure du dialogue de référence incomplète.");
     }
 
     if(options.classe)dialogue.classList.add(options.classe);
-    if(options.fermetureLibre===false && boutonFermer)boutonFermer.hidden=true;
-    if(question){
-      // La variante verticale existe déjà sur l'objet de référence.
-      actions.classList.remove("lcdp-dialogue-ref__actions--choix");
-      dialogue.dataset.lcdpDialogueContext = "conteneur";
-    }
+    // Les listes métier et les choix multiples conservent la variante verticale.
+    actions.classList.remove("lcdp-dialogue-ref__actions--choix");
+    dialogue.dataset.lcdpDialogueContext = "conteneur";
     titre.textContent = options.titre || "";
     texte.textContent = options.texte || "";
-    if (options.contenu) texte.replaceChildren(options.contenu);
-    actions.innerHTML = "";
+    if (options.contenu) {
+      const bloc = document.createElement("div");
+      for (const attr of texte.attributes) bloc.setAttribute(attr.name,attr.value);
+      bloc.appendChild(options.contenu);
+      texte.replaceWith(bloc);
+    } else if (!options.texte) texte.hidden = true;
+    actions.replaceChildren();
+    const configurations = [...(options.boutons || [])];
+    if (options.fermetureLibre !== false && !configurations.some(c =>
+      ["fermer","annuler","non","retour","ok"].includes(c.valeur))) {
+      configurations.push({label:"Fermer",valeur:options.fermetureValeur || null,fermeture:true,style:"lcdp-button--neutre"});
+    }
 
     // Le dialogue est monté : libérer l'attente sans attendre la décision de l'utilisateur.
     if (typeof options.onAffiche === "function") {
@@ -7850,12 +7862,13 @@
         resolu = true;
         const encoreVisible = conteneur.isConnected;
         conteneur.remove();
-        if(question && encoreVisible && focusAvant?.isConnected) focusAvant.focus({preventScroll:true});
+        if(encoreVisible && focusAvant?.isConnected) focusAvant.focus({preventScroll:true});
         resolve(valeur || null);
       }
 
-      (options.boutons || []).forEach((configuration) => {
-        const bouton = configuration.modele?.cloneNode(true) || document.createElement("button");
+      configurations.forEach((configuration) => {
+        const secondaire = configuration.style === "lcdp-button-secondary" || configuration.style === "lcdp-button--neutre";
+        const bouton = configuration.modele?.cloneNode(true) || (secondaire ? modeleSecondaire : modelePrincipal).cloneNode(true);
         bouton.type = "button";
         if (configuration.modele) {
           if (configuration.variante) bouton.classList.add(configuration.variante);
@@ -7863,9 +7876,8 @@
           libelle.textContent = configuration.label || "Valider";
           bouton.dataset.date = configuration.valeur === "autre" ? "" : configuration.valeur;
         } else {
-          bouton.className = (question ? "lcdp-dialogue-ref__bouton lcdp-button--compact " : "lcdp-button ") +
-            (configuration.style || (question ? "lcdp-button--foret" : "lcdp-button-primary"));
-          if(question && configuration.style === "lcdp-button--neutre") bouton.classList.add("lcdp-dialogue-ref__bouton--secondaire");
+          // Le gabarit et la couleur proviennent du bouton de référence.
+          bouton.removeAttribute("data-lcdp-dialogue-action");
           bouton.textContent = configuration.label || "Valider";
         }
         if (configuration.carteMembre) {
@@ -7908,7 +7920,6 @@
             // Le relais conserve la boîte cliquée et son spinner officiel
             // jusqu'au montage de la boîte suivante, sans masquer la page.
             traitementEnCours = true;
-            if (boutonFermer) boutonFermer.disabled = true;
             let terminerAttenteBouton = () => {};
             if (configuration.attenteBouton) {
               terminerAttenteBouton = commencerAttenteBoutonDate(bouton);
@@ -7936,13 +7947,12 @@
             return;
           }
           if (typeof configuration.executer !== "function") {
-            fermer(configuration.valeur || configuration.label || true);
+            fermer(configuration.fermeture ? configuration.valeur : (configuration.valeur || configuration.label || true));
             return;
           }
           // La même boîte reste montée : l'objet seul passe en attente.
           traitementEnCours = true;
           bouton.disabled = true;
-          if (boutonFermer) boutonFermer.disabled = true;
           carte.setAttribute("data-lcdp-attente-locale", "");
           carte.setAttribute("aria-busy", "true");
           dialogue.setAttribute("aria-label", "Enregistrement de votre accès");
@@ -7956,69 +7966,49 @@
           } catch (erreur) {
             resultat = {titre:erreur?.profil === "information" ? "Information" : "Erreur",
               message:erreur?.message || "L’enregistrement de votre accès n’est pas confirmé.",
+              profilDialogue:erreur?.profil === "information" ? "information" : "erreur",
               libelle:"Fermer",valeur:"erreur"};
           }
-          if (["information","erreur"].includes(resultat.profilDialogue)) {
-            // Le résultat final utilise le véritable dialogue INFORMATION :
-            // garder le spinner de confirmation jusqu'au montage de sa référence.
-            const onAffiche = () => conteneur.remove();
-            let valeur = "erreur";
-            try {
-              valeur = await afficherDialogueInformationPlanifier({
-                titre: resultat.titre,
-                message: resultat.message,
-                libelleAction: resultat.libelle || "Fermer",
-                valeurAction: resultat.valeur || "confirme",
-                profil: resultat.profilDialogue,
-                actions: resultat.actions,
-                annulable: Boolean(resultat.actions),
-                onAffiche
-              });
-            } catch (erreur) {
-              console.error("Affichage de la confirmation finale :", erreur);
-              await afficherAlerteSuperposee("La confirmation est indisponible. Votre panier reste récupérable.", "orange", {onAffiche});
-            } finally {
-              traitementEnCours = false;
-              fermer(valeur);
-            }
-            return;
+          // Une confirmation, un refus ou une erreur utilise sa propre référence.
+          // L'ancien dialogue de choix n'est jamais recyclé comme boîte de résultat.
+          const onAffiche = () => conteneur.remove();
+          let valeur = "erreur";
+          try {
+            valeur = await afficherDialogueInformationPlanifier({
+              titre: resultat.titre,
+              message: resultat.message,
+              libelleAction: resultat.libelle || "Fermer",
+              valeurAction: resultat.valeur || "confirme",
+              profil: resultat.profilDialogue === "erreur" ? "erreur" : "information",
+              actions: resultat.actions,
+              annulable: Boolean(resultat.actions),
+              onAffiche
+            });
+          } catch (erreur) {
+            console.error("Affichage du résultat PLANIFIER :", erreur);
+            await afficherAlerteSuperposee("La confirmation est indisponible. Consultez votre planning avant de réessayer.", "orange", {onAffiche});
+          } finally {
+            traitementEnCours = false;
+            fermer(valeur);
           }
-          // Remplacer le contenu avant de retirer le spinner. Le clic de confirmation
-          // ne ferme plus la boîte et ne peut pas déclencher deux écritures.
-          titre.textContent = resultat.titre;
-          if (resultat.message) window.LCDP_notificationsCommande.rendreMessage(texte, resultat.message);
-          const terminer = document.createElement("button");
-          terminer.type = "button";
-          terminer.className = question ? "lcdp-dialogue-ref__bouton lcdp-button--compact lcdp-button--foret" : "lcdp-button lcdp-button-primary";
-          terminer.textContent = resultat.libelle || "Fermer";
-          terminer.addEventListener("click", () => fermer(resultat.valeur || "confirme"), {once:true});
-          actions.replaceChildren(terminer);
-          if (boutonFermer) boutonFermer.disabled = false;
-          dialogue.removeAttribute("aria-label");
-          carte.removeAttribute("aria-busy");
-          carte.removeAttribute("data-lcdp-attente-locale");
-          traitementEnCours = false;
-          terminer.focus({preventScroll:true});
         });
 
         actions.appendChild(bouton);
       });
 
+      const boutonFermeture = actions.querySelector('[data-lcdp-dialogue-valeur=""]');
       if (typeof options.preparer === "function") options.preparer({fermer,actions,dialogue});
-      boutonFermer?.addEventListener("click", () => {
-        if (options.fermetureLibre !== false) fermer(options.fermetureValeur || null);
-      });
+      // La fermeture d'une Liste Card reste distincte des cartes de choix.
+      if (boutonFermeture && !boutonFermeture.matches('[data-lcdp-card-jour]')) actions.appendChild(boutonFermeture);
       dialogue.addEventListener("click", (event) => {
         if (event.target === dialogue && options.fermetureLibre!==false) fermer(null);
       });
-      if(question){
-        dialogue.addEventListener("keydown",event=>{
-          if(event.key==="Escape" && options.fermetureLibre!==false){
-            event.preventDefault();event.stopPropagation();fermer(null);
-          }
-        });
-        titre.tabIndex=-1;titre.focus({preventScroll:true});
-      }
+      dialogue.addEventListener("keydown",event=>{
+        if(event.key==="Escape" && options.fermetureLibre!==false){
+          event.preventDefault();event.stopPropagation();fermer(null);
+        }
+      });
+      titre.tabIndex=-1;titre.focus({preventScroll:true});
     });
   }
 
@@ -8026,8 +8016,9 @@
     const conteneur = document.createElement("div");
     hoteDialoguesPlanifier().appendChild(conteneur);
     try {
-      conteneur.appendChild(await chargerFragmentObjet("/HTMLBASE/02-dialogue-question-choix.html"));
-      const dialogue = conteneur.querySelector('[data-lcdp-dialogue-reference="choix"]');
+      const reference = options.profil === "information-actions" ? "information-actions" : "choix";
+      conteneur.appendChild(await chargerFragmentObjet(reference === "information-actions" ? "/HTMLBASE/02-dialogue-information-choix.html" : "/HTMLBASE/02-dialogue-question-choix.html"));
+      const dialogue = conteneur.querySelector('[data-lcdp-dialogue-reference="' + reference + '"]');
       const titre = conteneur.querySelector("[data-lcdp-dialogue-titre]");
       const texte = conteneur.querySelector("[data-lcdp-dialogue-message]");
       const annuler = conteneur.querySelector('[data-lcdp-dialogue-action="annuler"]');
@@ -8106,17 +8097,12 @@
         lien.textContent = "Règlement de l'application — Invitation";
         texte.append(document.createElement("br"),lien);
       }
-      bouton.textContent = options.libelleBouton || "OK";
+      bouton.textContent = options.libelleBouton || "Fermer";
       if (options.classe) dialogue.classList.add(options.classe);
       if (options.couleurBouton === "vert-plein-partage") {
         dialogue.classList.add("lcdp-planifier-partage-confirmation");
       }
-      if (options.couleurBouton === "vert-contour") {
-        bouton.classList.remove("lcdp-dialogue-ref__bouton--principal");
-        bouton.classList.add("lcdp-dialogue-ref__bouton--secondaire");
-      } else if (options.couleurBouton === "orange") {
-        bouton.classList.add("lcdp-button-orange");
-      }
+      // Le bouton Fermer conserve le style du dialogue ERREUR officiel.
 
       if (superposition) hoteDialoguesPlanifier().appendChild(conteneur);
       if (typeof options.onAffiche === "function") {
@@ -8206,7 +8192,7 @@
 
     titre.textContent = options.titre || "";
     boutonAnnuler?.remove();
-    boutonFermer.hidden=false;boutonFermer.classList.add("lcdp-box-dialogue-bouton__close");
+    boutonFermer.hidden=false;
     dialogue.dataset.lcdpDialogueContext="conteneur";
     for (const champ of options.champs || []) {
       zoneContent.appendChild(await creerChampDialogue(champ));
