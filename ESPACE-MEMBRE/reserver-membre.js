@@ -8458,6 +8458,7 @@
             valeur = await afficherDialogueInformationPlanifier({
               titre: resultat.titre,
               message: resultat.message,
+              classe: resultat.classe || "",
               libelleAction: resultat.libelle || "Fermer",
               valeurAction: resultat.valeur || "confirme",
               profil: resultat.profilDialogue === "erreur" ? "erreur" : "information",
