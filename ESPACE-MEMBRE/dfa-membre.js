@@ -204,7 +204,21 @@
   async function initialiserPage() {
     // Le cadre et les polices ne peuvent pas empêcher l'accès à un formulaire prêt.
     const cadre = Promise.resolve(window.LCDP_cadreAccessoiresPret).catch(error=>console.warn("Cadre DFA :",error));
-    const donnees = demarrer().catch(async e=>{el("dfa-choix").hidden=false;window.LCDP_dfaAttenteTerminer?.();await erreur(e);});
+    const donnees = demarrer().catch(async e => {
+      const params = new URLSearchParams(location.search);
+      const verification = params.get("retour") === "verification" && uuid.test(params.get("iddfa") || "");
+      // Un refus d’ouverture ne doit jamais dévoiler la carte ni son titre de remerciement.
+      if (!verification) {
+        carte.remove();
+        document.getElementById("dfa-page").hidden = true;
+        window.LCDP_dfaAttenteTerminer?.();
+        await notifications.notifier(e?.message || "Impossible de poursuivre la dotation.", e?.profil || "erreur");
+        if (!origine.quitter(source)) location.replace(window.LCDP_urlMembre("/ESPACE-MEMBRE/accueil-membre.html"));
+        return;
+      }
+      window.LCDP_dfaAttenteTerminer?.();
+      await erreur(e);
+    });
     let delaiCadre;
     await Promise.all([donnees,Promise.race([cadre,new Promise(resolve=>{delaiCadre=setTimeout(resolve,4000);})]).finally(()=>clearTimeout(delaiCadre))]);
     window.LCDP_dfaAttenteTerminer?.();
