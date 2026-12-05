@@ -457,7 +457,7 @@
       masquerAttenteFormules();
     }
   }
-  async function choisirFormuleCatalogue(offres, formuleSouhaitee = null) {
+  async function choisirFormuleCatalogue(offres, formuleSouhaitee = null, identites) {
     return modalComposant('dialogue', 'Nouvel abonnement', (objet, finir) => {
       const workflow = objet.closest('[data-lcdp-box-workflow-commande]');
       workflow?.classList.add('lcdp-aboreza-catalogue');
@@ -532,7 +532,7 @@
           radio.checked = formuleSouhaitee ? offre.formule === formuleSouhaitee : index === 0;
           const contenu = elem('span', 'lcdp-aboreza-catalogue__option-contenu');
           const ligne = elem('span', 'lcdp-aboreza-catalogue__option-ligne');
-          ligne.append(elem('strong', 'lcdp-aboreza-catalogue__nom', nomFormule(offre.formule)));
+          ligne.append(elem('strong', 'lcdp-aboreza-catalogue__nom', identites.get(offre.formule).libelle));
           ligne.append(elem('span', 'lcdp-aboreza-catalogue__statut lcdp-aboreza-catalogue__statut--disponible', 'Compatible'));
           contenu.append(ligne);
           contenu.append(elem('span', 'lcdp-aboreza-catalogue__description', 'Abonnement compatible avec votre planning.'));
@@ -586,7 +586,7 @@
         for (const offre of indisponibles) {
           const option = elem('div', 'lcdp-aboreza-catalogue__option lcdp-aboreza-catalogue__option--indisponible');
           const ligne = elem('div', 'lcdp-aboreza-catalogue__option-ligne');
-          ligne.append(elem('strong', 'lcdp-aboreza-catalogue__nom', nomFormule(offre.formule)));
+          ligne.append(elem('strong', 'lcdp-aboreza-catalogue__nom', identites.get(offre.formule).libelle));
           // Les motifs proviennent exclusivement des codes calculés par ABO-RÉZA.
           // "Hors date" ne doit pas être confondu avec un horizon non prolongé.
           const motifs = {
@@ -636,12 +636,8 @@
       actions.append(zoneDefilement);
     });
   }
-  async function choisirDateDemarrage(offre) {
-    // Même pivot tarifaire que le détail catalogue et le parcours bienfaiteur.
-    const code = offre.formule === '12M' ? '1A' : offre.formule;
-    const tarif = await lireOffreDetailAbonnement(code);
-    const nom = nomCommercialAbonnement(tarif.nomabo, offre.formule, code);
-    const duree = nomFormule(offre.formule);
+  async function choisirDateDemarrage(offre, identite) {
+    const {code, nom, duree} = identite;
     const titre = 'Démarrage de votre abonnement';
     function presenterDemarrage(objet, selecteurTitre, selecteurIdentite) {
       objet.classList.add('lcdp-aboreza-date-demarrage');
@@ -1055,7 +1051,7 @@
     bridge()?.afficherCadreCommande?.(false);
   }
   // Même grille commerciale que le tableau des abonnements, limitée au pivot 1A.
-  async function lireOffreDetailAbonnement(code) {
+  async function lireOffresTarifairesAbonnement() {
     // Catalogue public : même requête sans cookies que le tableau des abonnements.
     const reponse=await fetch(ENDPOINT+'/offres-abonnements',{
       credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(15000),
@@ -1063,7 +1059,11 @@
     });
     const data=await reponse.json();
     if(!reponse.ok||data?.ok!==true||!Array.isArray(data.offres))throw Error('Offres indisponibles.');
-    const o=data.offres.find(o=>o.groupeabo===code);
+    return data.offres;
+  }
+  async function lireOffreDetailAbonnement(code) {
+    const tarifs = await lireOffresTarifairesAbonnement();
+    const o=tarifs.find(o=>o.groupeabo===code);
     if(!o)throw Error('Le détail de cette offre est indisponible.');
     return o;
   }
@@ -1165,6 +1165,14 @@
     }
     if (!nom) throw Error('Nom commercial de l’abonnement indisponible.');
     return nom;
+  }
+  function identiteAbonnement(formule, tarifs) {
+    const code = formule === '12M' ? '1A' : formule;
+    const tarif = tarifs.find(o => o.groupeabo === code);
+    if (!tarif) throw Error('Le nom de cet abonnement est indisponible.');
+    const nom = nomCommercialAbonnement(tarif.nomabo, formule, code);
+    const duree = nomFormule(formule);
+    return {code, nom, duree, libelle: nom + ' (' + code + ') · ' + duree};
   }
   async function lireOffreBienfaiteur(){
     const reponse=await api('/bienfaiteur');
@@ -1993,6 +2001,8 @@
         return;
       }
       const offres=catalogue.offres;
+      const tarifs = offres.length ? await lireOffresTarifairesAbonnement() : [];
+      const identites = new Map(offres.map(offre => [offre.formule, identiteAbonnement(offre.formule, tarifs)]));
       optionsChoisies.clear();
       // Préparation ABO : même moteur de navigation que le bienfaiteur,
       // avec les écrans historiques conservés jusqu'à leur intégration graphique.
@@ -2003,7 +2013,7 @@
       const controleCompatibilite=catalogue.controleCompatibilite===true || ['jour_hors_couverture','horizon'].includes(contexte.origine);
       const etapes=[
         {actionPrincipale:'suivant',ouvrir:async()=>{
-          const formule=await choisirFormuleCatalogue(offres,formuleChoisie||formuleSouhaitee);
+          const formule=await choisirFormuleCatalogue(offres,formuleChoisie||formuleSouhaitee,identites);
           if(!formule)return null;
           formuleChoisie=formule;
           if (!await verifierHorairesNouvelleCommande()) return 'horaires_fermes';
@@ -2012,7 +2022,7 @@
         {actionPrincipale:'confirmer',ouvrir:async()=>{
           const offre=offres.find(o=>o.formule===formuleChoisie);
           if(!offre)throw Error('Abonnement indisponible.');
-          const dateDebut=await choisirDateDemarrage(offre);
+          const dateDebut=await choisirDateDemarrage(offre,identites.get(offre.formule));
           if(!dateDebut)return 'retour';
           if(controleCompatibilite){
             const verification=(await api('/verifier-debut','POST',{
