@@ -1713,7 +1713,6 @@
     afficherModeCoachPlanifier();
   }
 
-  // Réemploi des commandes compactes du carrousel, sans son moteur de défilement.
   // Composition de la variante planning de la Card Parc Light.
   function composerEntetePhotoPlanning(entete, titre, statut, ligneParc, croix) {
     entete.classList.add("lcdp-card-parc-light", "lcdp-planifier-entete-photo");
@@ -1733,7 +1732,10 @@
     entete.prepend(media);
     const secours = construireUrlObjet(DOSSIER_IMAGES_PARC_OBJET + "/cardlogo.webp");
     photo.addEventListener("error", () => {
-      if (photo.getAttribute("src") !== secours) photo.src = secours;
+      if (photo.getAttribute("src") !== secours) {
+        photo.alt = "Image d’illustration par défaut";
+        photo.src = secours;
+      }
     });
     return parc => {
       const url = parc ? construireUrlImageParc(parc) : secours;
@@ -1742,6 +1744,7 @@
     };
   }
 
+  // Réemploi des commandes compactes du carrousel, sans son moteur de défilement.
   function habillerNavigationPlanning(navigation) {
     if (!navigation) return;
     const cadre = document.createElement("div");
@@ -2668,7 +2671,8 @@
       bloc = document.createElement("div");
       bloc.id = "mention-suspension-abonnement-membre";
       bloc.className = "lcdp-mention-connexion lcdp-mention-suspension-abonnement";
-      mention.insertAdjacentElement("afterend", bloc);
+      const media = mention.closest(".lcdp-planifier-entete-photo > .lcdp-box-card-parc__media");
+      (media || mention).insertAdjacentElement("afterend", bloc);
     }
 
     bloc.innerHTML = "";
@@ -6565,7 +6569,6 @@
       calendrier.removeAttribute("aria-modal");
       calendrier.setAttribute("aria-label", "Choix des horaires du parc");
     }
-    const nomParc = nomParcAvecDepartementPlanifier(contexte.parc);
     // Réutiliser la structure exacte de l'en-tête mensuel et ses filtres.
     const enteteMois = document.querySelector(
       "#lcdp-planifier-calendrier-slot .lcdp-planifier-entete-filtres"
@@ -6583,7 +6586,6 @@
     statutJour.className = (statutOriginal?.className || "lcdp-mention-connexion") + " lcdp-planifier-jour-statut";
     statutJour.textContent = modeAboReza ? "ABONNEMENT" : statutOriginal?.textContent || "";
     const titrePageJour = document.createElement("div");
-    titrePageJour.className = "lcdp-planifier-jour-titre-page";
     titre.className = "lcdp-boxtext__title lcdp-boxtext__title--center lcdp-planifier-titre-page";
     titre.textContent = "PLANIFIER";
     const headerJour = calendrier.querySelector(".lcdp-box-calendrier-jour__header");
