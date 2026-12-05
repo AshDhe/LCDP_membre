@@ -1701,9 +1701,7 @@
     document.querySelectorAll(".lcdp-planifier-filtre--coach").forEach(bouton => {
       bouton.setAttribute("aria-pressed", String(modeCoachPlanifierActif));
     });
-    document.querySelectorAll(".lcdp-planifier-filtre--mes-acces").forEach(bouton => {
-      bouton.setAttribute("aria-pressed", String(!modeCoachPlanifierActif));
-    });
+    // Mes accès est une commande de retour, avec une coche visuelle permanente.
   }
 
   function revenirModeAccesPlanifier() {
@@ -1912,8 +1910,6 @@
     enteteFiltres.className = "lcdp-planifier-entete-filtres";
     titre.replaceWith(enteteFiltres);
     // Identité et localisation du parc restent liées aux données du calendrier.
-    const ligneIdentite = document.createElement("div");
-    ligneIdentite.className = "lcdp-planifier-entete-identite";
     meta.remove();
     // Une ligne autonome conserve le badge du parc et sa commande.
     const badgeParc = document.getElementById("lcdp-planifier-parc-en-tete");
@@ -1924,10 +1920,8 @@
     const departementParc = document.createElement("p");
     departementParc.className = "lcdp-planifier-departement-parc";
     departementParc.hidden = true;
-    enteteFiltres.appendChild(ligneIdentite);
-
     const actionsFiltres = document.createElement("div");
-    actionsFiltres.className = "lcdp-planifier-actions-filtres";
+    actionsFiltres.className = "lcdp-planifier-actions-filtres lcdp-planifier-modes-filtre";
     const boutonParc = document.createElement("button");
     boutonParc.type = "button";
     boutonParc.className = "lcdp-planifier-filtre lcdp-planifier-filtre--parc";
@@ -1967,14 +1961,16 @@
     const boutonAcces = document.createElement("button");
     boutonAcces.type = "button";
     boutonAcces.className = "lcdp-planifier-filtre lcdp-planifier-filtre--mes-acces";
-    boutonAcces.textContent = "Mes accès";
-    boutonAcces.setAttribute("aria-pressed", "true");
+    const cocheAcces = document.createElement("span");
+    cocheAcces.className = "lcdp-planifier-filtre__picto";
+    cocheAcces.setAttribute("aria-hidden", "true");
+    cocheAcces.textContent = "✓";
+    boutonAcces.append(document.createTextNode("Mes accès"), cocheAcces);
     boutonAcces.addEventListener("click", revenirModeAccesPlanifier);
     actionsFiltres.appendChild(boutonAcces);
     actionsFiltres.appendChild(boutonCoach);
     boutonCoach.addEventListener("click", () => ouvrirModeCoachPlanifier().catch(console.error));
-    // Réutiliser les commandes dans la ligne d’identité.
-    ligneIdentite.appendChild(actionsFiltres);
+    // Les commandes rejoignent la carte filtre, hors de sa zone repliable.
 
     const legende = fragmentLegende?.querySelector("[data-lcdp-box-legende]") || document.createElement("div");
     legende.className = "lcdp-box-legende lcdp-planifier-legende-autorisations";
@@ -2066,6 +2062,7 @@
     }
     contenuLegende.appendChild(ligneCoach);
     window.LCDP_rendreZoneRepliable(contenuLegende, titreFiltres, { deployee: false, libelle: "les filtres" });
+    contenuLegende.appendChild(actionsFiltres);
     enteteFiltres.prepend(legende);
     habillerNavigationPlanning(precedent.parentElement);
     const informationCoach = document.createElement("p");
@@ -2111,7 +2108,7 @@
     contenuPlanning.appendChild(lignePlanning);
     const piedMois = document.createElement("div");
     piedMois.className = "lcdp-planifier-pied-mois";
-    piedMois.append(ligneIdentite, ligneParc);
+    piedMois.append(ligneParc);
     grille.parentNode.append(legendePlanning, piedMois);
     // L'attente reste dans le cadre des jours, indépendant du rendu des cases.
     const cadreGrille = document.createElement("div");
@@ -6530,8 +6527,7 @@
     );
     if (!enteteMois) throw new Error("Filtres PLANIFIER indisponibles.");
     const enteteJour = enteteMois.cloneNode(true);
-    // Les commandes mensuelles sont désormais sous la légende ; le jour
-    // conserve son propre ordre historique en les clonant explicitement.
+    // Les modes sont déjà dans le filtre cloné ; seul le parc vient du pied mensuel.
     const piedMois = document.querySelector("#lcdp-planifier-calendrier-slot .lcdp-planifier-pied-mois");
     if (piedMois) enteteJour.append(...Array.from(piedMois.children, ligne => ligne.cloneNode(true)));
     enteteJour.classList.add("lcdp-planifier-entete-jour");
@@ -6566,11 +6562,10 @@
       window.LCDP_rendreZoneRepliable(contenuFiltreJour, titreFiltreJour, {deployee:false, libelle:"les filtres"});
     }
     const ligneParcJour = enteteJour.querySelector(".lcdp-planifier-ligne-parc");
-    // Dans la liste horaire, les modes précèdent le nom du parc.
+    // Dans la liste horaire, les modes restent dans la carte filtre.
     ligneParcJour?.classList.remove("lcdp-planifier-actions-filtres");
-    const modesJour = enteteJour.querySelector(".lcdp-planifier-entete-identite");
-    if (ligneParcJour && modesJour && filtreJour) {
-      enteteJour.replaceChildren(modesJour, ligneParcJour);
+    if (ligneParcJour && filtreJour) {
+      enteteJour.replaceChildren(ligneParcJour);
       const emplacement = document.createElement("div");
       emplacement.dataset.lcdpJourSuivi = "";
       enteteJour.append(emplacement, filtreJour);
@@ -6587,7 +6582,6 @@
     }
     const boutonAccesJour = enteteJour.querySelector(".lcdp-planifier-filtre--mes-acces");
     if (boutonAccesJour) {
-      boutonAccesJour.setAttribute("aria-pressed", "true");
       boutonAccesJour.addEventListener("click", revenirModeAccesPlanifier);
     }
     // Le changement de parc appartient exclusivement au planning général.
