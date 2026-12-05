@@ -533,7 +533,7 @@
           if (event.target === dialogue) fermer(false);
         });
         document.addEventListener("keydown", clavier);
-        (annuler || valider).focus();
+        dialogue.tabIndex=-1;dialogue.focus({preventScroll:true});
       });
     } catch (erreur) {
       conteneur.remove();
@@ -1036,7 +1036,7 @@
           }
         };
         document.addEventListener("keydown", gererEchap);
-        annuler.focus();
+        dialogue.tabIndex=-1;dialogue.focus({preventScroll:true});
       });
     } catch (erreur) {
       slot.replaceChildren();
@@ -1084,7 +1084,7 @@
     }
   }
 
-  // Calcule l'échéance à trois mois calendaires de la date de la DA.
+  // Calcule l'échéance à trois mois calendaires de la date de la demande de DA.
   // Une date absente ou non interprétable ne permet pas de conclure à son ancienneté.
   function daNonValideeDepuisTroisMoisBurger(dateda) {
     const valeur = dateIsoDepuisValeurBurger(dateda);
@@ -1162,10 +1162,10 @@
       return;
     }
 
-    // Aucune DA enregistrée : ouverture du parcours existant.
+    // Aucun DA enregistré : ouverture du parcours existant.
     if (!statuda) {
       if (daactive === false && datenext && !dateDaAtteinteBurger(datenext)) {
-        await afficherAlerteBurger("Vous pouvez transmettre votre DA à partir du " + formaterDateDa(datenext) + ".", { profil: "information" });
+        await afficherAlerteBurger("Vous pouvez transmettre votre demande de DA à partir du " + formaterDateDa(datenext) + ".", { profil: "information" });
         return;
       }
       await ouvrirPremiereDaDepuisBurger(contexte, boutonBurger, navBurger);

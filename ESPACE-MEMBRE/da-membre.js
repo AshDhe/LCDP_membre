@@ -186,7 +186,7 @@
     return date.getTime() <= Date.now();
   }
 
-  // La DA est une vue du wrapper membre, pas une lightbox plein écran.
+  // La demande de DA est une vue du wrapper membre, pas une lightbox plein écran.
   // L'écran d'origine reste monté et retrouve son état à la fermeture.
   let vueDaInitiale = null;
   function obtenirLightboxSlotDa() {
@@ -335,7 +335,7 @@
         };
         bouton.addEventListener("click", () => fermer(true), { once: true });
         annuler?.addEventListener("click", () => fermer(false), { once: true });
-        bouton.focus();
+        const titreFocus=bouton.closest('[data-lcdp-dialogue-reference]')?.querySelector('[data-lcdp-dialogue-titre]')||bouton.closest('[role="dialog"], [role="alertdialog"]')||bouton.parentElement;titreFocus.tabIndex=-1;titreFocus.focus({preventScroll:true});
       });
     } catch (erreur) {
       console.error("Dialogue DA :", erreur);
@@ -346,7 +346,7 @@
   }
 
   // Mon compte charge directement les feuilles propriétaires. Les anciens
-  // consommateurs de la DA conservent leur socle de compatibilité.
+  // consommateurs du module DA conservent leur socle de compatibilité.
   let chargementVerrouDa = null;
   async function chargerSocleDa() {
     if (!window.LCDP_verrouTunnel) {
@@ -426,7 +426,7 @@
   }
 
   // Une seule autorisation d'ouverture, à partir de la réponse fraîche du Worker.
-  // Une réponse incomplète ou incohérente ne constitue jamais une première DA.
+  // Une réponse incomplète ou incohérente ne constitue jamais une première demande de DA.
   function situationOuvertureDa(data) {
     if (!data || !Object.hasOwn(data, "statuda") || !Object.hasOwn(data, "daactive")) return "inconnu";
     const statut = String(data.statuda ?? "").trim().toLowerCase();

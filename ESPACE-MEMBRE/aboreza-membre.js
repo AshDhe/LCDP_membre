@@ -321,7 +321,7 @@
       }
       dialogue.addEventListener('keydown', clavier);
       hote.append(dialogue);
-      (actions.querySelector(focusSecondaire ? '.lcdp-dialogue-ref__bouton--secondaire' : '.lcdp-dialogue-ref__bouton--principal') || actions.querySelector('button'))?.focus();
+      const titreFocus=dialogue.querySelector('[data-lcdp-dialogue-titre],h1,h2,h3')||dialogue;titreFocus.tabIndex=-1;titreFocus.focus({preventScroll:true});
     });
   }
   function modal(titre, message, choix) {
@@ -1056,7 +1056,7 @@
         dialogue.addEventListener('keydown',clavier);
         dialogue.addEventListener('click',e=>{if(e.target===dialogue)clore();});
         enveloppe=elem('div');
-        enveloppe.append(dialogue);hote.append(enveloppe);croix.focus();
+        enveloppe.append(dialogue);hote.append(enveloppe);dialogue.tabIndex=-1;dialogue.focus({preventScroll:true});
       });
     }catch(e){pret();await retourCommande(e,'Détail de votre abonnement indisponible.');}
     finally{dialogue?.remove();enveloppe?.remove();if(workflow)workflow.inert=inertInitial;}
