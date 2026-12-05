@@ -6670,10 +6670,10 @@
         throw new Error('Structure du dialogue SUPPRESSION incomplète.');
       }
       dialogue.dataset.lcdpDialogueContext = 'conteneur';
-      titre.textContent = options.titre || 'Annuler ce panier ?';
+      titre.textContent = options.titre || 'Annuler le panier';
       message.textContent = options.message || 'Cette action annule votre demande d’abonnement en cours de préparation et tous les accès planifiés qui étaient associés.';
       conserver.textContent = options.conserver || 'Conserver le panier';
-      supprimer.textContent = options.supprimer || 'Oui, annuler et recommencer';
+      supprimer.textContent = options.supprimer || 'Oui, annuler le panier';
       if (typeof options.onAffiche === 'function') options.onAffiche();
       return await new Promise(resolve => {
         let termine = false;
