@@ -2504,13 +2504,10 @@
     etatPage.hoteBandeauAboReza = calendrier.querySelector('.lcdp-box-calendrier-mois__card');
 
     function actualiserMentionAbonnementMois() {
-      const droits = etatPage.droitsPlanningParcActifs;
-      const source = Array.isArray(droits?.abonnementsCalendrier)
-        ? droits.abonnementsCalendrier
-        : etatPage.abonnementsMembreCalendrier;
+      const source = sourceAbonnementsCalendrierPlanifier();
       const debut = construireDateIso(etat.annee, etat.mois, 1);
       const fin = construireDateIso(etat.annee, etat.mois, new Date(etat.annee, etat.mois, 0).getDate());
-      const nombre = abonnementsSurPeriodePlanifier(source ?? droits?.abonnements, debut, fin).length;
+      const nombre = abonnementsSurPeriodePlanifier(source ?? etatPage.droitsPlanningParcActifs?.abonnements, debut, fin).length;
       mentionAbonnementMois.classList.toggle("lcdp-planifier-mention-abonnement-mois--couvert", nombre > 0);
       mentionAbonnementMois.textContent = nombre === 1
         ? "Vous avez un abonnement sur ce mois."
@@ -6590,12 +6587,17 @@
 
   // Champ dédié fourni par RÉZABO : couverture calendrier, pas droit de réserver.
   // Repli sur les abonnements payés tant que le Worker n'est pas mis à jour.
-  function jourCouvertParAbonnementCalendrierPlanifier(dateIso) {
+  function sourceAbonnementsCalendrierPlanifier() {
     const droits = etatPage.droitsPlanningParcActifs;
-    const abonnements = Array.isArray(droits?.abonnementsCalendrier)
+    return Array.isArray(droits?.abonnementsCalendrier)
       ? droits.abonnementsCalendrier
-      : droits?.abonnements;
-    return abonnementsSurPeriodePlanifier(abonnements, dateIso, dateIso).length > 0;
+      : etatPage.abonnementsMembreCalendrier;
+  }
+
+  function jourCouvertParAbonnementCalendrierPlanifier(dateIso) {
+    return abonnementsSurPeriodePlanifier(
+      sourceAbonnementsCalendrierPlanifier() ?? etatPage.droitsPlanningParcActifs?.abonnements, dateIso, dateIso
+    ).length > 0;
   }
 
   function abonnementsSurPeriodePlanifier(abonnements, debut, fin) {
@@ -6935,17 +6937,28 @@
       const date = libelle;
       date.removeAttribute("data-lcdp-calendrier-mois-current");
       date.setAttribute("data-lcdp-calendrier-jour-current", "");
+      const mentionAbonnementJour = document.createElement("p");
+      mentionAbonnementJour.className = "lcdp-planifier-mention-abonnement-jour";
+      mentionAbonnementJour.setAttribute("role", "status");
       const actualiserDate = dateIso => {
         const texte = formaterDateFr(dateIso);
         const libelleDate = texte.charAt(0).toLocaleUpperCase("fr-FR") + texte.slice(1);
         date.textContent = libelleDate;
         date.setAttribute("aria-label", libelleDate);
+        const couvert = jourCouvertParAbonnementCalendrierPlanifier(dateIso);
+        mentionAbonnementJour.classList.toggle("lcdp-planifier-mention-abonnement-jour--couvert", couvert);
+        mentionAbonnementJour.textContent = couvert
+          ? "Abonnement ce jour"
+          : Array.isArray(sourceAbonnementsCalendrierPlanifier())
+            ? "Pas d’abonnement ce jour"
+            : "Information d’abonnement indisponible.";
       };
       actualiserDate(contexte.dateIso);
       date.setAttribute("aria-live", "polite");
       meta.hidden = true;
       meta.after(navigation);
       habillerNavigationPlanning(navigation);
+      navigation.parentElement.after(mentionAbonnementJour);
       let changementEnCours = false;
       const motifJour = cible => {
         const droits = etatPage.droitsPlanningParcActifs;
