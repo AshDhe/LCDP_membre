@@ -306,7 +306,10 @@
     retourBoutique: quitterVersBoutiqueAboReza,
     afficherCadreCommande,
     changerMode: actif => {
-      if (actif) restaurerPlanningEntreeAboReza?.();
+      if (actif) {
+        revenirModeAccesPlanifier();
+        restaurerPlanningEntreeAboReza?.();
+      }
       preparationAbonnementPlanifier = Boolean(actif);
       document.body.classList.toggle("lcdp-planifier-commande-active", preparationAbonnementPlanifier);
     }
@@ -1566,12 +1569,45 @@
     document.querySelectorAll(".lcdp-planifier-filtre--coach").forEach(bouton => {
       bouton.setAttribute("aria-pressed", String(modeCoachPlanifierActif));
     });
+    document.querySelectorAll(".lcdp-planifier-filtre--mes-acces").forEach(bouton => {
+      bouton.setAttribute("aria-pressed", String(!modeCoachPlanifierActif));
+    });
+  }
+
+  function revenirModeAccesPlanifier() {
+    if (!modeCoachPlanifierActif) return;
+    modeCoachPlanifierActif = false;
+    igInvaliderLecture();
+    afficherModeCoachPlanifier();
+  }
+
+  // Réemploi des commandes compactes du carrousel, sans son moteur de défilement.
+  function habillerNavigationPlanning(navigation) {
+    if (!navigation) return;
+    const cadre = document.createElement("div");
+    cadre.className = "lcdp-box-carousel lcdp-box-carousel--progression lcdp-planifier-navigation-carrousel";
+    cadre.setAttribute("data-lcdp-box-carousel", "");
+    cadre.setAttribute("data-lcdp-carousel-initialise", "true");
+    navigation.before(cadre);
+    cadre.appendChild(navigation);
+    navigation.classList.add("lcdp-box-carousel__navigation");
+    const boutons = navigation.querySelectorAll("button");
+    boutons.forEach((bouton, index) => {
+      bouton.classList.remove("lcdp-box-calendrier-mois__nav-button");
+      bouton.classList.add("lcdp-box-carousel__button", index === 0 ? "lcdp-box-carousel__button--prev" : "lcdp-box-carousel__button--next");
+      const ns = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(ns, "svg");
+      for (const [k,v] of Object.entries({viewBox:"0 0 12 12",width:"10",height:"10","aria-hidden":"true",focusable:"false"})) svg.setAttribute(k,v);
+      svg.classList.add("lcdp-box-carousel__chevron");
+      const trace = document.createElementNS(ns, "path");
+      for (const [k,v] of Object.entries({d:index === 0 ? "M 8 2 L 4 6 L 8 10" : "M 4 2 L 8 6 L 4 10",fill:"none",stroke:"currentColor","stroke-width":"1.7","stroke-linecap":"round","stroke-linejoin":"round"})) trace.setAttribute(k,v);
+      svg.appendChild(trace);
+      bouton.replaceChildren(svg);
+    });
   }
 
   async function ouvrirModeCoachPlanifier() {
-    // Aucun contrôle de droits ni alerte depuis la vue jour :
-    // COACH y est uniquement un indicateur visuel non interactif.
-    if (document.body.classList.contains("lcdp-planifier-vue-jour-active")) return;
+    if (modeCoachPlanifierActif) return;
     let droitsCoach;
     try {
       // Les droits et l'état membre sont relus au clic : pas de lecture COACH
@@ -1590,8 +1626,7 @@
       if (document.body.classList.contains("lcdp-planifier-vue-jour-active")) {
         fermerVueChoixPlagePlanifier();
       }
-      modeCoachPlanifierActif = !modeCoachPlanifierActif;
-      if (!modeCoachPlanifierActif) igInvaliderLecture();
+      modeCoachPlanifierActif = true;
       afficherModeCoachPlanifier();
       if (modeCoachPlanifierActif) await igChargerMois(true);
       return;
@@ -1731,7 +1766,7 @@
       throw new Error("Structure du planning mensuel incomplète.");
     }
 
-    titre.textContent = "PLANIFIER";
+    // Le titre PLANIFIER est porté par l’en-tête de page.
     // Le fragment générique laisse une marge pour sa commande, vide sur ce calendrier.
     // Sa suppression aligne le titre avec la croix dès la première ouverture.
     calendrier.querySelector("[data-lcdp-calendrier-mois-commande]")?.remove();
@@ -1744,7 +1779,7 @@
     ligneIdentite.className = "lcdp-planifier-entete-identite";
     const informationsParc = document.createElement("div");
     informationsParc.className = "lcdp-planifier-entete-parc";
-    informationsParc.appendChild(titre);
+    titre.remove();
     meta.classList.add("lcdp-planifier-nom-parc");
     informationsParc.appendChild(meta);
     // La première ligne accueille le badge du parc, aligné sur la croix.
@@ -1775,7 +1810,7 @@
     iconeParc.setAttribute("aria-hidden", "true");
     iconeParc.innerHTML = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>';
     boutonParc.append(iconeParc, document.createTextNode("CHANGER"));
-    actionsFiltres.appendChild(boutonParc);
+    enteteFiltres.querySelector(".lcdp-planifier-ligne-parc")?.appendChild(boutonParc);
     // Commande COACH affichée dans les trois vues ; action définie ultérieurement.
     const boutonCoach = document.createElement("button");
     boutonCoach.type = "button";
@@ -1786,7 +1821,15 @@
     iconeCoach.className = "lcdp-planifier-filtre-coach__picto";
     iconeCoach.innerHTML = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>';
     iconeCoach.setAttribute("aria-hidden", "true");
-    boutonCoach.append(iconeCoach, document.createTextNode("COACH"));
+    boutonCoach.append(iconeCoach, document.createTextNode("IG Coach"));
+    boutonCoach.setAttribute("aria-pressed", "false");
+    const boutonAcces = document.createElement("button");
+    boutonAcces.type = "button";
+    boutonAcces.className = "lcdp-planifier-filtre lcdp-planifier-filtre--mes-acces";
+    boutonAcces.textContent = "Mes accès";
+    boutonAcces.setAttribute("aria-pressed", "true");
+    boutonAcces.addEventListener("click", revenirModeAccesPlanifier);
+    actionsFiltres.appendChild(boutonAcces);
     actionsFiltres.appendChild(boutonCoach);
     boutonCoach.addEventListener("click", () => ouvrirModeCoachPlanifier().catch(console.error));
     // Réutiliser les commandes dans la ligne d’identité.
@@ -1881,7 +1924,10 @@
       ligneCoach.appendChild(etiquette);
     }
     contenuLegende.appendChild(ligneCoach);
-    enteteFiltres.appendChild(legende);
+    enteteFiltres.prepend(legende);
+    const ligneParc = enteteFiltres.querySelector(".lcdp-planifier-ligne-parc");
+    if (ligneParc) enteteFiltres.appendChild(ligneParc);
+    habillerNavigationPlanning(precedent.parentElement);
     const informationCoach = document.createElement("p");
     informationCoach.dataset.lcdpInformationCoach = "true";
     informationCoach.textContent = "Les présences des coachs seront affichées ici dès que les réservations Coach seront disponibles.";
@@ -6203,10 +6249,7 @@
     const enteteJour = enteteMois.cloneNode(true);
     enteteJour.classList.add("lcdp-planifier-entete-jour");
     enteteJour.querySelectorAll("[id]").forEach(element => element.removeAttribute("id"));
-    const titrePlanifier = enteteJour.querySelector("[data-lcdp-calendrier-mois-title]");
-    if (titrePlanifier) titrePlanifier.textContent = "PLANIFIER";
-    // Même en-tête que la vue mensuelle : le parc figure déjà, en grand,
-    // dans le bandeau de page conservé pendant la vue des horaires.
+    // Le titre de page reste dans le wrapper commun.
     enteteJour.querySelector(".lcdp-planifier-nom-parc")?.remove();
     // La vue jour porte uniquement sur les accès au parc : le filtre COACH
     // ne doit pas être dupliqué, même s'il était masqué dans la vue mensuelle.
@@ -6218,19 +6261,17 @@
     if (filtresInvitesJour) {
       filtresInvitesJour.hidden = false;
     }
-    const ligneIdentiteJour = enteteJour.querySelector(".lcdp-planifier-entete-identite");
-    const informationsJour = enteteJour.querySelector(".lcdp-planifier-entete-parc");
-    const actionsJour = enteteJour.querySelector(".lcdp-planifier-actions-filtres");
-    if (titrePlanifier && informationsJour && actionsJour && ligneIdentiteJour) {
-      informationsJour.replaceChildren(titrePlanifier);
-      ligneIdentiteJour.appendChild(actionsJour);
-    }
+    const badgeJour = enteteJour.querySelector(".lcdp-planifier-parc-en-tete");
+    if (badgeJour) badgeJour.textContent = "Parc de " + nomParc;
     const boutonCoachJour = enteteJour.querySelector(".lcdp-planifier-filtre--coach");
     if (boutonCoachJour) {
-      // La vue jour est en lecture du mode choisi au calendrier mensuel :
-      // conserver aria-pressed, mais interdire tout changement depuis cette vue.
-      boutonCoachJour.disabled = true;
-      boutonCoachJour.setAttribute("aria-label", "Coach (modifiable uniquement dans la vue mois)");
+      boutonCoachJour.setAttribute("aria-pressed", "false");
+      boutonCoachJour.addEventListener("click", () => ouvrirModeCoachPlanifier().catch(console.error));
+    }
+    const boutonAccesJour = enteteJour.querySelector(".lcdp-planifier-filtre--mes-acces");
+    if (boutonAccesJour) {
+      boutonAccesJour.setAttribute("aria-pressed", "true");
+      boutonAccesJour.addEventListener("click", revenirModeAccesPlanifier);
     }
     const boutonChanger = enteteJour.querySelector(".lcdp-planifier-filtre--parc");
     if (boutonChanger) {
@@ -6291,6 +6332,7 @@
       libelle.replaceWith(date);
       meta.hidden = true;
       meta.after(navigation);
+      habillerNavigationPlanning(navigation);
       let changementEnCours = false;
       const actualiserFleches = () => {
         precedent.disabled = changementEnCours || !dateConsultablePlanningVisuel(dateDecaleePlanningVisuel(contexte.dateIso, -1), etatPage.droitsPlanningParcActifs);
