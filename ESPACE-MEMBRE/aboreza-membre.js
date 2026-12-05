@@ -2128,9 +2128,10 @@
       bridge()?.fermerJour?.();
       if(courant.complet){
         const idpanier=courant.idpanier;
-        return {titre:'Votre accès est confirmé',
-          message:'Tous les accès de commande sont planifiés.',
-          libelle:'Commander',valeur:'commander',
+        return {titre:'Garantie d’accès planifiée',
+          message:'Tous vos accès de la garantie d’accès sont planifiés.',
+          profilDialogue:'information',
+          libelle:'Fermer',valeur:'commander',
           apres:async()=>{
             if(courant?.idpanier!==idpanier||!courant.complet||occupe)return;
             occupe=true;
