@@ -3173,7 +3173,7 @@
 
   // La carte light est un objet autonome ; la carte historique reste distincte.
   function libelleCardParcLight(parc) {
-    return nomParcAvecDepartementPlanifier(parc);
+    return window.LCDP_nomParcPhoto(nomParcAvecDepartementPlanifier(parc));
   }
 
   function creerCardParcLight(parc) {
@@ -4932,7 +4932,7 @@
 
     const media = card.querySelector(".lcdp-box-card-parc__media");
     const nomImage = card.querySelector("[data-lcdp-card-parc-nom-image]");
-    if (nomImage) nomImage.textContent = nomParcAvecDepartementPlanifier(parc);
+    if (nomImage) nomImage.textContent = libelleCardParcLight(parc);
     if (media) media.classList.add("lcdp-box-card-parc__media--avec-nom");
     const image = card.querySelector("[data-lcdp-card-parc-image]");
     const badgePrepa = card.querySelector("[data-lcdp-card-parc-badge-prepa]");
