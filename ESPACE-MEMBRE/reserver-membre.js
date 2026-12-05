@@ -288,12 +288,12 @@
       lignes: options.lignes
     }),
     ouvrirEtatCivilCommande: async (compte, enregistrer, creerAttente) => {
-      await chargerScriptMembreUneFois("/ESPACE-MEMBRE/mes-informations.js?v=20261205-information-commande-v2");
+      await chargerScriptMembreUneFois("/ESPACE-MEMBRE/mes-informations.js");
       if (typeof window.LCDP_ouvrirDialogueEtatCivilCommande !== "function") throw Error("Dialogue état civil indisponible.");
       return window.LCDP_ouvrirDialogueEtatCivilCommande(compte, enregistrer, creerAttente);
     },
     ouvrirAdresseFacturation: async (compte, creerAttente) => {
-      await chargerScriptMembreUneFois("/ESPACE-MEMBRE/mes-informations.js?v=20261205-information-commande-v2");
+      await chargerScriptMembreUneFois("/ESPACE-MEMBRE/mes-informations.js");
       if (typeof window.LCDP_ouvrirDialogueAdresseFacturationMembre !== "function") throw Error("Dialogue adresse de facturation indisponible.");
       return window.LCDP_ouvrirDialogueAdresseFacturationMembre(compte, creerAttente);
     },
@@ -694,7 +694,7 @@
       alerte=(data.alertes||[]).find(item=>String(item.idalerte)===idalerte);
       if(!alerte)throw Error("Recherche enregistrée introuvable.");
     }
-    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/alerte-planifier-formulaire.js?v=20261205-information-interactions-v1");
+    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/alerte-planifier-formulaire.js");
     if(typeof window.LCDP_ouvrirFormulaireAlertePlanifier!=="function")throw Error("Formulaire de recherche indisponible.");
     // Le quota peut afficher un dialogue avant que la promesse de montage ne se résolve.
     const slot=document.getElementById("lcdp-lightbox-slot");
@@ -1667,7 +1667,7 @@
     const terminerAttenteDa = () => masqueDa.remove();
     try {
       if (typeof window.LCDP_ouvrirPremiereDaMembre !== "function") {
-        await chargerScriptMembreUneFois("/ESPACE-MEMBRE/da-membre.js?v=20261203-adresse-v2");
+        await chargerScriptMembreUneFois("/ESPACE-MEMBRE/da-membre.js");
       }
       if (typeof window.LCDP_ouvrirPremiereDaMembre !== "function") {
         throw new Error("Le formulaire de demande d'abonnement est indisponible.");
@@ -7781,7 +7781,7 @@
     appliquerRoutesSite(slot);
 
     if (identiteSeule) return;
-    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/box-menu-burger-membre.js?v=20261202-da-fluidite-v2");
+    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/box-menu-burger-membre.js");
 
     if (typeof window.LCDP_initialiserMenuBurgerMembre === "function") {
       await window.LCDP_initialiserMenuBurgerMembre({
@@ -7835,9 +7835,9 @@
   async function chargerConstructeurFicheParc() {
     if (constructeurFicheComplet()) return window.LCDP_FicheParc;
     // Ne pas accepter un ancien module simplement parce que l'objet existe.
-    await chargerScriptPublicUneFois("/ESPACE-PUBLIC/fiche-parc.js?v=20261113-gabarit-commun-acces-v1-main-v12");
+    await chargerScriptPublicUneFois("/ESPACE-PUBLIC/fiche-parc.js");
     if (!constructeurFicheComplet()) {
-      await chargerScriptPublicUneFois("/ESPACE-PUBLIC/fiche-parc.js?v=20261113-gabarit-commun-acces-v1", true);
+      await chargerScriptPublicUneFois("/ESPACE-PUBLIC/fiche-parc.js", true);
     }
     if (!constructeurFicheComplet()) {
       throw new Error("La carte n’a pas pu être chargée. Vous pouvez revenir à la liste des parcs.");

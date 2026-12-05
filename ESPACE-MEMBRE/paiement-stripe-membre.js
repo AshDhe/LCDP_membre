@@ -115,10 +115,10 @@
   }
   async function afficherCartesBienfaiteur(panier,devis,commande) {
     const [abo,dfa,prix,paiement] = await Promise.all([
-      chargerCarte('04-card-abo-souscrit.html?v=20261203-card-abo-v3','[data-lcdp-box-card-abo-souscrit]'),
-      chargerCarte('04-card-dfa.html?v=20261203-cartes-standard-v1','template[data-lcdp-card-dfa-produit]'),
-      chargerCarte('04-card-prix.html?v=20261203-cartes-produits-v2','[data-lcdp-box-card-prix]'),
-      chargerCarte('04-card-paiement.html?v=20261203-cartes-produits-v2','[data-lcdp-box-card-paiement]')
+      chargerCarte('04-card-abo-souscrit.html','[data-lcdp-box-card-abo-souscrit]'),
+      chargerCarte('04-card-dfa.html','template[data-lcdp-card-dfa-produit]'),
+      chargerCarte('04-card-prix.html','[data-lcdp-box-card-prix]'),
+      chargerCarte('04-card-paiement.html','[data-lcdp-box-card-paiement]')
     ]);
     const format = fmtEuro;
     const formatDfa = new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',minimumFractionDigits:0,maximumFractionDigits:2});

@@ -6,7 +6,7 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Paiement sécurisé – La Clé du Parc</title>
   <meta name="description" content="Paiement sécurisé de votre abonnement La Clé du Parc.">
-  <script src="../config.js?v=20261202-paiement-convergence-v1"></script>
+  <script src="../config.js"></script>
   <script>
     (() => {
       const cfg = window.SITE_CONFIG || {};
@@ -26,7 +26,7 @@
       window.LCDP_paiementCssPret = new Promise(resolve => {
         const link = document.createElement('link');
         link.rel = 'stylesheet';
-        link.href = window.LCDP_urlObjet('/CSSBASE/lcdp-central-mobile-first.css?v=20261205-wrapper-v5');
+        link.href = window.LCDP_urlObjet('/CSSBASE/lcdp-central-mobile-first.css');
         link.onload = () => resolve(true);
         link.onerror = () => resolve(false);
         document.head.appendChild(link);
@@ -34,9 +34,9 @@
     })();
   </script>
   <script defer src="https://js.stripe.com/endive/stripe.js"></script>
-  <script defer src="./origine-commande.js?v=20261203-v1"></script>
-  <script defer src="./commande-notifications.js?v=20261205-v2"></script>
-  <script defer src="./paiement-stripe-membre.js?v=20261205-information-commande-v2"></script>
+  <script defer src="./origine-commande.js"></script>
+  <script defer src="./commande-notifications.js"></script>
+  <script defer src="./paiement-stripe-membre.js"></script>
 </head>
 <body data-lcdp-suivi-vt-abo="vt-paiement-stripe-membre" class="lcdp-app-page lcdp-page-reserver lcdp-stripe-page">
   <div id="paiement-attente" class="lcdp-attente-plein-ecran" role="status" aria-live="polite" aria-label="Chargement du paiement sécurisé">
@@ -71,6 +71,6 @@
     </section>
     </main>
   </div>
-  <script>document.write('<script src="' + window.SITE_CONFIG.objetUrl('/JSBASE/04-verrouillage-sortie.js?v=20261203-v1') + '"><\/script>');</script>
+  <script>document.write('<script src="' + window.SITE_CONFIG.objetUrl('/JSBASE/04-verrouillage-sortie.js') + '"><\/script>');</script>
 </body>
 </html>

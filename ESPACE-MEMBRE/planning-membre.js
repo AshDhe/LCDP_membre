@@ -1095,7 +1095,7 @@
     if (!chargementMoteurFicheMesAcces) {
       chargementMoteurFicheMesAcces = new Promise((resolve, reject) => {
         const script = document.createElement("script");
-        script.src = construireUrlPublic("/ESPACE-PUBLIC/fiche-parc.js?v=20261113-acces-ma-cle-brief-v2");
+        script.src = construireUrlPublic("/ESPACE-PUBLIC/fiche-parc.js");
         script.onload = () => {
           if (typeof window.LCDP_FicheParc?.monterDansConteneur === "function") {
             resolve(window.LCDP_FicheParc);
@@ -3730,11 +3730,11 @@
     try {
     // Afficher le formulaire DUO/FAMILLE indépendamment du déploiement Worker.
     // Une route absente ne doit plus ramener à l'ancien formulaire.
-    await Promise.all(["/CSSBASE/lcdp-objets-specifiques.css?v=20261203-card-membre-v1","/CSSBASE/lcdp-formulaire.css?v=20261203-card-membre-v1","/CSSBASE/lcdp-bouton-lien-picto.css","/CSSBASE/lcdp-boite-dialogue.css?v=20261203-card-membre-v1"].map(chargerCssObjetUneFois));
-    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/invites-abonnement.js?interface=spinner-officiel&v=20261205-information-interactions-v2");
+    await Promise.all(["/CSSBASE/lcdp-objets-specifiques.css","/CSSBASE/lcdp-formulaire.css","/CSSBASE/lcdp-bouton-lien-picto.css","/CSSBASE/lcdp-boite-dialogue.css"].map(chargerCssObjetUneFois));
+    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/invites-abonnement.js?interface=spinner-officiel");
     const [fragment, fragmentCarteMembre] = await Promise.all([
-      chargerFragmentObjet("/HTMLBASE/04-card-invites-abonnement.html?formulaire=inviter-invites&v=20261113-invites-ux-v5"),
-      chargerFragmentObjet("/HTMLBASE/04-card-membre.html?v=20261203-card-membre-v1").catch(() => null)
+      chargerFragmentObjet("/HTMLBASE/04-card-invites-abonnement.html?formulaire=inviter-invites"),
+      chargerFragmentObjet("/HTMLBASE/04-card-membre.html").catch(() => null)
     ]);
     if (!window.LCDP_InvitationsAbonnement?.monter) {
       throw new Error("Formulaire DUO/FAMILLE indisponible.");
@@ -3832,12 +3832,12 @@
     if (!invitations) return null;
     // Cette page utilise planning-membre.js, et non mes-acces-membre.js :
     // attendre le CSS du formulaire AVANT d'ouvrir la vue pleine page.
-    await Promise.all(["/CSSBASE/lcdp-objets-specifiques.css?v=20261203-card-membre-v1","/CSSBASE/lcdp-formulaire.css?v=20261203-card-membre-v1","/CSSBASE/lcdp-bouton-lien-picto.css","/CSSBASE/lcdp-boite-dialogue.css?v=20261203-card-membre-v1"].map(chargerCssObjetUneFois));
+    await Promise.all(["/CSSBASE/lcdp-objets-specifiques.css","/CSSBASE/lcdp-formulaire.css","/CSSBASE/lcdp-bouton-lien-picto.css","/CSSBASE/lcdp-boite-dialogue.css"].map(chargerCssObjetUneFois));
     const surface = ouvrirSurfaceInvitationPleinePage();
     if (!surface) return null;
     const conteneur = surface.conteneur;
     try {
-      conteneur.appendChild(await chargerFragmentObjet("/HTMLBASE/04-card-listinvites-oui-non.html?v=20261113-ajouter-retabli-v17"));
+      conteneur.appendChild(await chargerFragmentObjet("/HTMLBASE/04-card-listinvites-oui-non.html"));
     } catch (erreur) {
       surface.fermer();
       throw erreur;
@@ -5097,7 +5097,7 @@
     slot.appendChild(bandeau);
     appliquerRoutesSite(slot);
 
-    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/box-menu-burger-membre.js?v=20261202-da-formulaire-commun-v1");
+    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/box-menu-burger-membre.js");
 
     if (typeof window.LCDP_initialiserMenuBurgerMembre === "function") {
       await window.LCDP_initialiserMenuBurgerMembre({

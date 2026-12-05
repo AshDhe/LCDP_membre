@@ -30,7 +30,7 @@
     if (!chargementCSS) {
       chargementCSS = Promise.all([
         window.LCDP_chargerCssDialogueUneFois(url("objet","/CSSBASE/lcdp-boite-dialogue.css")),
-        window.LCDP_chargerCssProprietaireUneFois(url("objet","/CSSBASE/lcdp-wrapper.css?v=20261203-tunnels-plein-ecran-v1"))
+        window.LCDP_chargerCssProprietaireUneFois(url("objet","/CSSBASE/lcdp-wrapper.css"))
       ]).catch(erreur=>{chargementCSS=null;throw erreur;});
     }
     return chargementCSS;
@@ -288,7 +288,7 @@
       await retourListe();
       return;
     }
-    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/paiement-cb.js?v=20261205-information-interactions-v1");
+    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/paiement-cb.js");
     if (typeof window.LCDP_monterPaiementCB !== "function") throw Error("Service de paiement indisponible.");
     await window.LCDP_monterPaiementCB(slot,{
       orderid,echeance:numeroEcheance || 1,source:"suspension",retour:"",

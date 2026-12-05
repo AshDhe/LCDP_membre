@@ -47,7 +47,7 @@
     if (!composants) {
       composants = Promise.all([
         chargerObjet('/HTMLBASE/04-workflow-commande.html', '[data-lcdp-box-workflow-commande]'),
-        chargerObjet('/HTMLBASE/objet-bon-de-commande.html?v=20261203-workflow-commande-v1', 'template[data-lcdp-bon-commande-contenu]')
+        chargerObjet('/HTMLBASE/objet-bon-de-commande.html', 'template[data-lcdp-bon-commande-contenu]')
       ]).catch(erreur => { composants = null; throw erreur; });
     }
     return composants;
@@ -752,7 +752,7 @@
   async function afficherRetourEnAttente(message, panierAReprendre=null, confirme=false){
     try {
       // Le retour de paiement conserve sa propre action, mais partage le profil visuel INFORMATION.
-      await window.LCDP_chargerCssDialogueUneFois(cheminObjet('/CSSBASE/lcdp-boite-dialogue.css?v=20261201-css-proprietaires-v3'));
+      await window.LCDP_chargerCssDialogueUneFois(cheminObjet('/CSSBASE/lcdp-boite-dialogue.css'));
       const racine = await chargerObjet(
         '/HTMLBASE/02-dialogue-reference-information.html',
         '[data-lcdp-dialogue-reference="information"]'
