@@ -1132,6 +1132,7 @@
             initialiserCommandeBarReserver(),
             assurerReservationsListeParcs()
           ]);
+          actualiserVueParcs();
           initialiserBoutonDepartementPrincipal();
           if(resultatsAlerteActifs){
             etatPage.parcs=await completerParcsResultatAlerte(resultatsAlerteActifs);
@@ -2946,7 +2947,11 @@
         }
       });
       if (resultat === "non_connecte") { redirigerConnexionMembre("inactive"); return; }
-      if (resultat !== "autorise" || !choix || choix === "parc") return;
+      if (resultat !== "autorise" || !choix) return;
+      if (choix === "parc") {
+        if (navigationParcs?.mode === "carte") basculerVueParcs("liste");
+        return;
+      }
       if (choix === "ia") {
         if (!permanent) return;
         const issue = await controle.ouvrir({
