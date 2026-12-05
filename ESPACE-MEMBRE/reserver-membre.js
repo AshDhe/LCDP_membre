@@ -4951,7 +4951,31 @@
       let terminer = () => {};
       try {
         if (!choixParcDuoActif) {
-          terminer = window.LCDP_ATTENTE_PLANIFIER.commencer("Chargement du planning du parc", {minimumMs: 0});
+          const picto = boutonPlanning.querySelector("[data-lcdp-card-parc-light-planning]");
+          // Uniquement le pictogramme de la carte légère en liste, hors commande.
+          if (picto && navigationParcs?.liste?.contains(boutonPlanning) &&
+              !estPlanningDansTunnelCommande() && !resultatsAlerteActifs &&
+              !resultatsExpressActifs && !modeCoachPlanifierActif) {
+            const spinner = creerSpinnerPlanifier("Chargement du planning du parc")
+              .querySelector(".lcdp-loading-spinner");
+            spinner.classList.add("lcdp-picto--attente-32");
+            const etaitDesactive = boutonPlanning.disabled;
+            const busy = boutonPlanning.getAttribute("aria-busy");
+            boutonPlanning.disabled = true;
+            boutonPlanning.setAttribute("aria-busy", "true");
+            picto.replaceWith(spinner);
+            let restaure = false;
+            terminer = () => {
+              if (restaure) return;
+              restaure = true;
+              spinner.replaceWith(picto);
+              boutonPlanning.disabled = etaitDesactive;
+              if (busy === null) boutonPlanning.removeAttribute("aria-busy");
+              else boutonPlanning.setAttribute("aria-busy", busy);
+            };
+          } else {
+            terminer = window.LCDP_ATTENTE_PLANIFIER.commencer("Chargement du planning du parc", {minimumMs: 0});
+          }
           await attendreRenduAttenteLocale();
         }
         if (estPlanningDansTunnelCommande()) {
