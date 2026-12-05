@@ -1360,6 +1360,11 @@
         href: "/ESPACE-MEMBRE/abonnement-membre.html?source=menu-burger-membre"
       },
       {
+        label: "Boutique club",
+        espace: "public",
+        href: "/ESPACE-PUBLIC/boutique.html?source=menu-burger-membre"
+      },
+      {
         label: "Inviter",
         espace: "membre",
         href: "/ESPACE-MEMBRE/planning-membre.html"
@@ -1398,11 +1403,6 @@
         label: "Membre bienfaiteur",
         espace: "public",
         href: "/ESPACE-PUBLIC/membre-bienfaiteur.html?source=menu-burger-membre"
-      },
-      {
-        label: "Boutique club",
-        espace: "public",
-        href: "/ESPACE-PUBLIC/boutique.html?source=menu-burger-membre"
       },
       {
         label: "Changer d'espace personnel",
