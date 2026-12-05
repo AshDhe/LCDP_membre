@@ -2932,7 +2932,7 @@
         if (libellePlanifier) libellePlanifier.textContent = "Planifier";
         boutonPlanifier.setAttribute("aria-label", "Planifier une visite au parc " + nom);
         if (!boutonPlanifier.classList.contains("lcdp-card-action--projet")) {
-          boutonPlanifier.title = "Planifier une visite au parc " + nom;
+          boutonPlanifier.setAttribute("data-lcdp-tooltip", "Planifier une visite au parc " + nom);
         }
       }
       const descriptionVerso = contenuVerso.querySelector("[data-lcdp-card-parc-description]");
@@ -4022,7 +4022,7 @@
       "Changer de département"
     );
     boutonStickyDepartement.setAttribute("aria-label", "Changer de département");
-    boutonStickyDepartement.title = "Changer de département";
+    boutonStickyDepartement.setAttribute("data-lcdp-tooltip", "Changer de département");
     boutonStickyDepartement.addEventListener("click", (event) => {
       event.preventDefault();
       boutonDepartement.click();
@@ -4038,7 +4038,7 @@
     );
     boutonStickyIa.setAttribute("aria-label", "Rechercher avec l’IA");
     boutonStickyIa.dataset.lcdpActionIashift = "true";
-    boutonStickyIa.title = "Rechercher avec l’IA";
+    boutonStickyIa.setAttribute("data-lcdp-tooltip", "Rechercher avec l’IA");
     boutonStickyIa.addEventListener("click", (event) => {
       event.preventDefault();
       boutonIa.click();
@@ -4683,7 +4683,7 @@
       if (boutonPlanning && estParcProjet(parc)) {
         boutonPlanning.classList.add("lcdp-card-action--projet");
         boutonPlanning.setAttribute("aria-disabled", "true");
-        boutonPlanning.title = "Ouverture de ce parc prochainement.";
+        boutonPlanning.setAttribute("data-lcdp-tooltip", "Ouverture de ce parc prochainement.");
       }
 
       if (texte && texte.parentNode) {
@@ -4705,7 +4705,7 @@
     bouton.dataset.action = configuration.action;
     bouton.dataset.idparc = configuration.idparc;
     bouton.setAttribute("aria-label", configuration.ariaLabel);
-    bouton.title = configuration.ariaLabel;
+    bouton.setAttribute("data-lcdp-tooltip", configuration.ariaLabel);
 
     const icone = document.createElement("img");
     icone.className =
@@ -6092,10 +6092,10 @@
     }
 
     if (modeLecture && !card.disabled) {
-      card.title = !preparationAbonnementPlanifier &&
+      card.setAttribute("data-lcdp-tooltip", !preparationAbonnementPlanifier &&
         (membreSansDaValidee() || !jourCouvertParAbonnementPayePlanifier(dateIso))
         ? "Conditions de réservation"
-        : "Afficher le détail horaire de la journée";
+        : "Afficher le détail horaire de la journée");
       card.removeAttribute("aria-disabled");
     }
 
@@ -6170,7 +6170,7 @@
       slot.classList.add(reserve
         ? "lcdp-planifier-plage--acces-personnel"
         : "lcdp-planifier-plage--invitation-recue");
-      slot.title += reserve ? " · Accès planifié" : " · Invitation reçue";
+      slot.setAttribute("data-lcdp-tooltip", (slot.getAttribute("data-lcdp-tooltip") || "") + (reserve ? " · Accès planifié" : " · Invitation reçue"));
     }
   }
 
@@ -6190,7 +6190,7 @@
       slot.className = "lcdp-box-card-jour-in-calendrier-mois__slot";
       delete slot.dataset.autorisation;
       slot.removeAttribute("style");
-      slot.removeAttribute("title");
+      slot.removeAttribute("data-lcdp-tooltip");
 
       if (slot.hidden) {
         return;
@@ -6771,8 +6771,8 @@
             ? "lcdp-planifier-plage--acces-personnel"
             : "lcdp-planifier-plage--invitation-recue"
       );
-      slot.title = "Plage " + nomPlage.slice(5) + " · " + libelles.join(" · ") +
-        " (tous parcs)";
+      slot.setAttribute("data-lcdp-tooltip", "Plage " + nomPlage.slice(5) + " · " + libelles.join(" · ") +
+        " (tous parcs)");
       libellesJour.push("plage " + nomPlage.slice(5) + " : " + libelles.join(" et "));
     }
 
@@ -7331,7 +7331,7 @@
       picto.className="lcdp-panier-planning__couverture "+(couvert===true ? "lcdp-panier-planning__couverture--oui" : couvert===false ? "lcdp-panier-planning__couverture--non" : "lcdp-panier-planning__couverture--inconnue");
       picto.textContent=couvert===true ? "✓" : couvert===false ? "●" : "?";
       const libelle=couvert===true ? "Couverte par un abonnement" : couvert===false ? "À couvrir par un abonnement" : "Couverture non vérifiée";
-      picto.title=libelle;picto.setAttribute("role","img");picto.setAttribute("aria-label",libelle);
+      picto.setAttribute("data-lcdp-tooltip", libelle);picto.setAttribute("role","img");picto.setAttribute("aria-label",libelle);
       colAbo.append(picto);ligne.append(detail,colMois,colAbo);tbody.append(ligne);
     }
     table.append(caption,thead,tbody);
@@ -8537,7 +8537,7 @@
     if (!plageOuverte) {
       // Conserver un contour très léger : les cinq plages restent repérables.
       slot.classList.add("lcdp-planifier-plage--non-ouverte");
-      slot.title = construireTitrePlagePlanning(nomPlage, null);
+      slot.setAttribute("data-lcdp-tooltip", construireTitrePlagePlanning(nomPlage, null));
       return;
     }
     slot.classList.remove("lcdp-planifier-plage--masquee");
@@ -8550,7 +8550,7 @@
       slot.classList.add("lcdp-box-card-jour-in-calendrier-mois__slot--avec-jauge");
       slot.classList.add("lcdp-planifier-jauge--" + largeurJauge);
     }
-    slot.title = construireTitrePlagePlanning(nomPlage, plage);
+    slot.setAttribute("data-lcdp-tooltip", construireTitrePlagePlanning(nomPlage, plage));
   }
 
   function normaliserLargeurJauge(value) {
