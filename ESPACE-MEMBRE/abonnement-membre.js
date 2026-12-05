@@ -600,11 +600,7 @@
         params.set("origine","tabloabo");params.set("formule",formuleSouhaitee);
       }
       const resultat=await controle.ouvrirDestination(urlMembre("/ESPACE-MEMBRE/reserver-membre.html?"+params.toString()),{
-        origine:"abonnement",fonctionnalite:"abonnement",
-        verificationComplementaire:async()=>{
-          const situation=await lireSituationDaSouscription();
-          return situation.type==="validee"?null:presentationSituationDa(situation);
-        }
+        origine:"abonnement",fonctionnalite:"abonnement",verifierContexteDa:true
       });
       navigationLancee=["autorise","navigation_sortie"].includes(resultat);
     } catch (error) {

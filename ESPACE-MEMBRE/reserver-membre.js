@@ -539,7 +539,7 @@
           propre.searchParams.delete("origine");
           window.history.replaceState(window.history.state,"",propre.href);
         } else if (entreePlanningVisuel) await ouvrirFiltreParcPlanifier();
-        masquerAttenteInitialePlanifier();
+        if(!["express","alerte","ia"].includes(urlEntree.searchParams.get("mode")))masquerAttenteInitialePlanifier();
       }
       // Ouverture directe du catalogue ABO-RÉZA depuis un droit membre vérifié.
       // La vue COMMANDE alterne avec PLANNING dans le wrapper commun.
@@ -584,8 +584,9 @@
           resultatsAlerteActifs=resultatsExpressActifs.parcs;
           document.body.classList.add("lcdp-planifier-origine-alerte","lcdp-planifier-origine-express");
           await ouvrirFiltreParcPlanifier();
+          revelerEntree();
         }else{
-          await afficherDialogueInformationPlanifier({titre:"Recherche express",message:"Les résultats ne sont plus disponibles. Relancez une recherche depuis PLANIFIER."});
+          await afficherDialogueInformationPlanifier({onAffiche:revelerEntree,titre:"Recherche express",message:"Les résultats ne sont plus disponibles. Relancez une recherche depuis PLANIFIER."});
           window.location.replace(construireUrlMembre("/ESPACE-MEMBRE/accueil-membre.html"));return;
         }
       }
@@ -599,8 +600,9 @@
           resultatsAlerteActifs=parcs;
           document.body.classList.add("lcdp-planifier-origine-alerte");
           await ouvrirFiltreParcPlanifier();
+          revelerEntree();
         } else {
-          await afficherDialogueInformationPlanifier({
+          await afficherDialogueInformationPlanifier({onAffiche:revelerEntree,
             titre: "Résultats de l’alerte",
             message: "Les résultats de l'alerte ne sont plus disponibles. Relancez l'alerte depuis l'accueil membre."
           });
@@ -614,9 +616,9 @@
         const autoriseIa = !window.LCDP_controleOuverture.refusFonctionnalite(etatMembre,"planifier-ia") &&
           etatMembre.abonnementAnnuleNonPaye !== true;
         if (autoriseIa) {
-          await demanderOuvertureRechercheIaShift();
+          await demanderOuvertureRechercheIaShift(revelerEntree);
         } else {
-          await afficherDialogueInformationPlanifier({
+          await afficherDialogueInformationPlanifier({onAffiche:revelerEntree,
             titre: "Recherche avec l’IA",
             message: "La recherche avec l’IA est réservée aux abonnements permanents 1A, 11M et 10M."
           });
@@ -3066,7 +3068,7 @@
 
   }
 
-  async function demanderOuvertureRechercheIaShift() {
+  async function demanderOuvertureRechercheIaShift(onAffiche) {
     if (
       etatIaShift.ouverte ||
       etatIaShift.ouvertureEnCours ||
@@ -3082,7 +3084,7 @@
     try {
       confirmation = await afficherChoixPlanifier(
         "La recherche avec l’IA utilise votre microphone pendant la conversation.",
-        { titre: "Confirmer l’ouverture du micro", libelleAnnuler: "Annuler", libelleConfirmer: "Confirmer" }
+        { titre: "Confirmer l’ouverture du micro", libelleAnnuler: "Annuler", libelleConfirmer: "Confirmer", onAffiche, annulable:true }
       );
     } finally {
       etatIaShift.confirmationOuvertureEnCours = false;

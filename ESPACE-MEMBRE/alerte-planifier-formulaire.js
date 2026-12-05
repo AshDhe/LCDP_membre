@@ -13,20 +13,6 @@
     return String(CONFIG_PAGE[moderne]||CONFIG_PAGE[legacy]||CONFIG_PAGE[courte]||
       (typeof CONFIG_PAGE.apiUrl==="function"?CONFIG_PAGE.apiUrl(worker):"")).replace(/\/+$/,"");
   };
-  const afficherInformationLimite=async (message,onFermer)=>{
-    const slot=document.getElementById("lcdp-lightbox-slot");
-    const fragment=await chargerFragmentObjet("/HTMLBASE/02-dialogue-reference-information.html");
-    slot.replaceChildren(fragment);
-    const dlg=slot.querySelector('[data-lcdp-dialogue-reference="information"]');
-    dlg.querySelector("[data-lcdp-dialogue-titre]").textContent="RECHERCHE ENREGISTRÉE";
-    dlg.querySelector("[data-lcdp-dialogue-message]").textContent=message;
-    const action=dlg.querySelector('[data-lcdp-dialogue-action="compris"]');
-    action.textContent="Voir MON COMPTE";
-    await new Promise(resolve=>action.addEventListener("click",resolve,{once:true}));
-    slot.replaceChildren();
-    if(typeof onFermer==="function")onFermer();
-    else window.location.assign((window.LCDP_urlMembre||CONFIG_PAGE.membreUrl)("/ESPACE-MEMBRE/mes-informations.html"));
-  };
   const afficherAlerte=async (message, titreDialogue="RECHERCHE ENREGISTRÉE")=>{
     const slot=document.getElementById("lcdp-lightbox-slot");
     const fragment=await chargerFragmentObjet("/HTMLBASE/02-dialogue-reference-information.html");
