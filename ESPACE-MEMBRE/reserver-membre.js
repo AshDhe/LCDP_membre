@@ -2859,8 +2859,8 @@
     const actions = document.createElement("div");
     actions.className = "lcdp-card-parc-light__actions";
     for (const [action, libelle, picto] of [
-      ["ouvrir-fiche-parc", "Informations", "presentation"],
-      ["voir-planning-parc", "Planning", "planning"]
+      ["voir-planning-parc", "Planning", "planning"],
+      ["ouvrir-fiche-parc", "Informations", "presentation"]
     ]) {
       const bouton = document.createElement("button");
       bouton.type = "button";
@@ -2889,7 +2889,12 @@
       }
       actions.appendChild(bouton);
     }
-    media.appendChild(actions);
+    const pied = document.createElement("div");
+    pied.className = "lcdp-card-parc-light__pied";
+    const titre = media.querySelector("[data-lcdp-card-parc-nom-image]");
+    if (titre) pied.appendChild(titre);
+    pied.appendChild(actions);
+    media.appendChild(pied);
     return card;
   }
 
