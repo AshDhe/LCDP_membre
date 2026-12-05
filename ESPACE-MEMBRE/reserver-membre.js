@@ -4168,7 +4168,16 @@
     delete zoneMessage.dataset.lcdpMessageType;
 
     parcs.forEach((parc) => {
-      zoneListe.appendChild(creerCardParc(parc));
+      // La première étape visuelle distribue des Card Parc classiques.
+      // Le recto-verso reste le composant du diaporama et de la carte.
+      if (entreePlanningVisuel && !resultatsAlerteActifs &&
+          !choixParcDuoActif && !window.LCDP_ABOREZA?.actif()) {
+        const card = etatPage.templateCardParc?.querySelector("[data-lcdp-box-card-parc]")?.cloneNode(true);
+        if (!card) throw new Error("Objet Card Parc indisponible.");
+        zoneListe.appendChild(remplirCardParc(card, parc, { afficherTitreTexte: true }));
+      } else {
+        zoneListe.appendChild(creerCardParc(parc));
+      }
     });
 
     return listeCard;
@@ -6174,10 +6183,25 @@
     }
 
     const modeAboReza = window.LCDP_ABOREZA?.actif() === true;
-    // La grille horaire est une Liste Card ; son ancien hook reste disponible
-    // pour les contrôleurs métier, sans créer un autre objet de planning.
-    grille.classList.add("lcdp-box-liste-card__list");
-    grille.setAttribute("data-lcdp-liste-card-list", "");
+    // La vue visuelle réemploie le véritable objet Liste Card.
+    // Les sous-tunnels historiques conservent leur gabarit et leurs dimensions.
+    let listeHoraires = null;
+    if (retourListePlanningVisuel && !modeAboReza) {
+      const fragmentListe = await chargerFragmentListeParcs("/HTMLBASE/04-liste-card.html");
+      listeHoraires = fragmentListe.querySelector("[data-lcdp-box-liste-card]");
+      const zoneListe = listeHoraires?.querySelector("[data-lcdp-liste-card-list]");
+      if (!listeHoraires || !zoneListe) throw new Error("Objet Liste Card indisponible.");
+      listeHoraires.querySelector(".lcdp-box-liste-card__header")?.remove();
+      listeHoraires.querySelector("[data-lcdp-liste-card-tools]")?.remove();
+      listeHoraires.querySelector("[data-lcdp-liste-card-message]")?.remove();
+      grille.replaceWith(listeHoraires);
+      // Conserver le hook data-lcdp-calendrier-jour-grid pour le contrôleur ;
+      // la distribution et l'espacement relèvent uniquement de Liste Card.
+      grille.classList.remove("lcdp-box-calendrier-jour__grid");
+      grille.classList.add("lcdp-box-liste-card__list");
+      grille.setAttribute("data-lcdp-liste-card-list", "");
+      zoneListe.replaceWith(grille);
+    }
     const nomParc = nomParcAvecDepartementPlanifier(contexte.parc);
     // Réutiliser la structure exacte de l'en-tête mensuel et ses filtres.
     const enteteMois = document.querySelector(
@@ -6352,7 +6376,7 @@
         if (item.querySelector(".lcdp-planifier-jour--abonnement-couvert, .lcdp-box-legende__carre--planification-en-cours")) item.remove();
         if (item.querySelector(".lcdp-box-legende__carre--acces-clos")) item.hidden = false;
       });
-      grille.after(legendeHoraires);
+      (listeHoraires || grille).after(legendeHoraires);
     }
     if (!libererCadreRezabo) libererCadreRezabo = window.LCDP_verrouTunnel.activer(document.querySelector(".lcdp-planifier-wrapper"));
     slot.hidden = false;
