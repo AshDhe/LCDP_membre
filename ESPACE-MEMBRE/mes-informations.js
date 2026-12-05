@@ -2773,7 +2773,23 @@
     liste.closest("[data-lcdp-box-champ-formulaire]")?.querySelector(".lcdp-box-champ-formulaire__label-zone > .lcdp-ui-badge--action")?.remove();
     liste.replaceChildren();
     if(!Array.isArray(data.demandes)||!data.demandes.length) {
-      afficherServiceVideAvecAction(liste,"Aucune demande enregistrée.","Faire une demande",()=>{window.location.href=construireUrlMembre("/ESPACE-MEMBRE/reserver-membre.html");});
+      afficherServiceVideAvecAction(liste,"Aucune demande enregistrée.","Faire une demande",async()=>{
+        if (!window.LCDP_controleDuoActif?.verifierOuverture) {
+          await chargerScriptMembreUneFois("/ESPACE-MEMBRE/duoactif-controle.js");
+        }
+        const controle = window.LCDP_controleDuoActif;
+        if (!controle?.verifierOuverture) throw new Error("Contrôle DUO ACTIF indisponible.");
+        try {
+          await controle.verifierOuverture(() => apiDuoActifCompte());
+        } catch (erreur) {
+          if (erreur.profil === "information") {
+            await afficherInformationMembre(erreur.message, "DUO ACTIF");
+            return;
+          }
+          throw erreur;
+        }
+        window.location.href=construireUrlMembre("/ESPACE-MEMBRE/reserver-membre.html");
+      });
       return;
     }
     for(const demande of data.demandes) {

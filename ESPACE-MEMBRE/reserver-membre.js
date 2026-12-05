@@ -1228,25 +1228,30 @@
   }
 
   let choixParcDuoActif = false;
-  async function proposerDuoActif(parc = etatPage.calendrierMoisActif?.parc) {
-    if (!parc) {
-      if (filtreParcOuvert) return;
-      choixParcDuoActif = true;
-      try { await ouvrirFiltreParcPlanifier(); } catch (err) { choixParcDuoActif = false; throw err; }
-      return;
+  let ouvertureDuoActifEnCours = false;
+  async function verifierOuvertureDuoActif() {
+    if (!window.LCDP_controleDuoActif?.verifierOuverture) {
+      await chargerScriptMembreUneFois("/ESPACE-MEMBRE/duoactif-controle.js");
     }
-    const idparc = String(parc.idparc || parc.id || "").trim();
-    if (!idparc) return;
+    const controle = window.LCDP_controleDuoActif;
+    if (!controle?.verifierOuverture) throw new Error("Contrôle DUO ACTIF indisponible.");
+    return controle.verifierOuverture(() => requeteDuoActif());
+  }
+
+  async function proposerDuoActif(parc = etatPage.calendrierMoisActif?.parc) {
+    if (ouvertureDuoActifEnCours || (!parc && filtreParcOuvert)) return;
+    ouvertureDuoActifEnCours = true;
     try {
-      const etat = await requeteDuoActif();
-      if(etat.habilitation?.eligible===false){
-        const majorite=etat.habilitation.reason==="majority_required";
-        const erreur=new Error(majorite?"Vous devez être déclaré majeur dans Mon compte pour poser une demande DUO ACTIF.":"Vous ne remplissez pas les conditions pour poser une demande DUO ACTIF.");
-        erreur.code=majorite?"DUO_MAJORITE":"DUO_HABILITATION";throw erreur;
+      // Même autorisation, avant le sélecteur de parc et avant le choix du mois.
+      const etat = await verifierOuvertureDuoActif();
+      if (!parc) {
+        choixParcDuoActif = true;
+        try { await ouvrirFiltreParcPlanifier(); } catch (err) { choixParcDuoActif = false; throw err; }
+        return;
       }
+      const idparc = String(parc.idparc || parc.id || "").trim();
+      if (!idparc) throw new Error("Parc introuvable.");
       const mois = etat.moisAutorises;
-      if (!Array.isArray(mois) || mois.length !== 3 || !mois.every(m=>/^\d{4}-(0[1-9]|1[0-2])$/.test(m)))
-        throw new Error("Le service DUO ACTIF est en cours de mise à jour.");
       const format = new Intl.DateTimeFormat("fr-FR",{month:"long",year:"numeric",timeZone:"Europe/Paris"});
       const nomMois = m => format.format(new Date(m+"-01T12:00:00Z"));
       const choix = await afficherDialogueInformationPlanifier({
@@ -1260,6 +1265,9 @@
         {titre:"DUO ACTIF",libelleAnnuler:"Non",libelleConfirmer:"Oui",annulable:true}
       );
       if (confirmation !== true) return;
+      // L’éligibilité peut changer pendant le choix. Le Worker et la base gardent le contrôle final.
+      const etatFinal = await verifierOuvertureDuoActif();
+      if (!etatFinal.moisAutorises.includes(choix)) throw new Error("Ce mois n’est plus autorisé pour une demande DUO ACTIF.");
       const resultat = await requeteDuoActif("POST",{idparc,mois:choix});
       if (resultat.demande?.mois_cible !== choix+"-01") throw new Error("Enregistrement du mois non confirmé. Consultez Mon compte avant de réessayer.");
       await afficherDialogueInformationPlanifier({titre:"DUO ACTIF",message:"Votre demande est enregistrée. Retrouvez-la depuis Mon compte ou Mes accès.",libelleAction:"Fermer"});
@@ -1268,6 +1276,8 @@
       await retourPlanifier(erreur,"L'enregistrement de votre demande est impossible.",{
         titre:"DUO ACTIF",lienInvitation:erreur.code === "DUO_HABILITATION"
       });
+    } finally {
+      ouvertureDuoActifEnCours = false;
     }
   }
 
@@ -1673,6 +1683,7 @@
         throw new Error("Le formulaire de demande d'abonnement est indisponible.");
       }
       await window.LCDP_ouvrirPremiereDaMembre({
+        origine: "planning",
         contexte: etatMembre,
         // L'alerte d'une DA déjà en cours doit être cliquable : elle libère
         // le spinner AVANT d'attendre une réponse de l'utilisateur.

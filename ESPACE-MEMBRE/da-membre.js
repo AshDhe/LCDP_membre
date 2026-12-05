@@ -324,6 +324,7 @@
       bouton.textContent = options.boutonOk || (type === "choix" ? "Confirmer" : "Fermer");
       if (annuler) annuler.textContent = options.libelleAnnuler || "Annuler";
       const retirerDialogue = monterDialogueDa(conteneur, dialogue, focusInitial);
+      options.onAffiche?.();
       return await new Promise(resolve => {
         let resolu = false;
         const fermer = valeur => {
@@ -338,6 +339,7 @@
       });
     } catch (erreur) {
       console.error("Dialogue DA :", erreur);
+      options.onAffiche?.();
       conteneur.remove();
       return false;
     }
@@ -410,7 +412,7 @@
   }
 
   let chargementControleDa = null;
-  async function verifierOuvertureDa() {
+  async function verifierOuvertureDa(options = {}) {
     if (!window.LCDP_controleCommande?.verifierOuverture) {
       if (!chargementControleDa) {
         chargementControleDa = chargerScriptObjetUneFois("/JSBASE/04-controle-statut.js")
@@ -420,95 +422,65 @@
     }
     const controle = window.LCDP_controleCommande;
     if (!controle?.verifierOuverture) throw Error("Contrôle du compte indisponible.");
-    return (await controle.verifierOuverture({origine:"mon-compte"})) === "autorise";
+    return (await controle.verifierOuverture({origine:options.origine || "mon-compte", onAffiche:options.onAffiche})) === "autorise";
+  }
+
+  // Une seule autorisation d'ouverture, à partir de la réponse fraîche du Worker.
+  // Une réponse incomplète ou incohérente ne constitue jamais une première DA.
+  function situationOuvertureDa(data) {
+    if (!data || !Object.hasOwn(data, "statuda") || !Object.hasOwn(data, "daactive")) return "inconnu";
+    const statut = String(data.statuda ?? "").trim().toLowerCase();
+    if (!["", "oui", "non", "encours"].includes(statut) || ![true, false, null].includes(data.daactive)) return "inconnu";
+    if (statut === "oui") return "validee";
+    if (statut === "encours" || data.daactive === true) return "encours";
+    if (data.daactive === false) return dateDaAtteinte(data.datenext) ? "renouvelable" : "refusee";
+    if (statut === "non") return "refusee";
+    return "absente";
   }
 
   async function ouvrirPresentationDaMembre(options = {}) {
-    if (!await verifierOuvertureDa()) return;
-    // Depuis Abonnement, le contexte authentifié est déjà lu au premier clic.
-    // Les accès directs sans contexte conservent leur contrôle avant le formulaire.
-    const { donneesDaVerifiees, ...optionsIntroduction } = options;
-    if (donneesDaVerifiees) {
-      await afficherIntroductionDa(
-        donneesDaVerifiees.membre || {},
-        donneesDaVerifiees.parrain || {},
-        { ...optionsIntroduction, presentationSeule: false }
-      );
-      return;
-    }
-    await afficherIntroductionDa(null, null, { ...optionsIntroduction, presentationSeule: true });
+    // Même contrôle que Mon compte et Planning, même si Abonnement a déjà lu un contexte.
+    return ouvrirPremiereDaMembre({ ...options, depuisPresentation: false });
   }
 
   async function ouvrirPremiereDaMembre(options = {}) {
-    const contexte = options.contexte || {};
-
     try {
-      if (!await verifierOuvertureDa()) return;
+      if (!await verifierOuvertureDa(options)) return;
       const data = await chargerContexteDa();
-      const membre = data.membre || {};
-      const parrain = data.parrain || {};
+      const situation = situationOuvertureDa(data);
+      if (situation === "inconnu") {
+        throw new Error("Votre droit d’abonnement ne peut pas être vérifié. Veuillez réessayer.");
+      }
       const statuda = normaliserStatuda(data.statuda);
-      const datenext = data.datenext || contexte.datenext || null;
-      const daactive = data.daactive === true
-        ? true
-        : data.daactive === false
-          ? false
-          : null;
+      const datenext = data.datenext || null;
+      majContexte(options, { statuda, dateda: data.dateda || null, datenext, daactive: data.daactive });
 
-      majContexte(options, {
-        statuda,
-        dateda: data.dateda || null,
-        datenext,
-        daactive
-      });
-
-      if (daactive === true) {
-        if (statuda === "oui") {
-          window.location.href = construireUrlMembre(PAGE_ABONNEMENT_MEMBRE);
-          return;
-        }
-
-        await afficherAlerteDa("Vous avez une demande de DA en cours.", { profil: "information" });
-        return;
-      }
-
-      if (daactive === false) {
-        if (!dateDaAtteinte(datenext)) {
-          await afficherAlerteDa("Vous êtes membre invité. Vous pouvez faire une demande de DA à partir du " + formaterDateDa(datenext) + ".", { profil: "information" });
-          return;
-        }
-
-        if (options.depuisPresentation === true) {
-          await afficherFormulaireDa(membre, parrain, options);
-        } else {
-          await afficherIntroductionDa(membre, parrain, options);
-        }
-        return;
-      }
-
-      if (statuda === "oui") {
+      if (situation === "validee") {
+        options.onAffiche?.();
         window.location.href = construireUrlMembre(PAGE_ABONNEMENT_MEMBRE);
         return;
       }
-
-      if (statuda === "encours") {
-        await afficherAlerteDa("Vous avez une demande de DA en cours.", { profil: "information" });
+      if (situation === "encours") {
+        await afficherAlerteDa("Vous avez une demande de DA en cours.", { profil: "information", onAffiche: options.onAffiche });
         return;
       }
-
-      if (statuda === "non") {
-        await afficherAlerteDa("Vous êtes membre invité. Vous pouvez faire une demande de DA à partir du " + formaterDateDa(datenext) + ".", { profil: "information" });
+      if (situation === "refusee") {
+        const dateConnue = datenext && Number.isFinite(Date.parse(datenext));
+        const message = dateConnue
+          ? "Vous êtes membre invité. Vous pouvez faire une demande de DA à partir du " + formaterDateDa(datenext) + "."
+          : "Votre demande de DA n’a pas été accordée. Vous ne pouvez pas faire de nouvelle demande actuellement.";
+        await afficherAlerteDa(message, { profil: "information", onAffiche: options.onAffiche });
         return;
       }
 
       if (options.depuisPresentation === true) {
-          await afficherFormulaireDa(membre, parrain, options);
-        } else {
-          await afficherIntroductionDa(membre, parrain, options);
-        }
+        await afficherFormulaireDa(data.membre || {}, data.parrain || {}, options);
+      } else {
+        await afficherIntroductionDa(data.membre || {}, data.parrain || {}, options);
+      }
     } catch (error) {
       console.error("Erreur DA membre :", error);
-      await afficherAlerteDa(error.message || "Erreur technique. Merci de réessayer.");
+      await afficherAlerteDa(error.message || "Erreur technique. Merci de réessayer.", { onAffiche: options.onAffiche });
     }
   }
 
@@ -648,11 +620,8 @@
       bouton.setAttribute("aria-label", "Chargement du formulaire de DA");
       // Le spinner du bouton est fourni par le propriétaire commun lcdp-attente.css.
       try {
-        if (options?.presentationSeule === true) {
-          await ouvrirPremiereDaMembre({ ...options, depuisPresentation: true });
-        } else {
-          await afficherFormulaireDa(membre, parrain, options);
-        }
+        // La situation peut changer pendant la lecture de la présentation.
+        await ouvrirPremiereDaMembre({ ...options, depuisPresentation: true });
       } catch (error) {
         console.error(error);
         await afficherAlerteDa(error.message || "Erreur technique. Merci de réessayer.");
