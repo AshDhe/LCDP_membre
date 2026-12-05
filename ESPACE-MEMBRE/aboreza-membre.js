@@ -2479,14 +2479,19 @@
           const cases=afficherIdentite(fields,true,()=>actualiser());
           cases.push(...afficherProduits(fields,true,()=>{choisir();actualiser();}));
           const choixReglement=rubrique(fields,'PAIEMENT');
-          const montantReglement=elem('div','lcdp-box-formulaire__fields');choixReglement.groupe.append(montantReglement);
-          const choix1x=devis.echelonnePossible===true&&[2,3].includes(devis.echeances?.length)?confirmation(choixReglement.groupe,'Paiement 1x'):null;
+          const nombreEcheances=devis.echelonnePossible===true&&[2,3].includes(devis.echeances?.length)?devis.echeances.length:1;
+          const cartePaiement=modelePaiement.cloneNode(true);
+          const listePaiement=cartePaiement.querySelector('[data-lcdp-card-paiement-echeances]');
+          const lignePaiement=listePaiement?.querySelector('[data-lcdp-card-paiement-echeance]');
+          if(!listePaiement||!lignePaiement)throw Error('Carte de paiement indisponible.');
+          lignePaiement.textContent=nombreEcheances===1?'Paiement 1x à la commande':nombreEcheances===2?'Paiement en deux fois':'Paiement en trois fois';
+          choixReglement.groupe.append(cartePaiement);
+          const choix1x=nombreEcheances>1?confirmation(choixReglement.groupe,'Je confirme l’option paiement une fois.'):null;
           if(choix1x)choix1x.required=false;
           const montant=rubrique(fields,'TOTAL TTC');
           montant.heading.classList.add('lcdp-commande-total-titre');
           const choisir=()=>{
             montant.groupe.replaceChildren();afficherTotal(montant.groupe);
-            montantReglement.replaceChildren();afficherPaiement(montantReglement);
           };
           if(choix1x){
             choix1x.checked=echeancier==='comptant';
