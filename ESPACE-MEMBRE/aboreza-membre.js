@@ -663,6 +663,24 @@
   async function choisirDateDemarrage(offre, identite, datePreselectionnee = null) {
     const {code, nom, duree} = identite;
     const titre = 'Démarrage de votre abonnement';
+    const modeleNavigation = await lireObjet('/HTMLBASE/01-box-carrousel.html', '[data-lcdp-box-carousel]');
+    function ajouterRetourCatalogue(ancre, finir) {
+      const navigation = modeleNavigation.cloneNode(true);
+      const precedent = navigation.querySelector('[data-lcdp-carousel-prev]');
+      if (!precedent) throw Error('Navigation de commande indisponible.');
+      dessinerChevronCommande(precedent, 'prev');
+      precedent.removeAttribute('data-lcdp-carousel-prev');
+      precedent.setAttribute('aria-label', 'Étape précédente : choix de l’abonnement');
+      precedent.addEventListener('click', () => finir(null));
+      navigation.removeAttribute('aria-roledescription');
+      navigation.setAttribute('data-lcdp-carousel-initialise', 'true');
+      navigation.classList.add('lcdp-box-carousel--progression');
+      const nav = elem('div', 'lcdp-box-carousel__navigation');
+      nav.setAttribute('aria-label', 'Navigation entre les étapes');
+      nav.append(precedent, elem('span'), elem('span'));
+      navigation.replaceChildren(nav);
+      ancre.before(navigation);
+    }
     function presenterDemarrage(objet, selecteurTitre, selecteurIdentite) {
       objet.classList.add('lcdp-aboreza-date-demarrage');
       objet.querySelector(selecteurTitre).replaceChildren('Démarrage de votre', elem('br'), 'abonnement');
@@ -676,6 +694,7 @@
     if (offre.formule === '1J') {
       return modalComposant('dialogue', titre, (objet, finir) => {
         presenterDemarrage(objet, '[data-lcdp-dialogue-title]', '[data-lcdp-dialogue-text]');
+        ajouterRetourCatalogue(objet.querySelector('[data-lcdp-dialogue-title]'), finir);
         const actions = objet.querySelector('[data-lcdp-dialogue-actions]');
         const entree = elem('input');
         entree.type = 'date'; entree.min = offre.dateMin; entree.max = offre.dateMax;
@@ -711,6 +730,7 @@
       }
 
       presenterDemarrage(objet, '[data-lcdp-calendrier-an-title]', '[data-lcdp-calendrier-an-meta]');
+      ajouterRetourCatalogue(entete, finir);
       const dates = Array.isArray(offre.debuts) ? offre.debuts : [];
       const parAnnee = new Map();
       for (const date of dates) {
