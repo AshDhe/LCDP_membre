@@ -983,8 +983,9 @@
     resultatsExpressActifs = null;
     choixParcDuoActif = false;
     entreePlanningVisuel = true;
-    await ouvrirFiltreParcPlanifier({departementCompte: true});
+    // Fixer le mois du panier avant de rendre les cartes de parc cliquables.
     if (mois) await etatPage.allerMoisAboReza?.(mois, {catalogue: true});
+    await ouvrirFiltreParcPlanifier({departementCompte: true});
   }
 
   async function ouvrirFiltreParcPlanifier({departementCompte = false} = {}) {
@@ -4896,11 +4897,13 @@
         await informerParcProjet();
         return;
       }
-      if (boutonPlanning.closest(".lcdp-card-parc-light")) {
+      if (estPlanningDansTunnelCommande()) {
+        await ouvrirPlanningMoisParc(parc);
+      } else if (boutonPlanning.closest(".lcdp-card-parc-light")) {
         await ouvrirDialoguePlanningVisuel(parc);
       } else if(resultatsExpressActifs)await ouvrirJourResultatExpress(parc);
       else if (navigationParcs && !resultatsAlerteActifs && !choixParcDuoActif &&
-           !preparationAbonnementPlanifier && !window.LCDP_ABOREZA?.actif() && !modeCoachPlanifierActif) {
+           !modeCoachPlanifierActif) {
          await ouvrirDialoguePlanningVisuel(parc);
        } else await ouvrirPlanningMoisParc(parc);
       return;
@@ -5407,7 +5410,13 @@
     }
   }
 
+  function estPlanningDansTunnelCommande() {
+    return Boolean(preparationAbonnementPlanifier || window.LCDP_ABOREZA?.actif() ||
+      window.LCDP_ABOREZA?.tunnelActif());
+  }
+
   async function ouvrirDialoguePlanningVisuel(parc) {
+    if (estPlanningDansTunnelCommande()) return ouvrirPlanningMoisParc(parc);
     if (choixDatePlanningVisuelEnCours) return;
     choixDatePlanningVisuelEnCours = true;
     try {
@@ -5464,10 +5473,8 @@
       });
       if (!choix) return;
       const selection = await selectionnerParcPlanningPrincipal(parc, {
-        // En garantie d'accès, « Autre date » conserve le mois imposé par le panier.
-        dateVisuelle: choix === "autre"
-          ? (window.LCDP_ABOREZA?.actif() ? undefined : dateAujourdhuiIso())
-          : choix,
+        // En consultation libre, « Autre date » ouvre le mois courant.
+        dateVisuelle: choix === "autre" ? dateAujourdhuiIso() : choix,
         conserverListe: true,
         jourDirect: choix !== "autre"
       });
