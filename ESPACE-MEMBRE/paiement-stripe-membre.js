@@ -366,7 +366,7 @@
               if(!t||!m||!b)throw Error('Dialogue incomplet');
               boite.setAttribute('data-lcdp-retour-paiement','');t.textContent='Paiement à vérifier';m.textContent=texteIncident;b.textContent='Mon compte';
               b.addEventListener('click',()=>location.replace(pageCompte),{once:true});
-              racine.replaceWith(boite);b.focus();
+              racine.replaceWith(boite);t.tabIndex=-1;t.focus({preventScroll:true});
             }catch(e){console.warn('Dialogue incident indisponible :',e);}
             return;
           }

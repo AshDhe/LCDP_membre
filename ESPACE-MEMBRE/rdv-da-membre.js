@@ -47,7 +47,7 @@
     dialogue.setAttribute("aria-labelledby", "lcdp-rdv-da-titre");
     dialogue.innerHTML = `<form id="lcdp-rdv-da-formulaire">
       <h2 id="lcdp-rdv-da-titre">Demander un rendez-vous</h2>
-      <p>Pour échanger en visioconférence au sujet de votre demande d'abonnement.</p>
+      <p>Pour échanger en visioconférence au sujet de votre demande de DA.</p>
       <label for="lcdp-rdv-da-disponibilites">Vos disponibilités (facultatif)</label>
       <textarea id="lcdp-rdv-da-disponibilites" name="disponibilites" maxlength="1000"
         placeholder="Jours et horaires qui vous conviendraient"></textarea>

@@ -802,7 +802,7 @@
         document.querySelector('.lcdp-planifier-wrapper');
       if (!hote) throw new Error('Conteneur du retour paiement absent.');
       hote.append(racine);
-      bouton.focus();
+      titre.tabIndex=-1;titre.focus({preventScroll:true});
       return {racine,titre,texte,bouton};
     } catch (e) { console.error('Retour Paiement', e); }
   }

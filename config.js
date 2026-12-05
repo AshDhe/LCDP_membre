@@ -302,7 +302,7 @@
       dialogue.addEventListener("click", event => {
         if (event.target === dialogue) fermer();
       });
-      boutonOk.focus();
+      dialogue.tabIndex=-1;dialogue.focus({preventScroll:true});
     });
   }
 
@@ -403,7 +403,7 @@
           window.location.replace(buildUrl(active.publicBase,"/"));
         } catch(error) {texte.textContent=error.message;quitter.disabled=false;}
       });
-      const actions=document.createElement("div");actions.className="lcdp-compte-bloque-actions";actions.append(quitter,securiser);ecran.append(texte,actions);document.body.appendChild(ecran);quitter.focus();
+      const actions=document.createElement("div");actions.className="lcdp-compte-bloque-actions";actions.append(quitter,securiser);ecran.append(texte,actions);document.body.appendChild(ecran);texte.tabIndex=-1;texte.focus({preventScroll:true});
     }
     // Ce style critique est également livré dans cssbase.css : évite le flash du contenu.
     const style=document.createElement("style");

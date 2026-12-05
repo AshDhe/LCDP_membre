@@ -21,7 +21,7 @@
    if(!titre||!texte||!fermer)throw Error('Dialogue incomplet');
    titre.textContent=profil==='information'?'Information':'Erreur';texte.textContent=message;fermer.textContent='Fermer';
    zone=document.createElement('div');zone.append(dialogue);document.body.append(zone);root.inert=true;
-   await new Promise(resolve=>{fermer.addEventListener('click',resolve,{once:true});fermer.focus();});
+   await new Promise(resolve=>{fermer.addEventListener('click',resolve,{once:true});titre.tabIndex=-1;titre.focus({preventScroll:true});});
   }catch{status.textContent=message;status.setAttribute('role','status');}
   finally{zone?.remove();root.inert=inertInitial;notificationEnCours=false;if(avant?.isConnected&&!avant.disabled)avant.focus();}
  }
