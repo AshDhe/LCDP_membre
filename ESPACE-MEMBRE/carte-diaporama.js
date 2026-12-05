@@ -5,6 +5,23 @@
   "use strict";
   window.LCDP_CARTE_DIAPORAMA = { rendreCarteDansConteneur };
 
+  let chargementEchelle;
+  function chargerEchelle(options) {
+    if (window.LCDP_carteEchelle) return Promise.resolve(window.LCDP_carteEchelle);
+    if (!chargementEchelle) {
+      chargementEchelle = new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = options.construireUrlObjet("/JSBASE/04-carte-echelle.js");
+        script.onload = () => window.LCDP_carteEchelle
+          ? resolve(window.LCDP_carteEchelle)
+          : reject(new Error("Module échelle indisponible"));
+        script.onerror = () => { script.remove(); reject(new Error("Échelle cartographique introuvable")); };
+        document.head.appendChild(script);
+      }).catch(error => { chargementEchelle = null; throw error; });
+    }
+    return chargementEchelle;
+  }
+
   async function rendreCarteDansConteneur(slot, parc, options = {}) {
     if (!slot) return;
 
@@ -629,12 +646,20 @@
     );
 
     appliquerViewBox();
+    let controleurEchelle;
+    try {
+      const moteurEchelle = await chargerEchelle(options);
+      controleurEchelle = moteurEchelle.initialiser(carte);
+    } catch (error) {
+      console.warn("Échelle cartographique indisponible.", error);
+    }
     return {
       detruire() {
         carteDetruite = true;
         numeroCard += 1;
         window.removeEventListener("resize", actualiserTailleElementsCarte);
         observateurDimensionsCarte?.disconnect();
+        controleurEchelle?.detruire();
       }
     };
   }
