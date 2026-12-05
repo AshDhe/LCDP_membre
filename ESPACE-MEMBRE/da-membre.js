@@ -569,6 +569,12 @@
     }
     const normaliser = window.LCDP_DOCUMENTS_LEGAUX?.nettoyerHtml;
     if (typeof normaliser !== "function") throw new Error("Normaliseur des documents indisponible.");
+    if (typeof window.LCDP_rendreRubriqueRepliable !== "function") {
+      await chargerScriptObjetUneFois("/JSBASE/03-formulaire.js");
+    }
+    if (typeof window.LCDP_rendreRubriqueRepliable !== "function") {
+      throw new Error("Composant accordéon indisponible.");
+    }
     const sections = await chargerSectionsDaPubliees();
     const bloc = document.createElement("div");
     bloc.className = "lcdp-document-legal lcdp-stack-large";
@@ -583,12 +589,15 @@
 
     const documentDa = document.createElement("div");
     documentDa.className = "lcdp-document-legal__content";
-    for (const section of sections) {
+    for (const [index, section] of sections.entries()) {
       const enveloppe = document.createElement("div");
       enveloppe.appendChild(await chargerFragmentObjet("/HTMLBASE/01-text.html"));
       const box = enveloppe.querySelector("[data-lcdp-boxtext]");
       if (!box) throw new Error("Objet BoxText incomplet.");
-      box.querySelector("[data-lcdp-boxtext-title]").textContent = section.titre;
+      const titreSection = box.querySelector("[data-lcdp-boxtext-title]");
+      titreSection.id = `lcdp-da-presentation-bloc-${index + 1}`;
+      titreSection.textContent = section.titre;
+      box.classList.add("lcdp-box-formulaire--lecture-compacte");
       if (!/^\s*(?:(?:article|section|chapitre)\s*)?\d+(?=\s|[.):\-])/i.test(section.titre)) {
         enveloppe.classList.add("lcdp-legal-section--numerotation-auto");
       }
@@ -603,6 +612,7 @@
         p.textContent = section.texte;
         contenu.appendChild(p);
       }
+      window.LCDP_rendreRubriqueRepliable(box, { deployee: index === 0 });
       documentDa.appendChild(enveloppe);
     }
     bloc.appendChild(documentDa);
