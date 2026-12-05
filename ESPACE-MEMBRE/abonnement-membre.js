@@ -134,9 +134,9 @@
       case "validee":
         return { titre: "Droit d’abonnement accordé", message: "Vous disposez déjà d’un droit d’abonnement. Vous pouvez souscrire un abonnement." };
       case "absente":
-        return { titre: "Droit d’abonnement (DA) nécessaire", message: "Vous ne disposez pas encore d’un droit d’abonnement. Vous pouvez faire votre demande de DA.", action: "Faire ma demande", destination: "da" };
+        return { titre: "Droit d’abonnement (DA) nécessaire", message: "Un droit d’abonnement (DA) valide est nécessaire pour s’abonner.", action: "Faire ma demande", destination: "da" };
       case "renouvelable":
-        return { titre: "Droit d’abonnement (DA) nécessaire", message: "Votre précédente demande de DA n’a pas été accordée. Vous pouvez faire une nouvelle demande.", action: "Faire ma demande", destination: "da" };
+        return { titre: "Droit d’abonnement (DA) nécessaire", message: "Un droit d’abonnement (DA) valide est nécessaire pour s’abonner.", action: "Faire ma demande", destination: "da" };
       case "encours":
         return { titre: "Demande de DA en cours", message: "Votre demande de DA est à l’étude. Nous vous tenons informé(e)." };
       case "refusee":
@@ -171,6 +171,12 @@
     message.textContent = contenu.message;
     fermerBouton.textContent = choix ? "Annuler" : "Fermer";
     if (confirmer) confirmer.textContent = contenu.action;
+    if (contenu.destination === "da" && confirmer) {
+      fermerBouton.textContent = "Fermer";
+      const zone = confirmer.parentElement;
+      zone.classList.remove("lcdp-dialogue-ref__actions--choix");
+      zone.prepend(confirmer);
+    }
     const etats = Array.from(wrapper.children).filter(element => element !== slot).map(element => [element, element.inert]);
     const fermer = () => {
       document.removeEventListener("keydown", gererClavier);
