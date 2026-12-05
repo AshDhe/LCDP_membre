@@ -803,7 +803,7 @@
       actions.append(continuer);
     });
   }
-  async function informerContrainte(p, {reprise=false}={}) {
+  async function informerContrainte(p) {
     return modalComposant('dialogue', 'PLANIFIEZ VOS ACCÈS À LA COMMANDE', (objet, finir) => {
       const workflow = objet.closest('[data-lcdp-box-workflow-commande]');
       workflow?.classList.add('lcdp-aboreza-preparation');
@@ -829,7 +829,7 @@
       actions.append(actionPrincipale);
 
       // Récapitulatif issu de la sélection effective, sans dates ni formules figées.
-      actions.append(reprise ? creerCarteSuivi(p) : creerResumeAbonnement(p, 'preparation'));
+      actions.append(creerResumeAbonnement(p, 'preparation'));
 
       const regles = elem('section', 'lcdp-aboreza-preparation__regles');
       regles.append(elem('h3', 'lcdp-aboreza-preparation__section-titre', 'COMMENT PLANIFIER À LA COMMANDE ?'));
@@ -1935,7 +1935,7 @@
       await afficherRecap(p);
       return;
     }
-    const suivant=await informerContrainte(p,{reprise:true});
+    const suivant=await informerContrainte(p);
     if(suivant===true)await entrerDansCalendrier(p);
   }
   async function demarrerAbonnement(contexte,enCours=null,catalogue=null){
