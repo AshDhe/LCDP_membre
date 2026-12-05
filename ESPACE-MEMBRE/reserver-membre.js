@@ -3147,8 +3147,7 @@
   // La carte light est un objet autonome ; la carte historique reste distincte.
   function libelleCardParcLight(parc) {
     const nom = String(parc?.nom || parc?.nomparc || "Parc").trim() || "Parc";
-    return (nomParcAvecDepartementPlanifier(parc)
-      .replace(/^(?:parc\s+(?:(?:de|du|des)\s+|d[’']\s*)?)+/i, "").trim() || nom).toLocaleUpperCase("fr-FR");
+    return nomParcAvecDepartementPlanifier(parc);
   }
 
   function creerCardParcLight(parc) {
@@ -4907,9 +4906,7 @@
 
     const media = card.querySelector(".lcdp-box-card-parc__media");
     const nomImage = card.querySelector("[data-lcdp-card-parc-nom-image]");
-    const nomCourt = nomParcAvecDepartementPlanifier(parc)
-      .replace(/^(?:parc\s+(?:(?:de|du|des)\s+|d[’\']\s*)?)+/i, '').trim() || nom;
-    if (nomImage) nomImage.textContent = nomCourt.toLocaleUpperCase('fr-FR');
+    if (nomImage) nomImage.textContent = nomParcAvecDepartementPlanifier(parc);
     if (media) media.classList.add("lcdp-box-card-parc__media--avec-nom");
     const image = card.querySelector("[data-lcdp-card-parc-image]");
     const badgePrepa = card.querySelector("[data-lcdp-card-parc-badge-prepa]");
@@ -8820,7 +8817,7 @@
   // numéro de département dans les titres visibles. Les chemins d'images restent inchangés.
   function nomParcAfficheMembre(valeur) {
     const brut = String(valeur || '').trim();
-    return (brut || 'Parc').toLocaleUpperCase('fr-FR');
+    return (/^parc\s+(?:de|du|des)\s+|^parc\s+d[’']/i.test(brut) ? brut : 'Parc de ' + (brut.replace(/^parc\s*/i, '') || 'nom inconnu')).toLocaleUpperCase('fr-FR');
   }
   function nomParcAvecDepartementPlanifier(parc) {
     const code = String(parc?.dptmt || parc?.departement || '').trim();
@@ -8831,7 +8828,7 @@
     }
     // Règle commune de présentation : le nom du parc est toujours en majuscules,
     // même si une réponse intermédiaire ne respecte pas la casse de public.parcs.nom.
-    return nom.toLocaleUpperCase('fr-FR') + (code ? ' (' + code + ')' : '');
+    return nomParcAfficheMembre(nom) + (code ? ' (' + code + ')' : '');
   }
 
   function normaliserNomParcPourChemin(valeur) {
