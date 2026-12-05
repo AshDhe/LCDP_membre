@@ -398,50 +398,65 @@
       lignes
     });
   }
-  function lienPrivilegesAbonnement(formule, bienfaiteur = false) {
-    const lien = elem('a', 'lcdp-aboreza-catalogue__privileges', 'Voir les privilèges');
+  function actualiserLienAjoutPrivileges(lien, formule) {
+    if (!optionsChoisies.has(formule)) return;
+    lien.removeAttribute('href');
+    lien.setAttribute('aria-disabled', 'true');
+    lien.classList.add('lcdp-aboreza-catalogue__privileges--ajoutes');
+  }
+  function lienAjouterPrivileges(formule, activer) {
+    const lien = elem('a', 'lcdp-aboreza-catalogue__privileges lcdp-aboreza-catalogue__privileges--ajouter', 'Ajouter des privilèges');
     lien.href = '#';
+    actualiserLienAjoutPrivileges(lien, formule);
     lien.addEventListener('click', evenement => {
       evenement.preventDefault();
       evenement.stopPropagation();
-      afficherPrivilegesAbonnement(formule, bienfaiteur).catch(console.error);
+      if (!optionsChoisies.has(formule)) activer(lien);
     });
     return lien;
   }
-  function lienAjouterPrivileges(formule, poursuivre) {
-    const lien = elem('a', 'lcdp-aboreza-catalogue__privileges lcdp-aboreza-catalogue__privileges--ajouter', 'Ajouter des privilèges');
-    lien.href = '#';
-    const desactiver = () => {
-      lien.removeAttribute('href');
-      lien.setAttribute('aria-disabled', 'true');
-      lien.classList.add('lcdp-aboreza-catalogue__privileges--ajoutes');
-    };
-    if (optionsChoisies.has(formule)) desactiver();
-    lien.addEventListener('click', async evenement => {
-      evenement.preventDefault();
-      evenement.stopPropagation();
-      if (optionsChoisies.has(formule) || lien.dataset.occupe === '1') return;
-      lien.dataset.occupe = '1';
-      try {
-        const donnees = await api('/options?formule=' + encodeURIComponent(formule));
-        const resultat = await bridge()?.choisirPrivileges?.({ options: donnees.options || [] });
-        if (resultat === 'plus_tard') { poursuivre(); return; }
-        if (!Array.isArray(resultat) || !resultat.length) return;
-        const confirmation = await bridge()?.confirmerPrivileges?.();
-        if (confirmation === 'ne_pas_ajouter') { poursuivre(); return; }
-        if (confirmation !== 'ajouter') return;
-        optionsChoisies.set(formule, resultat);
-        desactiver();
-        await bridge()?.informer?.('Les privilèges sont ajoutés.', {
-          titre: 'Information', libelleBouton: 'Fermer'
-        });
-      } catch (erreur) {
-        await retourCommande(erreur,'Impossible de préparer les privilèges.');
-      } finally {
-        delete lien.dataset.occupe;
-      }
+  // Une extension n'est pas une validation de la formule ni de l'étape.
+  async function ajouterPrivilegesAbonnement(formule) {
+    if (optionsChoisies.has(formule)) return;
+    const donnees = await api('/options?formule=' + encodeURIComponent(formule));
+    const resultat = await bridge()?.choisirPrivileges?.({ options: donnees.options || [] });
+    if (!Array.isArray(resultat) || !resultat.length) return;
+    const confirmation = await bridge()?.confirmerPrivileges?.();
+    if (confirmation !== 'ajouter') return;
+    optionsChoisies.set(formule, resultat);
+    await bridge()?.informer?.('Les privilèges sont ajoutés.', {
+      titre: 'Information', libelleBouton: 'Fermer'
     });
-    return lien;
+  }
+  async function ouvrirDetailCatalogue(offre, declencheur) {
+    afficherAttenteFormules('Chargement du détail de l’abonnement');
+    try {
+      const formule = offre.formule;
+      // Le catalogue de commande nomme 12M le tarif annuel 1A.
+      const code = formule === '12M' ? '1A' : formule;
+      const [o, reponse] = await Promise.all([
+        lireOffreDetailAbonnement(code),
+        api('/privileges?formule=' + encodeURIComponent(formule))
+      ]);
+      if (!reponse.privileges) throw Error('Les privilèges de cet abonnement ne sont pas encore configurés.');
+      const ech = Number(reponse.privileges.ech);
+      const detail = Number.isInteger(ech) && ech > 0
+        ? 'Payable en ' + ech + (ech === 1 ? ' échéance' : ' échéances')
+        : 'Échéances non renseignées';
+      const duree = formule === '12M' ? '12 mois' : nomFormule(formule);
+      let debut = 'Démarrage à choisir à l’étape suivante';
+      if (formule === '1J' && offre.dateMin && offre.dateMax) {
+        debut = offre.dateMin === offre.dateMax
+          ? 'Démarrage le ' + dateLibelle(offre.dateMin)
+          : 'Démarrage du ' + dateLibelle(offre.dateMin) + ' au ' + dateLibelle(offre.dateMax);
+      } else if (Array.isArray(offre.debuts) && offre.debuts.length) {
+        debut = 'Début possible : ' + offre.debuts.map(dateLibelle).join(' · ');
+      }
+      return await ouvrirCardDetailAbonnement(o, declencheur, {code,duree,debut,detail,avecSouscription:false},
+        {formuleAjout:formule,pret:masquerAttenteFormules});
+    } finally {
+      masquerAttenteFormules();
+    }
   }
   async function choisirFormuleCatalogue(offres, formuleSouhaitee = null) {
     return modalComposant('dialogue', 'Nouvel abonnement', (objet, finir) => {
@@ -468,6 +483,24 @@
       continuer.classList.add('lcdp-aboreza-catalogue__continuer');
       continuer.disabled = true;
       let selection = null;
+      let actionCatalogueEnCours = false;
+      async function executerActionCatalogue(declencheur, action) {
+        if (actionCatalogueEnCours) return;
+        actionCatalogueEnCours = true;
+        const inertInitial = workflow?.inert;
+        if (workflow) workflow.inert = true;
+        try {
+          await action();
+        } catch (erreur) {
+          await retourCommande(erreur, 'Impossible de consulter le détail ou de préparer les privilèges.');
+        } finally {
+          if (workflow) workflow.inert = inertInitial;
+          actionCatalogueEnCours = false;
+          if (declencheur.isConnected) {
+            (declencheur.hasAttribute('href') ? declencheur : continuer).focus({preventScroll:true});
+          }
+        }
+      }
 
       const disponibles = offres.filter(offre => offre.disponible !== false);
       const indisponibles = offres.filter(offre => offre.disponible === false);
@@ -505,7 +538,21 @@
           contenu.append(ligne);
           contenu.append(elem('span', 'lcdp-aboreza-catalogue__description', 'Abonnement compatible avec votre planning.'));
           const liensPrivileges = elem('span', 'lcdp-aboreza-catalogue__liens-privileges');
-          liensPrivileges.append(lienPrivilegesAbonnement(offre.formule), lienAjouterPrivileges(offre.formule, () => finir(offre.formule)));
+          const ajouter = async () => {
+            try { await ajouterPrivilegesAbonnement(offre.formule); }
+            finally { actualiserLienAjoutPrivileges(lienAjout, offre.formule); }
+          };
+          const lienAjout = lienAjouterPrivileges(offre.formule, lien => executerActionCatalogue(lien, ajouter));
+          const lienDetail = elem('a', 'lcdp-aboreza-catalogue__privileges', 'Voir le détail');
+          lienDetail.href = '#';
+          lienDetail.addEventListener('click', evenement => {
+            evenement.preventDefault();
+            evenement.stopPropagation();
+            executerActionCatalogue(lienDetail, async () => {
+              if (await ouvrirDetailCatalogue(offre, lienDetail) === 'ajouter') await ajouter();
+            });
+          });
+          liensPrivileges.append(lienDetail, lienAjout);
           contenu.append(liensPrivileges);
           const indicateur = elem('span', 'lcdp-aboreza-catalogue__indicateur');
           indicateur.setAttribute('aria-hidden', 'true');
@@ -516,7 +563,7 @@
             continuer.disabled = false;
           });
           option.addEventListener('click', evenement => {
-            if (evenement.target.closest('a')) return;
+            if (actionCatalogueEnCours || evenement.target.closest('a')) return;
             radio.checked = true;
             radio.dispatchEvent(new Event('change', { bubbles: true }));
           });
@@ -528,7 +575,7 @@
 
       // Valider la formule disponible avant de présenter les offres non sélectionnables.
       continuer.addEventListener('click', () => {
-        if (!selection) return;
+        if (!selection || actionCatalogueEnCours) return;
         afficherAttenteFormules('Préparation de l’étape suivante…');
         finir(selection);
       });
@@ -1009,33 +1056,36 @@
   }
 
   // Même grille commerciale que le tableau des abonnements, limitée au pivot 1A.
-  async function ouvrirDetailBienfaiteur(offre, declencheur, pret=()=>{}){
+  async function lireOffreDetailAbonnement(code) {
+    // Catalogue public : même requête sans cookies que le tableau des abonnements.
+    const reponse=await fetch(ENDPOINT+'/offres-abonnements',{
+      credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(15000),
+      headers:{Accept:'application/json'}
+    });
+    const data=await reponse.json();
+    if(!reponse.ok||data?.ok!==true||!Array.isArray(data.offres))throw Error('Offres indisponibles.');
+    const o=data.offres.find(o=>o.groupeabo===code);
+    if(!o)throw Error('Le détail de cette offre est indisponible.');
+    return o;
+  }
+  // Même card et même dialogue pour le catalogue de commande et le bienfaiteur.
+  async function ouvrirCardDetailAbonnement(o, declencheur, parametres, {formuleAjout=null,pret=()=>{}}={}) {
     const workflow=declencheur.closest('[data-lcdp-box-workflow-commande]');
     const inertInitial=workflow?.inert;
     let dialogue,enveloppe;
     try{
-      // Catalogue public : même requête sans cookies que le tableau des abonnements.
-      const reponse=await fetch(ENDPOINT+'/offres-abonnements',{
-        credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(15000),
-        headers:{Accept:'application/json'}
-      });
-      const data=await reponse.json();
-      if(!reponse.ok||data?.ok!==true||!Array.isArray(data.offres))throw Error('Offres indisponibles.');
-      const o=data.offres?.find(o=>o.groupeabo===offre.codeTarif);
-      if(!o||o.nomabo.toUpperCase()!==offre.nomTarif.toUpperCase()||centimesBienfaiteur(o.prixabottc)!==offre.prix)throw Error('Le détail de cette offre est indisponible.');
       dialogue=await lireObjet('/HTMLBASE/02-dialogue-reference-information.html','[data-lcdp-dialogue-reference="information"]');
       const titre=dialogue.querySelector('[data-lcdp-dialogue-titre]');
       const message=dialogue.querySelector('[data-lcdp-dialogue-message]');
       const fermer=dialogue.querySelector('[data-lcdp-dialogue-action="compris"]');
-      if(!titre||!message||!fermer)throw Error('Dialogue INFORMATION incomplet.');
+      const carteDialogue=dialogue.querySelector('.lcdp-dialogue-ref__card');
+      if(!titre||!message||!fermer||!carteDialogue)throw Error('Dialogue INFORMATION incomplet.');
       dialogue.dataset.lcdpDialogueContext='conteneur';
       dialogue.classList.add('lcdp-offre-abonnement__dialogue');
       dialogue.removeAttribute('aria-describedby');
       dialogue.querySelector('.lcdp-dialogue-ref__icone')?.remove();
       titre.textContent='Détail de votre abonnement';
-      const ligne=await window.LCDP_creerCardAboStandardDetail(o,{
-        code:offre.codeTarif,duree:offre.duree+' mois',debut:periodeBienfaiteur(offre),detail:'Paiement en 1X',avecSouscription:false
-      });
+      const ligne=await window.LCDP_creerCardAboStandardDetail(o,parametres);
       const contenu=elem('div','lcdp-offre-abonnement');
       const note=elem('p','lcdp-box-formulaire__note lcdp-box-formulaire__note--after-control');
       note.append('* Les extensions d’invitation sont commandées séparément si besoin.');
@@ -1044,22 +1094,50 @@
       fermer.closest('.lcdp-dialogue-ref__actions')?.remove();
       const croix=elem('button','lcdp-box-dialogue-bouton__close','×');
       croix.type='button';croix.setAttribute('aria-label','Fermer');
-      dialogue.querySelector('.lcdp-dialogue-ref__card').append(croix);
+      carteDialogue.append(croix);
       const hote=document.getElementById('lcdp-planifier-dialogues-slot');
       if(!hote)throw Error('Emplacement de dialogue indisponible.');
       if(workflow)workflow.inert=true;
-      pret();
-      await new Promise(resolve=>{
-        const clore=()=>{dialogue.removeEventListener('keydown',clavier);resolve();};
-        const clavier=e=>{if(e.key==='Escape'){e.preventDefault();clore();}else if(e.key==='Tab'){e.preventDefault();croix.focus();}};
-        croix.addEventListener('click',clore,{once:true});
+      return await new Promise(resolve=>{
+        let clos=false;
+        const clore=(action=null)=>{
+          if(clos)return;
+          clos=true;
+          dialogue.removeEventListener('keydown',clavier);
+          resolve(action);
+        };
+        let lienAjout=null;
+        if(formuleAjout){
+          lienAjout=lienAjouterPrivileges(formuleAjout,()=>clore('ajouter'));
+          ligne.querySelector('.lcdp-offre-abonnement__privileges').append(lienAjout);
+        }
+        const clavier=e=>{
+          if(e.key==='Escape'){e.preventDefault();e.stopPropagation();clore();}
+          else if(e.key==='Tab'){
+            e.preventDefault();
+            const cibles=[lienAjout,croix].filter(c=>c&&(c===croix||c.hasAttribute('href')));
+            const index=cibles.indexOf(document.activeElement);
+            cibles[index<0?(e.shiftKey?cibles.length-1:0):(index+(e.shiftKey?-1:1)+cibles.length)%cibles.length].focus();
+          }
+        };
+        croix.addEventListener('click',()=>clore(),{once:true});
         dialogue.addEventListener('keydown',clavier);
         dialogue.addEventListener('click',e=>{if(e.target===dialogue)clore();});
         enveloppe=elem('div');
-        enveloppe.append(dialogue);hote.append(enveloppe);dialogue.tabIndex=-1;dialogue.focus({preventScroll:true});
+        enveloppe.append(dialogue);hote.append(enveloppe);
+        dialogue.tabIndex=-1;dialogue.focus({preventScroll:true});
+        pret();
       });
+    }finally{dialogue?.remove();enveloppe?.remove();if(workflow)workflow.inert=inertInitial;}
+  }
+  async function ouvrirDetailBienfaiteur(offre, declencheur, pret=()=>{}) {
+    try {
+      const o=await lireOffreDetailAbonnement(offre.codeTarif);
+      if(o.nomabo.toUpperCase()!==offre.nomTarif.toUpperCase()||centimesBienfaiteur(o.prixabottc)!==offre.prix)throw Error('Le détail de cette offre est indisponible.');
+      await ouvrirCardDetailAbonnement(o, declencheur, {
+        code:offre.codeTarif,duree:offre.duree+' mois',debut:periodeBienfaiteur(offre),detail:'Paiement en 1X',avecSouscription:false
+      }, {pret});
     }catch(e){pret();await retourCommande(e,'Détail de votre abonnement indisponible.');}
-    finally{dialogue?.remove();enveloppe?.remove();if(workflow)workflow.inert=inertInitial;}
   }
   // Branche bienfaiteur : deux étapes, commande et règlement unique.
   // Les tarifs et la compatibilité sont lus dans les services existants.
