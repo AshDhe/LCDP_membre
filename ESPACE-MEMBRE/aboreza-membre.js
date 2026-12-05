@@ -13,6 +13,7 @@
   const optionsChoisies = new Map();
   let occupe = false;
   let bandeau = null;
+  let carteAbonnement = null;
   let attenteFormules = null;
   let tunnelOuvert = false;
   let vueEtapes = null;
@@ -1000,8 +1001,18 @@
   function miseAJourBandeau() {
     const hote = bridge()?.hoteBandeau?.();
     if (!hote) return;
-    if (!courant) { bandeau?.remove(); bandeau = null; return; }
+    if (!courant) {
+      bandeau?.remove(); carteAbonnement?.remove();
+      bandeau = null; carteAbonnement = null;
+      return;
+    }
     const carte = creerCarteSuivi(courant);
+    carte.classList.add('lcdp-aboreza-suivi--progression');
+    const resume = carte.querySelector('.lcdp-aboreza-suivi__details');
+    if (!resume) throw Error('Résumé abonnement indisponible.');
+    const abonnement = elem('section', 'lcdp-aboreza-suivi lcdp-aboreza-suivi--abonnement');
+    abonnement.setAttribute('aria-label', 'Abonnement');
+    abonnement.append(resume);
     // Le bon reste accessible après une erreur ou un retour depuis la commande.
     if (courant.complet && courant.statut === 'pret_paiement') {
       const commander = bouton('Commander', true);
@@ -1014,11 +1025,12 @@
       });
       carte.append(commander);
     }
-    if (!bandeau) bandeau = carte;
-    else bandeau.replaceChildren(...carte.children);
-    const fermeture = hote.querySelector('.lcdp-box-calendrier-mois__close');
-    if (fermeture) fermeture.after(bandeau);
-    else hote.prepend(bandeau);
+    bandeau?.remove(); carteAbonnement?.remove();
+    bandeau = carte;
+    carteAbonnement = abonnement;
+    const fermeture = hote.querySelector('.lcdp-box-calendrier-mois__close, .lcdp-box-calendrier-jour__close');
+    if (fermeture) fermeture.after(bandeau, carteAbonnement);
+    else hote.prepend(bandeau, carteAbonnement);
   }
   async function entrerDansCalendrier(p){
     // Le planning n'est nécessaire qu'à cette transition, pas à l'ouverture du catalogue.
@@ -2154,7 +2166,7 @@
     if(tunnelOuvert && vueEtapes?.workflow?.classList.contains('lcdp-aboreza-recapitulatif'))return false;
     return quitterTunnel();
   }
-  window.LCDP_ABOREZA={actif:()=>Boolean(courant),tunnelActif:()=>tunnelOuvert,panier:()=>courant,demarrer,quitter:quitterDepuisPlanning,selectionnerAcces,datePossible,accesDejaChoisi,marquerAccesProvisoires,afficherPrivilegesAbonnement};
+  window.LCDP_ABOREZA={actualiserBandeau: miseAJourBandeau,actif:()=>Boolean(courant),tunnelActif:()=>tunnelOuvert,panier:()=>courant,demarrer,quitter:quitterDepuisPlanning,selectionnerAcces,datePossible,accesDejaChoisi,marquerAccesProvisoires,afficherPrivilegesAbonnement};
   window.LCDP_ouvrirAboReza=demarrer;
 
   // Présentation de l'étape 2 : seul le texte défile. Le bouton PLANIFIER et
