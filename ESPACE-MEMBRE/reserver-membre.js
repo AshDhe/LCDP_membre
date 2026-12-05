@@ -9325,7 +9325,7 @@
     const types = ["duo",
       ...(autorisation === "coach" || autorisation === "famille-coach" ? ["coach"] : []),
       ...(autorisation === "famille" || autorisation === "famille-coach" ? ["famille"] : [])];
-    conteneur.append(" (" + types.map(type => type === "duo" ? "Duo" : type === "coach" ? "Coach" : "Famille").join(", ") + ")");
+    conteneur.append(" (" + types.map(type => type.toUpperCase()).join(", ") + ")");
     for (const type of types) {
       const picto = creerPictoAutorisationPlanifier(type);
       conteneur.append(" ", picto);
