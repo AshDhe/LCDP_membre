@@ -320,6 +320,35 @@
   let ouvertureExpressEnCours = false;
   // Un seul calendrier mensuel persistant pour tout le tunnel PLANIFIER.
   let selectionnerParcPlanningPrincipal = null;
+  let retourListePlanningVisuel = false;
+  let jourDirectPlanningVisuel = false;
+  let choixDatePlanningVisuelEnCours = false;
+  let scrollListePlanningVisuel = 0;
+  let entreePlanningVisuel = false;
+
+  function restaurerListePlanningVisuel() {
+    const vue = document.getElementById("lcdp-planifier-parcs-vue");
+    if (!navigationParcs || !vue) return false;
+    vue.hidden = false;
+    document.body.classList.add("lcdp-planifier-vue-parcs-active");
+    retourListePlanningVisuel = false;
+    jourDirectPlanningVisuel = false;
+    const scroller = document.querySelector(".lcdp-planifier-wrapper .lcdp-site-main");
+    scroller?.scrollTo?.(0, scrollListePlanningVisuel);
+    return true;
+  }
+
+  function dateDecaleePlanningVisuel(dateIso, delta) {
+    const date = new Date(dateIso + "T12:00:00Z");
+    date.setUTCDate(date.getUTCDate() + delta);
+    return date.toISOString().slice(0, 10);
+  }
+
+  function dateConsultablePlanningVisuel(dateIso, droits) {
+    return dateIso >= dateAujourdhuiIso() &&
+      /^\d{4}-\d{2}$/.test(String(droits?.moisMaximum || "")) &&
+      dateIso.slice(0, 7) <= droits.moisMaximum;
+  }
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", initialiserPage);
@@ -494,7 +523,12 @@
         observerEntree = new MutationObserver(verifierEcran);
         observerEntree.observe(document.querySelector(".lcdp-planifier-wrapper"),{childList:true,subtree:true,attributes:true,attributeFilter:["hidden"]});
         verifierEcran();
-      } else masquerAttenteInitialePlanifier();
+      } else {
+        // L'entrée visuelle ordinaire présente les parcs, pas la grille vierge.
+        entreePlanningVisuel = !urlEntree.search && !contexteRetourCommandePlanning && !lireReprisePlanifier();
+        if (entreePlanningVisuel) await ouvrirFiltreParcPlanifier();
+        masquerAttenteInitialePlanifier();
+      }
       // Ouverture directe du catalogue ABO-RÉZA depuis un droit membre vérifié.
       // La vue COMMANDE alterne avec PLANNING dans le wrapper commun.
       const urlOuverture = urlEntree;
@@ -899,7 +933,10 @@
   }
 
   async function ouvrirFiltreParcPlanifier() {
-    if (filtreParcOuvert) return;
+    if (filtreParcOuvert) {
+      if (retourListePlanningVisuel && !window.LCDP_ABOREZA?.actif()) restaurerListePlanningVisuel();
+      return;
+    }
     filtreParcOuvert = true;
     const vueParcs = document.getElementById("lcdp-planifier-parcs-vue");
     const calendrier = document.getElementById("lcdp-planifier-calendrier-slot");
@@ -957,7 +994,7 @@
       zoneDiaporama.className = "lcdp-planifier-parcs-diaporama";
       zoneDiaporama.hidden = true;
       content.appendChild(zoneDiaporama);
-      navigationParcs = { zoneCarte, zoneDiaporama, carte, liste, mode: "diaporama", active: false, numero: 0, controleur: null };
+      navigationParcs = { zoneCarte, zoneDiaporama, carte, liste, mode: entreePlanningVisuel && !resultatsAlerteActifs ? "liste" : "diaporama", active: false, numero: 0, controleur: null };
       actualiserVueParcs();
       let ferme = false;
       const fermer = () => {
@@ -975,6 +1012,8 @@
         document.body.classList.remove("lcdp-planifier-vue-parcs-active");
         filtreParcOuvert = false;
         choixParcDuoActif = false;
+        retourListePlanningVisuel = false;
+        jourDirectPlanningVisuel = false;
       };
       navigationParcs.fermer = fermer;
       close.addEventListener("click", ()=>{
@@ -982,10 +1021,13 @@
           if(resultatsExpressActifs)window.LCDP_alerteNavigation?.fermerExpress?.();
           resultatsExpressActifs=null;resultatsAlerteActifs=null;
           window.location.assign(construireUrlMembre("/ESPACE-MEMBRE/accueil-membre.html"));
-        }else fermer();
+        } else if (entreePlanningVisuel && !window.LCDP_ABOREZA?.actif()) {
+          fermer();
+          window.location.assign(construireUrlMembre("/ESPACE-MEMBRE/accueil-membre.html"));
+        } else fermer();
       });
       dialogue.addEventListener("click", event => {
-        if(event.target===dialogue && !resultatsAlerteActifs)fermer();
+        if(event.target===dialogue && !resultatsAlerteActifs)close.click();
       });
       if (!parcInitialise) {
         parcInitialise = true;
@@ -1953,7 +1995,7 @@
     };
 
     // Seule cette fonction change le parc du calendrier permanent.
-    selectionnerParcPlanningPrincipal = async (parc) => {
+    selectionnerParcPlanningPrincipal = async (parc, options = {}) => {
       if (!parc) throw new Error("Parc introuvable.");
       if (estParcProjet(parc)) {
         await informerParcProjet();
@@ -1984,9 +2026,18 @@
             etat.mois=mo;
           }
         }
-        const demande = { parc, annee: etat.annee, mois: etat.mois };
+        const dateVisuelle = options.dateVisuelle;
+        if (dateVisuelle && !dateConsultablePlanningVisuel(dateVisuelle, droits)) {
+          await afficherLimiteConsultationPlanning(droits, dateVisuelle.slice(0, 7));
+          return false;
+        }
+        const demande = dateVisuelle
+          ? { parc, annee: Number(dateVisuelle.slice(0, 4)), mois: Number(dateVisuelle.slice(5, 7)) }
+          : { parc, annee: etat.annee, mois: etat.mois };
         const donnees = await chargerPlanningParcMoisLecture(demande);
-        if (generationSelection !== generationPlanning) return;
+        if (generationSelection !== generationPlanning) return false;
+        etat.annee = demande.annee;
+        etat.mois = demande.mois;
         parcSelectionne = parc;
         droitsParc = droits;
         etatPage.droitsPlanningParcActifs = droits;
@@ -2001,10 +2052,17 @@
           const vue=document.getElementById("lcdp-planifier-parcs-vue");
           if(vue)vue.hidden=true;
           document.body.classList.remove("lcdp-planifier-vue-parcs-active");
-        }else{
+        } else if (options.conserverListe && navigationParcs) {
+          retourListePlanningVisuel = true;
+          scrollListePlanningVisuel = document.querySelector(".lcdp-planifier-wrapper .lcdp-site-main")?.scrollTop || 0;
+          const vue = document.getElementById("lcdp-planifier-parcs-vue");
+          if (vue) vue.hidden = true;
+          document.body.classList.remove("lcdp-planifier-vue-parcs-active");
+        } else {
           navigationParcs?.fermer?.();
         }
         fermerShiftDetailParc();
+        return true;
       } finally {
         terminerAttente();
       }
@@ -2209,6 +2267,7 @@
         }
         return;
       }
+      if (retourListePlanningVisuel && restaurerListePlanningVisuel()) return;
       if (parcSelectionne) {
         // Fermer la VUE Parc sans quitter PLANIFIER : calendrier général conservé,
         // même mois, mêmes filtres et réservations membre en mémoire.
@@ -4632,7 +4691,10 @@
         return;
       }
       if(resultatsExpressActifs)await ouvrirJourResultatExpress(parc);
-      else await ouvrirPlanningMoisParc(parc);
+      else if (navigationParcs && !resultatsAlerteActifs && !choixParcDuoActif &&
+           !preparationAbonnementPlanifier && !window.LCDP_ABOREZA?.actif() && !modeCoachPlanifierActif) {
+         await ouvrirDialoguePlanningVisuel(parc);
+       } else await ouvrirPlanningMoisParc(parc);
       return;
     }
 
@@ -5149,6 +5211,53 @@
     }finally{
       ouvertureExpressEnCours=false;
       document.body.classList.remove("lcdp-express-ouverture-jour");
+    }
+  }
+
+  async function ouvrirDialoguePlanningVisuel(parc) {
+    if (choixDatePlanningVisuelEnCours) return;
+    choixDatePlanningVisuelEnCours = true;
+    try {
+      const aujourdHui = dateAujourdhuiIso();
+      const droits = await chargerDroitsPlanningParcMembre(parc);
+      const formatJour = new Intl.DateTimeFormat("fr-FR", { weekday: "long", timeZone: "Europe/Paris" });
+      const boutons = Array.from({ length: 6 }, (_, index) => {
+        const dateIso = dateDecaleePlanningVisuel(aujourdHui, index);
+        const nom = formatJour.format(new Date(dateIso + "T12:00:00Z"));
+        return {
+          label: ["Aujourd’hui", "Demain", "Après-demain"][index] || nom.charAt(0).toUpperCase() + nom.slice(1),
+          valeur: dateIso,
+          disabled: !dateConsultablePlanningVisuel(dateIso, droits)
+        };
+      });
+      boutons.push({ label: "Autre date", valeur: "autre", style: "lcdp-button-secondary" });
+      const choix = await ouvrirDialogueBoutonsSuperpose({
+        titre: "Planning",
+        texte: nomParcAvecDepartementPlanifier(parc),
+        boutons
+      });
+      if (!choix) return;
+      const selection = await selectionnerParcPlanningPrincipal(parc, {
+        dateVisuelle: choix === "autre" ? dateAujourdhuiIso() : choix,
+        conserverListe: true
+      });
+      if (!selection || choix === "autre") return;
+      const card = [...document.querySelectorAll("#lcdp-planifier-calendrier-slot [data-lcdp-card-jour-mois]")]
+        .find(element => element.dataset.date === choix);
+      jourDirectPlanningVisuel = true;
+      if (!card || card.disabled) {
+        restaurerListePlanningVisuel();
+        await afficherAlerteSuperposee("Cette journée n’est pas accessible.");
+        return;
+      }
+      await gererClicDocument({ target: card, preventDefault() {} });
+      if (document.getElementById("lcdp-planifier-jour-overlay-slot")?.hidden &&
+          !window.LCDP_ABOREZA?.actif()) restaurerListePlanningVisuel();
+    } catch (error) {
+      if (retourListePlanningVisuel && !window.LCDP_ABOREZA?.actif()) restaurerListePlanningVisuel();
+      await afficherAlerteSuperposee(error.message || "Impossible d’afficher le planning du parc.");
+    } finally {
+      choixDatePlanningVisuelEnCours = false;
     }
   }
 
@@ -5986,6 +6095,8 @@
     }
     document.body.classList.remove("lcdp-planifier-vue-jour-active");
     if(retourExpress)retournerResultatsExpress();
+    else if (jourDirectPlanningVisuel && !window.LCDP_ABOREZA?.actif() &&
+        !preparationAbonnementPlanifier) restaurerListePlanningVisuel();
   }
 
   async function ouvrirCalendrierJourParc(contexte) {
@@ -6093,6 +6204,63 @@
     // Sous le parc : consigne, puis date bien visible.
     titre.after(meta);
     meta.appendChild(date);
+    // Même navigation que la grille mensuelle, sans nouvel objet calendrier.
+    if (retourListePlanningVisuel && !modeAboReza && !modeCoachPlanifierActif) {
+      const navigation = document.createElement("span");
+      navigation.className = "lcdp-box-calendrier-mois__navigation";
+      const boutonJour = (delta, label) => {
+        const bouton = document.createElement("button");
+        bouton.type = "button";
+        bouton.className = "lcdp-box-calendrier-mois__nav-button";
+        bouton.textContent = delta < 0 ? "←" : "→";
+        bouton.setAttribute("aria-label", label);
+        return bouton;
+      };
+      const precedent = boutonJour(-1, "Jour précédent");
+      const suivant = boutonJour(1, "Jour suivant");
+      navigation.append(precedent, date, suivant);
+      meta.appendChild(navigation);
+      let changementEnCours = false;
+      const actualiserFleches = () => {
+        precedent.disabled = changementEnCours || !dateConsultablePlanningVisuel(dateDecaleePlanningVisuel(contexte.dateIso, -1), etatPage.droitsPlanningParcActifs);
+        suivant.disabled = changementEnCours || !dateConsultablePlanningVisuel(dateDecaleePlanningVisuel(contexte.dateIso, 1), etatPage.droitsPlanningParcActifs);
+      };
+      const changerJour = async delta => {
+        if (changementEnCours) return;
+        const cible = dateDecaleePlanningVisuel(contexte.dateIso, delta);
+        const droits = etatPage.droitsPlanningParcActifs;
+        if (!dateConsultablePlanningVisuel(cible, droits)) return;
+        changementEnCours = true;
+        actualiserFleches();
+        try {
+          // Les droits et le panier restent vérifiés comme au clic mensuel.
+          if (await window.LCDP_ABOREZA?.reprendrePanierAuClicJour?.()) return;
+          if (membreSansDaValidee() || !jourCouvertParAbonnementPayePlanifier(cible)) {
+            await afficherDialogueAbonnementPlanning("jour", droits, { dateIso: cible });
+            return;
+          }
+          if (await verifierComptePourCommande() !== "autorise") return;
+          const planning = await chargerPlanningParcMoisLecture({
+            parc: contexte.parc, annee: Number(cible.slice(0, 4)), mois: Number(cible.slice(5, 7))
+          });
+          if (!calendrier.isConnected || slot.hidden) return;
+          const planningJour = planning.find(jour => String(jour.date || "") === cible);
+          if (!planningJour) throw new Error("Planning indisponible pour cette date.");
+          contexte = { ...contexte, dateIso: cible, planningJour };
+          date.textContent = "Pour le " + formaterDateFr(cible);
+          remplirGrilleHoraires(grille, message, contexte);
+          actualiserFiltreHoraires();
+        } catch (erreur) {
+          if (calendrier.isConnected) await afficherAlerteSuperposee(erreur.message || "Impossible d’afficher cette journée.");
+        } finally {
+          changementEnCours = false;
+          actualiserFleches();
+        }
+      };
+      precedent.addEventListener("click", () => void changerJour(-1));
+      suivant.addEventListener("click", () => void changerJour(1));
+      actualiserFleches();
+    }
     if (modeAboReza) {
       // Conserver l'adoption ABO-RÉZA et sa validation métier existantes.
       if (window.LCDP_ABOREZA_UI?.adopterChoixHoraire?.(calendrier)) {
