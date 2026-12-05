@@ -13,20 +13,6 @@
     return String(CONFIG_PAGE[moderne]||CONFIG_PAGE[legacy]||CONFIG_PAGE[courte]||
       (typeof CONFIG_PAGE.apiUrl==="function"?CONFIG_PAGE.apiUrl(worker):"")).replace(/\/+$/,"");
   };
-  const afficherInformationLimite=async (message,onFermer)=>{
-    const slot=document.getElementById("lcdp-lightbox-slot");
-    const fragment=await chargerFragmentObjet("/HTMLBASE/02-dialogue-reference-information.html");
-    slot.replaceChildren(fragment);
-    const dlg=slot.querySelector('[data-lcdp-dialogue-reference="information"]');
-    dlg.querySelector("[data-lcdp-dialogue-titre]").textContent="RECHERCHE ENREGISTRÉE";
-    dlg.querySelector("[data-lcdp-dialogue-message]").textContent=message;
-    const action=dlg.querySelector('[data-lcdp-dialogue-action="compris"]');
-    action.textContent="Voir MON COMPTE";
-    await new Promise(resolve=>action.addEventListener("click",resolve,{once:true}));
-    slot.replaceChildren();
-    if(typeof onFermer==="function")onFermer();
-    else window.location.assign((window.LCDP_urlMembre||CONFIG_PAGE.membreUrl)("/ESPACE-MEMBRE/mes-informations.html"));
-  };
   const afficherAlerte=async (message, titreDialogue="RECHERCHE ENREGISTRÉE")=>{
     const slot=document.getElementById("lcdp-lightbox-slot");
     const fragment=await chargerFragmentObjet("/HTMLBASE/02-dialogue-reference-information.html");
@@ -41,6 +27,19 @@
     });
   };
   async function ouvrirFormulaireAlertePlanning(options={}) {
+    const controle=await window.LCDP_chargerControleOuverture();
+    const idalerte=options.idalerte??options.alerte?.idalerte??null;
+    const fonctionnalite=options.express?"commande":idalerte!==null?"recherche-modification":"recherche-nouvelle";
+    return controle.ouvrir({
+      fonctionnalite,idalerte,origine:options.origine||"accueil-membre",onAffiche:options.onAffiche,
+      afficher:async({etat,data,onAffiche,signal})=>{
+        if(signal.aborted)return false;
+        const alerte=idalerte!==null?data.alertes.find(a=>String(a.idalerte)===String(idalerte)):null;
+        await monterFormulaireAlertePlanning({...options,alerte,permanent:controle.estPermanent(etat),onAffiche,signal});
+      }
+    });
+  }
+  async function monterFormulaireAlertePlanning(options={}) {
     // Même grille de filtre que MES ACCÈS ; composants Diginum et calendrier
     // identiques à ceux utilisés dans PLANIFIER, sans navigateur de dates natif.
     const slot=document.getElementById("lcdp-lightbox-slot");
@@ -49,19 +48,6 @@
     const source=express?null:(options.alerte||null);
     // Le contrôle du quota et le montage précèdent l’affichage.
     const endpoint=String(CONFIG_PAGE.workerAlertePlanifierUrl||CONFIG_PAGE.WORKER_ALERTE_PLANIFIER_URL||"").replace(/\/+$/,"");
-    if(!source&&!express){
-      if(!endpoint)throw new Error("Le Worker RECHERCHE ENREGISTRÉE n'est pas configuré.");
-      const response=await fetch(endpoint+"/alertes",{method:"GET",credentials:"include",cache:"no-store",headers:{"Accept":"application/json"}});
-      const data=await response.json().catch(()=>null);
-      if(!response.ok||data?.ok!==true)throw new Error(data?.message||"Vérification des alertes indisponible.");
-      // Le contrôle côté Worker reste obligatoire : cette vérification UX ne le remplace pas.
-      const controle=await window.LCDP_chargerControleCommande();
-      const refus=controle.refusQuotaRecherche(data.alertes,options.permanent===true);
-      if(refus){
-        await afficherInformationLimite(refus.message,options.onFermer);
-        return;
-      }
-    }
     const fragment=await chargerFragmentObjet("/HTMLBASE/02-dialogue-bouton.html");
     const preparation=document.createElement("div");
     preparation.appendChild(fragment);
@@ -421,7 +407,9 @@
         enregistrer.disabled=false;
       }
     },{signal:controller.signal});
+    if(options.signal?.aborted)return false;
     slot.replaceChildren(dialogue);
+    options.onAffiche?.();
   }
 
   window.LCDP_ouvrirFormulaireAlertePlanifier=ouvrirFormulaireAlertePlanning;

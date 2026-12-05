@@ -523,14 +523,11 @@
       bouton.addEventListener("click", async () => {
         if (actionAccueilEnCours) return;
         actionAccueilEnCours = true;
-        afficherAttenteNavigationAccueil();
 
         try {
           const issue = await gererBoutonAccueilMembre(bouton.dataset.lcdpMemberAction);
           // Ne pas afficher l'attente si l'accès a été refusé ou si un dialogue est ouvert.
-          if (issue !== "ouvert" && issue !== "non_connecte") {
-            masquerAttenteNavigationAccueil();
-          }
+          masquerAttenteNavigationAccueil();
         } catch (error) {
           masquerAttenteNavigationAccueil();
           console.error(error);
@@ -584,11 +581,19 @@
   // PLANIFIER : choix d'action avant l'ouverture du planning existant.
   async function gererBoutonAccueilMembre(action) {
     if (action === "planifier") {
-      masquerAttenteNavigationAccueil();
-      const permanent = etatMembre.abonne === true &&
-        etatMembre.abonnementSuspendu !== true &&
-        ["1A", "11M", "10M"].includes(String(etatMembre.typeabo || "").trim().toUpperCase());
-      const choix = await ouvrirChoixPlanifier(permanent);
+      const controle=await window.LCDP_chargerControleOuverture();
+      let permanent=false,promesseChoix=null;
+      const resultat=await controle.ouvrir({
+        fonctionnalite:"planifier",origine:"accueil-membre",retourSessionInactive:true,
+        afficher:async({etat,signal,onAffiche})=>{
+          permanent=etat.abonne===true&&controle.estPermanent(etat)&&!controle.refusFonctionnalite(etat,"planifier-ia");
+          promesseChoix=ouvrirChoixPlanifier(permanent,onAffiche,signal);
+          await promesseChoix;
+        }
+      });
+      if(resultat==="non_connecte"){redirigerConnexionMembre("inactive");return resultat;}
+      if(resultat!=="autorise"||!promesseChoix)return resultat==="navigation_sortie"?"ouvert":"refuse";
+      const choix=await promesseChoix;
       if (!choix) return "annule";
       if (choix === "express") {
         try {
@@ -611,17 +616,16 @@
       if (choix === "ia") {
         if (!permanent) return "refuse";
         // Le contrôle serveur de session et de suspension reste celui de PLANIFIER.
-        const issue = await window.LCDP_AccueilDroits.executer("planifier", { planifierMode: "ia",onAffiche:masquerAttenteNavigationAccueil });
+        const issue = await window.LCDP_AccueilDroits.executer("planifier", { planifierMode: "ia" });
         if (issue === "non_connecte") redirigerConnexionMembre("inactive");
         // Le dialogue IA existant s'ouvre dans le tunnel PLANIFIER.
         if (issue === "ouvert") return issue;
         return issue;
       }
       action = "planifier";
-      afficherAttenteNavigationAccueil();
     }
     const issue = await window.LCDP_AccueilDroits.executer(action, {
-      onAffiche:masquerAttenteNavigationAccueil,
+      
       avantMaCle: preparerIdentiteNavigateurCle,
       surNavigateurNonProprietaire: proposerTransfertNavigateur
     });
@@ -629,10 +633,11 @@
     return issue;
   }
 
-  async function ouvrirChoixPlanifier(permanent) {
+  async function ouvrirChoixPlanifier(permanent,onAffiche,signal) {
     const slot = document.getElementById("lcdp-lightbox-slot");
     if (!slot) throw new Error("Emplacement de lightbox introuvable.");
     const fragment = await chargerFragmentMembre("/ESPACE-MEMBRE/box-choix-planifier.html");
+    if(signal?.aborted)throw signal.reason;
     slot.replaceChildren(fragment);
     const dialogue = slot.querySelector("[data-lcdp-choix-planifier]");
     const fermerBouton = slot.querySelector("[data-lcdp-choix-fermer]");
@@ -675,6 +680,7 @@
           event.preventDefault(); premier.focus();
         }
       }, { signal: controle.signal });
+      onAffiche?.();
       const cibleFocus=fermerBouton.closest('[role="dialog"], [role="alertdialog"], .lcdp-boite-dialogue, .lcdp-dialogue-ref')||slot;cibleFocus.tabIndex=-1;cibleFocus.focus({preventScroll:true});
     });
   }

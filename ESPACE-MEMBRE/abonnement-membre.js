@@ -594,24 +594,15 @@
     bouton?.setAttribute("aria-busy", "true");
     let navigationLancee = false;
     try {
-      const controle=await window.LCDP_chargerControleCommande();
-      let situation;
-      const resultat=await controle.verifierOuverture({origine:"abonnement",attente:true,verificationComplementaire:async etat=>{
-        situation=await lireSituationDaSouscription();
-        return situation.type==="validee"?controle.refusFonctionnalite(etat,"abonnement"):null;
-      }});
-      if(resultat!=="autorise")return;
-      if (situation.type === "validee") {
-        const params = new URLSearchParams({mode:"aboreza",origine:"abonnement"});
-        if (CODES_OFFRES_AFFICHEES.includes(formuleSouhaitee)) {
-          params.set("origine","tabloabo");
-          params.set("formule",formuleSouhaitee);
-        }
-        window.location.assign(urlMembre("/ESPACE-MEMBRE/reserver-membre.html?"+params.toString()));
-        navigationLancee = true;
-        return;
+      const controle=await window.LCDP_chargerControleOuverture();
+      const params=new URLSearchParams({mode:"aboreza",origine:"abonnement"});
+      if(CODES_OFFRES_AFFICHEES.includes(formuleSouhaitee)){
+        params.set("origine","tabloabo");params.set("formule",formuleSouhaitee);
       }
-      await ouvrirInformationSouscription(situation);
+      const resultat=await controle.ouvrirDestination(urlMembre("/ESPACE-MEMBRE/reserver-membre.html?"+params.toString()),{
+        origine:"abonnement",fonctionnalite:"abonnement",verifierContexteDa:true
+      });
+      navigationLancee=["autorise","navigation_sortie"].includes(resultat);
     } catch (error) {
       console.error("Contrôle DA :", error);
     } finally {
@@ -635,7 +626,7 @@
     if(controleSouscriptionEnCours)return;
     controleSouscriptionEnCours=true;
     boutonBienfaiteur.setAttribute("aria-busy","true");
-    try{const controle=await window.LCDP_chargerControleCommande();await controle.ouvrirDestination(boutonBienfaiteur.href,{origine:"abonnement"});}
+    try{const controle=await window.LCDP_chargerControleOuverture();await controle.ouvrirDestination(boutonBienfaiteur.href,{origine:"abonnement"});}
     catch(error){console.error(error);await ouvrirInformationSouscription({type:"inconnu"});}
     finally{controleSouscriptionEnCours=false;boutonBienfaiteur.removeAttribute("aria-busy");}
   });

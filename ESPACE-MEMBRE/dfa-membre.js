@@ -13,7 +13,7 @@
     const params = new URLSearchParams(location.search);
     if (params.get("retour") === "verification" &&
         /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(params.get("iddfa") || "")) return true;
-    const controle = window.LCDP_controleCommande;
+    const controle = window.LCDP_controleOuverture;
     if (!controle) throw Error("Contrôle du compte indisponible.");
     const situation = controle.situation(await controle.lireIndex());
     if (situation === "actif") return true;

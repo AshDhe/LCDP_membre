@@ -696,7 +696,7 @@
     if (url.href === window.location.href) return;
     if(/\/(?:reserver-membre|planning-membre)\.html$/.test(url.pathname)){
       try{
-        const controle=await window.LCDP_chargerControleCommande();
+        const controle=await window.LCDP_chargerControleOuverture();
         await controle.ouvrirDestination(url.href,{origine:"menu",fonctionnalite:url.searchParams.get("mode")==="aboreza"&&url.searchParams.get("vue")!=="dfa"?"abonnement":undefined});
       }catch(error){await afficherAlerteBurger(error.message||"Contrôle indisponible.");}
       return;

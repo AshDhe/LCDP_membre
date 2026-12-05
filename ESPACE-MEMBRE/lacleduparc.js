@@ -71,10 +71,10 @@
       // Une visite déjà ouverte sur le navigateur maître relève de la reprise
       // du verrou métier, non de l'ouverture d'un nouvel accès.
       if (!repriseTelephoneMaitre) {
-        const controle = window.LCDP_controleCommande;
+        const controle = window.LCDP_controleOuverture;
         if (!controle?.verifierOuverture) throw Error("Contrôle du compte indisponible.");
         const resultat = await controle.verifierOuverture({
-          origine: "mon-compte", onAffiche: masquerAttenteInitiale
+          fonctionnalite:"ma-cle",defensifMaCle:true,origine: "mon-compte", onAffiche: masquerAttenteInitiale
         });
         if (resultat !== "autorise") {
           if (resultat !== "navigation_sortie") redirigerAccueil();

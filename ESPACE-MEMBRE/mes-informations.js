@@ -1200,7 +1200,7 @@
     ouvertureControleCompteEnCours=true;
     try{
       await window.LCDP_compteRessources?.controle;
-      const controle=await window.LCDP_chargerControleCommande();
+      const controle=await window.LCDP_chargerControleOuverture();
       await controle.ouvrirDestination(destination,{origine:"mon-compte",...options});
     }catch(error){await afficherAlerte(error?.message||"Impossible de vérifier les conditions d’ouverture.");}
     finally{ouvertureControleCompteEnCours=false;}
@@ -1211,15 +1211,9 @@
     url.searchParams.set("mode","recherche-enregistree");
     url.searchParams.set("origine","mon-compte");
     if(idalerte)url.searchParams.set("idalerte",String(idalerte));
-    return ouvrirDepuisCompte(url.href,{
+    return ouvrirDepuisCompte(url.href, {
       fonctionnalite:idalerte?"recherche-modification":"recherche-nouvelle",
-      verificationComplementaire:async etat=>{
-        const data=await apiAlertesCompte("/alertes");
-        if(!Array.isArray(data.alertes))throw Error("Vérification des recherches indisponible.");
-        if(idalerte && !data.alertes.some(item=>String(item.idalerte)===String(idalerte)))return {titre:"Recherche enregistrée",message:"Recherche enregistrée introuvable."};
-        const controle=window.LCDP_controleCommande;
-        return idalerte?null:controle.refusQuotaRecherche(data.alertes,controle.estPermanent(etat));
-      }
+      idalerte
     });
   }
 
@@ -1657,22 +1651,9 @@
       action.setAttribute("aria-busy", "true");
       try {
         await window.LCDP_compteRessources?.controle;
-        const controle=await window.LCDP_chargerControleCommande();
+        const controle=await window.LCDP_chargerControleOuverture();
         await controle.ouvrirDestination(construireUrlMembre("/ESPACE-MEMBRE/dfa-membre.html?origine=mon-compte&vue=versement"),{
-          origine:"mon-compte",
-          verificationComplementaire:async()=>{
-            const cfg=window.SITE_CONFIG||{};
-            const endpoint=String(cfg.workerDfaUrl||cfg.WORKER_DFA_URL||(typeof cfg.apiUrl==="function"?cfg.apiUrl("dfa-api"):"")).replace(/\/+$/,"");
-            if(!endpoint)throw Error("Le service DFA n’est pas configuré.");
-            const r=await fetch(endpoint+"/contexte",{credentials:"include",cache:"no-store",signal:AbortSignal.timeout(15000),headers:{Accept:"application/json"}});
-            const d=await r.json().catch(()=>null);
-            if(!r.ok||!d?.ok){
-              const message=String(d?.message||"Impossible de vérifier l’accès à la DFA.").replace(/Une DA validée est nécessaire/gi,"Un DA valide est nécessaire");
-              if(["DFA_DA_INVALIDE","DFA_IDENTITE_INCOMPLETE","DA_INVALIDE"].includes(d?.code))return {titre:"Information",message};
-              throw Error(message);
-            }
-            return null;
-          }
+          origine:"mon-compte",fonctionnalite:"dfa"
         });
       } catch (error) {
         await afficherAlerte(error?.message || "Impossible de vérifier l’accès à la DFA.");
@@ -2862,21 +2843,11 @@
     liste.replaceChildren();
     if(!Array.isArray(data.demandes)||!data.demandes.length) {
       afficherServiceVideAvecAction(liste,"Aucune demande enregistrée.","Faire une demande",async()=>{
-        if (!window.LCDP_controleDuoActif?.verifierOuverture) {
-          await chargerScriptMembreUneFois("/ESPACE-MEMBRE/duoactif-controle.js");
-        }
-        const controle = window.LCDP_controleDuoActif;
-        if (!controle?.verifierOuverture) throw new Error("Contrôle DUO ACTIF indisponible.");
-        try {
-          await window.LCDP_controleCommande.pendantVerification(()=>controle.verifierOuverture(() => apiDuoActifCompte()));
-        } catch (erreur) {
-          if (erreur.profil === "information") {
-            await afficherInformationMembre(erreur.message, "DUO ACTIF");
-            return;
-          }
-          throw erreur;
-        }
-        window.location.href=construireUrlMembre("/ESPACE-MEMBRE/reserver-membre.html");
+        const controle=await window.LCDP_chargerControleOuverture();
+        await controle.ouvrir({
+          fonctionnalite:"duo-actif",origine:"mon-compte",
+          destination:construireUrlMembre("/ESPACE-MEMBRE/reserver-membre.html?mode=duo-actif&origine=mon-compte")
+        });
       });
       return;
     }
@@ -4126,28 +4097,11 @@ function afficherResumePointsPassion(compte) {
     finally{parcours.fermer();}
   }
 
-  let demandeGeoEnCours=false;
   async function demanderMiseAJourGeolocalisation(){
-    if(demandeGeoEnCours)return;
-    demandeGeoEnCours=true;
     try{
-      const controle=window.LCDP_controleCommande;
-      if (!controle?.verifierOuverture) throw Error("Contrôle du compte indisponible.");
-      if (await controle.verifierOuverture({origine:"mon-compte",attente:true}) !== "autorise") return;
-      const confirmer=await ouvrirChoixSecurite(
-        "Cette opération vous déconnectera.",
-        {titre:"Mettre à jour votre autorisation de géolocalisation ?",libelleAnnuler:"Annuler",libelleConfirmer:"Modifier"}
-      );
-      if(confirmer){
-        const cfg=window.SITE_CONFIG||{};
-        const endpoint=String(cfg.workerDeconnexionMembreUrl||cfg.WORKER_DECONNEXION_MEMBRE_URL||cfg.W_DECONNEXION_URL||(typeof cfg.apiUrl==="function"?cfg.apiUrl("deconnexion-membre-api"):"https://deconnexion-membre-api.lacleduparc.fr")).replace(/\/+$/,"");
-        const reponse=await fetch(endpoint+"/deconnexion",{method:"POST",credentials:"include",cache:"no-store"});
-        const resultat=await reponse.json().catch(()=>null);
-        if(!reponse.ok||resultat?.success!==true)throw new Error(resultat?.message||"La déconnexion n’a pas été confirmée. Réessayez.");
-        location.assign(construireUrlPublic("/ESPACE-PUBLIC/preparer-acces-parc.html?mode=actualisation"));
-      }
+      const controle=await window.LCDP_chargerControleOuverture();
+      await controle.ouvrir({fonctionnalite:"geolocalisation",origine:"mon-compte"});
     }catch(e){await afficherAlerte(e.message||"La mise à jour est indisponible.");}
-    finally{demandeGeoEnCours=false;}
   }
 
   function libelleMajorite(statut) {
