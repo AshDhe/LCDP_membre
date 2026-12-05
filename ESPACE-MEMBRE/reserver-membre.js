@@ -1706,6 +1706,18 @@
     return mois >= 10 && mois <= 12 ? "1A" : mois === 1 ? "11M" : mois === 2 ? "10M" : null;
   }
 
+  function actualiserTitreFiltresPlanifier(titre, coach = false) {
+    if (!titre) return;
+    if (coach) {
+      titre.textContent = "FILTRE COACH (PRÉSENCE PARC)";
+      return;
+    }
+    const label = document.createElement("span");
+    label.className = "lcdp-ui-badge lcdp-ui-badge--green";
+    label.textContent = "Filtres invités accès parc";
+    titre.replaceChildren(label);
+  }
+
   function afficherModeCoachPlanifier() {
     const entete = document.querySelector("#lcdp-planifier-calendrier-slot .lcdp-planifier-entete-filtres");
     if (!entete) return;
@@ -1714,7 +1726,7 @@
     const filtreCoach = entete.querySelector("[data-lcdp-filtres-coach]");
     const informationCoach = entete.querySelector("[data-lcdp-information-coach]");
     const grille = document.querySelector("#lcdp-planifier-calendrier-slot [data-lcdp-calendrier-mois-grid]");
-    if (titre) titre.textContent = modeCoachPlanifierActif ? "FILTRE COACH (PRÉSENCE PARC)" : "FILTRE INVITÉS (ACCÈS PARC)";
+    actualiserTitreFiltresPlanifier(titre, modeCoachPlanifierActif);
     if (filtreInvites) {
       filtreInvites.hidden = modeCoachPlanifierActif;
     }
@@ -2044,7 +2056,7 @@
     contenuLegende.replaceChildren();
     const titreFiltres = document.createElement("span");
     titreFiltres.className = "lcdp-box-legende__titre";
-    titreFiltres.textContent = "FILTRE INVITÉS (ACCÈS PARC)";
+    actualiserTitreFiltresPlanifier(titreFiltres);
     contenuLegende.appendChild(titreFiltres);
     const ligneLegende = document.createElement("div");
     ligneLegende.className = "lcdp-box-legende__ligne";
@@ -6749,7 +6761,7 @@
     enteteJour.querySelector("[data-lcdp-filtres-coach]")?.remove();
     enteteJour.querySelector("[data-lcdp-information-coach]")?.remove();
     const titreFiltreJour = enteteJour.querySelector(".lcdp-planifier-legende-autorisations .lcdp-box-legende__titre");
-    if (titreFiltreJour) titreFiltreJour.textContent = "FILTRE INVITÉS (ACCÈS PARC)";
+    actualiserTitreFiltresPlanifier(titreFiltreJour);
     const filtresInvitesJour = enteteJour.querySelector(".lcdp-planifier-legende-autorisations .lcdp-box-legende__ligne");
     if (filtresInvitesJour) {
       filtresInvitesJour.hidden = false;
