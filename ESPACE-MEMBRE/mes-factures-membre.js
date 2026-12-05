@@ -88,7 +88,7 @@
   async function initialiserNavigationAnnees(anneeCourante, anneeMin, afficher) {
     const slot = document.getElementById("lcdp-mes-factures-annee-slot");
     if (!slot) throw new Error("Slot navigation annuelle introuvable.");
-    slot.replaceChildren(await chargerFragmentObjet("/HTMLBASE/01-navigation-droite-gauche.html?v=20261204-v1"));
+    slot.replaceChildren(await chargerFragmentObjet("/HTMLBASE/01-navigation-droite-gauche.html"));
     const racine = slot.querySelector("[data-lcdp-navigation-droite-gauche]");
     const gauche = slot.querySelector("[data-lcdp-navigation-gauche]");
     const droite = slot.querySelector("[data-lcdp-navigation-droite]");
@@ -430,13 +430,13 @@
       const url=ENDPOINT_FACTUPAIEMENT+(type==="avoir"?"/avoir-document?idavoir=":"/facture-document?orderid=")+encodeURIComponent(id);
       const [reponse,fragment,asso,destinataire,prix,champ,prestations,paiement]=await Promise.all([
         fetch(url,{credentials:"include",cache:"no-store",signal:AbortSignal.timeout(15000),headers:{Accept:"text/html"}}),
-        chargerFragmentObjet("/HTMLBASE/04-document-"+type+".html?v=20261204-facture-blocs-v4"),
-        chargerFragmentObjet("/HTMLBASE/04-card-asso.html?v=20261204-coordonnees-v4"),
+        chargerFragmentObjet("/HTMLBASE/04-document-"+type+".html"),
+        chargerFragmentObjet("/HTMLBASE/04-card-asso.html"),
         chargerFragmentObjet("/HTMLBASE/04-card-donateur.html"),
         chargerFragmentObjet("/HTMLBASE/04-card-prix.html"),
         chargerFragmentObjet("/HTMLBASE/03-champ-formulaire.html"),
-        type==="facture"?chargerFragmentObjet("/HTMLBASE/04-card-abo-souscrit.html?v=20261203-card-abo-v3"):Promise.resolve(null),
-        type==="facture"?chargerFragmentObjet("/HTMLBASE/04-card-paiement.html?v=20261203-cartes-produits-v2"):Promise.resolve(null)
+        type==="facture"?chargerFragmentObjet("/HTMLBASE/04-card-abo-souscrit.html"):Promise.resolve(null),
+        type==="facture"?chargerFragmentObjet("/HTMLBASE/04-card-paiement.html"):Promise.resolve(null)
       ]);
       if(reponse.status===401){redirigerConnexion();return;}
       if(!reponse.ok||!/^text\/html\b/i.test(reponse.headers.get("Content-Type")||""))throw Error("Document archivé indisponible.");
@@ -484,7 +484,7 @@
     slot.innerHTML = "";
     slot.appendChild(await chargerFragmentMembre("/ESPACE-MEMBRE/box-bandeau-nav-membre.html"));
     appliquerRoutesSite(slot);
-    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/box-menu-burger-membre.js?v=20261202-da-formulaire-commun-v1");
+    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/box-menu-burger-membre.js");
 
     if (typeof window.LCDP_initialiserMenuBurgerMembre === "function") {
       await window.LCDP_initialiserMenuBurgerMembre();

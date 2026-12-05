@@ -23,7 +23,7 @@
     if(window.LCDP_notificationsCommande)return Promise.resolve();
     if(!chargementNotifications)chargementNotifications=new Promise((resolve,reject)=>{
       const script=document.createElement("script");
-      script.src=window.LCDP_urlMembre("/ESPACE-MEMBRE/commande-notifications.js?v=20261205-v2");
+      script.src=window.LCDP_urlMembre("/ESPACE-MEMBRE/commande-notifications.js");
       script.onload=resolve;script.onerror=()=>{script.remove();chargementNotifications=null;reject(Error("Dialogue de paiement indisponible."));};
       document.head.appendChild(script);
     });
@@ -283,7 +283,7 @@
         if(!window.LCDP_monterElementsImpaye){
           await new Promise((resolve,reject)=>{
             const script=document.createElement("script");
-            script.src=construireUrlMembre("/ESPACE-MEMBRE/paiement-elements-impaye.js?v=20261205-information-interactions-v1");
+            script.src=construireUrlMembre("/ESPACE-MEMBRE/paiement-elements-impaye.js");
             script.onload=resolve;
             script.onerror=()=>{script.remove();reject(Error("Formulaire bancaire indisponible."));};
             document.head.appendChild(script);
@@ -533,7 +533,7 @@
       charger("lcdp-bandeau-slot",window.LCDP_urlMembre("/ESPACE-MEMBRE/box-bandeau-nav-membre.html")).then(async ok => {
         if (!ok) return;
         const script = document.createElement("script");
-        script.src = window.LCDP_urlMembre("/ESPACE-MEMBRE/box-menu-burger-membre.js?v=20261202-da-formulaire-commun-v1");
+        script.src = window.LCDP_urlMembre("/ESPACE-MEMBRE/box-menu-burger-membre.js");
         await new Promise((resolve,reject) => {script.onload=resolve;script.onerror=reject;document.body.appendChild(script);});
         await window.LCDP_initialiserMenuBurgerMembre?.();
       }),

@@ -8,10 +8,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
   <!-- Voile initial fourni par le CSS propriétaire d’attente. -->
-  <link rel="stylesheet" href="https://lacleduparc.fr/OBJET/CSSBASE/lcdp-attente.css?v=20261204-moncompte-v1">
+  <link rel="stylesheet" href="https://lacleduparc.fr/OBJET/CSSBASE/lcdp-attente.css">
   <meta name="description" content="Consulter et modifier votre compte membre La Clé du Parc.">
 
-  <script src="../config.js?v=20261202-css-dialogues-v2"></script>
+  <script src="../config.js"></script>
   <script>
     (() => {
       const cfg = window.SITE_CONFIG || {};
@@ -88,27 +88,27 @@
       // Coque commune : wrapper, bandeau, burger, footer et composants métier.
       // Tous les parcours du compte utilisent exclusivement les feuilles propriétaires.
       const feuillesCssObjet = [
-        "/CSSBASE/cssbase.css?v=20261204-moncompte-v1",
-        "/CSSBASE/lcdp-bandeau-nav.css?v=20261202-compte-proprietaires-v1",
+        "/CSSBASE/cssbase.css",
+        "/CSSBASE/lcdp-bandeau-nav.css",
         "/CSSBASE/lcdp-menu-burger.css",
-        "/CSSBASE/lcdp-footer.css?v=20261202-compte-proprietaires-v1",
-        "/CSSBASE/lcdp-accueil.css?v=20261205-proprietaires-fin-v1",
-        "/CSSBASE/lcdp-planifier-page.css?v=20261205-proprietaires-fin-v1",
-        "/CSSBASE/lcdp-admin-layout.css?v=20261205-proprietaires-fin-v1",
-        "/CSSBASE/lcdp-ecrans-systeme.css?v=20261205-proprietaires-fin-v1",
-        "/CSSBASE/lcdp-wrapper.css?v=20261205-proprietaires-fin-v1",
-        "/CSSBASE/lcdp-paiement.css?v=20261205-wrapper-v5",
-        "/CSSBASE/lcdp-boite-dialogue.css?v=20261204-dialogues-integres-v1",
-        "/CSSBASE/lcdp-formulaire.css?v=20261204-commandes-ligne-v2",
-        "/CSSBASE/lcdp-box-texte.css?v=20261205-wrapper-v5",
-        "/CSSBASE/lcdp-image.css?v=20261204-selfie-generique-v2",
-        "/CSSBASE/parc.css?v=20261205-proprietaires-fin-v1",
-        "/CSSBASE/lcdp-liste-card.css?v=20261205-proprietaires-fin-v1",
-        "/CSSBASE/lcdp-card-parc.css?v=20261205-proprietaires-fin-v1",
-        "/CSSBASE/lcdp-card-jour.css?v=20261205-proprietaires-fin-v1",
-        "/CSSBASE/lcdp-objets-specifiques.css?v=20261205-proprietaires-fin-v1",
-        "/CSSBASE/lcdp-bouton-lien-picto.css?v=20261205-wrapper-v5",
-        "/CSSBASE/moncompte.css?v=20261204-attestation-blanche-v9",
+        "/CSSBASE/lcdp-footer.css",
+        "/CSSBASE/lcdp-accueil.css",
+        "/CSSBASE/lcdp-planifier-page.css",
+        "/CSSBASE/lcdp-admin-layout.css",
+        "/CSSBASE/lcdp-ecrans-systeme.css",
+        "/CSSBASE/lcdp-wrapper.css",
+        "/CSSBASE/lcdp-paiement.css",
+        "/CSSBASE/lcdp-boite-dialogue.css",
+        "/CSSBASE/lcdp-formulaire.css",
+        "/CSSBASE/lcdp-box-texte.css",
+        "/CSSBASE/lcdp-image.css",
+        "/CSSBASE/parc.css",
+        "/CSSBASE/lcdp-liste-card.css",
+        "/CSSBASE/lcdp-card-parc.css",
+        "/CSSBASE/lcdp-card-jour.css",
+        "/CSSBASE/lcdp-objets-specifiques.css",
+        "/CSSBASE/lcdp-bouton-lien-picto.css",
+        "/CSSBASE/moncompte.css",
       ];
 
       // Découverte simultanée des ressources, sans scripts synchrones injectés.
@@ -133,8 +133,8 @@
       const styles = Promise.all(feuillesCssObjet.map(chemin =>
         chargerRessource("link", chemin).catch(error => console.error(error))
       ));
-      const formulaire = chargerRessource("script", "/JSBASE/03-formulaire.js?v=20261204-repli-position-v2");
-      const controle = chargerRessource("script", "/JSBASE/04-controle-statut.js?v=20261203-v2");
+      const formulaire = chargerRessource("script", "/JSBASE/03-formulaire.js");
+      const controle = chargerRessource("script", "/JSBASE/04-controle-statut.js");
       window.LCDP_compteRessources = { styles, formulaire, controle };
     })();
   </script>
@@ -175,6 +175,6 @@
 
   </div>
 
-  <script defer src="./mes-informations.js?v=20261205-information-commande-v2"></script>
+  <script defer src="./mes-informations.js"></script>
 </body>
 </html>

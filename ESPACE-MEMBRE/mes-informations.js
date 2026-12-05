@@ -1644,8 +1644,8 @@
       });
       // Garder les objets propriétaires, mais ne les charger qu'à la consultation.
       ressourcesAttestationDfaCompte = Promise.all([
-        charger("link", construireUrlObjet("/CSSBASE/lcdp-attestation-dfa.css?v=20261204-sans-navigation-v1")),
-        charger("script", construireUrlObjet("/JSBASE/04-attestation-dfa.js?v=20261204-impression-css-v1"))
+        charger("link", construireUrlObjet("/CSSBASE/lcdp-attestation-dfa.css")),
+        charger("script", construireUrlObjet("/JSBASE/04-attestation-dfa.js"))
       ]).then(() => {
         if (!window.LCDP_ATTESTATION_DFA) throw Error("Objet attestation indisponible.");
       }).catch(error => { ressourcesAttestationDfaCompte = null; throw error; });
@@ -1674,10 +1674,10 @@
         try {
           const [reponse,fragment,asso,donateur,produitDfa,prix,champ] = await Promise.all([
             fetch(lien.href,{credentials:"include",cache:"no-store",signal:AbortSignal.timeout(15000),headers:{Accept:"text/html"}}),
-            chargerFragmentObjet("/HTMLBASE/04-attestation-dfa.html?v=20261204-lecture-v5"),
-            chargerFragmentObjet("/HTMLBASE/04-card-asso.html?v=20261204-coordonnees-v4"),
+            chargerFragmentObjet("/HTMLBASE/04-attestation-dfa.html"),
+            chargerFragmentObjet("/HTMLBASE/04-card-asso.html"),
             chargerFragmentObjet("/HTMLBASE/04-card-donateur.html"),
-            chargerFragmentObjet("/HTMLBASE/04-card-dfa.html?v=20261203-cartes-standard-v1"),
+            chargerFragmentObjet("/HTMLBASE/04-card-dfa.html"),
             chargerFragmentObjet("/HTMLBASE/04-card-prix.html"),
             chargerFragmentObjet("/HTMLBASE/03-champ-formulaire.html"),
             chargerRessourcesAttestationDfaCompte()
@@ -1732,7 +1732,7 @@
       const dotations=filtrerDfaAnneeCompte(d.dotations);
       nombre.textContent=String(dotations.length);
       if(!dotations.length){resume.textContent="Aucune DFA versée cette année";return;}
-      const fragment=await chargerFragmentObjet("/HTMLBASE/04-card-dfa.html?v=20261203-cartes-standard-v1");
+      const fragment=await chargerFragmentObjet("/HTMLBASE/04-card-dfa.html");
       if(version!==versionChargementDfaCompte)return;
       const modele=fragment.querySelector("template[data-lcdp-card-dfa-produit]");
       if(!modele?.content.firstElementChild)throw Error("Carte DFA indisponible.");
@@ -3082,7 +3082,7 @@
   }
 
   async function actualiserBurgerMembre(compte) {
-    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/box-menu-burger-membre.js?v=20261205-information-compte-v2");
+    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/box-menu-burger-membre.js");
     if (typeof window.LCDP_initialiserMenuBurgerMembre === "function") {
       await window.LCDP_initialiserMenuBurgerMembre({
         chargementParallele: true,
@@ -3320,7 +3320,7 @@ async function ouvrirDemandeDaDepuisCompte() {
   ouvertureDaCompteEnCours = true;
   try {
     if (typeof window.LCDP_ouvrirPremiereDaMembre !== "function") {
-      await chargerScriptMembreUneFois("/ESPACE-MEMBRE/da-membre.js?v=20261205-information-compte-v2");
+      await chargerScriptMembreUneFois("/ESPACE-MEMBRE/da-membre.js");
     }
     if (typeof window.LCDP_ouvrirPremiereDaMembre !== "function") {
       throw new Error("Le formulaire de demande de DA est indisponible.");
@@ -4490,7 +4490,7 @@ function afficherResumePointsPassion(compte) {
     if (!promesseChargementDiginumCompte) {
       promesseChargementDiginumCompte = new Promise((resolve, reject) => {
         const script = document.createElement("script");
-        script.src = construireUrlObjet("/JSBASE/07-diginum.js?v=20261205-information-compte-v1");
+        script.src = construireUrlObjet("/JSBASE/07-diginum.js");
         script.onload = () => {
           if (typeof window.LCDP_diginum?.ouvrir === "function") resolve(window.LCDP_diginum);
           else reject(new Error("Le pavé Diginum n'est pas disponible."));

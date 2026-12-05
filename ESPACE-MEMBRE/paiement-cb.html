@@ -8,7 +8,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Paiement CB sécurisé La Clé du Parc.">
 
-  <script src="../config.js?v=20261202-paiement-convergence-v1"></script>
+  <script src="../config.js"></script>
   <script>
     (() => {
       const cfg = window.SITE_CONFIG || {};
@@ -57,9 +57,9 @@
         if (typeof config.publicUrl === "function") return config.publicUrl(path);
         return buildUrl(publicBase, path);
       };
-      ["/CSSBASE/lcdp-central-mobile-first.css?v=20261205-wrapper-v5",
-       "/CSSBASE/lcdp-mon-compte.css?v=20261125-gestion-invitants-v1",
-       "/CSSBASE/lcdp-ui-badges.css?v=20261124-action-retractation"].forEach(chemin => {
+      ["/CSSBASE/lcdp-central-mobile-first.css",
+       "/CSSBASE/lcdp-mon-compte.css",
+       "/CSSBASE/lcdp-ui-badges.css"].forEach(chemin => {
         document.write('<link rel="stylesheet" href="' + window.LCDP_urlObjet(chemin) + '">');
       });
     })();
@@ -80,7 +80,7 @@
     </main>
     <div id="lcdp-lightbox-slot"></div>
   </div>
-  <script>document.write('<script src="' + window.SITE_CONFIG.objetUrl('/JSBASE/04-verrouillage-sortie.js?v=20261203-v1') + '"><\/script>');</script>
-  <script src="./paiement-cb.js?v=20261205-information-interactions-v1"></script>
+  <script>document.write('<script src="' + window.SITE_CONFIG.objetUrl('/JSBASE/04-verrouillage-sortie.js') + '"><\/script>');</script>
+  <script src="./paiement-cb.js"></script>
 </body>
 </html>

@@ -6,7 +6,7 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Paiement sécurisé – La Clé du Parc</title>
   <meta name="description" content="Paiement sécurisé de votre dotation financière annuelle La Clé du Parc.">
-  <script src="../config.js?v=20261202-paiement-convergence-v1"></script>
+  <script src="../config.js"></script>
   <script>
     (() => {
       const cfg = window.SITE_CONFIG || {};
@@ -23,16 +23,16 @@
       const base = String(c.objetBaseUrl || c.OBJET_BASE || 
         (String(c.publicBaseUrl || c.PUBLIC_BASE || '').replace(/\/+$/, '') + '/OBJET')).replace(/\/+$/, '');
       window.LCDP_urlObjet = typeof c.objetUrl === 'function' ? c.objetUrl : (p => base + '/' + p.replace(/^\/+/, ''));
-      for (const path of ['/CSSBASE/lcdp-central-mobile-first.css?v=20261203-tunnels-plein-ecran-v1']) {
+      for (const path of ['/CSSBASE/lcdp-central-mobile-first.css']) {
         const link = document.createElement('link');
         link.rel = 'stylesheet'; link.href = window.LCDP_urlObjet(path); document.head.appendChild(link);
       }
     })();
   </script>
   <script defer src="https://js.stripe.com/endive/stripe.js"></script>
-  <script defer src="./origine-commande.js?v=20261204-retour-dfa-v2"></script>
-  <script defer src="./commande-notifications.js?v=20261205-v2"></script>
-  <script defer src="./paiement-dfa.js?v=20261205-information-commande-v1"></script>
+  <script defer src="./origine-commande.js"></script>
+  <script defer src="./commande-notifications.js"></script>
+  <script defer src="./paiement-dfa.js"></script>
 </head>
 <body class="lcdp-app-page lcdp-page-reserver lcdp-stripe-page">
   <div class="lcdp-app-wrapper lcdp-app-wriper--sans" data-lcdp-tunnel>
@@ -70,6 +70,6 @@
     <footer class="lcdp-stripe__pied">Paiement traité par Stripe</footer>
     </main>
   </div>
-  <script>document.write('<script src="' + window.SITE_CONFIG.objetUrl('/JSBASE/04-verrouillage-sortie.js?v=20261203-v1') + '"><\/script>');</script>
+  <script>document.write('<script src="' + window.SITE_CONFIG.objetUrl('/JSBASE/04-verrouillage-sortie.js') + '"><\/script>');</script>
 </body>
 </html>

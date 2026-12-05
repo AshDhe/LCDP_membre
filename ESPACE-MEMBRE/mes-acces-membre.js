@@ -536,7 +536,7 @@
     const urlObjet = chemin => typeof window.LCDP_urlObjet === "function"
       ? window.LCDP_urlObjet(chemin)
       : String(config.objetBaseUrl || config.OBJET_BASE || "https://lacleduparc.fr/OBJET").replace(/\/+$/, "") + chemin;
-    await window.LCDP_chargerCssDialogueUneFois(urlObjet("/CSSBASE/lcdp-boite-dialogue.css?v=20261201-css-proprietaires-v3"));
+    await window.LCDP_chargerCssDialogueUneFois(urlObjet("/CSSBASE/lcdp-boite-dialogue.css"));
     const erreur = profil === "erreur";
     const reponse = await fetch(urlObjet(erreur ? "/HTMLBASE/02-dialogue-reference-erreur.html" : "/HTMLBASE/02-dialogue-reference-information.html"), { cache: "no-cache" });
     if (!reponse.ok) throw new Error("Dialogue de référence indisponible.");
@@ -609,8 +609,8 @@
         : String(config.objetBaseUrl || "https://lacleduparc.fr/OBJET").replace(/\/+$/, "") + chemin;
       // Les styles de la vue Inviter doivent être prêts AVANT son montage,
       // y compris si cette page n'a pas préchargé les CSS de MES ACCÈS.
-      await Promise.all(["/CSSBASE/lcdp-objets-specifiques.css?v=20261127-objets-communs-v2","/CSSBASE/lcdp-formulaire.css?v=20261127-objets-communs-v2","/CSSBASE/lcdp-bouton-lien-picto.css?v=20261127-objets-communs-v2","/CSSBASE/lcdp-boite-dialogue.css?v=20261127-objets-communs-v2"].map(chemin => window.LCDP_chargerCssProprietaireUneFois(urlObjet(chemin))));
-      const reponse = await fetch(urlObjet("/HTMLBASE/04-card-listinvites-oui-non.html?v=20261113-ajouter-retabli-v17"), {cache:"no-store"});
+      await Promise.all(["/CSSBASE/lcdp-objets-specifiques.css","/CSSBASE/lcdp-formulaire.css","/CSSBASE/lcdp-bouton-lien-picto.css","/CSSBASE/lcdp-boite-dialogue.css"].map(chemin => window.LCDP_chargerCssProprietaireUneFois(urlObjet(chemin))));
+      const reponse = await fetch(urlObjet("/HTMLBASE/04-card-listinvites-oui-non.html"), {cache:"no-store"});
       if (!reponse.ok) throw new Error("Formulaire des invitations indisponible.");
       const template = document.createElement("template");
       template.innerHTML = (await reponse.text()).trim();
@@ -833,7 +833,7 @@
     const focusInitial = document.activeElement;
     let conteneur = null;
     try {
-      await window.LCDP_chargerCssDialogueUneFois(urlObjet("/CSSBASE/lcdp-boite-dialogue.css?v=20261201-css-proprietaires-v3"));
+      await window.LCDP_chargerCssDialogueUneFois(urlObjet("/CSSBASE/lcdp-boite-dialogue.css"));
       const reponse = await fetch(urlObjet("/HTMLBASE/02-dialogue-reference-suppression.html"), { cache: "no-cache" });
       if (!reponse.ok) return false;
       const modele = document.createElement("template");
