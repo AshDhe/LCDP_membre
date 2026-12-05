@@ -663,24 +663,6 @@
   async function choisirDateDemarrage(offre, identite, datePreselectionnee = null) {
     const {code, nom, duree} = identite;
     const titre = 'Démarrage de votre abonnement';
-    const modeleNavigation = await lireObjet('/HTMLBASE/01-box-carrousel.html', '[data-lcdp-box-carousel]');
-    function ajouterRetourCatalogue(ancre, finir) {
-      const navigation = modeleNavigation.cloneNode(true);
-      const precedent = navigation.querySelector('[data-lcdp-carousel-prev]');
-      if (!precedent) throw Error('Navigation de commande indisponible.');
-      dessinerChevronCommande(precedent, 'prev');
-      precedent.removeAttribute('data-lcdp-carousel-prev');
-      precedent.setAttribute('aria-label', 'Étape précédente : choix de l’abonnement');
-      precedent.addEventListener('click', () => finir(null));
-      navigation.removeAttribute('aria-roledescription');
-      navigation.setAttribute('data-lcdp-carousel-initialise', 'true');
-      navigation.classList.add('lcdp-box-carousel--progression', 'lcdp-aboreza-date-demarrage__navigation');
-      const nav = elem('div', 'lcdp-box-carousel__navigation');
-      nav.setAttribute('aria-label', 'Navigation entre les étapes');
-      ancre.before(navigation);
-      nav.append(precedent, ancre, elem('span'));
-      navigation.replaceChildren(nav);
-    }
     return modalComposant('calendrier', titre, (objet, finir) => {
       const workflow = objet.closest('[data-lcdp-box-workflow-commande]');
       workflow?.classList.add('lcdp-aboreza-demarrage');
@@ -703,7 +685,6 @@
         elem('span', 'lcdp-aboreza-date-demarrage__nom', 'Abonnement ' + nom + ' (' + code + ')'),
         elem('span', 'lcdp-aboreza-date-demarrage__duree', duree)
       );
-      ajouterRetourCatalogue(titrePage, finir);
       precedent.textContent = 'Retour';
       suivant.textContent = 'Confirmer';
       precedent.addEventListener('click', () => finir(null));
