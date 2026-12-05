@@ -1104,20 +1104,13 @@
     carteAbonnement = abonnement;
     const suiviJour = hote.querySelector('[data-lcdp-jour-suivi]');
     const suiviMois = hote.querySelector('[data-lcdp-mois-suivi]');
-    if (suiviJour) {
-      suiviJour.replaceChildren(carteAbonnement, bandeau);
-    } else if (suiviMois) {
-      carteAbonnement.classList.add('lcdp-aboreza-resume-mensuel');
-      const ligne = carteAbonnement.querySelector('.lcdp-box-card-abonnement__row--main');
-      const etiquetteDate = ligne.querySelector('.lcdp-box-card-abonnement__item--date .lcdp-box-card-abonnement__label');
-      etiquetteDate?.remove();
+    const suiviPlanning = suiviJour || suiviMois;
+    if (suiviPlanning) {
+      carteAbonnement.classList.add('lcdp-aboreza-resume-planning');
       const compteur = bandeau.querySelector('[data-lcdp-suivi-compteur]');
       const valeur = compteur?.querySelector('[data-lcdp-suivi-valeur]');
       compteur?.querySelector('.lcdp-aboreza-suivi__progression-libelle')?.remove();
-      if (valeur) {
-        valeur.textContent = valeur.textContent.replace(' sur ', ' SUR ');
-        compteur.setAttribute('aria-label', 'Accès planifiés : ' + valeur.textContent);
-      }
+      if (valeur) compteur.setAttribute('aria-label', 'Accès planifiés : ' + valeur.textContent);
       const groupes = bandeau.querySelector('[data-lcdp-suivi-mois]');
       groupes?.querySelectorAll('.lcdp-aboreza-suivi__mois-groupe').forEach(groupe => {
         const libelle = groupe.querySelector('.lcdp-aboreza-suivi__mois-libelle');
@@ -1127,7 +1120,7 @@
         }
       });
       if (groupes && compteur) groupes.after(compteur);
-      suiviMois.replaceChildren(carteAbonnement, bandeau);
+      suiviPlanning.replaceChildren(carteAbonnement, bandeau);
     } else {
       const fermeture = hote.querySelector('.lcdp-box-calendrier-mois__close, .lcdp-box-calendrier-jour__close');
       if (fermeture) fermeture.after(bandeau, carteAbonnement);
