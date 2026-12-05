@@ -1894,7 +1894,10 @@
       throw new Error("Structure du planning mensuel incomplète.");
     }
 
-    // Le titre PLANIFIER est porté par l’en-tête de page.
+    // L’en-tête de page rejoint la carte mensuelle au montage du calendrier.
+    const entetePage = document.querySelector(".lcdp-planifier-wrapper .lcdp-page-content--avec-entete > .lcdp-page-header");
+    const carteMois = calendrier.querySelector(".lcdp-box-calendrier-mois__card");
+    if (!entetePage || !carteMois) throw new Error("En-tête du planning mensuel indisponible.");
     // Le fragment générique laisse une marge pour sa commande, vide sur ce calendrier.
     // Sa suppression aligne le titre avec la croix dès la première ouverture.
     calendrier.querySelector("[data-lcdp-calendrier-mois-commande]")?.remove();
@@ -2507,6 +2510,9 @@
       window.requestAnimationFrame(() => window.requestAnimationFrame(retournerAccueil));
     });
     slot.replaceChildren(calendrier);
+    // La croix existante reste au sommet de la carte, au niveau de PLANIFIER.
+    // Conserver son parent direct pour l’insertion du bandeau ABO-RÉZA.
+    carteMois.prepend(entetePage);
     afficher();
 
   }
