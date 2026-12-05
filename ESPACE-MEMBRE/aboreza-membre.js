@@ -2020,51 +2020,49 @@
     }
     finally{if (!navigationPaiementEnCours) masquerAttenteFormules();}
   }
+  // Le dialogue de confirmation reste propriétaire de l'attente et du résultat.
   async function selectionnerAcces(choix){
-    if(!courant||occupe)return;
+    if(!courant||occupe)throw Error('Votre panier ne permet pas de confirmer cet accès.');
     occupe=true;
-    afficherAttenteFormules('Enregistrement de votre accès…');
     try{
       const avant=courant.moisActif;
       const reponse=await api('/acces','POST',{idpanier:courant.idpanier,
         idparc:String(choix.parc.idparc||choix.parc.id||''),date:choix.dateIso,plagebookd:choix.plagebookd});
+      if(!reponse.panier)throw Error('L’enregistrement de votre accès n’est pas confirmé.');
       courant=reponse.panier;
-      bridge()?.fermerJour?.();bridge()?.viderCache?.();miseAJourBandeau();
-      // L'actualisation peut se faire derrière la confirmation INFORMATION.
-      const miseAJour = Promise.resolve().then(() => courant.moisActif!==avant
-        ? bridge()?.allerMois?.(courant.moisActif)
-        : bridge()?.actualiser?.()
-      ).catch(erreur => console.error('Actualisation du planning ABO-RÉZA :', erreur));
+      // Le serveur a confirmé l'accès. L'actualisation se fait sous le dialogue,
+      // sans ajouter un second spinner au planning.
+      try {
+        bridge()?.viderCache?.();
+        miseAJourBandeau();
+        await (courant.moisActif!==avant
+          ? bridge()?.allerMois?.(courant.moisActif,{attente:false})
+          : bridge()?.actualiser?.({attente:false}));
+      } catch(erreur) { console.error('Actualisation du planning :',erreur); }
+      bridge()?.fermerJour?.();
       if(courant.complet){
-        masquerAttenteFormules();
-        const confirmation = await bridge()?.informer?.(
-          'Tous les accès de commande sont planifiés.',
-          { titre: 'Information', libelleBouton: 'Commander', valeurAction: true }
-        );
-        if(confirmation===true)await afficherRecap(courant);
-        await miseAJour;
-      }else{
-        const moisTermine = courant.moisActif !== avant;
-        const restants = Number(courant.restantsMois) || 0;
-        const nomMois = cle => new Intl.DateTimeFormat('fr-FR', {
-          timeZone: 'UTC', month: 'long'
-        }).format(new Date(cle.slice(0, 7) + '-01T12:00:00Z'));
-        const texte = moisTermine
-          ? `Accès à la commande planifié pour ${nomMois(avant)}.\nPlanifier ${nomMois(courant.moisActif)}.`
-          : `Accès planifié. Il reste ${restants} accès à planifier à la commande pour ${moisLibelle(courant.moisActif)}.`;
-        // La confirmation passe par le dialogue INFORMATION générique.
-        const dialogue = bridge()?.informer?.(texte, {
-          titre: 'Information',
-          ...(moisTermine ? { libelleBouton: 'Planifier' } : {}),
-          onAffiche: masquerAttenteFormules
-        });
-        await miseAJour;
-        await dialogue;
+        const idpanier=courant.idpanier;
+        return {titre:'Votre accès est confirmé',
+          message:'Tous les accès de commande sont planifiés.',
+          libelle:'Commander',valeur:'commander',
+          apres:async()=>{
+            if(courant?.idpanier!==idpanier||!courant.complet||occupe)return;
+            occupe=true;
+            try{await afficherRecap(courant);}
+            finally{occupe=false;}
+          }};
       }
-    }catch(e){
-      masquerAttenteFormules();
-      await retourCommande(e,'L’enregistrement de votre accès n’est pas confirmé.');
-    }finally{masquerAttenteFormules();occupe=false;}
+      const moisTermine=courant.moisActif!==avant;
+      const restants=Number(courant.restantsMois)||0;
+      const nomMois=cle=>new Intl.DateTimeFormat('fr-FR',{
+        timeZone:'UTC',month:'long'
+      }).format(new Date(cle.slice(0,7)+'-01T12:00:00Z'));
+      return {titre:'Votre accès est confirmé',
+        message:moisTermine
+          ? 'Accès à la commande planifié pour '+nomMois(avant)+'.\nPlanifier '+nomMois(courant.moisActif)+'.'
+          : 'Il reste '+restants+' accès à planifier à la commande pour '+moisLibelle(courant.moisActif)+'.',
+        libelle:moisTermine?'Planifier':'Fermer',valeur:'confirme'};
+    }finally{occupe=false;}
   }
   async function afficherRecap(p) {
     afficherAttenteFormules('Préparation du bon de commande…');
