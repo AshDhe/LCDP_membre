@@ -1248,7 +1248,7 @@
       await ouvrirDialogueBoutonsSuperpose({titre,texte,boutons:boutonsJour,onAffiche:contexte.onAffiche});
       return true;
     }
-    const boutonAbonnement = {label:"Abonnement",valeur:"abonnement"};
+    const boutonAbonnement = {label:"Abonnement",valeur:"abonnement",style:"lcdp-button-accueil-blue"};
     const boutonDemande = {label:"Faire ma demande",valeur:"demande"};
     const boutonInvitation = {label:"Demande DUO ACTIF",valeur:"invitation"};
     const boutons = [...(daValidee ? [boutonAbonnement] : sansDa ? [boutonDemande] : []), ...(jour ? [boutonInvitation] : [])];
@@ -1261,7 +1261,7 @@
       const action = boutons[0];
       choix = await afficherDialogueInformationPlanifier({
         titre:action.valeur === "invitation" ? "Demande DUO ACTIF" : titre,
-        message:texte,libelleAction:action.label,valeurAction:action.valeur,
+        message:texte,libelleAction:action.label,valeurAction:action.valeur,styleAction:action.style,
         annulable: !(depassement && daValidee),onAffiche:contexte.onAffiche
       });
     } else {
@@ -7225,7 +7225,7 @@
     }
   }
 
-  async function afficherDialogueInformationPlanifier({ titre: libelleTitre, message: contenu, fermetureLibre = false, libelleAction = "Fermer", valeurAction = "fermer", onAffiche = null, classe = "", lignes = null, annulable = false, actions = null, profil = "information", lienInvitation = false }) {
+  async function afficherDialogueInformationPlanifier({ titre: libelleTitre, message: contenu, fermetureLibre = false, libelleAction = "Fermer", valeurAction = "fermer", onAffiche = null, classe = "", lignes = null, annulable = false, actions = null, profil = "information", lienInvitation = false, styleAction = null }) {
     const enveloppe = document.createElement('div');
     hoteDialoguesPlanifier().appendChild(enveloppe);
     try {
@@ -7280,6 +7280,10 @@
         message.append(document.createElement("br"),lien);
       }
       fermer.textContent = libelleAction;
+      if (styleAction === "lcdp-button-accueil-blue") {
+        fermer.classList.remove("lcdp-dialogue-ref__bouton--principal", "lcdp-button--foret", "lcdp-button-accueil-green");
+        fermer.classList.add(styleAction);
+      }
       // Retirer l'attente dès que la boîte d'information est réellement visible.
       if (typeof onAffiche === "function") {
         window.requestAnimationFrame(() => { Promise.resolve(onAffiche()).catch(console.error); });
@@ -7934,6 +7938,10 @@
           // Le gabarit et la couleur proviennent du bouton de référence.
           bouton.removeAttribute("data-lcdp-dialogue-action");
           bouton.textContent = configuration.label || "Valider";
+          if (configuration.valeur === "abonnement" && configuration.style === "lcdp-button-accueil-blue") {
+            bouton.classList.remove("lcdp-dialogue-ref__bouton--principal", "lcdp-button--foret", "lcdp-button-accueil-green");
+            bouton.classList.add(configuration.style);
+          }
         }
         if (configuration.carteMembre) {
           const carte = document.createElement("span");
