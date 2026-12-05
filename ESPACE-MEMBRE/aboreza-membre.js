@@ -2198,11 +2198,29 @@
   }
   // La fermeture du planning n'est pas une action de sortie du formulaire de commande.
   // Seul Annuler, via sortieEtapeConfirmee, résout l'étape générique avec null.
+  // Le bouton Annuler mon panier est une décision explicite du membre.
+  async function annulerPanierCourant(){
+    if(!courant||occupe)return false;
+    const idpanier=courant.idpanier;
+    occupe=true;
+    try{
+      const actuel=(await api('/panier')).panier;
+      if(!actuel||String(actuel.idpanier)!==String(idpanier)||!['en_cours','pret_paiement'].includes(actuel.statut))
+        throw Error('Votre panier a changé. Vérifiez votre situation avant de poursuivre.');
+      await api('/annuler','POST',{idpanier});
+      const restant=(await api('/panier')).panier;
+      if(restant&&String(restant.idpanier)===String(idpanier))
+        throw Error('L’annulation de votre panier n’est pas confirmée.');
+      window.dispatchEvent(new CustomEvent('lcdp:panier-annule',{detail:{idpanier}}));
+      await quitterTunnel();
+      return true;
+    }finally{occupe=false;}
+  }
   async function quitterDepuisPlanning(){
     if(tunnelOuvert && vueEtapes?.workflow?.classList.contains('lcdp-aboreza-recapitulatif'))return false;
     return quitterTunnel();
   }
-  window.LCDP_ABOREZA={actualiserBandeau: miseAJourBandeau,actif:()=>Boolean(courant),tunnelActif:()=>tunnelOuvert,panier:()=>courant,demarrer,quitter:quitterDepuisPlanning,selectionnerAcces,datePossible,accesDejaChoisi,marquerAccesProvisoires,afficherPrivilegesAbonnement};
+  window.LCDP_ABOREZA={actualiserBandeau: miseAJourBandeau,actif:()=>Boolean(courant),tunnelActif:()=>tunnelOuvert,panier:()=>courant,demarrer,quitter:quitterDepuisPlanning,annulerPanierCourant,selectionnerAcces,datePossible,accesDejaChoisi,marquerAccesProvisoires,afficherPrivilegesAbonnement};
   window.LCDP_ouvrirAboReza=demarrer;
 
   // Présentation de l'étape 2 : seul le texte défile. Le bouton PLANIFIER et
