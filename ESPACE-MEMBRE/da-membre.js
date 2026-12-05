@@ -445,7 +445,7 @@
   }
 
   async function ouvrirPremiereDaMembre(options = {}) {
-    const terminer = options.onAffiche || window.LCDP_ouvrirAttenteVue("Chargement de la demande de DA");
+    const terminer = options.onAffiche || window.LCDP_ATTENTE_PLANIFIER.commencer("Chargement de la demande de DA", {minimumMs: 0, bloquerInteractions: true});
     let affiche = false;
     options = { ...options, onAffiche: () => {
       if (affiche) return;
