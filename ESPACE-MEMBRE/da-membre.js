@@ -195,6 +195,7 @@
     const main = document.querySelector(".lcdp-site-page .lcdp-site-main");
     if (!main) throw new Error("Wrapper de l'espace membre introuvable.");
 
+    const position = { scrollTop: main.scrollTop, scrollX: window.scrollX, scrollY: window.scrollY };
     const libererTunnel = window.LCDP_verrouTunnel.activer(main.closest(".lcdp-app-wrapper"));
     const precedents = Array.from(main.children).map(element => ({
       element, hidden: element.hidden
@@ -214,7 +215,7 @@
     conteneur.appendChild(contenu);
     section.appendChild(conteneur);
     main.appendChild(section);
-    vueDaInitiale = { section, precedents, libererTunnel, main, scrollTop: main.scrollTop, scrollX: window.scrollX, scrollY: window.scrollY };
+    vueDaInitiale = { section, precedents, libererTunnel, main, ...position };
     main.scrollTo?.({ top: 0 });
     return slot;
   }
@@ -1170,6 +1171,10 @@
     } catch (error) {
       retirerAttenteDa();
       console.error("Transmission DA :", error);
+      if (transmissionReussie) {
+        fermerWorkflowDa();
+        return;
+      }
 
       /*
        * Le bouton est rétabli avant l'Alert Box :
