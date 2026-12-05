@@ -1000,8 +1000,9 @@
     await ouvrirFiltreParcPlanifier({departementCompte: true});
   }
 
-  async function ouvrirFiltreParcPlanifier({departementCompte = false} = {}) {
+  async function ouvrirFiltreParcPlanifier({departementCompte = false, changementParc = false} = {}) {
     if (filtreParcOuvert) {
+      if (changementParc && navigationParcs) navigationParcs.changementParc = true;
       if (!retourListePlanningVisuel) return;
       if (catalogueParcsLight()) {
         restaurerListePlanningVisuel();
@@ -1083,7 +1084,7 @@
       zoneDiaporama.className = "lcdp-planifier-parcs-diaporama";
       zoneDiaporama.hidden = true;
       content.appendChild(zoneDiaporama);
-      navigationParcs = { zoneCarte, zoneDiaporama, carte, liste, light: catalogueParcsLight(), mode: catalogueParcsLight() || resultatsExpressActifs ? "liste" : "diaporama", active: false, numero: 0, controleur: null };
+      navigationParcs = { zoneCarte, zoneDiaporama, carte, liste, changementParc, light: catalogueParcsLight(), mode: catalogueParcsLight() || resultatsExpressActifs ? "liste" : "diaporama", active: false, numero: 0, controleur: null };
       actualiserVueParcs();
       let ferme = false;
       const fermer = () => {
@@ -1107,6 +1108,7 @@
       };
       navigationParcs.fermer = fermer;
       close.addEventListener("click", ()=>{
+        if (navigationParcs?.changementParc) { fermer(); return; }
         if(resultatsAlerteActifs){
           if(resultatsExpressActifs)window.LCDP_alerteNavigation?.fermerExpress?.();
           resultatsExpressActifs=null;resultatsAlerteActifs=null;
@@ -1932,7 +1934,7 @@
         ancreChangementParc = { scroller, bouton: boutonParc,
           position: boutonParc.getBoundingClientRect().top - scroller.getBoundingClientRect().top };
       }
-      ouvrirFiltreParcPlanifier().then(() => {
+      ouvrirFiltreParcPlanifier({changementParc: true}).then(() => {
         if (!navigationParcs) restaurerAncreChangementParc();
       }).catch(error => {
         restaurerAncreChangementParc();
@@ -1944,7 +1946,8 @@
     iconeParc.className = "lcdp-planifier-filtre__picto";
     iconeParc.setAttribute("aria-hidden", "true");
     iconeParc.innerHTML = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>';
-    boutonParc.append(iconeParc, document.createTextNode("CHANGER"));
+    boutonParc.append(iconeParc);
+    boutonParc.setAttribute("data-lcdp-tooltip", "Changer de parc");
     ligneParc.appendChild(boutonParc);
     // Modes exclusifs : accès du membre et présence des coachs.
     const boutonCoach = document.createElement("button");
@@ -2083,15 +2086,18 @@
     contenuPlanning.className = "lcdp-box-legende__contenu";
     if (!contenuPlanning.parentNode) legendePlanning.appendChild(contenuPlanning);
     contenuPlanning.replaceChildren();
-    const lignePlanning = document.createElement("div");
-    lignePlanning.className = "lcdp-box-legende__ligne";
+    const lignesPlanning = [0, 1].map(() => {
+      const ligne = document.createElement("div");
+      ligne.className = "lcdp-box-legende__ligne";
+      return ligne;
+    });
     let itemAccesClos = null;
-    for (const [libelle, etatJour] of [
-      ["planification en cours", "lcdp-box-legende__carre--planification-en-cours"],
-      ["abonnement en cours", "lcdp-planifier-jour--abonnement-couvert"],
-      ["accès planifié dans le réseau", "lcdp-box-legende__carre--bleu-fonce"],
-      ["invitation reçue dans le réseau", "lcdp-box-legende__carre--bleu-clair"],
-      ["accès fermé", "lcdp-box-legende__carre--acces-clos"]
+    for (const [libelle, etatJour, rang, court] of [
+      ["planification en cours", "lcdp-box-legende__carre--planification-en-cours", 0, "Planification"],
+      ["abonnement en cours", "lcdp-planifier-jour--abonnement-couvert", 0, "Abonnement"],
+      ["accès fermé", "lcdp-box-legende__carre--acces-clos", 0, "Accès fermé"],
+      ["accès planifié dans le réseau", "lcdp-box-legende__carre--bleu-fonce", 1, "Accès planifié réseau"],
+      ["invitation reçue dans le réseau", "lcdp-box-legende__carre--bleu-clair", 1, "Invitation reçue réseau"]
     ]) {
       const item = document.createElement("span");
       item.className = "lcdp-box-legende__item";
@@ -2100,12 +2106,14 @@
       carre.setAttribute("aria-hidden", "true");
       const texte = document.createElement("span");
       texte.className = "lcdp-box-legende__libelle";
-      texte.textContent = libelle;
-      item.append(carre, document.createTextNode(" "), texte);
+      texte.textContent = court;
+      item.setAttribute("aria-label", libelle);
+      item.setAttribute("title", libelle);
+      item.append(carre, texte);
       if (etatJour === "lcdp-box-legende__carre--acces-clos") itemAccesClos = item;
-      lignePlanning.appendChild(item);
+      lignesPlanning[rang].appendChild(item);
     }
-    contenuPlanning.appendChild(lignePlanning);
+    contenuPlanning.append(...lignesPlanning);
     const piedMois = document.createElement("div");
     piedMois.className = "lcdp-planifier-pied-mois";
     piedMois.append(ligneParc);
@@ -2238,7 +2246,7 @@
         const demande = dateVisuelle
           ? { parc, annee: Number(dateVisuelle.slice(0, 4)), mois: Number(dateVisuelle.slice(5, 7)) }
           : { parc, annee: etat.annee, mois: etat.mois };
-        const donnees = await chargerPlanningParcMoisLecture(demande);
+        const donnees = await chargerPlanningParcMoisLecture(demande, {lectureFraiche: Boolean(navigationParcs?.changementParc)});
         if (generationSelection !== generationPlanning) return false;
         etat.annee = demande.annee;
         etat.mois = demande.mois;
@@ -2251,7 +2259,9 @@
         afficher();
         enregistrerContextePlanning();
         // La liste/carte est un filtre en superposition, jamais une autre page.
-        if(resultatsAlerteActifs && navigationParcs){
+        if (navigationParcs?.changementParc) {
+          navigationParcs.fermer?.();
+        } else if(resultatsAlerteActifs && navigationParcs){
           // Masquer le diaporama sans le détruire : retour immédiat, sans recherche.
           const vue=document.getElementById("lcdp-planifier-parcs-vue");
           if(vue)vue.hidden=true;
@@ -2361,7 +2371,7 @@
       // « accès clos » ne concerne que la consultation d'un parc sélectionné.
       if (itemAccesClos) itemAccesClos.hidden = !parcSelectionne;
       enteteFiltres.classList.toggle("lcdp-planifier-entete-avec-parc", Boolean(parcSelectionne));
-      const nomParcEnTete = document.getElementById("lcdp-planifier-parc-en-tete");
+      const nomParcEnTete = badgeParc;
       if (nomParcEnTete) {
         nomParcEnTete.textContent = parcSelectionne
           ? "Parc de " + nomParcAvecDepartementPlanifier(parcSelectionne)
@@ -5057,7 +5067,7 @@
           }
           await attendreRenduAttenteLocale();
         }
-        if (estPlanningDansTunnelCommande()) {
+        if (navigationParcs?.changementParc || estPlanningDansTunnelCommande()) {
           await ouvrirPlanningMoisParc(parc, terminer);
         } else if (boutonPlanning.closest(".lcdp-card-parc-light")) {
           await ouvrirDialoguePlanningVisuel(parc, terminer);
@@ -5585,7 +5595,7 @@
   }
 
   async function ouvrirDialoguePlanningVisuel(parc, onAffiche) {
-    if (estPlanningDansTunnelCommande() || ancreChangementParc) return ouvrirPlanningMoisParc(parc,onAffiche);
+    if (estPlanningDansTunnelCommande() || navigationParcs?.changementParc) return ouvrirPlanningMoisParc(parc,onAffiche);
     if (choixDatePlanningVisuelEnCours) return;
     choixDatePlanningVisuelEnCours = true;
     try {
@@ -5783,7 +5793,7 @@
     return chargerDroitsRezabo();
   }
 
-  async function chargerPlanningParcMoisLecture(etatPlanning) {
+  async function chargerPlanningParcMoisLecture(etatPlanning, {lectureFraiche = false} = {}) {
     if (!ENDPOINT_PLANNING_PARC) {
       throw new Error("Le service planning parc n’est pas configuré.");
     }
@@ -5807,7 +5817,7 @@
     );
 
     if (
-      cacheExistant &&
+      !lectureFraiche && cacheExistant &&
       cacheExistant.expireA > Date.now()
     ) {
       return cacheExistant.promesse;
