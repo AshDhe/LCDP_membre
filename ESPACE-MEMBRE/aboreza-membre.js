@@ -674,12 +674,12 @@
       precedent.addEventListener('click', () => finir(null));
       navigation.removeAttribute('aria-roledescription');
       navigation.setAttribute('data-lcdp-carousel-initialise', 'true');
-      navigation.classList.add('lcdp-box-carousel--progression');
+      navigation.classList.add('lcdp-box-carousel--progression', 'lcdp-aboreza-date-demarrage__navigation');
       const nav = elem('div', 'lcdp-box-carousel__navigation');
       nav.setAttribute('aria-label', 'Navigation entre les étapes');
-      nav.append(precedent, elem('span'), elem('span'));
-      navigation.replaceChildren(nav);
       ancre.before(navigation);
+      nav.append(precedent, ancre, elem('span'));
+      navigation.replaceChildren(nav);
     }
     function presenterDemarrage(objet, selecteurTitre, selecteurIdentite) {
       objet.classList.add('lcdp-aboreza-date-demarrage');
@@ -730,7 +730,7 @@
       }
 
       presenterDemarrage(objet, '[data-lcdp-calendrier-an-title]', '[data-lcdp-calendrier-an-meta]');
-      ajouterRetourCatalogue(entete, finir);
+      ajouterRetourCatalogue(objet.querySelector('[data-lcdp-calendrier-an-title]'), finir);
       const dates = Array.isArray(offre.debuts) ? offre.debuts : [];
       const parAnnee = new Map();
       for (const date of dates) {
