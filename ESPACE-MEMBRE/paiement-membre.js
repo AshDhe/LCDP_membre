@@ -141,8 +141,8 @@
     // retenues sont valides. Le serveur Paiement reste seul juge de l'état
     // de la session et du règlement lors de /valider.
     if (!['pret_paiement', 'transmis_paiement'].includes(panier.statut) ||
-        panier.complet !== true ||
-        Number(panier.nbSelectionnes) < Number(panier.nbAccesRequis)) {
+        (!panier.commandeBon && (panier.complet !== true ||
+        Number(panier.nbSelectionnes) < Number(panier.nbAccesRequis)))) {
       throw window.LCDP_notificationsCommande.information('Complétez les accès requis avant de consulter le bon de commande.');
     }
     if (panier.expirationCommande && Date.parse(panier.expirationCommande) <= Date.now()) {
@@ -585,7 +585,7 @@
     }
     const retour = await apiPaiement('/valider', {
       method: 'POST',
-      body: JSON.stringify({ idpanier, echeancier: 'comptant' })
+      body: JSON.stringify({ idpanier, echeancier: Number(etat.commande?.nbEcheances)>1?'echeances':'comptant' })
     });
     if (retour.termine && retour.commande?.statut === 'paye') {
       if(!window.LCDP_origineCommande.quitter())window.location.assign(urlMembre('/ESPACE-MEMBRE/accueil-membre.html'));
@@ -617,6 +617,15 @@
     const [panier,devis] = await Promise.all([lirePanier(idpanier),lireDevis(idpanier)]);
     verifierCoherenceCommande(panier,devis);
     return {panier,devis};
+  }
+  async function preparerBonCommande(demande) {
+    const retour=await apiPaiement('/preparer-commande',{method:'POST',body:JSON.stringify(demande)});
+    const bon=retour.bon;
+    if(bon?.idpanier!==demande.idpanier||!/^LCDP-\d{6}-[A-F0-9]{12}-[1-9]\d*$/.test(bon.numeroCommande||'')||bon.totalCentimes!==demande.totalCentimes||bon.echeancier!==demande.echeancier||bon.panier?.idpanier!==demande.idpanier||bon.devis?.idpanier!==demande.idpanier)throw Error('Bon de commande non confirmé.');
+    const codes=(bon.panier.options||[]).map(o=>o.code).sort();
+    if(JSON.stringify(codes)!==JSON.stringify(demande.codes.slice().sort()))throw Error('Les extensions du bon ne correspondent pas à votre confirmation.');
+    verifierCoherenceCommande(bon.panier,bon.devis);
+    return bon;
   }
   async function attribuerNumeroCommande(idpanier) {
     const attribution = await apiPaiement('/numero-commande', {
@@ -837,5 +846,5 @@
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',traiterRetourStripe);
   else traiterRetourStripe();
-  window.LCDP_PAIEMENT = Object.freeze({ ouvrirBonCommande, reprendrePaiementTransmis, lireCommande, attribuerNumeroCommande, reglerCommande });
+  window.LCDP_PAIEMENT = Object.freeze({ ouvrirBonCommande, reprendrePaiementTransmis, lireCommande, preparerBonCommande, attribuerNumeroCommande, reglerCommande });
 })();

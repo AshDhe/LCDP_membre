@@ -2020,7 +2020,7 @@
   // uniquement après l'action explicite du membre.
   async function reprendrePanierAbonnement(p){
     afficherAttenteFormules('Préparation de votre panier');
-    if(p.complet && p.statut==='pret_paiement'){
+    if((p.commandeBon||p.complet) && p.statut==='pret_paiement'){
       return afficherRecap(p);
     }
     const suivant=await informerContrainte(p);
@@ -2199,15 +2199,23 @@
     let navigationPaiement=false;
     try{
       const paiement=window.LCDP_PAIEMENT;
-      if(!paiement?.lireCommande||!paiement?.attribuerNumeroCommande||!paiement?.reglerCommande)throw Error('Le service de commande est indisponible.');
+      if(!paiement?.lireCommande||!paiement?.preparerBonCommande||!paiement?.reglerCommande)throw Error('Le service de commande est indisponible.');
       const idpanier=p.idpanier;
-      const [[modeleChamp,modeleChoix,modeleCarrousel,modeleAbonnement,,modelePrix,modelePaiement,modeleMembre,modeleMail],initial,identite,tarifs]=await Promise.all([
-        chargerTemplatesBienfaiteur(),paiement.lireCommande(idpanier),lireIdentiteCommande(),lireOffresTarifairesAbonnement(),bridge()?.attendreBandeauCommande?.()
+      const [[modeleChamp,modeleChoix,modeleCarrousel,modeleAbonnement,,modelePrix,modelePaiement,modeleMembre,modeleMail],initial]=await Promise.all([
+        chargerTemplatesBienfaiteur(),paiement.lireCommande(idpanier),bridge()?.attendreBandeauCommande?.()
       ]);
       let {panier,devis}=initial;
-      if(panier.complet!==true||panier.statut!=='pret_paiement')throw notifications().information('Votre panier ne permet pas de préparer une nouvelle commande.');
+      let bon=panier.commandeBon||null;
+      if((!bon&&panier.complet!==true)||panier.statut!=='pret_paiement')throw notifications().information('Votre panier ne permet pas de préparer une nouvelle commande.');
       courant=panier;
-      const offre=identiteAbonnement(panier.formule,tarifs);
+      if(bon){
+        if(bon.idpanier!==idpanier||bon.panier?.idpanier!==idpanier||bon.devis?.idpanier!==idpanier||
+          !bon.identite||!['comptant','echeances'].includes(bon.echeancier)||!/^LCDP-\d{6}-[A-F0-9]{12}-[1-9]\d*$/.test(bon.numeroCommande||''))
+          throw Error('Bon de commande enregistré incohérent.');
+        panier=bon.panier;devis=bon.devis;
+      }
+      const [identite,tarifs]=bon?[{...bon.identite},[]]:await Promise.all([lireIdentiteCommande(),lireOffresTarifairesAbonnement()]);
+      const offre=bon?{nom:bon.nomabo,code:panier.formule==='12M'?'1A':panier.formule}:identiteAbonnement(panier.formule,tarifs);
       const clesAdresse=['adresse1','adresse2','adresse3'];
       const libellesAdresse=['Numéro et voie','Code postal et ville','Complément (facultatif)'];
       const adresseValide=()=>clesAdresse.slice(0,2).every(k=>Boolean(identite[k]?.trim()));
@@ -2221,7 +2229,7 @@
         if(!Array.isArray(devis.echeances)||devis.echeances.length<2||!Array.isArray(devis.datesEcheances)||devis.datesEcheances.length!==devis.echeances.length||
           devis.echeances.reduce((sum,m)=>sum+centimesCommande(m),0)!==centimesCommande(devis.totalEchelonneTtc))throw Error('Échéancier du devis incomplet.');
       }
-      let echeancier='comptant',bon=null,operation=false;
+      let echeancier=bon?.echeancier||'comptant',operation=false;
       const extensionsRetirees=new Set();
       const retraitCentimes=()=> (panier.options||[]).filter(o=>extensionsRetirees.has(o.code)).reduce((n,o)=>n+centimesCommande(o.totalTtc),0);
       const statutMembre=bridge()?.statutMembreCommande?.();
@@ -2286,7 +2294,7 @@
       const afficherProduits=(fields,editable,surModification=()=>{})=>{
         const abonnement=rubrique(fields,'ABONNEMENT');
         const carte=modeleAbonnement.cloneNode(true);
-        carte.querySelector('[data-lcdp-card-abonnement-type]').textContent=offre.nom+' ('+offre.code+')';
+        carte.querySelector('[data-lcdp-card-abonnement-type]').textContent=(bon?nomCommercialAbonnement(bon.nomabo,panier.formule,offre.code).toLocaleUpperCase('fr-FR'):offre.nom)+' ('+offre.code+')';
         carte.querySelector('[data-lcdp-card-abonnement-periode]').textContent=periodeBienfaiteur(panier);
         const detail=carte.querySelector('[data-lcdp-card-abonnement-detail]');
         if(detail){detail.hidden=!editable;if(editable)detail.addEventListener('click',()=>afficherPrivilegesAbonnement(panier.formule));}
@@ -2348,14 +2356,6 @@
         const lien=elem('a','','CGV');lien.href=window.LCDP_urlMembre('/ESPACE-MEMBRE/cgv-lcdp.html');lien.target='_blank';lien.rel='noopener noreferrer';
         mention.append(lien,' applicables');parent.append(mention);
       };
-      const empreinte=({panier:p,devis:d})=>JSON.stringify({
-        id:p.idpanier,formule:p.formule,debut:p.dateDebut,fin:p.dateFin,
-        options:(p.options||[]).map(o=>[o.code,o.idprixabo,o.totalTtc]).sort(),
-        acces:(p.acces||[]).map(a=>[a.idflux||a.idacces,a.idparc,a.dateacces,a.plagebookd]).sort(),
-        inclus:(p.abonnementsInclus||[]).slice().sort(),
-        prix:d.prixTtc,total:d.totalTtc,totalEchelonne:d.totalEchelonneTtc,credit:d.creditAbonnementsInclus,remise:d.remiseComptantTtc,
-        tva:d.tauxTva,echeances:d.echeances,dates:d.datesEcheances
-      });
       const annuler=async(finir,apresCommande)=>{
         if(operation)return;
         operation=true;
@@ -2401,22 +2401,25 @@
           const indication=elem('p','lcdp-box-formulaire__note lcdp-commande-indication');indication.setAttribute('role','status');actions.after(indication);
           const actualiser=()=>{
             const messages=[];if(!adresseValide())messages.push('Vous devez renseigner votre adresse de facturation.');if(!cases.every(c=>c.checked))messages.push('Vous devez accepter toutes les confirmations.');
-            if(extensionsRetirees.size)messages.push('Le total tient compte des extensions décochées. Leur retrait doit être enregistré par le service de commande avant validation.');
             commander.disabled=operation||messages.length>0;annulation.disabled=operation;indication.textContent=messages.join(' ');indication.hidden=!messages.length;
           };
           cases.forEach(c=>c.addEventListener('change',actualiser));
           annulation.textContent='Annuler';annulation.addEventListener('click',async()=>{if(!annulation.disabled){await annuler(finir,false);actualiser();}});
           commander.addEventListener('click',async()=>{
-            if(commander.disabled||extensionsRetirees.size)return;operation=true;actualiser();
+            if(commander.disabled)return;operation=true;actualiser();fields.inert=true;
             afficherAttenteFormules('Préparation du bon de commande');
             try{
-              const actualise=await paiement.lireCommande(idpanier);
-              if(empreinte(actualise)!==empreinte({panier,devis}))throw notifications().information('Le contenu ou le prix de votre panier a changé. Annulez-le ou reprenez votre commande.');
-              const numeroCommande=await paiement.attribuerNumeroCommande(idpanier);
-              bon={numeroCommande,empreinte:empreinte(actualise),identite:JSON.stringify(identite),echeancier};
+              bon=await paiement.preparerBonCommande({
+                idpanier,devis,codes:(panier.options||[]).filter(o=>!extensionsRetirees.has(o.code)).map(o=>o.code),
+                identite:{...identite},echeancier,totalCentimes:centimesCommande(total()),
+                confirmations:cases.map(c=>c.checked),acces:(panier.acces||[]).map(a=>a.idflux),
+                inclusions:panier.abonnementsInclus||[]
+              });
+              panier=bon.panier;devis=bon.devis;Object.assign(identite,bon.identite);echeancier=bon.echeancier;
+              extensionsRetirees.clear();
               finir('confirmer');
             }catch(e){masquerAttenteFormules();await retourCommande(e,'Impossible de préparer le bon de commande.');}
-            finally{operation=false;actualiser();}
+            finally{operation=false;fields.inert=false;actualiser();}
           });
           actions.replaceChildren(annulation,commander);actualiser();
         }},
@@ -2439,10 +2442,9 @@
         }}
       ];
       bridge()?.changerMode?.(false);
-      const suite=await parcourirEtapesCommande({modeleChoix,modeleCarrousel,contexteCommande:statutMembre,presentationDeuxEtapes:true,etapes,
+      const suite=await parcourirEtapesCommande({modeleChoix,modeleCarrousel,contexteCommande:statutMembre,presentationDeuxEtapes:true,etapes,depart:bon?2:1,
         surPaiement:async()=>{
-          const [actualise,identiteActuelle]=await Promise.all([paiement.lireCommande(idpanier),lireIdentiteCommande()]);
-          if(!bon||empreinte(actualise)!==bon.empreinte||JSON.stringify(identiteActuelle)!==bon.identite)throw notifications().information('La commande a changé depuis l’édition du bon. Le paiement est bloqué.');
+          if(!bon)throw notifications().information('Votre bon de commande n’est pas enregistré.');
           await paiement.reglerCommande(idpanier,bon.echeancier);
         }
       });
