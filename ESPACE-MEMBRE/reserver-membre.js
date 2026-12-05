@@ -1712,10 +1712,33 @@
       titre.textContent = "FILTRE COACH (PRÉSENCE PARC)";
       return;
     }
-    const label = document.createElement("span");
-    label.className = "lcdp-ui-badge lcdp-ui-badge--green";
+    const label = document.createElement("button");
+    label.type = "button";
+    // Label d'action de référence : rayon 6 px, sans le badge pilule.
+    label.className = "lcdp-ui-badge--action";
     label.textContent = "Filtres invités accès parc";
     titre.replaceChildren(label);
+    // Le label utilise le même contrôleur de repli que le chevron.
+    label.addEventListener("click", () => {
+      titre.closest("[data-lcdp-repli-entete]")?.querySelector(".lcdp-button--repli")?.click();
+    });
+    synchroniserLabelFiltresPlanifier(titre);
+  }
+
+  function synchroniserLabelFiltresPlanifier(titre) {
+    const label = titre?.querySelector(".lcdp-ui-badge--action");
+    const commande = titre?.closest("[data-lcdp-repli-entete]")?.querySelector(".lcdp-button--repli");
+    if (!label || !commande) return;
+    for (const attribut of ["aria-controls", "aria-expanded"]) {
+      const valeur = commande.getAttribute(attribut);
+      if (valeur !== null) label.setAttribute(attribut, valeur);
+    }
+  }
+
+  function relierLabelFiltresPlanifier(titre, commande) {
+    if (!commande) return;
+    synchroniserLabelFiltresPlanifier(titre);
+    commande.addEventListener("click", () => synchroniserLabelFiltresPlanifier(titre));
   }
 
   function afficherModeCoachPlanifier() {
@@ -2136,7 +2159,7 @@
     }
     contenuLegende.appendChild(ligneCoach);
     contenuLegende.appendChild(actionsFiltres);
-    window.LCDP_rendreZoneRepliable(contenuLegende, titreFiltres, { deployee: false, libelle: "les filtres" });
+    relierLabelFiltresPlanifier(titreFiltres, window.LCDP_rendreZoneRepliable(contenuLegende, titreFiltres, { deployee: false, libelle: "les filtres" }));
     enteteFiltres.prepend(legende);
     habillerNavigationPlanning(precedent.parentElement);
     const informationCoach = document.createElement("p");
@@ -6771,7 +6794,7 @@
     // panneau reprennent les états, l'accessibilité et le comportement communs.
     const filtreJour = enteteJour.querySelector(".lcdp-planifier-legende-autorisations");
     if (filtreJour && contenuFiltreJour && titreFiltreJour && filtresInvitesJour) {
-      window.LCDP_rendreZoneRepliable(contenuFiltreJour, titreFiltreJour, {deployee:false, libelle:"les filtres"});
+      relierLabelFiltresPlanifier(titreFiltreJour, window.LCDP_rendreZoneRepliable(contenuFiltreJour, titreFiltreJour, {deployee:false, libelle:"les filtres"}));
     }
     const ligneParcJour = enteteJour.querySelector(".lcdp-planifier-ligne-parc");
     if (!ligneParcJour || !filtreJour) throw new Error("En-tête parc indisponible.");
