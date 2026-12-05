@@ -2349,8 +2349,11 @@
         nomParcEnTete.textContent = parcSelectionne
           ? "Parc de " + nomParcAvecDepartementPlanifier(parcSelectionne)
           : "Aucun parc sélectionné";
-        nomParcEnTete.classList.toggle("lcdp-ui-badge--green", Boolean(parcSelectionne));
-        nomParcEnTete.classList.toggle("lcdp-ui-badge--neutral", !parcSelectionne);
+        // Un parc sélectionné est un titre, pas un badge de statut.
+        nomParcEnTete.classList.remove("lcdp-ui-badge--green");
+        for (const classe of ["lcdp-ui-badge", "lcdp-ui-badge--context", "lcdp-ui-badge--neutral"]) {
+          nomParcEnTete.classList.toggle(classe, !parcSelectionne);
+        }
       }
       courant.textContent = formaterMoisAnnee(etat.annee, etat.mois);
       grille.replaceChildren();
@@ -6494,12 +6497,11 @@
       window.LCDP_rendreZoneRepliable(contenuFiltreJour, titreFiltreJour, {deployee:false, libelle:"les filtres"});
     }
     const ligneParcJour = enteteJour.querySelector(".lcdp-planifier-ligne-parc");
-    // Ce badge n'est plus une ligne de commandes : conserver son alignement
-    // de référence à gauche, sans hériter de l'alignement des boutons.
+    // Dans la liste horaire, les modes précèdent le nom du parc.
     ligneParcJour?.classList.remove("lcdp-planifier-actions-filtres");
     const modesJour = enteteJour.querySelector(".lcdp-planifier-entete-identite");
     if (ligneParcJour && modesJour && filtreJour) {
-      enteteJour.replaceChildren(ligneParcJour, modesJour);
+      enteteJour.replaceChildren(modesJour, ligneParcJour);
       const emplacement = document.createElement("div");
       emplacement.dataset.lcdpJourSuivi = "";
       enteteJour.append(emplacement, filtreJour);
@@ -6507,8 +6509,7 @@
     const badgeJour = enteteJour.querySelector(".lcdp-planifier-parc-en-tete");
     if (badgeJour) {
       badgeJour.textContent = "Parc de " + nomParc;
-      badgeJour.classList.remove("lcdp-ui-badge--neutral");
-      badgeJour.classList.add("lcdp-ui-badge--green");
+      badgeJour.classList.remove("lcdp-ui-badge", "lcdp-ui-badge--context", "lcdp-ui-badge--neutral", "lcdp-ui-badge--green");
     }
     const boutonCoachJour = enteteJour.querySelector(".lcdp-planifier-filtre--coach");
     if (boutonCoachJour) {
