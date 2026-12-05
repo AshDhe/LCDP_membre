@@ -2294,7 +2294,7 @@
       const afficherProduits=(fields,editable,surModification=()=>{})=>{
         const abonnement=rubrique(fields,'ABONNEMENT');
         const carte=modeleAbonnement.cloneNode(true);
-        carte.querySelector('[data-lcdp-card-abonnement-type]').textContent=(bon?.nomabo||offre.nom)+' ('+offre.code+')';
+        carte.querySelector('[data-lcdp-card-abonnement-type]').textContent=(bon?nomCommercialAbonnement(bon.nomabo,panier.formule,offre.code).toLocaleUpperCase('fr-FR'):offre.nom)+' ('+offre.code+')';
         carte.querySelector('[data-lcdp-card-abonnement-periode]').textContent=periodeBienfaiteur(panier);
         const detail=carte.querySelector('[data-lcdp-card-abonnement-detail]');
         if(detail){detail.hidden=!editable;if(editable)detail.addEventListener('click',()=>afficherPrivilegesAbonnement(panier.formule));}
