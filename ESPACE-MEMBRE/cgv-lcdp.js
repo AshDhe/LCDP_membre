@@ -12,6 +12,19 @@
 
   const status = document.getElementById('lcdp-cgv-status');
   const contenu = document.getElementById('lcdp-cgv-contenu');
+  const depuisFacture = document.body.hasAttribute('data-lcdp-cgv-facture');
+
+  function sourceCgv() {
+    // Le mode contractuel appartient à la vue de facture, jamais à la page
+    // cgv-lcdp.html, même si une référence est ajoutée à son URL.
+    if (!depuisFacture) return { url: API + '/membre/cgv', orderid: null };
+    const orderid = String(new URLSearchParams(location.search).get('orderid') || '').trim();
+    if (!orderid || orderid.length > 200) throw new Error('Référence de commande absente ou invalide.');
+    const endpoint = String(cfg.workerFactuPaiementUrl || cfg.WORKER_FACTUPAIEMENT_URL ||
+      (typeof cfg.apiUrl === 'function' ? cfg.apiUrl('factupaiement-api') : '')).replace(/\/+$/, '');
+    if (!endpoint) throw new Error('Service de facturation indisponible.');
+    return { url: endpoint + '/facture-cgv?orderid=' + encodeURIComponent(orderid), orderid };
+  }
 
   const autorises = new Set(['P','BR','STRONG','EM','UL','OL','LI','A']);
 
@@ -111,7 +124,8 @@
 
   async function chargerCGV() {
     try {
-      const res = await fetch(API + '/membre/cgv', {
+      const source = sourceCgv();
+      const res = await fetch(source.url, {
         credentials: 'include',
         cache: 'no-store',
         headers: { Accept: 'application/json' }
@@ -126,14 +140,31 @@
           a.textContent = 'Se connecter';
           status.append(document.createElement('br'), a);
         } else {
-          message(data?.message || 'CGV indisponibles.');
+          message(depuisFacture
+            ? 'Les CGV associées à cette facture sont indisponibles.'
+            : (data?.message || 'CGV indisponibles.'));
         }
         return;
       }
 
-      if (!Array.isArray(data.blocs) || !data.blocs.length) {
-        message('CGV non publiées.');
+      if (depuisFacture && (data.orderid !== source.orderid ||
+          !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(data.versionCgv || '') ||
+          !Number.isFinite(Date.parse(data.figeeLe)) || !Number.isFinite(Date.parse(data.dateCommande)) ||
+          !String(data.nomVersion || '').trim())) {
+        message('La référence contractuelle de cette facture ne peut pas être vérifiée.');
         return;
+      }
+      if (!Array.isArray(data.blocs) || !data.blocs.length) {
+        message(depuisFacture ? 'Les CGV associées à cette facture sont indisponibles.' : 'CGV non publiées.');
+        return;
+      }
+
+      if (depuisFacture) {
+        const reference = document.getElementById('lcdp-cgv-reference-commande');
+        if (reference) {
+          reference.textContent = 'Version du ' + new Intl.DateTimeFormat('fr-FR', { timeZone:'Europe/Paris', dateStyle:'short' }).format(new Date(data.dateCommande));
+          reference.hidden = false;
+        }
       }
 
       if (typeof window.LCDP_rendreRubriqueRepliable !== 'function') {
@@ -190,12 +221,14 @@
         if (cible) requestAnimationFrame(() => cible.scrollIntoView({block:'start'}));
       }
 
-      (window.LCDP_affichagesLegauxEnAttente ||= []).push('cgv');
-      window.dispatchEvent(new Event('lcdp:affichage-legal'));
+      if (!depuisFacture) {
+        (window.LCDP_affichagesLegauxEnAttente ||= []).push('cgv');
+        window.dispatchEvent(new Event('lcdp:affichage-legal'));
+      }
 
     } catch (e) {
       console.error('Chargement des CGV :', e);
-      message('Impossible de charger les CGV.');
+      message(depuisFacture ? 'Impossible de charger les CGV associées à cette facture.' : 'Impossible de charger les CGV.');
     } finally {
       window.LCDP_terminerAttentePageMembre?.();
     }

@@ -261,6 +261,8 @@
     {
       section: "Règlement",
       id: "champ-cgv-membre",
+      // Champ conservé, temporairement exclu de la construction de Mon compte.
+      masque: true,
       name: "cgvAffichage",
       label: "CGV en cours d’application",
       type: "text",
@@ -452,7 +454,7 @@
       mode: "lecture",
       titre: "",
       sousTitre: "",
-      champs: champsCompte.map((champ) => ({
+      champs: champsCompte.filter(champ => !champ.masque).map((champ) => ({
         id: champ.id,
         name: champ.name,
         label: champ.label,
@@ -2914,6 +2916,11 @@
     lien.textContent = lienConfig.texteLien || "";
     lien.target = "_blank";
     lien.rel = "noopener noreferrer";
+    if (["champ-reglement-club", "champ-reglement-application"].includes(champId)) {
+      lien.dataset.lcdpReglementAccepte = "";
+      lien.removeAttribute("href");
+      lien.hidden = true;
+    }
 
     labelZone.appendChild(lien);
     if (lienConfig.sansValeur === true) champ.querySelector("[data-lcdp-champ-control]")?.remove();
@@ -3628,13 +3635,43 @@ function afficherStatutDaCompte(compte) {
     return correspondances[badge] || "";
   }
 
-  function formaterReglementCompte(label, value, historique) {
-    const document = label === "Club" ? "reglement-club" : "reglement-app";
-    const acceptations = Array.isArray(historique) ? historique.filter(x => x.document === document && x.dateoptin) : [];
-    const dernier = acceptations.sort((a,b)=>Date.parse(b.dateoptin)-Date.parse(a.dateoptin))[0];
+  function choisirReglementAccepteCompte(code, historique, aujourdhui = new Intl.DateTimeFormat("sv-SE", {timeZone:"Europe/Paris", year:"numeric", month:"2-digit", day:"2-digit"}).format(new Date())) {
+    const publications = Array.isArray(historique) ? historique : [];
+    const acceptations = publications.filter(x =>
+      x?.document === code &&
+      Number.isFinite(Date.parse(x.dateoptin)) &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x.idpublication || "") &&
+      /^\d{4}-\d{2}-\d{2}$/.test(x.dateapplication || "") &&
+      x.dateapplication <= aujourdhui
+    );
+    // La version en vigueur acceptée prime. Une acceptation anticipée ne
+    // remplace pas le règlement applicable avant sa date d'entrée en vigueur.
+    return acceptations.sort((a,b) =>
+      Number(b.exigible === true) - Number(a.exigible === true) ||
+      b.dateapplication.localeCompare(a.dateapplication) ||
+      (Date.parse(b.datepublication) || 0) - (Date.parse(a.datepublication) || 0) ||
+      Date.parse(b.dateoptin) - Date.parse(a.dateoptin)
+    )[0] || null;
+  }
+
+  function formaterReglementCompte(dernier, value) {
     const version = String(dernier?.version || "").trim().replace(/^(?:version\s*[:.]?\s*|v\.?\s*)(?=\d)/i, "");
     return dernier ? (version ? "V." + version + " – " : "") + "Opt-in le " + formaterDate(dernier.dateoptin)
       : "Dernier opt-in : " + (value ? formaterDate(value) : "non renseigné");
+  }
+
+  function raccorderReglementAccepteCompte(champId, code, accepte) {
+    const lien = document.getElementById(champId)?.closest("[data-lcdp-box-champ-formulaire]")
+      ?.querySelector("[data-lcdp-reglement-accepte]");
+    if (!lien) return;
+    if (!accepte) {
+      lien.removeAttribute("href");
+      lien.hidden = true;
+      return;
+    }
+    lien.href = construireUrlPublic("/ESPACE-PUBLIC/" + code + ".html") +
+      "?publication=" + encodeURIComponent(accepte.idpublication);
+    lien.hidden = false;
   }
 
   function afficherCompteMembre(compte) {
@@ -3642,7 +3679,9 @@ function afficherStatutDaCompte(compte) {
     afficherFermetureCompte(compteMembreActuel);
     emailMembreActuel = nettoyerEmail(compteMembreActuel.email);
     const pointsVisibles = autoriserAffichagePointsCompte(compteMembreActuel);
-
+    const historique = compteMembreActuel.historiqueOptin;
+    const reglementClubAccepte = choisirReglementAccepteCompte("reglement-club", historique);
+    const reglementAppAccepte = choisirReglementAccepteCompte("reglement-app", historique);
 
     const compteAffiche = {
       ...compteMembreActuel,
@@ -3663,8 +3702,8 @@ function afficherStatutDaCompte(compte) {
       daAffichage: formaterDaCompte(compteMembreActuel),
       statutAffichage: compteMembreActuel.bienfaiteur === true ? "Bienfaiteur" : formaterStatutCompte(compteMembreActuel.statut),
       pointsClubAffichage: pointsVisibles ? formaterPointsClub(compteMembreActuel) : "",
-      reglementClubAffichage: formaterReglementCompte("Club", compteMembreActuel.reglementClub, compteMembreActuel.historiqueOptin),
-      reglementApplicationAffichage: formaterReglementCompte("Application", compteMembreActuel.reglementApplication, compteMembreActuel.historiqueOptin)
+      reglementClubAffichage: formaterReglementCompte(reglementClubAccepte, compteMembreActuel.reglementClub),
+      reglementApplicationAffichage: formaterReglementCompte(reglementAppAccepte, compteMembreActuel.reglementApplication)
     };
 
     champsCompte.forEach((champ) => {
@@ -3675,6 +3714,9 @@ function afficherStatutDaCompte(compte) {
         "Non renseigné"
       );
     });
+
+    raccorderReglementAccepteCompte("champ-reglement-club", "reglement-club", reglementClubAccepte);
+    raccorderReglementAccepteCompte("champ-reglement-application", "reglement-app", reglementAppAccepte);
 
     afficherStatutDaCompte(compteMembreActuel);
     if (pointsVisibles) {
