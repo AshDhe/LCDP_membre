@@ -2919,7 +2919,7 @@
         bouton.appendChild(image);
         if (estParcProjet(parc)) {
           bouton.setAttribute("aria-disabled", "true");
-          bouton.title = "Ce parc n'est pas encore accessible.";
+          bouton.title = "Ouverture de ce parc prochainement.";
         }
       }
       actions.appendChild(bouton);
@@ -4597,7 +4597,7 @@
   async function informerParcProjet(onAffiche) {
     await afficherDialogueInformationPlanifier({
       titre: "Information",
-      message: "Ce parc n'est pas encore accessible.", onAffiche
+      message: "Ouverture de ce parc prochainement.", onAffiche
     });
   }
 
@@ -4703,7 +4703,7 @@
       if (boutonPlanning && estParcProjet(parc)) {
         boutonPlanning.classList.add("lcdp-card-action--projet");
         boutonPlanning.setAttribute("aria-disabled", "true");
-        boutonPlanning.title = "Ce parc n'est pas encore accessible.";
+        boutonPlanning.title = "Ouverture de ce parc prochainement.";
       }
 
       if (texte && texte.parentNode) {
