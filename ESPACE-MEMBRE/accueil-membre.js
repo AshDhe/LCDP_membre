@@ -226,7 +226,7 @@
       });
       // Fermer sans accepter ne vaut ni accord ni refus ; la demande reste en attente.
       boite.addEventListener("click",event=>{if(event.target===boite&&!occupe)fermer();});
-      document.addEventListener("keydown",clavier);voir.focus();
+      document.addEventListener("keydown",clavier);boite.tabIndex=-1;boite.focus({preventScroll:true});
     });
   }
 
@@ -674,7 +674,7 @@
           event.preventDefault(); premier.focus();
         }
       }, { signal: controle.signal });
-      fermerBouton.focus({ preventScroll: true });
+      const cibleFocus=fermerBouton.closest('[role="dialog"], [role="alertdialog"], .lcdp-boite-dialogue, .lcdp-dialogue-ref')||slot;cibleFocus.tabIndex=-1;cibleFocus.focus({preventScroll:true});
     });
   }
 
@@ -896,7 +896,7 @@
         }, { once: true });
         dialogue.addEventListener("click", event => { if (event.target === dialogue) fermer(false); });
         document.addEventListener("keydown", clavier);
-        annuler.focus();
+        dialogue.tabIndex=-1;dialogue.focus({preventScroll:true});
       });
     } catch (erreur) {
       slot.replaceChildren();
@@ -988,7 +988,7 @@
           slot.replaceChildren();
           resolve(true);
         }, { once: true });
-        fermer.focus();
+        titre.tabIndex=-1;titre.focus({preventScroll:true});
       });
     }
 
@@ -1022,7 +1022,7 @@
               if (!options.slotParcours && event.target === dialogue) fermer(false);
             });
           }
-          confirmer.focus();
+          dialogue.tabIndex=-1;dialogue.focus({preventScroll:true});
         });
       } catch (erreur) {
         slot.replaceChildren();
@@ -1068,7 +1068,7 @@
         if (!options.slotParcours && event.target === dialogue) fermer(false);
       });
       document.addEventListener("keydown", gererClavier);
-      bouton.focus();
+      dialogue.tabIndex=-1;dialogue.focus({preventScroll:true});
     });
   }
 

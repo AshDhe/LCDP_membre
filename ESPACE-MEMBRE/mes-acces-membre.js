@@ -359,7 +359,7 @@
       verso.setAttribute('aria-hidden', String(!ouvert));
       fermer.tabIndex = ouvert ? 0 : -1;
       actions.querySelectorAll('button').forEach(b => { b.tabIndex = ouvert ? 0 : -1; });
-      if (ouvert) fermer.focus({preventScroll: true});
+      if (ouvert) {verso.tabIndex=-1;verso.focus({preventScroll:true});}
       else recto.focus({preventScroll: true});
     }
     recto.addEventListener('click', () => retourner(true));
@@ -560,7 +560,7 @@
           conteneur.remove();
           resolve();
         }, { once: true });
-        bouton.focus();
+        elementTitre.tabIndex=-1;elementTitre.focus({preventScroll:true});
       });
     } catch (erreur) {
       conteneur.remove();
@@ -852,7 +852,7 @@
       conserver.textContent = options.conserver || "Conserver";
       supprimer.textContent = options.supprimer || "Oui, annuler";
       document.body.appendChild(conteneur);
-      conserver.focus();
+      titre.tabIndex=-1;titre.focus({preventScroll:true});
       return await new Promise(resolve => {
         let termine = false;
         function fermer(valeur) {

@@ -161,7 +161,7 @@
                     confirmationEnCours=false;valider.disabled=false;retour.disabled=false;
                     casePresence.disabled=deja || verrouille;
                     caseMajeur.disabled=deja || verrouille || !casePresence.checked;
-                    if(caseMajeur.isConnected){if(verrouille)valider.focus();else if(!caseMajeur.disabled)caseMajeur.focus();}
+                    if(caseMajeur.isConnected){if(verrouille){form.tabIndex=-1;form.focus({preventScroll:true});}else if(!caseMajeur.disabled)caseMajeur.focus();}
                   }
                 });
               }

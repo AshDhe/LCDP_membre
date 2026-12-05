@@ -46,8 +46,8 @@
         b.textContent=option.label;
         b.addEventListener("click",()=>terminer(option.value),{once:true});
         actions.append(b);
-        if(!i)b.focus();
       });
+      const titreFocus=dialog.querySelector('[data-lcdp-dialogue-titre]')||dialog;titreFocus.tabIndex=-1;titreFocus.focus({preventScroll:true});
     });
   }
   async function lancer(alerte){

@@ -792,7 +792,7 @@
         modifier.addEventListener("click", () => fermer("modifier"), {once:true});
         dialogue.addEventListener("click", event => { if (event.target === dialogue) fermer(null); });
         document.addEventListener("keydown", clavier);
-        afficher.focus();
+        dialogue.tabIndex=-1;dialogue.focus({preventScroll:true});
       });
     } catch {
       slot.replaceChildren();
@@ -859,8 +859,8 @@
     dialogue.addEventListener("close", () => { dialogue.remove(); retourFocus?.focus(); }, {once:true});
     fermer.addEventListener("click", () => dialogue.close());
     dialogue.addEventListener("click", event => { if (event.target === dialogue) dialogue.close(); });
-    dialogue.showModal();
-    fermer.focus();
+    photo.tabIndex=-1;photo.setAttribute('autofocus','');
+    dialogue.showModal();photo.focus({preventScroll:true});
   }
 
   // Wrapper commun aux parcours intégrés de Mon compte.
@@ -986,7 +986,7 @@
           }
         }
         form.addEventListener("submit",event=>{event.preventDefault();void verifier();});
-        if(actif&&d.dataset.etape==="permission-camera"&&!verification)valider.focus();
+        if(actif&&d.dataset.etape==="permission-camera"&&!verification){d.tabIndex=-1;d.focus({preventScroll:true});}
       }catch(e){if(actif){fermerParcours();await afficherAlerte("Le contrôle de la caméra est indisponible.");}}
     }
 
@@ -1105,7 +1105,7 @@
         }finally{activationEnCours=false;if(actif&&d.dataset.etape==="capture")capture.disabled=false;}
       }
       capture.onclick=activerCamera;
-      capture.focus();
+      d.tabIndex=-1;d.focus({preventScroll:true});
       await activerCamera();
     }
 
@@ -1134,7 +1134,7 @@
         }catch(e){if(actif)message.textContent=e.message||"Enregistrement impossible.";}
         finally{occupe=false;if(actif){d.removeAttribute("aria-busy");reprendre.disabled=!peutCapturer();valider.disabled=!peutCapturer();fermer.disabled=false;}}
       };
-      valider.focus();
+      d.tabIndex=-1;d.focus({preventScroll:true});
     }
 
     await verifierCameraAvantCoda();
@@ -1527,7 +1527,7 @@
           if(!termine){
             annuler.disabled=false;confirmer.disabled=bloque;afficher.disabled=bloque;
             cases.forEach(c=>c.disabled=bloque);
-            if(bloque)annuler.focus();else cases[0].focus();
+            if(bloque){consigne.tabIndex=-1;consigne.focus({preventScroll:true});}else cases[0].focus();
           }
         }
       });
@@ -2088,7 +2088,7 @@
     bouton.disabled = true;
     basculerAbonnementsCompte(section, true);
     liste.replaceChildren();
-    // La DA conditionne la souscription ordinaire, jamais la consultation des abonnements déjà souscrits.
+    // Le DA conditionne la souscription ordinaire, jamais la consultation des abonnements déjà souscrits.
     try {
       if (!ENDPOINT_ABONNEMENTS_COMPTE) throw new Error("Service non configuré.");
       const reponse = await fetch(ENDPOINT_ABONNEMENTS_COMPTE + "/mes-abonnements", {
@@ -2753,7 +2753,7 @@
       conserver.addEventListener("click",()=>terminer(false),{once:true});
       supprimer.addEventListener("click",()=>terminer(true),{once:true});
       dialogue.addEventListener("click",e=>{if(!slotParcours&&e.target===dialogue)terminer(false);});
-      conserver.focus();
+      dialogue.tabIndex=-1;dialogue.focus({preventScroll:true});
     });
   }
 
@@ -3386,8 +3386,8 @@
   function formaterDaCompte(compte) {
     const dateDa = compte?.dateDa || compte?.dateda || "";
     const etat = normaliserStatudaCompte(compte?.statuda || compte?.statutDa || compte?.da || "");
-    if (etat === "oui") return "DA validé";
-    if (etat === "non") return "DA non validé";
+    if (etat === "oui") return "DA valide";
+    if (etat === "non") return "DA non valide";
     if (dateDa || etat) return "DA demandé";
     return "DA non demandé";
   }
@@ -4198,7 +4198,7 @@ function afficherResumePointsPassion(compte) {
         bouton.addEventListener("click",fermer,{once:true});
         dialogue.addEventListener("click",event=>{if(event.target===dialogue)fermer();});
         document.addEventListener("keydown",clavier);
-        bouton.focus();
+        titre.tabIndex=-1;titre.focus({preventScroll:true});
       });
     } catch(erreur) {
       conteneur.remove();
@@ -5077,7 +5077,7 @@ function afficherResumePointsPassion(compte) {
       };
       fermerParcours = fermer;
       bouton.addEventListener("click", fermer, { once: true });
-      bouton.focus({preventScroll:true});
+      titreElement.tabIndex=-1;titreElement.focus({preventScroll:true});
     });
   }
 
@@ -5189,7 +5189,7 @@ function afficherResumePointsPassion(compte) {
     annuler.addEventListener("click", retour, { once: true });
     slot.replaceChildren(fragment);
     document.addEventListener("keydown", clavier);
-    annuler.focus();
+    dialogue.tabIndex=-1;dialogue.focus({preventScroll:true});
   }
 
   async function afficherAlerteSuperposee(message, options = {}) {
@@ -5243,7 +5243,7 @@ function afficherResumePointsPassion(compte) {
           if (event.target === dialogue) fermer();
         });
         document.addEventListener("keydown", gererClavier);
-        bouton.focus();
+        titre.tabIndex=-1;titre.focus({preventScroll:true});
       });
     } catch (error) {
       console.error("Erreur dialogue superposé :", error);
@@ -5282,7 +5282,7 @@ function afficherResumePointsPassion(compte) {
         dialogue.addEventListener("click", event => {
           if (!slotParcours && event.target === dialogue) fermer(false);
         });
-        confirmer.focus();
+        dialogue.tabIndex=-1;dialogue.focus({preventScroll:true});
       });
     } catch (erreur) {
       slot.replaceChildren();
@@ -5335,7 +5335,7 @@ function afficherResumePointsPassion(compte) {
         if (!slotParcours && event.target === dialogue) fermer(false);
       });
       document.addEventListener("keydown", gererClavier);
-      bouton.focus();
+      titre.tabIndex=-1;titre.focus({preventScroll:true});
     });
   }
 

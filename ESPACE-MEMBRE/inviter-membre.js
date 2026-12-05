@@ -603,7 +603,7 @@
         dialogue.addEventListener("click", event => {
           if (event.target === dialogue) fermer(false);
         });
-        confirmer.focus();
+        dialogue.tabIndex=-1;dialogue.focus({preventScroll:true});
       });
     }
 
@@ -643,7 +643,7 @@
         if (event.target === alerte) fermer(false);
       });
       document.addEventListener("keydown", gererClavier);
-      boutonOk.focus();
+      titre.tabIndex=-1;titre.focus({preventScroll:true});
     });
   }
 

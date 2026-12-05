@@ -87,7 +87,7 @@
   }
 
   // Même contexte et mêmes conditions d'éligibilité que le worker DA.
-  // Ne jamais assimiler une session absente ou une erreur réseau à une DA absente.
+  // Ne jamais assimiler une session absente ou une erreur réseau à un DA absent.
   function determinerSituationDa(data, maintenant = Date.now()) {
     if (!data || !Object.hasOwn(data, "statuda") || !Object.hasOwn(data, "daactive")) return { type: "inconnu" };
     const statut = String(data.statuda ?? "").trim().toLowerCase();
@@ -197,7 +197,7 @@
     slot.appendChild(fragment);
     etats.forEach(([element]) => { element.inert = true; });
     document.addEventListener("keydown", gererClavier);
-    fermerBouton.focus();
+    titre.tabIndex=-1;titre.focus({preventScroll:true});
   }
 
   // Plaquette commerciale : les noms et capacités sont lus dans les pivots
@@ -329,7 +329,7 @@
         etats.forEach(([element]) => { element.inert = true; });
         lien.setAttribute("aria-expanded", "true");
         document.addEventListener("keydown", clavier);
-        croix.focus();
+        dialogue.tabIndex=-1;dialogue.focus({preventScroll:true});
 
       } catch (error) {
         clore();
@@ -648,7 +648,7 @@
         await ouvrirInformationSouscription(situation);
       }
     } catch (error) {
-      console.error("Ouverture de la DA impossible :", error);
+      console.error("Ouverture de la demande de DA impossible :", error);
       await ouvrirInformationSouscription({ type: "inconnu" });
     } finally {
       boutonDa.removeAttribute("aria-busy");
@@ -684,7 +684,7 @@
       }
       window.LCDP_terminerInitialisationDa?.(true);
     }).catch(error => {
-      console.error("Ouverture de la DA impossible :", error);
+      console.error("Ouverture de la demande de DA impossible :", error);
       window.LCDP_terminerInitialisationDa?.(false);
     });
   }

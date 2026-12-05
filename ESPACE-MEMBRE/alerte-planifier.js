@@ -185,7 +185,7 @@
           if(event.target===dialogue)fermer(false);
         });
         document.addEventListener("keydown",clavier);
-        conserver.focus();
+        dialogue.tabIndex=-1;dialogue.focus({preventScroll:true});
       });
     }catch(erreur){
       console.error("Suppression d’alerte : confirmation indisponible",erreur);

@@ -111,7 +111,7 @@
       }
       bouton.addEventListener("click",()=>fermer(true,bouton),{once:true});
       annuler?.addEventListener("click",()=>fermer(false,annuler),{once:true});
-      bouton.focus();
+      titre.tabIndex=-1;titre.focus({preventScroll:true});
     });
   }
   const alerte=(message,slot)=>dialogue(slot,"erreur",message);

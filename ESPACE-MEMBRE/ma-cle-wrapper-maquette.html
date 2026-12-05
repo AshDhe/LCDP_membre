@@ -113,7 +113,7 @@
     elt("jalon-1").className="is-done";elt("jalon-1").removeAttribute("aria-current");
     elt("jalon-2").className="is-current";elt("jalon-2").setAttribute("aria-current","step");
   });
-  elt("voir-detail").addEventListener("click",()=>{elt("etape-2").hidden=true;elt("detail").hidden=false;elt("fermer-detail").focus();});
+  elt("voir-detail").addEventListener("click",()=>{elt("etape-2").hidden=true;elt("detail").hidden=false;elt("detail").tabIndex=-1;elt("detail").focus({preventScroll:true});});
   elt("fermer-detail").addEventListener("click",()=>{elt("detail").hidden=true;elt("etape-2").hidden=false;elt("voir-detail").focus();});
 })();
 </script>

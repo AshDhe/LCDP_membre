@@ -2220,7 +2220,7 @@
 
     etat.jourConsultationPlanning = dateIso;
     slot.replaceChildren(page);
-    fermer.focus({preventScroll:true});
+    page.tabIndex=-1;page.focus({preventScroll:true});
   }
 
   // Une seule surface de wrapper pour toutes les boxes : les vues
@@ -2361,7 +2361,7 @@
       workflow._lcdpFermerReservationPlanning = fermer;
       boutonRetour.addEventListener("click", fermer);
       document.addEventListener("keydown", gererEchapReservation);
-      boutonRetour.focus({preventScroll:true});
+      workflow.tabIndex=-1;workflow.focus({preventScroll:true});
     } catch (error) {
       surface.fermer();
       throw error;
@@ -2844,11 +2844,7 @@
     const retour = boxAcces.querySelector("[data-lcdp-card-acces-parc-retour]");
     const titre = boxAcces.querySelector("[data-lcdp-card-acces-parc-title]");
 
-    if (retour && typeof retour.focus === "function") {
-      retour.focus({ preventScroll: true });
-    } else if (titre && typeof titre.focus === "function") {
-      titre.focus({ preventScroll: true });
-    }
+    const titreFocus=titre||boxAcces;titreFocus.tabIndex=-1;titreFocus.focus({preventScroll:true});
   }
 
   function preparerBoxAccesParcInline(boxAcces, workflow) {
@@ -3551,7 +3547,7 @@
       }
       boutonOk.addEventListener("click", fermer);
       document.addEventListener("keydown", gererEchap);
-      boutonOk.focus({preventScroll:true});
+      dialogue.tabIndex=-1;dialogue.focus({preventScroll:true});
     });
   }
 
@@ -3602,7 +3598,7 @@
     document.body.appendChild(dialogue);
     return new Promise(resolve => {
       bouton.addEventListener("click", () => { dialogue.remove(); resolve(true); }, { once:true });
-      bouton.focus({ preventScroll:true });
+      titre.tabIndex=-1;titre.focus({preventScroll:true});
     });
   }
 
@@ -3621,7 +3617,7 @@
     document.body.appendChild(dialogue);
     return new Promise(resolve => {
       bouton.addEventListener("click", () => { dialogue.remove(); resolve(true); }, { once:true });
-      bouton.focus({preventScroll:true});
+      titre.tabIndex=-1;titre.focus({preventScroll:true});
     });
   }
 
@@ -3671,7 +3667,7 @@
       document.addEventListener("keydown", clavier, true);
       rester.addEventListener("click", () => terminer(false), { once:true });
       quitter.addEventListener("click", () => terminer(true), { once:true });
-      rester.focus({ preventScroll:true });
+      titre.tabIndex=-1;titre.focus({preventScroll:true});
     });
   }
 
@@ -3705,7 +3701,7 @@
       document.addEventListener("keydown", gererEchap, true);
       conserver.addEventListener("click", () => fermer(false), { once:true });
       supprimer.addEventListener("click", () => fermer(true), { once:true });
-      conserver.focus({ preventScroll:true });
+      titre.tabIndex=-1;titre.focus({preventScroll:true});
     });
   }
 
@@ -4293,7 +4289,7 @@
         }
         bouton.addEventListener("click", fermer, {once:true});
         document.addEventListener("keydown", gererEchap);
-        bouton.focus({preventScroll:true});
+        titre.tabIndex=-1;titre.focus({preventScroll:true});
       });
     } catch (error) {
       surface.fermer();
@@ -4587,7 +4583,7 @@
       texte.textContent = options.message || "Ce créneau sera immédiatement libéré et ne pourra pas être récupéré.";
       conserver.textContent = options.conserver || "Conserver";
       supprimer.textContent = options.supprimer || "Oui, annuler";
-      conserver.focus({preventScroll:true});
+      titre.tabIndex=-1;titre.focus({preventScroll:true});
       return await new Promise(resolve => {
         let termine = false;
         const fermer = valeur => {
@@ -5159,7 +5155,7 @@
           }
         });
         document.addEventListener("keydown", gererEchap);
-        bouton.focus({preventScroll:true});
+        titre.tabIndex=-1;titre.focus({preventScroll:true});
       });
     } catch (error) {
       surface.fermer();

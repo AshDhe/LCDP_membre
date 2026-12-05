@@ -827,7 +827,7 @@
       cardSlot.removeAttribute("hidden");
       cardSlot.classList.add("is-open");
       cardSlot.style.display = "block";
-      boutonFermerCard.focus({ preventScroll: true });
+      card.tabIndex=-1;card.focus({preventScroll:true});
     }
 
     const idParcActif = nettoyerTexte(parc.idparc || parc.id);
@@ -1303,7 +1303,7 @@
           window.location.assign(construireUrlMembre("/ESPACE-MEMBRE/paiements-en-attente.html?origine=parc"));
         });
       }
-      fermer.focus();
+      titre.tabIndex=-1;titre.focus({preventScroll:true});
     } catch (erreur) {
       hote.remove();
       throw erreur;
@@ -1877,7 +1877,7 @@
           if (event.target === dialogue) fermer(false);
         });
         document.addEventListener("keydown", clavier);
-        annuler.focus();
+        dialogue.tabIndex=-1;dialogue.focus({preventScroll:true});
       });
     } catch (erreur) {
       console.error("Confirmation CHOIX réservation indisponible :", erreur);
@@ -1907,7 +1907,7 @@
             hote.remove();
             resolve();
           }, { once: true });
-          bouton.focus();
+          titre.tabIndex=-1;titre.focus({preventScroll:true});
         });
       } catch (erreur) {
         hote.remove();

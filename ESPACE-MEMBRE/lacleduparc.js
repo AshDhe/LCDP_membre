@@ -733,7 +733,7 @@
           vider();
           resolve(true);
         }, { once: true });
-        bouton.focus();
+        titre.tabIndex=-1;titre.focus({preventScroll:true});
       });
     }
     const fragment = await chargerFragmentObjet("/HTMLBASE/02-dialogue-reference-erreur.html");
@@ -781,7 +781,7 @@
         if (!fermetureParOkUniquement && event.target === dialogue) fermer(false);
       });
       document.addEventListener("keydown", clavier);
-      boutonOk.focus();
+      dialogue.tabIndex=-1;dialogue.focus({preventScroll:true});
     });
   }
 
@@ -1348,7 +1348,7 @@
       confirmer.addEventListener("click", () => fermer({consentement:true,permission:demanderPermission()}), {once:true});
       dialogue.addEventListener("click", event => {if(event.target===dialogue) fermer({consentement:false});});
       document.addEventListener("keydown", clavier);
-      annuler.focus();
+      dialogue.tabIndex=-1;dialogue.focus({preventScroll:true});
     });
     async function enregistrer(body) {
       // Même identifiant de transfert au réessai : le SQL ne crée pas de doublon.
@@ -1405,7 +1405,7 @@
       annuler.addEventListener("click",()=>fermer(false),{once:true});
       confirmer.addEventListener("click",()=>fermer(true),{once:true});
       dialogue.addEventListener("click",event=>{if(event.target===dialogue)fermer(false);});
-      document.addEventListener("keydown",clavier);annuler.focus();
+      document.addEventListener("keydown",clavier);dialogue.tabIndex=-1;dialogue.focus({preventScroll:true});
     });
   }
 

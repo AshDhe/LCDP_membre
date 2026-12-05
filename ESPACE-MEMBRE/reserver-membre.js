@@ -554,12 +554,12 @@
         } else if (!bienfaiteur && !etatMembre.statudaConnue) {
           await afficherDialogueInformationPlanifier({
             titre: "Abonnement",
-            message: "Impossible de vérifier le statut de votre demande d'abonnement."
+            message: "Impossible de vérifier le statut de votre DA."
           });
         } else if (!bienfaiteur && !daValidee) {
           await afficherDialogueInformationPlanifier({
             titre: "Abonnement",
-            message: "Votre demande d'abonnement doit être validée pour souscrire un abonnement."
+            message: "Un DA valide est nécessaire pour souscrire un abonnement."
           });
         } else {
           const resultat = await ouvrirAbonnementDepuisPlanning({ origine: bienfaiteur ? "bienfaiteur" : "sans_abonnement", ...(formuleSouhaitee ? {formuleSouhaitee} : {}) }, etatMembre);
@@ -1115,7 +1115,7 @@
     return statutDaPourPlanning() !== "oui";
   }
 
-  // Trois situations de sortie de RÉZA-ABO : une DA valide sans abonnement,
+  // Trois situations de sortie de RÉZA-ABO : un DA valide sans abonnement,
   // une date hors couverture dans l'horizon, et le dépassement de l'horizon.
   async function afficherDialogueAbonnementPlanning(typeClic, droits = null, contexte = {}) {
     const droitsActifs = droits || etatPage.droitsPlanningParcActifs;
@@ -1671,21 +1671,21 @@
   }
 
   async function ouvrirDemandeAbonnementDepuisPlanning() {
-    // Dès la confirmation de la DA : couvre le chargement du script, du
+    // Dès la confirmation de la demande de DA : couvre le chargement du script, du
     // contexte serveur, des fragments HTML et de leurs CSS.
-    const masqueDa = afficherMasqueAttenteSvgPlanifier("Préparation de votre demande d'abonnement");
+    const masqueDa = afficherMasqueAttenteSvgPlanifier("Préparation de votre demande de DA");
     const terminerAttenteDa = () => masqueDa.remove();
     try {
       if (typeof window.LCDP_ouvrirPremiereDaMembre !== "function") {
         await chargerScriptMembreUneFois("/ESPACE-MEMBRE/da-membre.js");
       }
       if (typeof window.LCDP_ouvrirPremiereDaMembre !== "function") {
-        throw new Error("Le formulaire de demande d'abonnement est indisponible.");
+        throw new Error("Le formulaire de demande de DA est indisponible.");
       }
       await window.LCDP_ouvrirPremiereDaMembre({
         origine: "planning",
         contexte: etatMembre,
-        // L'alerte d'une DA déjà en cours doit être cliquable : elle libère
+        // L'alerte d'une demande de DA déjà en cours doit être cliquable : elle libère
         // le spinner AVANT d'attendre une réponse de l'utilisateur.
         onAffiche: terminerAttenteDa,
         onStatudaChange: donnees => {
@@ -1693,7 +1693,7 @@
           if (etatPage.droitsPlanningParcActifs) {
             etatPage.droitsPlanningParcActifs.statuda = normaliserStatudaReservation(etatMembre.statuda);
           }
-          // Une DA validée modifie l'orientation, sans réinitialiser le calendrier.
+          // Un DA valide modifie l'orientation, sans réinitialiser le calendrier.
           chargerDroitsRezabo().then(droits => {
             etatPage.droitsPlanningParcActifs = droits;
           }).catch(error => console.warn("Actualisation des droits DA :", error));
@@ -2512,7 +2512,7 @@
     if (!statut) return null;
     if (statut === "oui") return "oui";
     if (["encours", "en_cours", "attente"].includes(statut)) return "encours";
-    // Toute autre valeur non vide signifie qu'une DA existe sans validation.
+    // Toute autre valeur non vide signifie qu'une demande de DA existe sans validation.
     return "non";
   }
 
@@ -4820,8 +4820,8 @@
     etatMembre = await chargerEtatMembre();
     if (normaliserStatudaReservation(etatMembre.statuda) !== "oui") {
       const message = etatMembre.statuda === "encours"
-        ? "Votre demande d’abonnement est en cours. Sa validation est nécessaire pour planifier."
-        : "Une demande d’abonnement validée est nécessaire pour planifier.";
+        ? "Votre demande de DA est en cours. Un DA valide est nécessaire pour planifier."
+        : "Un DA valide est nécessaire pour planifier.";
       await afficherDialogueInformationPlanifier({titre:"Information",message}); return false;
     }
     return true;
@@ -5307,7 +5307,7 @@
               fermer(null);
             }
           });
-          actions.querySelector("button:not(:disabled)")?.focus({ preventScroll: true });
+          const titreFocus=dialogue.querySelector('[data-lcdp-dialogue-titre],h1,h2,h3')||dialogue;titreFocus.tabIndex=-1;titreFocus.focus({preventScroll:true});
         }
       });
       if (!choix) return;
@@ -5945,7 +5945,7 @@
 
     if (!ouvert) {
       card.classList.add("lcdp-box-card-jour-in-calendrier-mois--closed");
-      // Sans DA validée ou sans abonnement, une journée future ouvre le dialogue.
+      // Sans DA valide ou sans abonnement, une journée future ouvre le dialogue.
       // Pendant la préparation d'un abonnement, seules les journées ouvertes
       // permettront ensuite de sélectionner un créneau provisoire.
       if (estPasse || preparationAbonnementPlanifier) card.disabled = true;
@@ -6392,7 +6392,7 @@
     if (jourDirectPlanningVisuel) masquerListePlanningVisuel();
     // Revenir au haut de la nouvelle vue, sans faire défiler le calendrier conservé.
     document.querySelector(".lcdp-planifier-wrapper .lcdp-site-main")?.scrollTo?.(0, 0);
-    boutonFermer.focus({ preventScroll: true });
+    const titreFocus=slot.querySelector('h1,h2,h3')||slot;titreFocus.tabIndex=-1;titreFocus.focus({preventScroll:true});
   }
 
   function remplirGrilleHoraires(grille, message, contexte) {
@@ -6713,7 +6713,7 @@
           if (event.target === dialogue) fermer(false);
         });
         document.addEventListener('keydown', echap, true);
-        conserver.focus();
+        dialogue.tabIndex=-1;dialogue.focus({preventScroll:true});
       });
     } catch (erreur) {
       enveloppe.remove();
@@ -6814,8 +6814,7 @@
         const terminer = valeur => refermerDialoguePrivileges(enveloppe, dialogue, () => resolve(valeur));
         secondaire.addEventListener('click', () => terminer(bienfaiteur ? null : confirmation ? 'ne_pas_ajouter' : 'plus_tard'), { once: true });
         principal.addEventListener('click', () => terminer(confirmation ? 'ajouter' : cases.filter(c => c.checked).map(c => c.value)), { once: true });
-        if (bienfaiteur) { titre.tabIndex=-1; titre.focus({preventScroll:true}); }
-        else secondaire.focus();
+        titre.tabIndex=-1;titre.focus({preventScroll:true});
       });
     } catch (erreur) {
       enveloppe.remove();
@@ -7335,10 +7334,10 @@
     if(!data||![400,403,409,410,422,429].includes(reponse?.status))return "erreur";
     const m=String(data.message||"");
     return reponse.status===429||["ABONNEMENT_IMPAYE","COMPTE_SUSPENDU","COMPTE_NON_AUTORISE","ABONNEMENT_NECESSAIRE","PLAGE_DEJA_PLANIFIEE","QUOTA_JOUR","QUOTA_PARC_JOUR","QUOTA_SEMAINE","DUO_HABILITATION"].includes(data.code)||
-      ["Une demande d’abonnement validée est nécessaire.","Cette plage a déjà commencé.","Cette plage n’est pas ouverte dans ce parc.","Date en dehors de l’horizon du planning.","Annulation impossible après 14h","Annulation impossible après 14h."].includes(m)?"information":"erreur";
+      ["Un DA valide est nécessaire.","Une DA validée est nécessaire.","Une demande d’abonnement validée est nécessaire.","Cette plage a déjà commencé.","Cette plage n’est pas ouverte dans ce parc.","Date en dehors de l’horizon du planning.","Annulation impossible après 14h","Annulation impossible après 14h."].includes(m)?"information":"erreur";
   }
   async function retourPlanifier(error,defaut,options={}){
-    const message=error?.message||defaut;
+    const message=String(error?.message||defaut||'').replace(/Une (?:DA|demande d[’']abonnement) validée est nécessaire/gi,'Un DA valide est nécessaire');
     if(error?.profil==="information")return afficherDialogueInformationPlanifier({titre:options.titre||"Information",message,libelleAction:"Fermer",onAffiche:options.onAffiche,lienInvitation:options.lienInvitation});
     return afficherErreurPlanifier(message,{superposition:true,libelleBouton:"Fermer",...options});
   }
@@ -7516,7 +7515,7 @@
             }
           });
         }
-        confirmer.focus();
+        titre.tabIndex=-1;titre.focus({preventScroll:true});
       });
     } catch (erreur) {
       conteneur.remove();
@@ -7601,7 +7600,7 @@
           if (event.target === dialogue && options.fermetureLibre !== false) fermer(false);
         });
         document.addEventListener("keydown", gererClavier);
-        bouton.focus({ preventScroll: true });
+        dialogue.tabIndex=-1;dialogue.focus({preventScroll:true});
       });
     } catch (erreur) {
       if (superposition) conteneur.remove();
