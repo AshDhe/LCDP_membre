@@ -317,6 +317,7 @@
       }
       preparationAbonnementPlanifier = Boolean(actif);
       document.body.classList.toggle("lcdp-planifier-commande-active", preparationAbonnementPlanifier);
+      afficherEtatMembre(etatMembre);
     }
   };
 
@@ -334,6 +335,19 @@
   let choixDatePlanningVisuelEnCours = false;
   let scrollListePlanningVisuel = 0;
   let entreePlanningVisuel = false;
+  let ancreChangementParc = null;
+
+  function restaurerAncreChangementParc() {
+    const ancre = ancreChangementParc;
+    if (!ancre) return;
+    ancreChangementParc = null;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (navigationParcs || !ancre.bouton.isConnected) return;
+      const decalage = ancre.bouton.getBoundingClientRect().top - ancre.scroller.getBoundingClientRect().top - ancre.position;
+      ancre.scroller.scrollTop += decalage;
+      ancre.bouton.focus({preventScroll:true});
+    }));
+  }
 
   function masquerListePlanningVisuel() {
     const vue = document.getElementById("lcdp-planifier-parcs-vue");
@@ -1089,6 +1103,7 @@
         choixParcDuoActif = false;
         retourListePlanningVisuel = false;
         jourDirectPlanningVisuel = false;
+        restaurerAncreChangementParc();
       };
       navigationParcs.fermer = fermer;
       close.addEventListener("click", ()=>{
@@ -1924,7 +1939,19 @@
     boutonParc.type = "button";
     boutonParc.className = "lcdp-planifier-filtre lcdp-planifier-filtre--parc";
     boutonParc.setAttribute("aria-label", "Changer de parc");
-    boutonParc.addEventListener("click", () => ouvrirFiltreParcPlanifier().catch(console.error));
+    boutonParc.addEventListener("click", () => {
+      const scroller = document.querySelector(".lcdp-planifier-wrapper .lcdp-site-main");
+      if (scroller) {
+        ancreChangementParc = { scroller, bouton: boutonParc,
+          position: boutonParc.getBoundingClientRect().top - scroller.getBoundingClientRect().top };
+      }
+      ouvrirFiltreParcPlanifier().then(() => {
+        if (!navigationParcs) restaurerAncreChangementParc();
+      }).catch(error => {
+        restaurerAncreChangementParc();
+        console.error(error);
+      });
+    });
     // Pictogramme vectoriel assorti à la couleur du bouton (design générique).
     const iconeParc = document.createElement("span");
     iconeParc.className = "lcdp-planifier-filtre__picto";
@@ -2045,9 +2072,8 @@
       ligneCoach.appendChild(etiquette);
     }
     contenuLegende.appendChild(ligneCoach);
-    window.LCDP_rendreZoneRepliable(contenuLegende, titreFiltres, { libelle: "les filtres" });
+    window.LCDP_rendreZoneRepliable(contenuLegende, titreFiltres, { deployee: false, libelle: "les filtres" });
     enteteFiltres.prepend(legende);
-    enteteFiltres.appendChild(ligneParc);
     habillerNavigationPlanning(precedent.parentElement);
     const informationCoach = document.createElement("p");
     informationCoach.dataset.lcdpInformationCoach = "true";
@@ -2090,7 +2116,10 @@
       lignePlanning.appendChild(item);
     }
     contenuPlanning.appendChild(lignePlanning);
-    grille.parentNode.appendChild(legendePlanning);
+    const piedMois = document.createElement("div");
+    piedMois.className = "lcdp-planifier-pied-mois";
+    piedMois.append(ligneIdentite, ligneParc);
+    grille.parentNode.append(legendePlanning, piedMois);
 
     meta.textContent = "";
     meta.hidden = true;
@@ -2508,7 +2537,9 @@
     slot.replaceChildren(calendrier);
     // La croix existante reste au sommet de la carte, au niveau de PLANIFIER.
     // Conserver son parent direct pour l’insertion du bandeau ABO-RÉZA.
-    carteMois.prepend(entetePage);
+    const suiviMois = document.createElement("div");
+    suiviMois.dataset.lcdpMoisSuivi = "";
+    carteMois.prepend(entetePage, suiviMois);
     afficher();
 
   }
@@ -2570,7 +2601,7 @@
 
     // Même étiquette que les autres pages membres, y compris si l'élément est recréé.
     mention.classList.add("lcdp-etiquette-statut-membre");
-    mention.textContent = etat && etat.abonne ? "MEMBRE ABONNÉ" : "MEMBRE INVITÉ";
+    mention.textContent = preparationAbonnementPlanifier ? "ABONNEMENT" : etat && etat.abonne ? "MEMBRE ABONNÉ" : "MEMBRE INVITÉ";
     afficherSuspensionMembre(etat);
   }
 
@@ -5546,7 +5577,7 @@
   }
 
   async function ouvrirDialoguePlanningVisuel(parc, onAffiche) {
-    if (estPlanningDansTunnelCommande()) return ouvrirPlanningMoisParc(parc,onAffiche);
+    if (estPlanningDansTunnelCommande() || ancreChangementParc) return ouvrirPlanningMoisParc(parc,onAffiche);
     if (choixDatePlanningVisuelEnCours) return;
     choixDatePlanningVisuelEnCours = true;
     try {
@@ -6488,13 +6519,17 @@
     );
     if (!enteteMois) throw new Error("Filtres PLANIFIER indisponibles.");
     const enteteJour = enteteMois.cloneNode(true);
+    // Les commandes mensuelles sont désormais sous la légende ; le jour
+    // conserve son propre ordre historique en les clonant explicitement.
+    const piedMois = document.querySelector("#lcdp-planifier-calendrier-slot .lcdp-planifier-pied-mois");
+    if (piedMois) enteteJour.append(...Array.from(piedMois.children, ligne => ligne.cloneNode(true)));
     enteteJour.classList.add("lcdp-planifier-entete-jour");
     enteteJour.querySelectorAll("[id]").forEach(element => element.removeAttribute("id"));
     // Le titre et le statut appartiennent à la vue journalère elle-même.
     const statutJour = document.createElement("p");
     const statutOriginal = document.getElementById("mention-statut-membre");
     statutJour.className = (statutOriginal?.className || "lcdp-mention-connexion") + " lcdp-planifier-jour-statut";
-    statutJour.textContent = statutOriginal?.textContent || "";
+    statutJour.textContent = modeAboReza ? (etatMembre.abonne ? "MEMBRE ABONNÉ" : "MEMBRE INVITÉ") : statutOriginal?.textContent || "";
     const titrePageJour = document.createElement("div");
     titrePageJour.className = "lcdp-planifier-jour-titre-page";
     titre.className = "lcdp-boxtext__title lcdp-boxtext__title--center lcdp-planifier-titre-page";
