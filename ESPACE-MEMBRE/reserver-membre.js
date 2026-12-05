@@ -1706,17 +1706,14 @@
   }
 
   // Réemploi des commandes compactes du carrousel, sans son moteur de défilement.
-  function habillerNavigationPlanning(navigation, ancre) {
-    if (!navigation || !ancre) return;
-    const libelle = navigation.querySelector("[data-lcdp-calendrier-mois-current]");
-    if (libelle) navigation.before(libelle);
+  function habillerNavigationPlanning(navigation) {
+    if (!navigation) return;
     const cadre = document.createElement("div");
     cadre.className = "lcdp-box-carousel lcdp-box-carousel--progression lcdp-planifier-navigation-carrousel";
     cadre.setAttribute("data-lcdp-box-carousel", "");
     cadre.setAttribute("data-lcdp-carousel-initialise", "true");
-    ancre.after(cadre);
+    navigation.before(cadre);
     cadre.appendChild(navigation);
-    navigation.classList.remove("lcdp-box-calendrier-mois__navigation");
     navigation.classList.add("lcdp-box-carousel__navigation");
     const boutons = navigation.querySelectorAll("button");
     boutons.forEach((bouton, index) => {
@@ -2051,7 +2048,7 @@
     window.LCDP_rendreZoneRepliable(contenuLegende, titreFiltres, { libelle: "les filtres" });
     enteteFiltres.prepend(legende);
     enteteFiltres.appendChild(ligneParc);
-    habillerNavigationPlanning(precedent.parentElement, grille);
+    habillerNavigationPlanning(precedent.parentElement);
     const informationCoach = document.createElement("p");
     informationCoach.dataset.lcdpInformationCoach = "true";
     informationCoach.textContent = "Les présences des coachs seront affichées ici dès que les réservations Coach seront disponibles.";
@@ -6642,7 +6639,8 @@
       const navigation = modeleNavigation.cloneNode(true);
       const precedent = navigation.querySelector("[data-lcdp-calendrier-mois-prev]");
       const suivant = navigation.querySelector("[data-lcdp-calendrier-mois-next]");
-      if (!precedent || !suivant) throw new Error("Commandes de navigation indisponibles.");
+      const libelle = navigation.querySelector("[data-lcdp-calendrier-mois-current]");
+      if (!precedent || !suivant || !libelle) throw new Error("Commandes de navigation indisponibles.");
       precedent.removeAttribute("data-lcdp-calendrier-mois-prev");
       suivant.removeAttribute("data-lcdp-calendrier-mois-next");
       precedent.setAttribute("aria-label", "Jour précédent");
@@ -6650,9 +6648,10 @@
       date.textContent = formaterDateFr(contexte.dateIso);
       date.setAttribute("aria-live", "polite");
       date.setAttribute("aria-label", formaterDateFr(contexte.dateIso));
-      meta.after(date);
+      libelle.replaceWith(date);
       meta.hidden = true;
-      habillerNavigationPlanning(navigation, listeHoraires);
+      meta.after(navigation);
+      habillerNavigationPlanning(navigation);
       let changementEnCours = false;
       const motifJour = cible => {
         const droits = etatPage.droitsPlanningParcActifs;
