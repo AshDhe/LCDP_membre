@@ -1201,7 +1201,7 @@
     try{
       await window.LCDP_compteRessources?.controle;
       const controle=await window.LCDP_chargerControleOuverture();
-      await controle.ouvrirDestination(destination,{origine:"mon-compte",...options});
+      await controle.ouvrirDestination(destination,{origine:"mon-compte",ouvrirDa:ouvrirDemandeDaDepuisCompte,...options});
     }catch(error){await afficherAlerte(error?.message||"Impossible de vérifier les conditions d’ouverture.");}
     finally{ouvertureControleCompteEnCours=false;}
   }
@@ -3415,7 +3415,7 @@ async function ouvrirDemandeDaDepuisCompte() {
         Object.assign(compteMembreActuel, donnees, {dateDa: donnees.dateda || null});
         afficherStatutDaCompte(compteMembreActuel);
         if (avant !== normaliserStatudaCompte(donnees.statuda)) {
-          void actualiserBlocAbonnementCompte(compteMembreActuel);
+          return actualiserBlocAbonnementCompte(compteMembreActuel);
         }
       }
     });
