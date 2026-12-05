@@ -68,7 +68,7 @@
       body: body === undefined ? undefined : JSON.stringify(body)
     });
     const result = await res.json().catch(() => null);
-    if (!res.ok || result?.ok !== true) throw notifications().erreurServeur(res,result,result?.message || 'Le service ABO-RÉZA est indisponible.');
+    if (!res.ok || result?.ok !== true) throw notifications().erreurServeur(res,result,result?.message || 'La commande est momentanément indisponible.');
     return result;
   }
   // Contrôle serveur avant la confirmation d'une NOUVELLE souscription.
@@ -210,7 +210,7 @@
       const slot = document.getElementById('lcdp-aboreza-workflow-slot');
       const conteneur = slot?.parentElement?.matches('.lcdp-site-main') ? slot.parentElement : null;
       if (!slot || !conteneur) {
-        reject(new Error('Vue ABO-RÉZA du wrapper PLANIFIER introuvable.'));
+        reject(new Error('La page de commande est momentanément indisponible.'));
         return;
       }
       const commande = type === 'recapitulatif';
@@ -226,7 +226,7 @@
       const fermeture = personnalise ? null : objet.querySelector(type === 'calendrier'
         ? '[data-lcdp-calendrier-an-close]' : '[data-lcdp-dialogue-close]');
       if (!personnalise && (!titreElement || !fermeture)) {
-        reject(new Error('Structure du dialogue ABO-RÉZA incomplète.'));
+        reject(new Error('La commande est momentanément indisponible.'));
         return;
       }
       if (titreElement) titreElement.textContent = titre;
@@ -466,7 +466,7 @@
 
       const texte = objet.querySelector('[data-lcdp-dialogue-text]');
       const actions = objet.querySelector('[data-lcdp-dialogue-actions]');
-      if (!texte || !actions) throw Error('Structure de sélection ABO-RÉZA incomplète.');
+      if (!texte || !actions) throw Error('Le choix de l’abonnement est momentanément indisponible.');
       texte.textContent = offres.some(offre => offre.disponible === false)
         ? 'Certains abonnements sont incompatibles avec votre planning actuel.'
         : 'Tous les abonnements sont compatibles avec votre planning actuel.';
@@ -669,7 +669,7 @@
       const precedent = objet.querySelector('[data-lcdp-calendrier-an-back]');
       const suivant = objet.querySelector('[data-lcdp-calendrier-an-next]');
       if (!carte || !entete || !meta || !annees || !message || !precedent || !suivant) {
-        throw Error('Structure du calendrier de démarrage ABO-RÉZA incomplète.');
+        throw Error('Le choix de la date de début est momentanément indisponible.');
       }
 
       const badge = elem('span', 'lcdp-ui-badge lcdp-ui-badge--amber lcdp-ui-badge--demarrage lcdp-aboreza-demarrage__badge', 'Abonnement ' + nomFormule(offre.formule));
@@ -1925,7 +1925,7 @@
   // Point d'entrée unique : le métier ne pilote ni le cadre ni la sortie du tunnel.
   async function demarrer(contexte={}){
     if(!['bienfaiteur','sans_abonnement','jour_hors_couverture','horizon'].includes(contexte.origine)){
-      await bridge()?.alerter?.('Cette entrée ABO-RÉZA n’est pas encore raccordée.');return;
+      await bridge()?.alerter?.('Cette commande est momentanément indisponible.');return;
     }
     if(occupe||tunnelOuvert)return;
     occupe=true;
@@ -2140,8 +2140,8 @@
       slot.hidden=false;
       slot.classList.remove('lcdp-planifier-plage--masquee');
       slot.classList.add('lcdp-planifier-plage--acces-personnel');
-      slot.title='Plage '+String(acces.plagebookd).slice(5)+' · Accès provisoire ABO-RÉZA (tous parcs)';
-      card.setAttribute('aria-label',date+' · Accès provisoire ABO-RÉZA, plage '+String(acces.plagebookd).slice(5));
+      slot.title='Plage '+String(acces.plagebookd).slice(5)+' · Accès provisoire (tous parcs)';
+      card.setAttribute('aria-label',date+' · Accès provisoire, plage '+String(acces.plagebookd).slice(5));
     }
   }
   // La fermeture du planning n'est pas une action de sortie du formulaire de commande.
