@@ -4682,6 +4682,7 @@ function afficherResumePointsPassion(compte) {
       boutonFermer.hidden=true;
     }
     const boutonValider = fragment.querySelector("[data-lcdp-dialogue-champ-submit]");
+    if (options.variante === "alias" && boutonValider) boutonValider.classList.replace("lcdp-button-accueil-blue", "lcdp-button-accueil-green");
     if (options.libelleValider && boutonValider) boutonValider.textContent = options.libelleValider;
     if (options.message) {
       const note=document.createElement("p");
