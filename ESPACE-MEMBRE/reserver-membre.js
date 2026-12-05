@@ -6294,7 +6294,8 @@
       precedent.setAttribute("aria-label", "Jour précédent");
       suivant.setAttribute("aria-label", "Jour suivant");
       libelle.replaceWith(date);
-      meta.appendChild(navigation);
+      meta.hidden = true;
+      meta.after(navigation);
       let changementEnCours = false;
       const actualiserFleches = () => {
         precedent.disabled = changementEnCours || !dateConsultablePlanningVisuel(dateDecaleePlanningVisuel(contexte.dateIso, -1), etatPage.droitsPlanningParcActifs);
