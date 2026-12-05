@@ -332,6 +332,8 @@
   let selectionnerParcPlanningPrincipal = null;
   let retourListePlanningVisuel = false;
   let jourDirectPlanningVisuel = false;
+  // Le choix rapide des jours reste disponible dans le code pour une reprise ultérieure.
+  const CHOIX_DATE_RAPIDE_PLANIFIER_ACTIF = false;
   let choixDatePlanningVisuelEnCours = false;
   let scrollListePlanningVisuel = 0;
   let entreePlanningVisuel = false;
@@ -5236,13 +5238,17 @@
         }
         if (navigationParcs?.changementParc || estPlanningDansTunnelCommande()) {
           await ouvrirPlanningMoisParc(parc, terminer);
-        } else if (boutonPlanning.closest(".lcdp-card-parc-light")) {
-          await ouvrirDialoguePlanningVisuel(parc, terminer);
         } else if (resultatsExpressActifs) {
           await ouvrirJourResultatExpress(parc, terminer);
-        } else if (navigationParcs && !resultatsAlerteActifs && !choixParcDuoActif &&
-                   !modeCoachPlanifierActif) {
-          await ouvrirDialoguePlanningVisuel(parc, terminer);
+        } else if (boutonPlanning.closest(".lcdp-card-parc-light") ||
+                   (navigationParcs && !resultatsAlerteActifs && !choixParcDuoActif &&
+                    !modeCoachPlanifierActif)) {
+          if (CHOIX_DATE_RAPIDE_PLANIFIER_ACTIF) {
+            await ouvrirDialoguePlanningVisuel(parc, terminer);
+          } else {
+            // Ouvrir directement le mois du parc et conserver le catalogue pour le retour.
+            await ouvrirPlanningMoisParc(parc, terminer, {conserverListe: true});
+          }
         } else {
           await ouvrirPlanningMoisParc(parc, choixParcDuoActif ? null : terminer);
         }
@@ -5937,7 +5943,7 @@
     }
   }
 
-  async function ouvrirPlanningMoisParc(parc,onAffiche) {
+  async function ouvrirPlanningMoisParc(parc,onAffiche,options = {}) {
     if (estParcProjet(parc)) {
       await informerParcProjet(parc);
       return;
@@ -5946,7 +5952,7 @@
       throw new Error("Le planning principal n'est pas initialisé.");
     }
     try {
-      await selectionnerParcPlanningPrincipal(parc,{onAffiche});
+      await selectionnerParcPlanningPrincipal(parc,{...options,onAffiche});
     } catch (error) {
       await afficherAlerteDetailParcOuPage(error.message || "Impossible d'afficher ce parc.",{onAffiche});
     }
