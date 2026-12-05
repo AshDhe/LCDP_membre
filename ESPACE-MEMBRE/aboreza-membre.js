@@ -478,7 +478,7 @@
       const continuer = bouton('Suivant', true);
       const continuerBas = bouton('Suivant', true);
       const boutonsSuivant = [continuer, continuerBas];
-      const texte = elem('p', 'lcdp-text-muted lcdp-wrapper-panier__introduction');
+      const texte = elem('p', 'lcdp-wrapper-panier__introduction');
       texte.textContent = offres.some(offre => offre.disponible === false)
         ? 'Certains abonnements sont incompatibles avec votre planning actuel.'
         : 'Tous les abonnements sont compatibles avec votre planning actuel.';
