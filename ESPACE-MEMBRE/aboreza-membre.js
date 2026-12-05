@@ -705,7 +705,6 @@
           return;
         }
         let selection = autorisee(datePreselectionnee) ? datePreselectionnee : min;
-        let temporaire = selection;
         let mois = selection.slice(0,7);
         const modele = selecteur.querySelector('[data-lcdp-date-jour-modele]');
         if (!modele?.content?.firstElementChild) throw Error('Sélecteur de journée indisponible.');
@@ -714,8 +713,13 @@
         const valeur = champ.querySelector('[data-lcdp-date-jour-valeur]');
         const calendrier = champ.querySelector('[data-lcdp-date-jour-calendrier]');
         const grilleHote = champ.querySelector('[data-lcdp-date-jour-grille]');
-        const apercu = champ.querySelector('[data-lcdp-date-jour-apercu]');
-        const valider = champ.querySelector('[data-lcdp-date-jour-valider]');
+        const horizon = champ.querySelector('[data-lcdp-date-jour-horizon]');
+        const moisParis = new Intl.DateTimeFormat('fr-FR',{year:'numeric',month:'2-digit',timeZone:'Europe/Paris'}).formatToParts(new Date());
+        const anneeParis = Number(moisParis.find(p=>p.type==='year')?.value);
+        const numeroMoisParis = Number(moisParis.find(p=>p.type==='month')?.value);
+        const [anneeMax,moisMax] = max.slice(0,7).split('-').map(Number);
+        const limiteMois = (anneeMax-anneeParis)*12+moisMax-numeroMoisParis;
+        const libelleHorizon = limiteMois === 0 ? 'M' : 'M+'+limiteMois;
         const corps = modelesJour.calendrier.querySelector('.lcdp-box-calendrier-mois__body').cloneNode(true);
         corps.setAttribute('aria-label','Calendrier de choix de la date de démarrage');
         const precedentMois = corps.querySelector('[data-lcdp-calendrier-mois-prev]');
@@ -726,11 +730,6 @@
         const formatMois = new Intl.DateTimeFormat('fr-FR',{month:'long',year:'numeric',timeZone:'UTC'});
         const libelle = date => { const t = formatDate.format(new Date(date+'T12:00:00Z')); return t.charAt(0).toUpperCase()+t.slice(1); };
         const decaler = (cle,delta) => {const [an,m] = cle.split('-').map(Number);return new Date(Date.UTC(an,m-1+delta,1,12)).toISOString().slice(0,7);};
-        const actualiserSelection = () => {
-          apercu.textContent = libelle(temporaire);
-          for (const b of grille.querySelectorAll('[data-lcdp-date-jour-iso]')) b.setAttribute('aria-pressed',String(b.dataset.lcdpDateJourIso===temporaire));
-          valider.disabled = !autorisee(temporaire);
-        };
         function afficherMois() {
           const debut = new Date(mois+'-01T12:00:00Z');
           const offset = (debut.getUTCDay()+6)%7;
@@ -738,6 +737,8 @@
           titreMois.textContent = formatMois.format(debut);
           precedentMois.disabled = mois <= min.slice(0,7);
           prochainMois.disabled = mois >= max.slice(0,7);
+          horizon.hidden = !prochainMois.disabled;
+          horizon.textContent = horizon.hidden ? '' : 'Cet abonnement ne peut pas être souscrit au-delà de '+libelleHorizon+'.';
           grille.replaceChildren();
           for(let i=0;i<offset;i++){const vide=elem('span');vide.setAttribute('aria-hidden','true');grille.append(vide);}
           for(let jour=1;jour<=nb;jour++){
@@ -748,10 +749,15 @@
             b.dataset.lcdpDateJourIso=date;
             b.setAttribute('aria-label',libelle(date));
             b.disabled=!autorisee(date);
-            b.addEventListener('click',()=>{if(!autorisee(date))return;temporaire=date;actualiserSelection();});
+            b.setAttribute('aria-pressed',String(date===selection));
+            b.addEventListener('click',()=>{
+              if(!autorisee(date))return;
+              selection=date;
+              valeur.textContent=libelle(selection);
+              fermerCalendrier();
+            });
             grille.append(b);
           }
-          actualiserSelection();
         }
         function fermerCalendrier() {
           calendrier.hidden=true;
@@ -763,12 +769,8 @@
         prochainMois.addEventListener('click',()=>{if(mois<max.slice(0,7)){mois=decaler(mois,1);afficherMois();}});
         ouvrir.addEventListener('click',()=>{
           if(!calendrier.hidden){fermerCalendrier();return;}
-          temporaire=selection;mois=selection.slice(0,7);afficherMois();
+          mois=selection.slice(0,7);afficherMois();
           calendrier.hidden=false;ouvrir.setAttribute('aria-expanded','true');suivant.disabled=true;
-        });
-        valider.addEventListener('click',()=>{
-          if(!autorisee(temporaire))return;
-          selection=temporaire;valeur.textContent=libelle(selection);fermerCalendrier();
         });
         valeur.textContent=libelle(selection);
         grilleHote.append(corps);
