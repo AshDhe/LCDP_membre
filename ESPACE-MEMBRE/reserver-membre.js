@@ -1719,6 +1719,9 @@
     const calendrier = fragmentCalendrier.querySelector("[data-lcdp-box-calendrier-mois]");
     const templateJour = fragmentJour.querySelector("[data-lcdp-card-jour-mois]");
     if (!calendrier || !templateJour) throw new Error("Grille mensuelle indisponible.");
+    calendrier.setAttribute("role", "region");
+    calendrier.removeAttribute("aria-modal");
+    calendrier.setAttribute("aria-label", "Planning mensuel");
     etatPage.templateJourMois = templateJour;
 
     const titre = calendrier.querySelector("[data-lcdp-calendrier-mois-title]");
@@ -6184,24 +6187,17 @@
     }
 
     const modeAboReza = window.LCDP_ABOREZA?.actif() === true;
-    // La vue visuelle réemploie le véritable objet Liste Card.
-    // Les sous-tunnels historiques conservent leur gabarit et leurs dimensions.
-    let listeHoraires = null;
+    // Le gabarit journalier porte directement la Liste Card et conserve le
+    // hook de grille pour les contrôleurs historiques.
+    const listeHoraires = grille.closest("[data-lcdp-box-liste-card]");
+    if (!listeHoraires) throw new Error("Liste Card des horaires indisponible.");
     if (retourListePlanningVisuel && !modeAboReza) {
-      const fragmentListe = await chargerFragmentListeParcs("/HTMLBASE/04-liste-card.html");
-      listeHoraires = fragmentListe.querySelector("[data-lcdp-box-liste-card]");
-      const zoneListe = listeHoraires?.querySelector("[data-lcdp-liste-card-list]");
-      if (!listeHoraires || !zoneListe) throw new Error("Objet Liste Card indisponible.");
-      listeHoraires.querySelector(".lcdp-box-liste-card__header")?.remove();
-      listeHoraires.querySelector("[data-lcdp-liste-card-tools]")?.remove();
-      listeHoraires.querySelector("[data-lcdp-liste-card-message]")?.remove();
-      grille.replaceWith(listeHoraires);
-      // Conserver le hook data-lcdp-calendrier-jour-grid pour le contrôleur ;
-      // la distribution et l'espacement relèvent uniquement de Liste Card.
       grille.classList.remove("lcdp-box-calendrier-jour__grid");
-      grille.classList.add("lcdp-box-liste-card__list");
-      grille.setAttribute("data-lcdp-liste-card-list", "");
-      zoneListe.replaceWith(grille);
+    }
+    if (!modeAboReza) {
+      calendrier.setAttribute("role", "region");
+      calendrier.removeAttribute("aria-modal");
+      calendrier.setAttribute("aria-label", "Choix des horaires du parc");
     }
     const nomParc = nomParcAvecDepartementPlanifier(contexte.parc);
     // Réutiliser la structure exacte de l'en-tête mensuel et ses filtres.
@@ -6286,19 +6282,18 @@
     meta.appendChild(date);
     // Même navigation que la grille mensuelle, sans nouvel objet calendrier.
     if (retourListePlanningVisuel && !modeAboReza && !modeCoachPlanifierActif) {
-      const navigation = document.createElement("span");
-      navigation.className = "lcdp-box-calendrier-mois__navigation";
-      const boutonJour = (delta, label) => {
-        const bouton = document.createElement("button");
-        bouton.type = "button";
-        bouton.className = "lcdp-box-calendrier-mois__nav-button";
-        bouton.textContent = delta < 0 ? "←" : "→";
-        bouton.setAttribute("aria-label", label);
-        return bouton;
-      };
-      const precedent = boutonJour(-1, "Jour précédent");
-      const suivant = boutonJour(1, "Jour suivant");
-      navigation.append(precedent, date, suivant);
+      const modeleNavigation = document.querySelector("#lcdp-planifier-calendrier-slot .lcdp-box-calendrier-mois__navigation");
+      if (!modeleNavigation) throw new Error("Navigation calendrier indisponible.");
+      const navigation = modeleNavigation.cloneNode(true);
+      const precedent = navigation.querySelector("[data-lcdp-calendrier-mois-prev]");
+      const suivant = navigation.querySelector("[data-lcdp-calendrier-mois-next]");
+      const libelle = navigation.querySelector("[data-lcdp-calendrier-mois-current]");
+      if (!precedent || !suivant || !libelle) throw new Error("Commandes de navigation indisponibles.");
+      precedent.removeAttribute("data-lcdp-calendrier-mois-prev");
+      suivant.removeAttribute("data-lcdp-calendrier-mois-next");
+      precedent.setAttribute("aria-label", "Jour précédent");
+      suivant.setAttribute("aria-label", "Jour suivant");
+      libelle.replaceWith(date);
       meta.appendChild(navigation);
       let changementEnCours = false;
       const actualiserFleches = () => {
@@ -6377,7 +6372,7 @@
         if (item.querySelector(".lcdp-planifier-jour--abonnement-couvert, .lcdp-box-legende__carre--planification-en-cours")) item.remove();
         if (item.querySelector(".lcdp-box-legende__carre--acces-clos")) item.hidden = false;
       });
-      (listeHoraires || grille).after(legendeHoraires);
+      listeHoraires.after(legendeHoraires);
     }
     if (!libererCadreRezabo) libererCadreRezabo = window.LCDP_verrouTunnel.activer(document.querySelector(".lcdp-planifier-wrapper"));
     slot.hidden = false;
