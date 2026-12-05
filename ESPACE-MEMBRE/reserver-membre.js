@@ -1736,7 +1736,7 @@
     const label = document.createElement("button");
     label.type = "button";
     // Label d'action de référence : rayon 6 px, sans le badge pilule.
-    label.className = "lcdp-ui-badge--action";
+    label.className = "lcdp-ui-badge--action lcdp-ui-badge--amber";
     label.textContent = "Filtres invités (accès parc)";
     titre.replaceChildren(label);
     // Le label utilise le même contrôleur de repli que le chevron.
