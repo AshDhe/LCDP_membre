@@ -664,7 +664,7 @@
           });
         }
       }
-      // Ouverture IA depuis le sélecteur de l'accueil membre uniquement.
+      // Compatibilité des liens directs vers la recherche IA.
       const parametresPlanifier = new URL(window.location.href);
       if (parametresPlanifier.searchParams.get("mode") === "ia") {
         parametresPlanifier.searchParams.delete("mode");
@@ -2930,12 +2930,110 @@
     }
   }
 
+  // Le menu historique PLANIFIER est ouvert depuis la commande Veille du catalogue.
+  let veilleEnCours = false;
+  async function ouvrirMenuVeillePlanifier() {
+    if (veilleEnCours || !navigationParcs?.light || estPlanningDansTunnelCommande()) return;
+    veilleEnCours = true;
+    try {
+      const controle = await window.LCDP_chargerControleOuverture();
+      let choix = null, permanent = false;
+      const resultat = await controle.ouvrir({
+        fonctionnalite: "planifier", origine: "planifier", retourSessionInactive: true,
+        afficher: async ({etat, signal, onAffiche}) => {
+          permanent = etat.abonne === true && controle.estPermanent(etat) && !controle.refusFonctionnalite(etat, "planifier-ia");
+          choix = await ouvrirChoixVeille(permanent, onAffiche, signal);
+        }
+      });
+      if (resultat === "non_connecte") { redirigerConnexionMembre("inactive"); return; }
+      if (resultat !== "autorise" || !choix || choix === "parc") return;
+      if (choix === "ia") {
+        if (!permanent) return;
+        const issue = await controle.ouvrir({
+          fonctionnalite: "planifier-ia", origine: "planifier", retourSessionInactive: true,
+          afficher: async ({onAffiche}) => demanderOuvertureRechercheIaShift(onAffiche)
+        });
+        if (issue === "non_connecte") redirigerConnexionMembre("inactive");
+        return;
+      }
+      if (choix !== "express" && choix !== "alerte") return;
+      if (typeof window.LCDP_ouvrirFormulaireAlertePlanifier !== "function") {
+        await chargerScriptMembreUneFois("/ESPACE-MEMBRE/alerte-planifier-formulaire.js");
+      }
+      if (typeof window.LCDP_ouvrirFormulaireAlertePlanifier !== "function") throw new Error("Formulaire de recherche indisponible.");
+      if (choix === "express") {
+        await window.LCDP_ouvrirFormulaireAlertePlanifier({express:true, origine:"planifier"});
+      } else {
+        await window.LCDP_alerteNavigation.accueil({
+          permanent, creer: () => window.LCDP_ouvrirFormulaireAlertePlanifier({permanent, origine:"planifier"})
+        });
+      }
+    } catch (err) {
+      if (err?.profil === "information") await afficherDialogueInformationPlanifier({titre:"Veille", message:err.message});
+      else await afficherAlerteSuperposee(err?.message || "Recherche indisponible.");
+    } finally { veilleEnCours = false; }
+  }
+
+  async function ouvrirChoixVeille(permanent,onAffiche,signal) {
+    const slot = document.getElementById("lcdp-lightbox-slot");
+    if (!slot) throw new Error("Emplacement de lightbox introuvable.");
+    const fragment = await chargerFragmentMembre("/ESPACE-MEMBRE/box-choix-planifier.html");
+    if(signal?.aborted)throw signal.reason;
+    slot.replaceChildren(fragment);
+    const dialogue = slot.querySelector("[data-lcdp-choix-planifier]");
+    const fermerBouton = slot.querySelector("[data-lcdp-choix-fermer]");
+    const choixIa = slot.querySelector('[data-lcdp-choix-action="ia"]');
+    if (!dialogue || !fermerBouton || !choixIa) throw new Error("Structure du choix PLANIFIER incomplète.");
+    if (permanent) {
+      choixIa.disabled = false;
+      choixIa.removeAttribute("aria-disabled");
+      choixIa.classList.remove("lcdp-planifier-choix__option--disabled");
+      choixIa.classList.add("lcdp-planifier-choix__option--alerte");
+      slot.querySelector("[data-lcdp-choix-bientot]")?.remove();
+    }
+    return new Promise(resolve => {
+      let termine = false;
+      const precedent = document.activeElement;
+      const controle = new AbortController();
+      function fermer(valeur) {
+        if (termine) return;
+        termine = true;
+        controle.abort();
+        slot.replaceChildren();
+        if (precedent?.isConnected) precedent.focus({ preventScroll: true });
+        resolve(valeur);
+      }
+      signal?.addEventListener("abort", () => fermer(null), { once: true, signal: controle.signal });
+      fermerBouton.addEventListener("click", () => fermer(null), { signal: controle.signal });
+      dialogue.addEventListener("click", event => {
+        if (event.target === dialogue) fermer(null);
+      }, { signal: controle.signal });
+      dialogue.querySelectorAll("[data-lcdp-choix-action]:not(:disabled)").forEach(bouton => {
+        bouton.addEventListener("click", () => fermer(bouton.dataset.lcdpChoixAction), { signal: controle.signal });
+      });
+      document.addEventListener("keydown", event => {
+        if (event.key === "Escape") { fermer(null); return; }
+        if (event.key !== "Tab") return;
+        const focus = Array.from(dialogue.querySelectorAll("button:not(:disabled)"));
+        const premier = focus[0], dernier = focus[focus.length - 1];
+        if (event.shiftKey && document.activeElement === premier) {
+          event.preventDefault(); dernier.focus();
+        } else if (!event.shiftKey && document.activeElement === dernier) {
+          event.preventDefault(); premier.focus();
+        }
+      }, { signal: controle.signal });
+      onAffiche?.();
+      const cibleFocus=fermerBouton.closest('[role="dialog"], [role="alertdialog"], .lcdp-boite-dialogue, .lcdp-dialogue-ref')||slot;cibleFocus.tabIndex=-1;cibleFocus.focus({preventScroll:true});
+    });
+  }
+
   async function initialiserCommandeBarReserver() {
     const slot = document.getElementById("lcdp-commande-bar-reserver-slot");
     const boutonDepartement = document.getElementById("bouton-changer-departement");
     const boutonCarte = document.getElementById("bouton-voir-carte");
 
-    if (!slot || !boutonDepartement || !boutonCarte) {
+    const boutonVeille = document.getElementById("bouton-veille");
+    if (!slot || !boutonDepartement || !boutonCarte || !boutonVeille) {
       throw new Error("Structure Command Bar réserver incomplète.");
     }
 
@@ -2964,7 +3062,8 @@
     commandeBar.classList.add("lcdp-box-commande-bar--encadree");
 
     // Parcours visuel : liste et carte ; autres parcours : modes historiques.
-    actions.append(boutonCarte, boutonDepartement);
+    actions.append(boutonDepartement, boutonCarte, boutonVeille);
+    boutonVeille.addEventListener("click", () => ouvrirMenuVeillePlanifier());
     commandeBar.classList.add("lcdp-commande-parcs-modes");
     boutonCarte.setAttribute("aria-controls", "lcdp-planifier-parcs-carte");
     boutonCarte.setAttribute("aria-expanded", "false");
@@ -2996,6 +3095,8 @@
     navigation.zoneDiaporama.hidden = navigation.mode !== "diaporama";
     navigation.zoneCarte.hidden = navigation.mode !== "carte";
     const boutonCarte = document.getElementById("bouton-voir-carte");
+    const boutonVeille = document.getElementById("bouton-veille");
+    if (boutonVeille) boutonVeille.hidden = !navigation.light || navigation.changementParc || estPlanningDansTunnelCommande();
     const retourEnListe = Boolean(resultatsExpressActifs || navigation.light);
     const barre = document.querySelector("#lcdp-commande-bar-reserver-slot [data-lcdp-box-commande-bar]");
     const boutonDepartement = document.getElementById("bouton-changer-departement");
@@ -3003,6 +3104,7 @@
       barre.classList.toggle("lcdp-box-commande-bar--encadree", !navigation.light);
       barre.classList.toggle("lcdp-commande-parcs-modes", !navigation.light);
       barre.classList.toggle("lcdp-commande-parcs-labels", navigation.light);
+      barre.classList.toggle("lcdp-commande-parcs-veille", Boolean(boutonVeille && !boutonVeille.hidden));
     }
     for (const [bouton, variante, classe] of [[boutonCarte, "lcdp-ui-badge--amber", "lcdp-button-orange"], [boutonDepartement, "lcdp-ui-badge--green", "lcdp-button-primary"]]) {
       if (!bouton) continue;
