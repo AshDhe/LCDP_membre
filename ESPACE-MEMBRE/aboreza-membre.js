@@ -1028,9 +1028,14 @@
     bandeau?.remove(); carteAbonnement?.remove();
     bandeau = carte;
     carteAbonnement = abonnement;
-    const fermeture = hote.querySelector('.lcdp-box-calendrier-mois__close, .lcdp-box-calendrier-jour__close');
-    if (fermeture) fermeture.after(bandeau, carteAbonnement);
-    else hote.prepend(bandeau, carteAbonnement);
+    const suiviJour = hote.querySelector('[data-lcdp-jour-suivi]');
+    if (suiviJour) {
+      suiviJour.replaceChildren(carteAbonnement, bandeau);
+    } else {
+      const fermeture = hote.querySelector('.lcdp-box-calendrier-mois__close, .lcdp-box-calendrier-jour__close');
+      if (fermeture) fermeture.after(bandeau, carteAbonnement);
+      else hote.prepend(bandeau, carteAbonnement);
+    }
   }
   async function entrerDansCalendrier(p){
     // Le planning n'est nécessaire qu'à cette transition, pas à l'ouverture du catalogue.
