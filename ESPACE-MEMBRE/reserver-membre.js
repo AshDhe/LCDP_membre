@@ -5153,7 +5153,7 @@
       return;
     }
 
-    await afficherErreurPlanifier(message, options);
+    await afficherAlerte(message, options);
   }
 
   function construireUrlImageParcFichier(
@@ -7386,7 +7386,9 @@
     const conteneur = document.createElement("div");
     hoteDialoguesPlanifier().appendChild(conteneur);
 
-    const fragment = await chargerFragmentObjet("/HTMLBASE/02-dialogue-bouton.html");
+    let fragment;
+    try { fragment = await chargerFragmentObjet("/HTMLBASE/02-dialogue-bouton.html"); }
+    catch (erreur) { conteneur.remove(); throw erreur; }
     conteneur.appendChild(fragment);
 
     const dialogue = conteneur.querySelector("[data-lcdp-box-dialogue-bouton]");
@@ -7395,7 +7397,7 @@
     const actions = conteneur.querySelector("[data-lcdp-dialogue-actions]");
     const boutonFermer = conteneur.querySelector("[data-lcdp-dialogue-close]");
 
-    if (!dialogue || !titre || !texte || !actions || !boutonFermer) {
+    if (!dialogue || !titre || !texte || !actions || !boutonFermer || !dialogue.querySelector('.lcdp-box-dialogue-bouton__card')) {
       conteneur.remove();
       throw new Error("Structure de dialogue bouton incomplète.");
     }
@@ -7413,10 +7415,11 @@
     }
 
     return new Promise((resolve) => {
-      let resolu = false;
+      let resolu = false, traitementEnCours = false;
+      const carte = dialogue.querySelector('.lcdp-box-dialogue-bouton__card');
 
       function fermer(valeur) {
-        if (resolu) return;
+        if (resolu || traitementEnCours) return;
         resolu = true;
         conteneur.remove();
         resolve(valeur || null);
@@ -7450,9 +7453,46 @@
         bouton.dataset.lcdpDialogueValeur=configuration.valeur || "";
         bouton.disabled = configuration.disabled === true;
 
-        bouton.addEventListener("click", () => {
-          if (bouton.disabled) return;
-          fermer(configuration.valeur || configuration.label || true);
+        bouton.addEventListener("click", async () => {
+          if (bouton.disabled || resolu || traitementEnCours) return;
+          if (typeof configuration.executer !== "function") {
+            fermer(configuration.valeur || configuration.label || true);
+            return;
+          }
+          // La même boîte reste montée : l'objet seul passe en attente.
+          traitementEnCours = true;
+          bouton.disabled = true;
+          boutonFermer.disabled = true;
+          carte.setAttribute("data-lcdp-attente-locale", "");
+          carte.setAttribute("aria-busy", "true");
+          dialogue.setAttribute("aria-label", "Enregistrement de votre accès");
+          dialogue.tabIndex = -1;
+          dialogue.focus({preventScroll:true});
+          let resultat;
+          try {
+            resultat = await configuration.executer();
+            if (!resultat?.titre) throw new Error("L’enregistrement de votre accès n’est pas confirmé.");
+          } catch (erreur) {
+            resultat = {titre:erreur?.profil === "information" ? "Information" : "Erreur",
+              message:erreur?.message || "L’enregistrement de votre accès n’est pas confirmé.",
+              libelle:"Fermer",valeur:"erreur"};
+          }
+          // Remplacer le contenu avant de retirer le spinner. Le clic de confirmation
+          // ne ferme plus la boîte et ne peut pas déclencher deux écritures.
+          titre.textContent = resultat.titre;
+          if (resultat.message) window.LCDP_notificationsCommande.rendreMessage(texte, resultat.message);
+          const terminer = document.createElement("button");
+          terminer.type = "button";
+          terminer.className = "lcdp-button lcdp-button-primary";
+          terminer.textContent = resultat.libelle || "Fermer";
+          terminer.addEventListener("click", () => fermer(resultat.valeur || "confirme"), {once:true});
+          actions.replaceChildren(terminer);
+          boutonFermer.disabled = false;
+          dialogue.removeAttribute("aria-label");
+          carte.removeAttribute("aria-busy");
+          carte.removeAttribute("data-lcdp-attente-locale");
+          traitementEnCours = false;
+          terminer.focus({preventScroll:true});
         });
 
         actions.appendChild(bouton);
@@ -7619,14 +7659,14 @@
     );
   }
 
-  async function afficherAlerte(message) {
+  async function afficherAlerte(message, options = {}) {
     const slot = document.getElementById("lcdp-lightbox-slot");
     if (!slot) return null;
     // Le calendrier PLANIFIER est persistant : l'alerte reste superposée.
     if (slot.querySelector("[data-lcdp-box-calendrier-mois]")) {
-      return afficherAlerteSuperposee(message);
+      return afficherAlerteSuperposee(message, "orange", options);
     }
-    return afficherErreurPlanifier(message);
+    return afficherErreurPlanifier(message, options);
   }
 
   async function ouvrirDialogueChamp(options) {
