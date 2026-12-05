@@ -3731,7 +3731,7 @@
     // Afficher le formulaire DUO/FAMILLE indépendamment du déploiement Worker.
     // Une route absente ne doit plus ramener à l'ancien formulaire.
     await Promise.all(["/CSSBASE/lcdp-objets-specifiques.css?v=20261203-card-membre-v1","/CSSBASE/lcdp-formulaire.css?v=20261203-card-membre-v1","/CSSBASE/lcdp-bouton-lien-picto.css","/CSSBASE/lcdp-boite-dialogue.css?v=20261203-card-membre-v1"].map(chargerCssObjetUneFois));
-    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/invites-abonnement.js?interface=spinner-officiel&v=20261205-information-interactions-v1");
+    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/invites-abonnement.js?interface=spinner-officiel&v=20261205-information-interactions-v2");
     const [fragment, fragmentCarteMembre] = await Promise.all([
       chargerFragmentObjet("/HTMLBASE/04-card-invites-abonnement.html?formulaire=inviter-invites&v=20261113-invites-ux-v5"),
       chargerFragmentObjet("/HTMLBASE/04-card-membre.html?v=20261203-card-membre-v1").catch(() => null)

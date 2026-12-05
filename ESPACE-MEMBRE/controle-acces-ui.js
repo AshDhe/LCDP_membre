@@ -191,7 +191,7 @@
             const presents=Array.from(form.querySelectorAll('input[name="guest"]:checked')).filter(i=>!i.disabled || attestations.has(i.value)).map(i=>i.value);
             const majeurs=declaratif?[...attestations].filter(id=>presents.includes(id)):[];
             await actions.onGuestConfirm?.(presents,majeurs);
-          }catch(e){valider.disabled=false;const erreur=element("p","lcdp-acces-erreur",e.message);erreur.setAttribute("role","alert");form.appendChild(erreur);}
+          }catch(e){const profil=actions.profilErreur?.(e)||"erreur";try{if(actions.notifier)await actions.notifier(e.message,profil);else{const retour=element("p",profil==="information"?"lcdp-acces-message":"lcdp-acces-erreur",e.message);retour.setAttribute("role",profil==="information"?"status":"alert");form.appendChild(retour);}}finally{valider.disabled=false;}}
         });
         root.append(form,retour);return;
       }
@@ -211,7 +211,7 @@
       root.appendChild(element("h2","lcdp-acces-parc","Contrôle du verrou fixe"));
       const message=element("p","lcdp-acces-message",etat.message ||
         (impossible?"Le CODR est indisponible. Contactez le club.":"Le code du verrou fixe n’a pas été reconnu après deux vidéos."));
-      message.setAttribute("role",impossible?"alert":"status");root.appendChild(message);
+      message.setAttribute("role",etat.profilMessage==="erreur"?"alert":"status");root.appendChild(message);
       if(!impossible){
         root.appendChild(element("p","lcdp-box-formulaire__note","Vous pouvez confirmer votre check-in avec votre code de récupération (CODR). Cette opération est enregistrée comme contrôle de secours."));
         root.appendChild(bouton("Forcer mon check-in",()=>actions.onCodrOpen?.()));
@@ -222,7 +222,7 @@
       root.appendChild(element("h2","lcdp-acces-parc","Check-in de secours par CODR"));
       root.appendChild(element("p","lcdp-box-formulaire__note","Saisissez les quatre groupes de quatre lettres de votre CODR. Le recours à ce code fait l’objet d’une alerte de sécurité."));
       if(Number.isInteger(etat.codrRemaining))root.appendChild(element("p","lcdp-box-formulaire__note","Essais disponibles : "+Math.max(0,etat.codrRemaining)+"."));
-      if(etat.message){const erreur=element("p","lcdp-acces-erreur",etat.message);erreur.setAttribute("role","alert");root.appendChild(erreur);}
+      if(etat.message){const info=etat.profilMessage==="information";const retour=element("p",info?"lcdp-acces-message":"lcdp-acces-erreur",etat.message);retour.setAttribute("role",info?"status":"alert");root.appendChild(retour);}
       const form=element("form","lcdp-acces-form");
       const libelle=element("p","lcdp-box-champ-formulaire__label","Code de récupération (CODR)");
       const cases=element("div","lcdp-box-champ-formulaire__code-cases");
@@ -250,7 +250,7 @@
       form.addEventListener("submit",async event=>{
         event.preventDefault();if(valider.disabled)return;
         const code=blocs.map(ch=>ch.value.trim().toUpperCase()).join("-");
-        if(!/^[A-Z]{4}(?:-[A-Z]{4}){3}$/.test(code)){note.textContent="Saisissez les quatre groupes de quatre lettres.";return;}
+        if(!/^[A-Z]{4}(?:-[A-Z]{4}){3}$/.test(code)){valider.disabled=true;try{if(actions.notifier)await actions.notifier("Saisissez les quatre groupes de quatre lettres.","information");else{note.textContent="Saisissez les quatre groupes de quatre lettres.";note.setAttribute("role","status");}}finally{valider.disabled=false;}return;}
         note.textContent="";valider.disabled=true;
         try{await actions.onCodrSubmit?.(code);}
         catch(error){note.textContent=error?.message||"Validation indisponible.";valider.disabled=false;}
@@ -258,7 +258,7 @@
       root.appendChild(form);blocs[0].focus();return;
     }
     if(etat.screen==="capture_error"){
-      const message=element("p","lcdp-acces-erreur",etat.message || "La capture n’a pas pu être terminée.");message.setAttribute("role","alert");root.appendChild(message);
+      const info=etat.profilMessage==="information";const message=element("p",info?"lcdp-acces-message":"lcdp-acces-erreur",etat.message || "La capture n’a pas pu être terminée.");message.setAttribute("role",info?"status":"alert");root.appendChild(message);
       root.appendChild(bouton("Réessayer",()=>actions.onRetry?.()));return;
     }
     const erreur=element("p","lcdp-acces-erreur");erreur.setAttribute("role","alert");

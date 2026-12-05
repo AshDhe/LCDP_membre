@@ -93,7 +93,7 @@
         ouverture = await appelerApi("/ouvrir", {method:"POST",body:{coda}});
       }
       if (ouverture?.success !== true || !ouverture?.accessState?.droit?.reservationId) {
-        throw new Error(ouverture?.message || "Le droit d'accès MA CLÉ n'est pas confirmé.");
+        throw creerErreurApi(ouverture, "Le droit d’accès MA CLÉ n’est pas confirmé.");
       }
       exclusiviteCle = true;
       
@@ -111,6 +111,8 @@
         // Le contrôle vidéo ne démarre qu'au passage volontaire à l'étape 3.
         window.LCDP_ParcoursMaCle?.demarrer(ouverture, {
           rafraichirControle: chargerControleAcces,
+          notifierErreur:(error,message)=>notifierCle(error,message),
+          profilErreur:profilAccesCle,
           // Le Worker déduit le parc de la réservation de cette session.
           // Aucun identifiant de parc n'est accepté depuis l'interface.
           obtenirGuideAcces: () => appelerApi("/access-guide", {method:"GET"})
@@ -134,7 +136,7 @@
         console.error("Erreur gabarit membre Ma clé :", gabaritError);
       }
 
-      await afficherAlerte(error.message || "Impossible d'ouvrir Ma clé.");
+      await notifierCle(error,"Impossible d’ouvrir Ma clé.");
       redirigerAccueil();
     }
   }
@@ -187,7 +189,7 @@
 
   async function validerCle() {
     if (!/^\d{4}$/.test(code1) || !/^\d{4}$/.test(code2)) {
-      await afficherAlerte("Saisissez les deux codes à 4 chiffres.");
+      await afficherAlerte("Saisissez les deux codes à 4 chiffres.",{profil:"information",boutonOkLabel:"Fermer"});
       return;
     }
 
@@ -287,13 +289,13 @@
       console.error("Erreur validation clé :", error);
 
       if (error.reason === "key_unrecognized") {
-        await afficherAlerte("Votre clé n'est pas reconnue", {
-          boutonOkLabel: "Recommencer"
+        await afficherAlerte("Les codes saisis ne correspondent pas. Vérifiez-les puis recommencez.", {
+          profil:"information",boutonOkLabel: "Recommencer"
         });
         return;
       }
 
-      await afficherAlerte(error.message || "Impossible de valider votre clé.");
+      await notifierCle(error,"Impossible de valider votre clé.");
     } finally {
       definirChargementBoutonLogo(false);
     }
@@ -317,7 +319,7 @@
           return resultat;
         } catch (error) {
           if (error?.reason === "key_in_use" || error?.sessionRemplaceeTraitee) return null;
-          await afficherAlerte(error?.message || "Impossible d’ouvrir le checkout.");
+          await notifierCle(error,"Impossible d’ouvrir le checkout.");
           if (error?.reason !== "coda_incorrect") return null;
         }
       }
@@ -348,7 +350,7 @@
         }
 
         
-        await afficherAlerte("Cette visite est déjà terminée.");
+        await afficherAlerte("Cette visite est déjà terminée.",{profil:"information",boutonOkLabel:"Fermer"});
         window.location.replace(PAGE_ACCUEIL_MEMBRE);
         return;
       }
@@ -356,7 +358,7 @@
       if (statut.checkoutAllowed === false) {
         await afficherAlerte(
           statut.checkoutMessage ||
-          "Votre parrain doit d'abord effectuer son checkout."
+          "Votre parrain doit d’abord effectuer son checkout.",{profil:"information",boutonOkLabel:"Fermer"}
         );
         return;
       }
@@ -376,9 +378,7 @@
       if (error?.sessionRemplaceeTraitee === true) return;
 
       console.error("Erreur vérification checkout :", error);
-      await afficherAlerte(
-        error.message || "Impossible de vérifier l'état de votre visite."
-      );
+      await notifierCle(error,"Impossible de vérifier l’état de votre visite.");
     } finally {
       definirBoutonEnCours(boutonCheckout, false);
     }
@@ -667,14 +667,16 @@
         resolve(valeur);
       }
 
-      formulaire.addEventListener("submit", (event) => {
-        event.preventDefault();
+      let notificationEnCours=false;
+      formulaire.addEventListener("submit", async (event) => {
+        event.preventDefault();if(notificationEnCours||resolu)return;
         const valeur = saisieQuatreCases ? casesCode.map(c=>c.value).join("") : input.value.replace(/\D/g, "");
 
         if (valeur.length !== input.maxLength) {
-          erreur.textContent = "Saisissez exactement " + String(input.maxLength) + " chiffres.";
-          erreur.hidden = false;
-          (casesCode.find(c=>!c.value) || input).focus();
+          notificationEnCours=true;const inert=dialogue.inert;dialogue.inert=true;
+          try{await afficherAlerte("Saisissez exactement "+String(input.maxLength)+" chiffres.",{profil:"information",superposition:true,boutonOkLabel:"Fermer"});}
+          catch{erreur.textContent="Saisissez exactement "+String(input.maxLength)+" chiffres.";erreur.hidden=false;}
+          finally{dialogue.inert=inert;notificationEnCours=false;if(!resolu)(casesCode.find(c=>!c.value)||input).focus();}
           return;
         }
 
@@ -690,7 +692,7 @@
       document.addEventListener(
         "keydown",
         (event) => {
-          if (event.key === "Escape") fermer(null);
+          if (event.key === "Escape"&&!notificationEnCours) fermer(null);
         },
         { once: true }
       );
@@ -704,9 +706,11 @@
   }
 
   async function afficherAlerte(message, options = {}) {
-    const slot = document.getElementById("lcdp-lightbox-slot");
-    if (!slot) return false;
-
+    const parent = document.getElementById("lcdp-lightbox-slot");
+    if (!parent) return false;
+    const slot=options.superposition?document.createElement("div"):parent;
+    if(options.superposition)parent.append(slot);
+    const vider=()=>{if(options.superposition)slot.remove();else slot.replaceChildren();};
     slot.innerHTML = "";
     if (options.profil === "information") {
       const fragment = await chargerFragmentObjet("/HTMLBASE/02-dialogue-reference-information.html");
@@ -716,7 +720,7 @@
       const texte = slot.querySelector("[data-lcdp-dialogue-message]");
       const bouton = slot.querySelector('[data-lcdp-dialogue-action="compris"]');
       if (!dialogue || !titre || !texte || !bouton) {
-        slot.replaceChildren();
+        vider();
         throw new Error("Structure INFORMATION incomplète.");
       }
       titre.textContent = options.titre || "Information";
@@ -727,7 +731,7 @@
         bouton.addEventListener("click", () => {
           if (resolu) return;
           resolu = true;
-          slot.replaceChildren();
+          vider();
           resolve(true);
         }, { once: true });
         bouton.focus();
@@ -742,7 +746,7 @@
     const boutonOk = slot.querySelector('[data-lcdp-dialogue-action="fermer"]');
 
     if (!dialogue || !titre || !texte || !boutonOk) {
-      slot.replaceChildren();
+      vider();
       throw new Error("Structure ERREUR incomplète.");
     }
 
@@ -761,7 +765,7 @@
         if (resolu) return;
         resolu = true;
         document.removeEventListener("keydown", clavier);
-        slot.replaceChildren();
+        vider();
         if (focusInitial?.isConnected && typeof focusInitial.focus === "function") {
           focusInitial.focus();
         }
@@ -924,7 +928,7 @@
   function obtenirGeolocalisation() {
     return new Promise((resolve, reject) => {
       if (!navigator.geolocation) {
-        reject(new Error("La géolocalisation n'est pas disponible sur ce téléphone."));
+        reject(Object.assign(new Error("La géolocalisation n’est pas disponible sur ce téléphone. Utilisez un appareil compatible."),{profil:"information"}));
         return;
       }
 
@@ -938,7 +942,7 @@
           });
         },
         (erreur) => {
-          reject(Object.assign(new Error("La géolocalisation est nécessaire pour valider cette action."),{geolocationCode:erreur.code}));
+          reject(Object.assign(new Error(erreur.code===1?"Autorisez la géolocalisation dans les réglages de votre téléphone pour poursuivre.":"La position n’est pas disponible. Vérifiez la localisation de votre téléphone puis réessayez."),{geolocationCode:erreur.code}));
         },
         {
           enableHighAccuracy: true,
@@ -1011,6 +1015,15 @@
     return resultat;
   }
 
+  function profilAccesCle(error){
+    if(Number(error?.status)>=500)return "erreur";
+    if(error?.geolocationCode===1||error?.geolocationCode===2||error?.geolocationCode===3||error?.profil==="information")return "information";
+    if(["NotAllowedError","PermissionDeniedError","NotFoundError","OverconstrainedError","SecurityError"].includes(error?.name))return "information";
+    return ["no_reservation","no_invitation","no_current_access","key_inactive","too_early","too_late","subscription_unpaid","sponsor_not_checked_in","sponsor_checkout_required","invalid_codes","key_unrecognized","geolocation_required","access_control_required","access_neutralise","reservation_already_checked_in","checkin_required","confirmation_required","confirmation_mismatch","mobile_required","owner_unregistered","browser_not_owner","opening_required","access_required","access_code_removed","coda_format","coda_incorrect","checkout_coda_required","codr_format","codr_incorrect","codr_disabled","codr_attempts_exhausted","codr_required","box_failed","invalid_majority","invalid_guest_list"].includes(String(error?.reason||""))?"information":"erreur";
+  }
+  async function notifierCle(error,message,options={}){
+    return afficherAlerte(error?.message||message,{...options,profil:profilAccesCle(error),boutonOkLabel:options.boutonOkLabel||"Fermer"});
+  }
   function creerErreurApi(resultat, messageDefaut, status = 0) {
     const erreur = new Error(
       String(resultat?.message || resultat?.error || messageDefaut || "Erreur technique.")
@@ -1243,7 +1256,7 @@
       // Le Worker valide le détenteur, le parc, la réservation et son check-in.
       const liste = await appelerApi("/guests/call", {method:"GET"});
       if (liste?.success !== true || !Array.isArray(liste.guests)) {
-        throw new Error(liste?.message || "Liste des invités indisponible.");
+        throw creerErreurApi(liste,"Liste des invités indisponible.");
       }
       const root = document.querySelector("[data-lcdp-control-access]");
       contexteAvantAppel = {
@@ -1255,7 +1268,7 @@
         action:"checkin",guests:liste.guests,validated:liste.validated,
         majorityDeclarationSupported:liste.majorityDeclarationSupported===true});
     } catch (error) {
-      await afficherAlerte(error?.message || "Impossible de consulter les invités.");
+      await notifierCle(error,"Impossible de consulter les invités.");
     } finally {
       appelInvitesCharge = false;
       if (boutonInvites) boutonInvites.disabled = false;
@@ -1398,11 +1411,11 @@
   }
 
   async function validerAppelInvites(invites,majeurs=[]) {
-    if (!contexteAvantAppel) throw new Error("Ouvrez d’abord la liste des invités.");
+    if (!contexteAvantAppel) throw Object.assign(new Error("Ouvrez d’abord la liste des invités."),{profil:"information"});
     const r = await appelerApi("/guests/call", {method:"POST",body:{guests:invites,majeurs}});
     if(majeurs.length && r?.majorityDeclarationSupported!==true)throw new Error("La déclaration de majorité n’a pas été confirmée par le service.");
     if (r?.success !== true || r?.validated !== true) {
-      throw new Error(r?.message || "La liste n’a pas pu être validée.");
+      throw creerErreurApi(r,"La liste n’a pas pu être validée.");
     }
     afficherControleAcces({success:true,screen:"guest_call_saved",action:"checkin",
       role:"abonne",checkedIn:r.checkedIn,authorizedForOwnCheckin:r.authorizedForOwnCheckin});
@@ -1418,6 +1431,8 @@
     // Après libération confirmée par le Worker, afficher la fin du parcours
     // dans le wrapper. Le retour à l’accueil reste volontaire (onClosed).
     window.LCDP_ControleAccesUI.render(root,etat,{
+      notifier:(message,profil)=>afficherAlerte(message,{profil,boutonOkLabel:"Fermer",fermetureParOkUniquement:true}),
+      profilErreur:profilAccesCle,
       onCamera:()=>lancerCaptureControleAcces(),
       onSequenceContinue:()=>poursuivreSequenceVideo(),
       onCodrOpen:()=>afficherControleAcces({...controleAccesEtat,screen:"codr_entry",message:""}),
@@ -1432,8 +1447,10 @@
           const r=error?.resultat||{};
           const restants=Number.isInteger(r.codrRemaining)?r.codrRemaining:precedent.codrRemaining;
           const bloque=r.reason==="codr_disabled"||r.reason==="codr_attempts_exhausted"||restants===0;
+          const profil=profilAccesCle(error);
           afficherControleAcces({...precedent,screen:bloque?"codr_unavailable":"codr_entry",
-            codrRemaining:restants,message:error.message||"Le code de récupération n’a pas été confirmé."});
+            codrRemaining:restants,profilMessage:profil,message:error.message||"Le code de récupération n’a pas été confirmé."});
+          await notifierCle(error,"Le code de récupération n’a pas été confirmé.");
         }
       },
       onParkAlert:ouvrirAlerteParc,
@@ -1566,7 +1583,7 @@
       if(error.reason==="key_in_use" || error.sessionRemplaceeTraitee)return;
       if(error.reason==="box_failed" || error.criticalVideo===true){
         sessionSequencesVideo=null;
-        afficherControleAcces({screen:"capture_error",action:"checkin",message:"Le verrou fixe n’est pas reconnu. Refilmez uniquement le verrou fixe."});
+        afficherControleAcces({screen:"capture_error",action:"checkin",profilMessage:error.reason==="box_failed"?"information":"erreur",message:"Le verrou fixe n’est pas reconnu. Refilmez uniquement le verrou fixe."});
       }else{
         // Une panne vidéo complémentaire ne neutralise pas le check-in.
         s.index++;
@@ -1620,7 +1637,9 @@
       afficherControleAcces(resultat);
     }catch(error){
       if(error.reason==="key_in_use" || error.sessionRemplaceeTraitee)return;
-      afficherControleAcces({...precedent,screen:"capture_error",message:error.name==="NotAllowedError"?"Autorisez l’accès à la caméra pour poursuivre.":error.message,simulation:precedent?.simulation});
+      const message=error.name==="NotAllowedError"?"Autorisez l’accès à la caméra pour poursuivre.":error.message;
+      afficherControleAcces({...precedent,screen:"capture_error",message,profilMessage:profilAccesCle(error),simulation:precedent?.simulation});
+      await notifierCle(Object.assign(new Error(message),{profil:profilAccesCle(error)}),"Le contrôle n’a pas pu être effectué.");
     }finally{captureControleEnCours=false;}
   }
 

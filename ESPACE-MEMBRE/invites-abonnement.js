@@ -335,8 +335,8 @@
         }
         ferme = true;
         fermer();
-      } catch (erreur) {
-        console.error("Confirmation de fermeture des invités indisponible :", erreur);
+      } catch (incident) {
+        console.error("Confirmation de fermeture des invités indisponible :", incident);
         await erreur("Impossible de confirmer la fermeture. Vos modifications sont conservées.");
       } finally {
         fermetureEnCours = false;
