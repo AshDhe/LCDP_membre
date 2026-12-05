@@ -1041,7 +1041,7 @@
     bridge()?.changerMode?.(true);
     miseAJourBandeau();
     bridge()?.viderCache?.();
-    await bridge()?.allerMois?.(p.moisActif);
+    await bridge().ouvrirCatalogueParcs(p.moisActif);
   }
   async function quitterTunnel(){
     // Une sortie explicite conserve le panier et sa source.
