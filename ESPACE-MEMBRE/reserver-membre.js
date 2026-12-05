@@ -2349,8 +2349,11 @@
         nomParcEnTete.textContent = parcSelectionne
           ? "Parc de " + nomParcAvecDepartementPlanifier(parcSelectionne)
           : "Aucun parc sélectionné";
-        nomParcEnTete.classList.toggle("lcdp-ui-badge--green", Boolean(parcSelectionne));
-        nomParcEnTete.classList.toggle("lcdp-ui-badge--neutral", !parcSelectionne);
+        // Un parc sélectionné est un titre, pas un badge de statut.
+        nomParcEnTete.classList.remove("lcdp-ui-badge--green");
+        for (const classe of ["lcdp-ui-badge", "lcdp-ui-badge--context", "lcdp-ui-badge--neutral"]) {
+          nomParcEnTete.classList.toggle(classe, !parcSelectionne);
+        }
       }
       courant.textContent = formaterMoisAnnee(etat.annee, etat.mois);
       grille.replaceChildren();
@@ -6507,8 +6510,7 @@
     const badgeJour = enteteJour.querySelector(".lcdp-planifier-parc-en-tete");
     if (badgeJour) {
       badgeJour.textContent = "Parc de " + nomParc;
-      badgeJour.classList.remove("lcdp-ui-badge--neutral");
-      badgeJour.classList.add("lcdp-ui-badge--green");
+      badgeJour.classList.remove("lcdp-ui-badge", "lcdp-ui-badge--context", "lcdp-ui-badge--neutral", "lcdp-ui-badge--green");
     }
     const boutonCoachJour = enteteJour.querySelector(".lcdp-planifier-filtre--coach");
     if (boutonCoachJour) {
