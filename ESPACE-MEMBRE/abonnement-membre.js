@@ -652,7 +652,7 @@
     controleSouscriptionEnCours = true;
     boutonDa.setAttribute("aria-busy", "true");
     boutonDa.disabled = true;
-    const terminerAttente = window.LCDP_ouvrirAttenteVue("Chargement de la demande de DA");
+    const terminerAttente = window.LCDP_ATTENTE_PLANIFIER.commencer("Chargement de la demande de DA", {minimumMs: 0, bloquerInteractions: true});
     try {
       const situation = await lireSituationDaSouscription();
       if (situation.type === "absente" || situation.type === "renouvelable") {
