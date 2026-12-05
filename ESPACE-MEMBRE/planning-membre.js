@@ -711,8 +711,9 @@
         boutonPlanifier.type = "button";
         boutonPlanifier.className = "lcdp-button lcdp-button-primary lcdp-mes-acces-vide__bouton";
         boutonPlanifier.textContent = "PLANIFIER";
-        boutonPlanifier.addEventListener("click", () => {
-          window.location.assign(construireUrlMembre("/ESPACE-MEMBRE/reserver-membre.html"));
+        boutonPlanifier.addEventListener("click",async()=>{
+          try{const controle=await window.LCDP_chargerControleCommande();await controle.ouvrirDestination(construireUrlMembre("/ESPACE-MEMBRE/reserver-membre.html"),{origine:"mes-acces"});}
+          catch(error){console.error(error);window.alert(error.message||"Contrôle indisponible.");}
         });
         vide.appendChild(boutonPlanifier);
 
@@ -730,8 +731,9 @@
         boutonSouscrire.type = "button";
         boutonSouscrire.className = "lcdp-button lcdp-button-secondary lcdp-mes-acces-vide__bouton";
         boutonSouscrire.textContent = "SOUSCRIRE";
-        boutonSouscrire.addEventListener("click", () => {
-          window.location.assign(construireUrlMembre("/ESPACE-MEMBRE/reserver-membre.html?mode=aboreza&origine=mes-acces"));
+        boutonSouscrire.addEventListener("click",async()=>{
+          try{const controle=await window.LCDP_chargerControleCommande();await controle.ouvrirDestination(construireUrlMembre("/ESPACE-MEMBRE/reserver-membre.html?mode=aboreza&origine=mes-acces"),{origine:"mes-acces",fonctionnalite:"abonnement"});}
+          catch(error){console.error(error);window.alert(error.message||"Contrôle indisponible.");}
         });
         blocSouscription.appendChild(boutonSouscrire);
         vide.appendChild(blocSouscription);

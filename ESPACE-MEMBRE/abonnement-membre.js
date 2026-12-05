@@ -593,7 +593,13 @@
     bouton?.setAttribute("aria-busy", "true");
     let navigationLancee = false;
     try {
-      const situation = await lireSituationDaSouscription();
+      const controle=await window.LCDP_chargerControleCommande();
+      let situation;
+      const resultat=await controle.verifierOuverture({origine:"abonnement",attente:true,verificationComplementaire:async etat=>{
+        situation=await lireSituationDaSouscription();
+        return situation.type==="validee"?controle.refusFonctionnalite(etat,"abonnement"):null;
+      }});
+      if(resultat!=="autorise")return;
       if (situation.type === "validee") {
         const params = new URLSearchParams({mode:"aboreza",origine:"abonnement"});
         if (CODES_OFFRES_AFFICHEES.includes(formuleSouhaitee)) {
@@ -622,10 +628,15 @@
   });
 
   const boutonBienfaiteur = document.getElementById("lcdp-devenir-bienfaiteur");
-  boutonBienfaiteur?.addEventListener("click", event => {
+  boutonBienfaiteur?.addEventListener("click", async event => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-    if (boutonBienfaiteur.getAttribute("aria-busy") === "true") { event.preventDefault(); return; }
-    boutonBienfaiteur.setAttribute("aria-busy", "true");
+    event.preventDefault();
+    if(controleSouscriptionEnCours)return;
+    controleSouscriptionEnCours=true;
+    boutonBienfaiteur.setAttribute("aria-busy","true");
+    try{const controle=await window.LCDP_chargerControleCommande();await controle.ouvrirDestination(boutonBienfaiteur.href,{origine:"abonnement"});}
+    catch(error){console.error(error);await ouvrirInformationSouscription({type:"inconnu"});}
+    finally{controleSouscriptionEnCours=false;boutonBienfaiteur.removeAttribute("aria-busy");}
   });
   window.addEventListener("pageshow", event => {
     if (!event.persisted) return;

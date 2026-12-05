@@ -611,7 +611,7 @@
       if (choix === "ia") {
         if (!permanent) return "refuse";
         // Le contrôle serveur de session et de suspension reste celui de PLANIFIER.
-        const issue = await window.LCDP_AccueilDroits.executer("planifier", { planifierMode: "ia" });
+        const issue = await window.LCDP_AccueilDroits.executer("planifier", { planifierMode: "ia",onAffiche:masquerAttenteNavigationAccueil });
         if (issue === "non_connecte") redirigerConnexionMembre("inactive");
         // Le dialogue IA existant s'ouvre dans le tunnel PLANIFIER.
         if (issue === "ouvert") return issue;
@@ -621,6 +621,7 @@
       afficherAttenteNavigationAccueil();
     }
     const issue = await window.LCDP_AccueilDroits.executer(action, {
+      onAffiche:masquerAttenteNavigationAccueil,
       avantMaCle: preparerIdentiteNavigateurCle,
       surNavigateurNonProprietaire: proposerTransfertNavigateur
     });
