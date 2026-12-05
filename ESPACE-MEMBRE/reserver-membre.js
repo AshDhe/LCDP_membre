@@ -7177,7 +7177,7 @@
       const dialogue = enveloppe.querySelector('[data-lcdp-dialogue-reference="' + profil + '"]');
       const titre = enveloppe.querySelector('[data-lcdp-dialogue-titre]');
       const message = enveloppe.querySelector('[data-lcdp-dialogue-message]');
-      const fermer = enveloppe.querySelector('[data-lcdp-dialogue-action="compris"]');
+      const fermer = enveloppe.querySelector(profil === "erreur" ? '[data-lcdp-dialogue-action="fermer"]' : '[data-lcdp-dialogue-action="compris"]');
       if (!dialogue || !titre || !message || !fermer) {
         throw new Error('Structure du dialogue INFORMATION incomplète.');
       }
@@ -7298,6 +7298,27 @@
   }
 
 
+  function resultatGarantieHorsDelai(dateIso, droits) {
+    const panier=window.LCDP_ABOREZA?.panier?.();
+    const regle=droits?.accpDl;
+    if(panier?.formule!=="1J" || panier.complet!==false ||
+      !["en_cours","pret_paiement"].includes(panier.statut) ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(String(regle?.premiereDatePlanifiable||"")) ||
+      dateIso>=regle.premiereDatePlanifiable || panier.dateDebut!==dateIso) return null;
+    return {
+      titre:"Garantie d’accès",profilDialogue:"erreur",
+      message:regle.message+"\nIl ne vous est plus possible de finaliser votre abonnement.\nVous devez annuler votre panier.",
+      actions:[{label:"Annuler mon panier",valeur:"annuler_panier"},{label:"Fermer",valeur:"fermer",secondaire:true}],
+      valeur:"fermer"
+    };
+  }
+  async function annulerPanierGarantie() {
+    try {
+      if(!await window.LCDP_ABOREZA.annulerPanierCourant())
+        throw new Error("L’annulation de votre panier n’est pas confirmée.");
+    } catch(erreur) { await afficherAlerteSuperposee(erreur.message,"orange"); }
+  }
+
   async function traiterChoixReservationDepuisFicheParc(choix) {
     if(choixPlanningEnCours)return false;
     choixPlanningEnCours=true;
@@ -7329,12 +7350,13 @@
     const refusDate = motifRefusDatePlanningVisuel(choix.dateIso, droits);
     const refusAccp = motifRefusAccpDl(choix.dateIso, droits);
     if (refusDate || refusAccp) {
-      const panier = panierActif ? window.LCDP_ABOREZA.panier() : null;
-      const impossible = panier?.formule === "1J" && refusAccp &&
-        choix.dateIso < droits.accpDl?.premiereDatePlanifiable;
-      await afficherDialogueInformationPlanifier({titre:"Information",
-        message:(refusDate || refusAccp) + (impossible ? "\nVous devez annuler ce panier : les accès obligatoires ne peuvent plus être planifiés." : ""),
-        libelleAction:"Fermer", onAffiche:choix.onAffiche});
+      const alerte = panierActif && refusAccp ? resultatGarantieHorsDelai(choix.dateIso,droits) : null;
+      if(alerte){
+        const decision=await afficherDialogueInformationPlanifier({titre:alerte.titre,message:alerte.message,
+          profil:alerte.profilDialogue,actions:alerte.actions,annulable:true,onAffiche:choix.onAffiche});
+        if(decision==="annuler_panier")await annulerPanierGarantie();
+      }else await afficherDialogueInformationPlanifier({titre:"Information",
+        message:refusDate || refusAccp, libelleAction:"Fermer", onAffiche:choix.onAffiche});
       return false;
     }
     // Une plage est indivisible, y compris si l'ancienne fiche parc envoie
@@ -7376,9 +7398,20 @@
     const executer = async () => {
       const droitsActualises = await chargerDroitsPlanningParcMembre(choix.parc);
       const refus = motifRefusAccpDl(choix.dateIso, droitsActualises);
-      if (refus) throw new Error(refus);
+      if (refus) {
+        const alerte=panierActif ? resultatGarantieHorsDelai(choix.dateIso,droitsActualises) : null;
+        if(alerte)return alerte;
+        throw new Error(refus);
+      }
       if (panierActif) {
-        const resultat = await window.LCDP_ABOREZA.selectionnerAcces(choix);
+        let resultat;
+        try { resultat = await window.LCDP_ABOREZA.selectionnerAcces(choix); }
+        catch(erreur){
+          const droitsFinaux=await chargerDroitsPlanningParcMembre(choix.parc);
+          const alerte=resultatGarantieHorsDelai(choix.dateIso,droitsFinaux);
+          if(alerte)return alerte;
+          throw erreur;
+        }
         suiteCommande = resultat.apres || null;
         return resultat;
       }
@@ -7403,6 +7436,7 @@
       boutons: [{label:'Confirmer', valeur:'confirmer',style:'lcdp-button-primary',executer}]
     });
     if (reponse === "commander" && suiteCommande) await suiteCommande();
+    if (reponse === "annuler_panier") await annulerPanierGarantie();
     return false;
     } finally {libererConfirmation?.();choixPlanningEnCours=false;}
   }
@@ -7924,7 +7958,7 @@
               message:erreur?.message || "L’enregistrement de votre accès n’est pas confirmé.",
               libelle:"Fermer",valeur:"erreur"};
           }
-          if (resultat.profilDialogue === "information") {
+          if (["information","erreur"].includes(resultat.profilDialogue)) {
             // Le résultat final utilise le véritable dialogue INFORMATION :
             // garder le spinner de confirmation jusqu'au montage de sa référence.
             const onAffiche = () => conteneur.remove();
@@ -7935,6 +7969,9 @@
                 message: resultat.message,
                 libelleAction: resultat.libelle || "Fermer",
                 valeurAction: resultat.valeur || "confirme",
+                profil: resultat.profilDialogue,
+                actions: resultat.actions,
+                annulable: Boolean(resultat.actions),
                 onAffiche
               });
             } catch (erreur) {
