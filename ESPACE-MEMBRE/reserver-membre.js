@@ -381,6 +381,23 @@
     return "";
   }
 
+  // ACCP_DL : décision et message fournis par RÉZABO depuis Règles Admin.
+  // La consultation du calendrier reste distincte d'une nouvelle planification.
+  function motifRefusAccpDl(dateIso, droits) {
+    const regle = droits?.accpDl;
+    const iso = /^\d{4}-\d{2}-\d{2}$/;
+    if (!regle || !iso.test(String(regle.dateParis || "")) ||
+        !iso.test(String(regle.premiereDatePlanifiable || "")) ||
+        !Number.isInteger(regle.heureLimite) || regle.heureLimite < 0 || regle.heureLimite > 24 ||
+        typeof regle.message !== "string" || !regle.message.trim()) {
+      return dateIso === dateAujourdhuiIso()
+        ? "Le contrôle de l’heure limite de planification est indisponible."
+        : "";
+    }
+    return dateIso === regle.dateParis && dateIso < regle.premiereDatePlanifiable
+      ? regle.message : "";
+  }
+
   function dateConsultablePlanningVisuel(dateIso, droits) {
     return !motifRefusDatePlanningVisuel(dateIso, droits);
   }
@@ -2152,6 +2169,11 @@
         const dateVisuelle = options.dateVisuelle;
         if (dateVisuelle && !dateConsultablePlanningVisuel(dateVisuelle, droits)) {
           await afficherLimiteConsultationPlanning(droits, dateVisuelle.slice(0, 7));
+          return false;
+        }
+        const refusAccp = options.jourDirect && dateVisuelle ? motifRefusAccpDl(dateVisuelle, droits) : "";
+        if (refusAccp) {
+          await afficherDialogueInformationPlanifier({titre:"Information", message:refusAccp, libelleAction:"Fermer", onAffiche:terminerAttente});
           return false;
         }
         const demande = dateVisuelle
@@ -5407,16 +5429,17 @@
     if (choixDatePlanningVisuelEnCours) return;
     choixDatePlanningVisuelEnCours = true;
     try {
-      const aujourdHui = dateAujourdhuiIso();
-      // Les droits REZABO sont indépendants du parc et déjà chargés par PLANIFIER.
-      // La sélection vérifie de nouveau ces droits auprès du serveur.
+      // Les droits REZABO sont indépendants du parc.
       const droits = await chargerDroitsPlanningParcMembre(parc);
+      const aujourdHui = droits.accpDl?.dateParis || dateAujourdhuiIso();
       const boutons = Array.from({ length: 6 }, (_, index) => {
         const dateIso = dateDecaleePlanningVisuel(aujourdHui, index);
+        const refusAccp = motifRefusAccpDl(dateIso, droits);
         return {
           label: libelleDatePlanningVisuel(dateIso, aujourdHui),
           valeur: dateIso,
-          motifRefus: motifRefusDatePlanningVisuel(dateIso, droits),
+          motifRefus: refusAccp || motifRefusDatePlanningVisuel(dateIso, droits),
+          titreRefus: refusAccp ? "Information" : "Journée indisponible",
           variante: index >= 1 && index <= 3 ? "lcdp-card-jour--proche" : ""
         };
       });
@@ -7180,6 +7203,16 @@
       await afficherDialogueAccesDejaPlanifie(accesExistant, choix.onAffiche);
       return false;
     }
+    // Le contrôle concerne uniquement un nouvel accès, pas les accès déjà planifiés.
+    if (!window.LCDP_ABOREZA?.actif() &&
+        (choix.dateIso === dateAujourdhuiIso() || choix.dateIso === etatPage.droitsPlanningParcActifs?.accpDl?.dateParis)) {
+      const droits = await chargerDroitsPlanningParcMembre(choix.parc);
+      const motif = motifRefusAccpDl(choix.dateIso, droits);
+      if (motif) {
+        await afficherDialogueInformationPlanifier({titre:"Information", message:motif, libelleAction:"Fermer", onAffiche:choix.onAffiche});
+        return false;
+      }
+    }
     // Une plage est indivisible, y compris si l'ancienne fiche parc envoie
     // encore une demi-heure sélectionnée. C'est le début canonique qui compte.
     const heuresDebut = {plage1:"06:00",plage2:"10:00",plage3:"13:00",plage4:"17:00",plage5:"21:00"};
@@ -7533,7 +7566,7 @@
   function profilRefusPlanifier(reponse,data){
     if(!data||![400,403,409,410,422,429].includes(reponse?.status))return "erreur";
     const m=String(data.message||"");
-    return reponse.status===429||["ABONNEMENT_IMPAYE","COMPTE_SUSPENDU","COMPTE_NON_AUTORISE","ABONNEMENT_NECESSAIRE","PLAGE_DEJA_PLANIFIEE","QUOTA_JOUR","QUOTA_PARC_JOUR","QUOTA_SEMAINE","DUO_HABILITATION"].includes(data.code)||
+    return reponse.status===429||["ABONNEMENT_IMPAYE","COMPTE_SUSPENDU","COMPTE_NON_AUTORISE","ABONNEMENT_NECESSAIRE","PLAGE_DEJA_PLANIFIEE","QUOTA_JOUR","QUOTA_PARC_JOUR","QUOTA_SEMAINE","DUO_HABILITATION","ACCP_DL"].includes(data.code)||
       ["Un DA valide est nécessaire.","Une DA validée est nécessaire.","Une demande d’abonnement validée est nécessaire.","Cette plage a déjà commencé.","Cette plage n’est pas ouverte dans ce parc.","Date en dehors de l’horizon du planning.","Annulation impossible après 14h","Annulation impossible après 14h."].includes(m)?"information":"erreur";
   }
   async function retourPlanifier(error,defaut,options={}){
@@ -7665,7 +7698,7 @@
             traitementEnCours = true;
             dialogue.inert = true;
             try {
-              await afficherDialogueInformationPlanifier({titre: "Journée indisponible", message: configuration.motifRefus});
+              await afficherDialogueInformationPlanifier({titre: configuration.titreRefus || "Journée indisponible", message: configuration.motifRefus, libelleAction: "Fermer"});
             } catch (erreur) {
               await afficherAlerteSuperposee(erreur.message || configuration.motifRefus);
             } finally {
