@@ -822,7 +822,7 @@
       const continuer = bouton('', true);
       continuer.classList.add('lcdp-button--haut-etroit', 'lcdp-button--deux-niveaux');
       const libelle = elem('span');
-      libelle.append(reprise?'Continuer à':'Continuer vers', document.createElement('br'), elem('strong', '', 'PLANIFIER'));
+      libelle.append('Continuer vers', document.createElement('br'), elem('strong', '', 'PLANIFIER'));
       continuer.append(libelle);
       continuer.addEventListener('click', () => finir(true));
       actionPrincipale.append(continuer);
