@@ -471,22 +471,24 @@
       masquerAttenteFormules();
     }
   }
-  async function choisirFormuleCatalogue(offres, formuleSouhaitee = null, identites) {
+  async function choisirFormuleCatalogue(offres, formuleSouhaitee = null, identites, formulePrecedemmentChoisie = null) {
     return modalComposant('panier', 'Nouvel abonnement', (objet, finir, workflow) => {
       const contenuPanier = objet.querySelector('[data-lcdp-panier-content]');
       if (!contenuPanier) throw Error('Le panier est momentanément indisponible.');
       const continuer = bouton('Suivant', true);
+      const continuerBas = bouton('Suivant', true);
+      const boutonsSuivant = [continuer, continuerBas];
       const texte = elem('p', 'lcdp-text-muted lcdp-wrapper-panier__introduction');
       texte.textContent = offres.some(offre => offre.disponible === false)
         ? 'Certains abonnements sont incompatibles avec votre planning actuel.'
         : 'Tous les abonnements sont compatibles avec votre planning actuel.';
       const zoneOffres = elem('div', 'lcdp-wrapper-panier__offres');
-      contenuPanier.append(continuer, texte, zoneOffres);
+      contenuPanier.append(continuer, texte, zoneOffres, continuerBas);
       let selection = null;
       let actionCatalogueEnCours = false;
       let validationEnCours = false;
       const actualiserSuivant = () => {
-        continuer.disabled = !selection || actionCatalogueEnCours || validationEnCours;
+        boutonsSuivant.forEach(b => { b.disabled = !selection || actionCatalogueEnCours || validationEnCours; });
       };
       actualiserSuivant();
       async function executerActionCatalogue(declencheur, action) {
@@ -512,7 +514,7 @@
       const disponibles = offres.filter(offre => offre.disponible !== false);
       const indisponibles = offres.filter(offre => offre.disponible === false);
       const souhaitee = formuleSouhaitee ? offres.find(offre => offre.formule === formuleSouhaitee) : null;
-      if (formuleSouhaitee) {
+      if (formuleSouhaitee && !formulePrecedemmentChoisie) {
         texte.textContent = souhaitee && souhaitee.disponible !== false
           ? 'Votre abonnement ' + nomFormule(formuleSouhaitee) + ' est présélectionné. Choisissez Suivant pour poursuivre.'
           : 'L’abonnement ' + nomFormule(formuleSouhaitee) + ' demandé est indisponible. ' +
@@ -554,7 +556,8 @@
         const listeDisponibles = section('Abonnement compatible', 'lcdp-aboreza-catalogue__section--disponibles');
         disponibles.forEach((offre, index) => {
           const {card: option, radio, ligne, description, liens: liensPrivileges} = creerCardAbonnementPanier(offre);
-          radio.checked = formuleSouhaitee ? offre.formule === formuleSouhaitee : index === 0;
+          const preselection = formulePrecedemmentChoisie || formuleSouhaitee;
+          radio.checked = preselection ? offre.formule === preselection : index === 0;
           ligne.append(elem('span', 'lcdp-aboreza-catalogue__statut lcdp-aboreza-catalogue__statut--disponible', 'Compatible'));
           description.append(elem('span', 'lcdp-aboreza-catalogue__description', 'Abonnement compatible avec votre planning.'));
           const ajouter = async () => {
@@ -588,7 +591,7 @@
         actualiserSuivant();
       }
 
-      // Une seule commande valide la sélection.
+      // Les deux boutons valident la même sélection, une seule fois.
       const validerSelection = () => {
         if (!selection || actionCatalogueEnCours || validationEnCours) return;
         validationEnCours = true;
@@ -596,7 +599,7 @@
         afficherAttenteFormules('Préparation de l’étape suivante…');
         finir(selection);
       };
-      continuer.addEventListener('click', validerSelection);
+      boutonsSuivant.forEach(b => b.addEventListener('click', validerSelection));
 
       if (indisponibles.length) {
         const listeIndisponibles = section('Abonnement incompatible', 'lcdp-aboreza-catalogue__section--indisponibles');
@@ -2085,7 +2088,7 @@
       const controleCompatibilite=catalogue.controleCompatibilite===true || ['jour_hors_couverture','horizon'].includes(contexte.origine);
       const etapes=[
         {actionPrincipale:'suivant',ouvrir:async()=>{
-          const formule=await choisirFormuleCatalogue(offres,formuleChoisie||formuleSouhaitee,identites);
+          const formule=await choisirFormuleCatalogue(offres,formuleSouhaitee,identites,formuleChoisie);
           if(!formule || formule==='fermer-panier')return null;
           formuleChoisie=formule;
           if (!await verifierHorairesNouvelleCommande()) return 'horaires_fermes';
