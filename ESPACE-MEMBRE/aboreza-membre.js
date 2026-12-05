@@ -19,6 +19,7 @@
   let relaisAttenteEntree = null;
   let tunnelOuvert = false;
   let vueEtapes = null;
+  let confirmationGarantieEnCours = false;
 
   // Spinner HTML commun à PLANIFIER : aucun fichier GIF/SVG d'attente externe.
   function creerSpinnerAboReza() {
@@ -1515,6 +1516,31 @@
       ({etape,etapeMax}=transitionEtapeCommande(etape,etapeMax,suite,nombreEtapes));
     }
   }
+  function rendreCartePrixCommande(modelePrix,parent,lignes,variant){
+    const bloc=modelePrix.cloneNode(true);
+    if(variant==='total')bloc.classList.add('lcdp-box-card-prix--total');
+    ['ttc','tva','ht'].forEach((cle,i)=>{
+      const [nom,valeur]=lignes[i];
+      bloc.querySelector('[data-lcdp-card-prix-'+cle+'-label]').textContent=nom;
+      const cible=bloc.querySelector('[data-lcdp-card-prix-'+cle+']');
+      if(i===0&&variant==='total')cible.replaceChildren(elem('strong','',valeur));
+      else cible.textContent=valeur;
+    });
+    parent.append(bloc);
+  }
+  function ajouterRubriqueCommande(parent,titre){
+    const section=elem('section','lcdp-box-formulaire--lecture-compacte lcdp-paiement-refonte__section lcdp-commande-confirmation-rubrique');
+    const heading=elem('h3','lcdp-box-card-consultation__titre-rubrique',titre);
+    const groupe=elem('div','lcdp-box-formulaire__fields');
+    section.append(heading,groupe);parent.append(section);
+    return {section,groupe,heading};
+  }
+  function caseConfirmationCommande(parent,texte){
+    const label=elem('label','lcdp-box-champ-formulaire__checkbox-line');
+    const check=elem('input');check.type='checkbox';check.checked=true;check.required=true;
+    label.append(elem('span','',texte),check);parent.append(label);
+    return check;
+  }
   // Le serveur crée et notifie la commande avant d'ouvrir Stripe.
   async function demarrerBienfaiteur(offre,identite){
     let portraitUrl=null;
@@ -1683,18 +1709,7 @@
           statut("Mise à jour enregistrée.");
         },actualiser,statut)));
       };
-      const prix=(parent,lignes,variant)=>{
-        const bloc=modelePrix.cloneNode(true);
-        if(variant==='total')bloc.classList.add('lcdp-box-card-prix--total');
-        ['ttc','tva','ht'].forEach((cle,i)=>{
-          const [nom,valeur]=lignes[i];
-          bloc.querySelector('[data-lcdp-card-prix-'+cle+'-label]').textContent=nom;
-          const cible=bloc.querySelector('[data-lcdp-card-prix-'+cle+']');
-          if(i===0&&variant==='total')cible.replaceChildren(elem('strong','',valeur));
-          else cible.textContent=valeur;
-        });
-        parent.append(bloc);
-      };
+      const prix=(parent,lignes,variant)=>rendreCartePrixCommande(modelePrix,parent,lignes,variant);
       // Mêmes cartes produits en confirmation et en récapitulatif.
       const carteAbonnement=(parent,miseEnAvant=false,avecDetail=false)=>{
         const carte=modeleAbonnement.cloneNode(true);
@@ -1736,13 +1751,7 @@
         }));
         parent.append(carte);
       };
-      const ajouterRubrique=(parent,titre)=>{
-        const section=elem('section','lcdp-box-formulaire--lecture-compacte lcdp-paiement-refonte__section lcdp-commande-confirmation-rubrique');
-        const heading=elem('h3','lcdp-box-card-consultation__titre-rubrique',titre);
-        const groupe=elem('div','lcdp-box-formulaire__fields');
-        section.append(heading,groupe);parent.append(section);
-        return {section,groupe,heading};
-      };
+      const ajouterRubrique=ajouterRubriqueCommande;
       const mentionCgv=parent=>{
         const mention=elem('p','lcdp-box-formulaire__note lcdp-commande-confirmation-cgv');
         const lien=elem('a','','Conditions générales de vente');
@@ -1751,12 +1760,7 @@
         mention.append(lien,' applicables');
         parent.append(mention);
       };
-      const confirmation=(parent,texte)=>{
-        const label=elem('label','lcdp-box-champ-formulaire__checkbox-line');
-        const check=elem('input');check.type='checkbox';check.checked=true;check.required=true;
-        label.append(elem('span','',texte),check);parent.append(label);
-        return check;
-      };
+      const confirmation=caseConfirmationCommande;
       const etapes=[
         {titre:'BÉNÉFICIAIRE',actionPrincipale:'confirmer',installer:(fields,actions,finir)=>{
           fields.classList.add('lcdp-commande-confirmations');
@@ -2172,12 +2176,20 @@
   }
   async function terminerGarantieAcces(idpanier,onAffiche) {
     if(courant?.idpanier!==idpanier||courant.complet!==true)throw Error('Garantie d’accès non confirmée.');
+    if(confirmationGarantieEnCours)return;
+    const verrouInitial=occupe;
+    confirmationGarantieEnCours=true;occupe=true;
+    let suite;
     try{
       await afficherGarantiePlanifiee(onAffiche);
-      return await afficherRecap(courant);
+      suite=await afficherRecap(courant);
+      return suite;
     }catch(e){
       await retourCommande(e,'Impossible d’ouvrir votre commande.',{onAffiche:()=>{onAffiche?.();masquerAttenteFormules();}});
-    }finally{masquerAttenteFormules();}
+    }finally{
+      confirmationGarantieEnCours=false;occupe=verrouInitial;
+      if(suite!=='navigation_paiement')masquerAttenteFormules();
+    }
   }
 
   // Commande normale : les deux écrans emploient le moteur et les cartes du bienfaiteur.
@@ -2199,36 +2211,27 @@
       const clesAdresse=['adresse1','adresse2','adresse3'];
       const libellesAdresse=['Numéro et voie','Code postal et ville','Complément (facultatif)'];
       const adresseValide=()=>clesAdresse.slice(0,2).every(k=>Boolean(identite[k]?.trim()));
-      const formatEuro=montant=>euroBienfaiteur(centimesBienfaiteur(montant));
+      const centimesCommande=montant=>{
+        if(montant==null||montant==='')throw Error('Montant du devis indisponible.');
+        return centimesBienfaiteur(montant);
+      };
+      const formatEuro=montant=>euroBienfaiteur(centimesCommande(montant));
+      centimesCommande(devis.prixTtc);centimesCommande(devis.totalTtc);
+      if(devis.echelonnePossible===true){
+        if(!Array.isArray(devis.echeances)||devis.echeances.length<2||!Array.isArray(devis.datesEcheances)||devis.datesEcheances.length!==devis.echeances.length||
+          devis.echeances.reduce((sum,m)=>sum+centimesCommande(m),0)!==centimesCommande(devis.totalEchelonneTtc))throw Error('Échéancier du devis incomplet.');
+      }
       let echeancier='comptant',bon=null,operation=false;
       // Réutiliser les identifiants de composants et les gabarits de rubrique de référence.
-      const rubrique=(parent,titre)=>{
-        const section=elem('section','lcdp-box-formulaire--lecture-compacte lcdp-paiement-refonte__section lcdp-commande-confirmation-rubrique');
-        const heading=elem('h3','lcdp-box-card-consultation__titre-rubrique',titre);
-        const groupe=elem('div','lcdp-box-formulaire__fields');
-        section.append(heading,groupe);parent.append(section);
-        return {section,groupe,heading};
-      };
+      const rubrique=ajouterRubriqueCommande;
       const prix=(parent,montant,variant)=>{
-        const ttc=centimesBienfaiteur(montant);
+        const ttc=centimesCommande(montant);
         const taux=Number(devis.tauxTva);
         if(devis.tauxTva==null||!Number.isFinite(taux)||taux<0||taux>100)throw Error('TVA du devis indisponible.');
         const ht=Math.round(ttc*100/(100+taux)),tva=ttc-ht;
-        const carte=modelePrix.cloneNode(true);
-        if(variant==='total')carte.classList.add('lcdp-box-card-prix--total');
-        const lignes=[[variant==='total'?'Total TTC à payer':'Montant TTC',euroBienfaiteur(ttc)],['TVA '+taux+' %',euroBienfaiteur(tva)],['Montant HT',euroBienfaiteur(ht)]];
-        ['ttc','tva','ht'].forEach((cle,index)=>{
-          const [label,valeur]=lignes[index];
-          carte.querySelector('[data-lcdp-card-prix-'+cle+'-label]').textContent=label;
-          carte.querySelector('[data-lcdp-card-prix-'+cle+']').textContent=valeur;
-        });
-        parent.append(carte);
+        rendreCartePrixCommande(modelePrix,parent,[[variant==='total'?'Total TTC à payer':'Montant TTC',euroBienfaiteur(ttc)],['TVA '+taux+' %',euroBienfaiteur(tva)],['Montant HT',euroBienfaiteur(ht)]],variant);
       };
-      const confirmation=(parent,texte)=>{
-        const label=elem('label','lcdp-box-champ-formulaire__checkbox-line');
-        const check=elem('input');check.type='checkbox';check.checked=true;check.required=true;
-        label.append(elem('span','',texte),check);parent.append(label);return check;
-      };
+      const confirmation=caseConfirmationCommande;
       const afficherIdentite=(parent,editable,actualiser)=>{
         const beneficiaire=rubrique(parent,'BÉNÉFICIAIRE');
         const membre=modeleMembre.cloneNode(true);
@@ -2363,13 +2366,14 @@
           annulation.textContent='Annuler';annulation.addEventListener('click',async()=>{if(!annulation.disabled){await annuler(finir,false);actualiser();}});
           commander.addEventListener('click',async()=>{
             if(commander.disabled)return;operation=true;actualiser();
+            afficherAttenteFormules('Préparation du bon de commande');
             try{
               const actualise=await paiement.lireCommande(idpanier);
               if(empreinte(actualise)!==empreinte({panier,devis}))throw notifications().information('Le contenu ou le prix de votre panier a changé. Annulez-le ou reprenez votre commande.');
               const numeroCommande=await paiement.attribuerNumeroCommande(idpanier);
               bon={numeroCommande,empreinte:empreinte(actualise),identite:JSON.stringify(identite),echeancier};
               finir('confirmer');
-            }catch(e){await retourCommande(e,'Impossible de préparer le bon de commande.');}
+            }catch(e){masquerAttenteFormules();await retourCommande(e,'Impossible de préparer le bon de commande.');}
             finally{operation=false;actualiser();}
           });
           actions.replaceChildren(annulation,commander);actualiser();
