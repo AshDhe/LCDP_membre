@@ -372,11 +372,17 @@
     return libelle.charAt(0).toUpperCase() + libelle.slice(1);
   }
 
+  function motifRefusDatePlanningVisuel(dateIso, droits) {
+    if (dateIso < dateAujourdhuiIso()) return "Cette journée est passée.";
+    if (window.LCDP_ABOREZA?.actif()) return window.LCDP_ABOREZA.datePossible(dateIso)
+      ? "" : "Cette date est en dehors de la période de planification de votre commande.";
+    if (!/^\d{4}-\d{2}$/.test(String(droits?.moisMaximum || ""))) return "Vos droits de consultation du planning ne sont pas disponibles.";
+    if (dateIso.slice(0, 7) > droits.moisMaximum) return "Cette date dépasse votre horizon de consultation du planning.";
+    return "";
+  }
+
   function dateConsultablePlanningVisuel(dateIso, droits) {
-    if (dateIso < dateAujourdhuiIso()) return false;
-    if (window.LCDP_ABOREZA?.actif()) return window.LCDP_ABOREZA.datePossible(dateIso);
-    return /^\d{4}-\d{2}$/.test(String(droits?.moisMaximum || "")) &&
-      dateIso.slice(0, 7) <= droits.moisMaximum;
+    return !motifRefusDatePlanningVisuel(dateIso, droits);
   }
 
   if (document.readyState === "loading") {
@@ -5404,13 +5410,14 @@
       const aujourdHui = dateAujourdhuiIso();
       // Les droits REZABO sont indépendants du parc et déjà chargés par PLANIFIER.
       // La sélection vérifie de nouveau ces droits auprès du serveur.
-      const droits = etatPage.droitsPlanningParcActifs || await chargerDroitsPlanningParcMembre(parc);
+      const droits = await chargerDroitsPlanningParcMembre(parc);
       const boutons = Array.from({ length: 6 }, (_, index) => {
         const dateIso = dateDecaleePlanningVisuel(aujourdHui, index);
         return {
           label: libelleDatePlanningVisuel(dateIso, aujourdHui),
           valeur: dateIso,
-          disabled: !dateConsultablePlanningVisuel(dateIso, droits)
+          motifRefus: motifRefusDatePlanningVisuel(dateIso, droits),
+          variante: index >= 1 && index <= 3 ? "lcdp-card-jour--proche" : ""
         };
       });
       boutons.push({ label: "Autre date", valeur: "autre", style: "lcdp-button-secondary" });
@@ -5430,7 +5437,8 @@
         if (bouton.valeur === "autre") bouton.variante = "lcdp-card-jour--autre";
       }
       const choix = await ouvrirDialogueBoutonsSuperpose({
-        titre: "Planning",
+        titre: "PLANIFIER",
+        classe: "lcdp-planifier-choix-jour",
         texte: nomParcAvecDepartementPlanifier(parc),
         boutons,
         preparer: ({ fermer, actions, dialogue }) => {
@@ -5462,7 +5470,12 @@
       jourDirectPlanningVisuel = true;
       if (!card || card.disabled) {
         restaurerListePlanningVisuel();
-        await afficherDialogueInformationPlanifier({titre:"Journée indisponible",message:"Choisissez une autre journée accessible dans le planning."});
+        const planningJour = (etatPage.calendrierMoisActif?.planning || []).find(jour => String(jour.date || "") === choix);
+        const motif = motifRefusDatePlanningVisuel(choix, etatPage.droitsPlanningParcActifs) ||
+          (!planningJour ? "Le planning de ce parc est indisponible pour cette date." :
+           !planningJour.ouvert ? "Ce parc est fermé à cette date." :
+           "Cette journée n’est pas accessible dans le planning actuel.");
+        await afficherDialogueInformationPlanifier({titre:"Journée indisponible",message:motif});
         return;
       }
       await gererClicDocument({ target: card, preventDefault() {} });
@@ -7644,9 +7657,24 @@
         }
         bouton.dataset.lcdpDialogueValeur=configuration.valeur || "";
         bouton.disabled = configuration.disabled === true;
+        if (configuration.motifRefus) bouton.setAttribute("aria-disabled", "true");
 
         bouton.addEventListener("click", async () => {
           if (bouton.disabled || resolu || traitementEnCours) return;
+          if (configuration.motifRefus) {
+            traitementEnCours = true;
+            dialogue.inert = true;
+            try {
+              await afficherDialogueInformationPlanifier({titre: "Journée indisponible", message: configuration.motifRefus});
+            } catch (erreur) {
+              await afficherAlerteSuperposee(erreur.message || configuration.motifRefus);
+            } finally {
+              dialogue.inert = false;
+              traitementEnCours = false;
+              bouton.focus({preventScroll: true});
+            }
+            return;
+          }
           if (typeof configuration.executer !== "function") {
             fermer(configuration.valeur || configuration.label || true);
             return;
