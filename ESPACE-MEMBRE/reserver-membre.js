@@ -733,7 +733,7 @@
   }
 
   // Filtres d'affichage : les catégories ne valent pas autorisation de réserver.
-  const filtresAccesPlanifier = new Set(["duo"]);
+  const filtresAccesPlanifier = new Set(["duo", "famille", "coach", "famille-coach"]);
   let filtreParcOuvert = false;
   let parcInitialise = false;
   // Les fragments d'une liste sont préparés une seule fois et clonés à l'utilisation.
