@@ -116,10 +116,9 @@
         lireObjet('/HTMLBASE/03-champ-formulaire.html', '[data-lcdp-box-champ-formulaire]'),
         lireObjet('/HTMLBASE/04-card-abonnement.html', '[data-lcdp-box-card-abonnement]'),
         lireObjet('/HTMLBASE/04-card-suivi.html', '[data-lcdp-card-suivi]'),
-        lireObjet('/HTMLBASE/04-card-panier.html', '[data-lcdp-card-panier]'),
         lireObjet('/HTMLBASE/04-catalogue-abonnements.html', '[data-lcdp-catalogue-abonnements]')
-      ]).then(([workflow, dialogue, calendrier, champ, carte, suivi, panier, catalogue]) => {
-        composants = { workflow, dialogue, calendrier, champ, carte, suivi, panier, catalogue };
+      ]).then(([workflow, dialogue, calendrier, champ, carte, suivi, catalogue]) => {
+        composants = { workflow, dialogue, calendrier, champ, carte, suivi, catalogue };
         return composants;
       }).catch(erreur => { composants = null; throw erreur; });
     }
@@ -1039,38 +1038,6 @@
     }
     bridge()?.afficherCadreCommande?.(false);
   }
-  async function reprendreOuRecommencer(p) {
-    return modalComposant('dialogue', 'Un abonnement est en cours de commande', (objet, finir) => {
-      objet.classList.add('lcdp-panier-existant');
-      const carte = objet.querySelector('.lcdp-box-dialogue-bouton__card');
-      const titre = objet.querySelector('[data-lcdp-dialogue-title]');
-      const texte = objet.querySelector('[data-lcdp-dialogue-text]');
-      const actions = objet.querySelector('[data-lcdp-dialogue-actions]');
-      if (!carte || !titre || !texte || !actions) throw Error('Dialogue de panier incomplet.');
-      
-      const icone = elem('div', 'lcdp-panier-existant__icone');
-      icone.setAttribute('aria-hidden', 'true');
-      icone.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 11V7a4 4 0 0 0-8 0v4"/><path d="M5 9h14l1 12H4L5 9z"/></svg>';
-      carte.insertBefore(icone, titre);
-      texte.textContent = 'Vous avez un abonnement en cours de commande.';
-      const recap = composants.panier.cloneNode(true);
-      const emplacement = recap.querySelector('[data-lcdp-panier-abonnement]');
-      const progres = recap.querySelector('[data-lcdp-panier-suivi]');
-      if (!emplacement || !progres) throw Error('Carte panier commune incomplète.');
-      const suivi = creerCarteSuivi(p, 'panier');
-      emplacement.replaceWith(suivi.firstElementChild);
-      progres.append(...suivi.children);
-      carte.insertBefore(recap, actions);
-      actions.replaceChildren();
-      const reprendre = bouton('Reprendre les accès', true);
-      reprendre.insertAdjacentHTML('beforeend', '<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 7l5 5-5 5M18 12H6"/></svg>');
-      reprendre.addEventListener('click', () => finir('reprendre'));
-      const annuler = bouton('Annuler cet abonnement en cours de commande');
-      annuler.addEventListener('click', () => finir('recommencer'));
-      actions.append(reprendre, annuler);
-    });
-  }
-
   // Même grille commerciale que le tableau des abonnements, limitée au pivot 1A.
   async function lireOffreDetailAbonnement(code) {
     // Catalogue public : même requête sans cookies que le tableau des abonnements.
@@ -1493,7 +1460,7 @@
       const anneeBienfaiteur=offre.dateDebut.slice(0,4);
       const engagement=(offre.reprise?.statutBon==='transmis'&&offre.reprise?.engagement)||"Je déclare répondre aux conditions d’inscription en qualité de membre bienfaiteur du club La Clé du Parc. Mon inscription implique la souscription d’un abonnement permanent "+offre.nom+" ("+offre.formule+") du 1er "+['janvier','février','mars'][12-offre.duree]+" au 31 décembre "+anneeBienfaiteur+" ("+offre.duree+" mois), sans possibilité de rétractation, ainsi que le versement d’une dotation financière annuelle (DFA) personnelle de 150 € pour l’année "+anneeBienfaiteur+".";
       let accepte=true,bonCommande=offre.reprise||null,preparationEnCours=false;
-      let informerReprise=Boolean(offre.reprise);
+
       const figerIdentite=bon=>{
         const i=bon?.identite;
         if(!i||!['nom','prenom','email','adresse1','adresse2','adresse3'].every(k=>typeof i[k]==='string'))throw Error('Identité du bon de commande indisponible.');
@@ -1805,14 +1772,6 @@
           });
           actions.replaceChildren(annuler,payer);
           actualiser();
-        },surMontage:workflow=>{
-          if(!informerReprise)return;
-          informerReprise=false;
-          const inertInitial=workflow.inert;
-          workflow.inert=true;
-          Promise.resolve().then(()=>bridge().informer('Vous avez une commande en cours.',{titre:'Information',libelleBouton:'OK'}))
-            .catch(e=>console.error('Information de reprise indisponible :',e))
-            .finally(()=>{workflow.inert=inertInitial;});
         }}
       ];
       function afficherRecapitulatif(fields,actualiser){
@@ -1864,36 +1823,33 @@
     }
   }
 
-  // Une seule lecture du panier à l'ouverture, avant la séparation ABO / bienfaiteur.
+  // Le contrôleur commun décide avant tout montage de la vue de commande.
+  // Une intention reçue par navigation n'autorise jamais une suppression.
+  function lireIntentionPanier() {
+    const url=new URL(location.href);
+    if(url.searchParams.get('mode')!=='aboreza')return null;
+    const action=url.searchParams.get('actionPanier'),idpanier=url.searchParams.get('panierControle');
+    if(action===null&&idpanier===null)return null;
+    url.searchParams.delete('actionPanier');
+    url.searchParams.delete('panierControle');
+    history.replaceState(history.state,'',url.href);
+    return action&&idpanier?{action,idpanier}:null;
+  }
   async function preparerCommandeExistante(contexte) {
-    const [,reponsePanier]=await Promise.all([chargerTemplates(),api('/panier')]);
-    const enCours=reponsePanier.panier;
-    if(!enCours)return {suite:'nouvelle'};
+    const controle=await window.LCDP_chargerControleOuverture();
     const bienfaiteur=contexte.origine==='bienfaiteur';
+    const preparation=await controle.controlerPanierCommande({
+      bienfaiteur,intention:lireIntentionPanier(),onAffiche:masquerAttenteFormules
+    });
+    if(preparation.suite!=='recommencer')return preparation;
+    const enCours=preparation.panier;
+    if(!enCours||!['en_cours','pret_paiement'].includes(enCours.statut))return {suite:'stop'};
+    afficherAttenteFormules('Vérification de la commande');
+    if(!await verifierHorairesNouvelleCommande())return {suite:'horaires_fermes'};
     const panierBienfaiteur=enCours.origine==='bienfaiteur';
     const compatible=bienfaiteur===panierBienfaiteur;
-    const annulable=['en_cours','pret_paiement'].includes(enCours.statut);
-
-    // Reprise bienfaiteur : le devis existant reste lu par son parcours métier.
-    if(compatible&&bienfaiteur)return {suite:'reprendre',panier:enCours};
-    if(compatible){
-      const decision=await reprendreOuRecommencer(enCours);
-      if(decision==='reprendre')return {suite:'reprendre',panier:enCours};
-      if(decision!=='recommencer')return {suite:'stop'};
-    }
-    // Ne traiter ici que les commandes préparatoires ; aucune opération de paiement.
-    if(!annulable){
-      masquerAttenteFormules();
-      if(!compatible&&bienfaiteur)return {suite:'nouvelle'};
-      await bridge()?.informer?.(
-        compatible?'Ce panier ne peut plus être annulé.':'Une commande bienfaiteur est en cours. Reprenez-la depuis la rubrique Devenir membre bienfaiteur de la boutique.',
-        {titre:'Commande en cours',libelleBouton:'Fermer'});
-      return {suite:'stop'};
-    }
-    masquerAttenteFormules();
-    if(!await verifierHorairesNouvelleCommande())return {suite:'horaires_fermes'};
-    // Le même dialogue SUPPRESSION et la même route d'annulation dans les deux sens.
-    const options=compatible?undefined:{
+    // Confirmation explicite obligatoire, y compris si le lien contient l'intention d'annuler.
+    const options=compatible?{}:{
       titre:'Annuler la commande en cours ?',
       message:panierBienfaiteur
         ? 'Une commande membre bienfaiteur est en cours. Pour souscrire un nouvel abonnement, vous devez annuler cette commande.'
@@ -1901,8 +1857,9 @@
       conserver:'Conserver la commande',
       supprimer:'Oui, annuler la commande'
     };
-    if(await bridge()?.confirmerAnnulationPanier?.(options)!==true)return {suite:'stop'};
+    if(await bridge()?.confirmerAnnulationPanier?.({...options,onAffiche:masquerAttenteFormules})!==true)return {suite:'stop'};
     afficherAttenteFormules('Annulation de la commande en cours');
+    // La route métier conserve ses contrôles d'identité, de statut et de concurrence.
     await api('/annuler','POST',{idpanier:enCours.idpanier});
     if((await api('/panier')).panier)throw notifications().information('Une commande reste en cours. Reprenez-la ou annulez-la avant d’en commencer une autre.');
     return {suite:'nouvelle'};
@@ -1915,6 +1872,8 @@
     afficherAttenteFormules('Vérification de votre éligibilité');
     if(contexte.origine==='bienfaiteur'){
       const [offre,identite]=await Promise.all([lireOffreBienfaiteur(),lireIdentiteBienfaiteur()]);
+      if(offre.reprise&&!(preparation.suite==='reprendre'&&String(preparation.panier?.idpanier)===String(offre.reprise.idpanier)))throw notifications().information('Une commande en cours doit être vérifiée. Veuillez rouvrir votre commande.');
+      if(preparation.suite==='reprendre'&&!offre.reprise)throw notifications().information('Votre commande a changé. Veuillez rouvrir votre commande.');
       if(offre.codeRequis){
         const code=await demanderCodeSouscriptionBienfaiteur();
         if(code===null)return {suite:'stop'};
@@ -1945,10 +1904,8 @@
     }
     if(occupe||tunnelOuvert)return;
     occupe=true;
-    tunnelOuvert=true;
     let resultat;
     try{
-      bridge()?.afficherCadreCommande?.(true);
       afficherAttenteFormules('Vérification de votre compte');
       // Les fragments publics, sans données personnelles, peuvent être lus pendant le contrôle du compte.
       if(contexte.origine==='bienfaiteur')chargerTemplatesBienfaiteur().catch(()=>{});
@@ -1960,6 +1917,10 @@
         afficherAttenteFormules('Vérification de la commande en cours');
         const preparation=await preparerCommandeExistante(contexte);
         if(preparation.suite==='nouvelle'||preparation.suite==='reprendre'){
+          tunnelOuvert=true;
+          bridge()?.afficherCadreCommande?.(true);
+          afficherAttenteFormules('Chargement de votre commande');
+          await chargerTemplates();
           const eligibilite=await chargerEligibilite(contexte,preparation);
           if(eligibilite.suite==='nouvelle'||eligibilite.suite==='reprendre'){
             resultat=contexte.origine==='bienfaiteur'
@@ -1973,7 +1934,7 @@
       await retourCommande(e,'Le service de commande est momentanément indisponible.');
     }finally{
       occupe=false;
-      if(resultat!=='navigation_paiement'&&resultat!=='navigation_sortie'&&!courant){
+      if(resultat!=='navigation_paiement'&&resultat!=='navigation_sortie'&&!courant&&tunnelOuvert){
         const sortie=await quitterTunnel();
         masquerAttenteFormules();
         if(sortie==='navigation_sortie')resultat=sortie;
