@@ -79,7 +79,10 @@
     titre.textContent=express?"RECHERCHE EXPRESS":"RECHERCHE ENREGISTRÉE";
     texte.textContent=express?"Quand souhaitez-vous profiter d’un parc ?":"Définissez vos critères de recherche.";
     if(express)dialogue.classList.add("lcdp-recherche-express-dialogue");
-    const initial=source?.criteres||{};
+    const parcCible=!express&&!source?options.parcCible:null;
+    if(parcCible&&(!parcCible.idparc||!parcCible.dptmt||!parcCible.nom))throw Error("Parc à rechercher incomplet.");
+    const initial=source?.criteres||(parcCible?{departements:[parcCible.dptmt],parcs:[parcCible.idparc]}:{});
+    if(parcCible)texte.textContent="Parc recherché : "+parcCible.nom+". Définissez vos critères de recherche.";
     const etat={departements:[...(initial.departements||[])],periodes:(initial.periodes||[]).map(p=>({...p})),plages:[...(initial.plages||[])],categories:[...(initial.categories||["duo"])]};
     const limites={departements:2,periodes:express?1:2,plages:2};
     // Horizon de saisie ALERTE : du jour courant jusqu'au dernier jour de M+6,
@@ -120,7 +123,7 @@
     const nom=noeud("input","lcdp-filtres-acces__select");
     nom.id="lcdp-alerte-nom";nom.required=true;nom.maxLength=80;
     nom.placeholder="Nom de cette recherche";
-    nom.value=source?.titre||"";
+    nom.value=source?.titre||(parcCible?parcCible.nom.slice(0,80):"");
     nom.setAttribute("aria-label","Nom de la recherche");
     champNom.append(nom);
     if(!express)champs.append(champNom);
@@ -162,10 +165,11 @@
           const retirer=noeud("button","lcdp-alerte-critere__retirer","×");
           retirer.type="button";retirer.setAttribute("aria-label","Retirer "+format(value));
           retirer.addEventListener("click",()=>{remove(value);actualiser();},{signal:controller.signal});
-          tag.append(retirer);container.append(tag);
+          if(!(parcCible&&container===departements.liste))tag.append(retirer);
+          container.append(tag);
         });
       }
-      departements.ajouter.disabled=etat.departements.length>=limites.departements;
+      departements.ajouter.disabled=Boolean(parcCible)||etat.departements.length>=limites.departements;
       periodes.ajouter.disabled=!express&&etat.periodes.length>=limites.periodes;
       if(express)periodes.n.querySelectorAll("[data-lcdp-date-express]").forEach(b=>b.setAttribute("aria-pressed",String(etat.periodes[0]?.debut===b.dataset.lcdpDateExpress)));
       horaires.ajouter.disabled=etat.plages.length>=limites.plages;
@@ -208,6 +212,7 @@
         }else if(code&&etat.departements.length<limites.departements){etat.departements.push(code);actualiser();}
       }catch(e){msg.textContent=e.message;}
     });
+    if(parcCible)departements.ajouter.hidden=true;
     departements.n.append(departements.ajouter);
     const ouvrirCalendrier=async()=>{
       try{
@@ -343,8 +348,8 @@
     formulaire.append(champs);
     const barre=noeud("div","lcdp-alerte-formulaire__actions");
     const effacer=bouton("Effacer",()=>{
-      etat.departements=[];etat.periodes=[];etat.plages=[];etat.categories=["duo"];
-      nom.value="";syncInvites();
+      etat.departements=parcCible?[parcCible.dptmt]:[];etat.periodes=[];etat.plages=[];etat.categories=["duo"];
+      nom.value=parcCible?parcCible.nom.slice(0,80):"";syncInvites();
       msg.textContent="";actualiser();
     });
     const enregistrer=principal.cloneNode(true);

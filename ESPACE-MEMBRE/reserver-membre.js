@@ -2178,7 +2178,7 @@
     selectionnerParcPlanningPrincipal = async (parc, options = {}) => {
       if (!parc) throw new Error("Parc introuvable.");
       if (estParcProjet(parc)) {
-        await informerParcProjet();
+        await informerParcProjet(parc);
         return;
       }
       if (choixParcDuoActif) {
@@ -3026,7 +3026,7 @@
     // Un parc en préparation ne possède pas de verso interactif.
     retourner?.addEventListener("click", () => {
       if (estParcProjet(parc)) {
-        void informerParcProjet();
+        void informerParcProjet(parc);
         return;
       }
       mettreAJour(true);
@@ -4663,7 +4663,7 @@
       });
   }
 
-  async function informerParcProjet(onAffiche) {
+  async function informerParcProjet(parc, onAffiche) {
     const choix = await afficherDialogueInformationPlanifier({
       titre: "Information",
       message: "Ouverture de ce parc prochainement.", onAffiche,
@@ -4672,11 +4672,30 @@
         {label: "FERMER", valeur: "fermer", secondaire: true}
       ]
     });
-    if (choix === "alerter") {
-      await afficherDialogueInformationPlanifier({
-        titre: "Information",
-        message: "Le service de notification d’ouverture des parcs n’est pas encore disponible."
+    if (choix !== "alerter") return;
+    try {
+      if (typeof window.LCDP_ouvrirFormulaireAlertePlanifier !== "function") {
+        await chargerScriptMembreUneFois("/ESPACE-MEMBRE/alerte-planifier-formulaire.js");
+      }
+      if (typeof window.LCDP_ouvrirFormulaireAlertePlanifier !== "function")
+        throw new Error("Formulaire de recherche indisponible.");
+      // Même contrôle central, mêmes refus et quotas que la création depuis MON COMPTE.
+      await window.LCDP_ouvrirFormulaireAlertePlanifier({
+        origine: "planifier",
+        parcCible: {
+          idparc: String(parc?.idparc || parc?.id || ""),
+          dptmt: String(parc?.dptmt || parc?.departement || ""),
+          nom: nomParcAvecDepartementPlanifier(parc)
+        },
+        onEnregistre: async () => {
+          await afficherDialogueInformationPlanifier({
+            titre: "Recherche enregistrée",
+            message: "La recherche a été enregistrée."
+          });
+        }
       });
+    } catch (erreur) {
+      await afficherAlerteSuperposee(erreur.message || "Recherche enregistrée indisponible.");
     }
   }
 
@@ -4963,7 +4982,7 @@
       }
 
       if (estParcProjet(parc)) {
-        await informerParcProjet();
+        await informerParcProjet(parc);
         return;
       }
       if (clicPlanningParcEnCours) return;
@@ -5077,7 +5096,7 @@
 
   async function autoriserReservationParc(parc, _api, onAffiche) {
     if (estParcProjet(parc)) {
-      await informerParcProjet(onAffiche);
+      await informerParcProjet(parc, onAffiche);
       return false;
     }
     if (!parc) {
@@ -5683,7 +5702,7 @@
 
   async function ouvrirPlanningMoisParc(parc,onAffiche) {
     if (estParcProjet(parc)) {
-      await informerParcProjet();
+      await informerParcProjet(parc);
       return;
     }
     if (typeof selectionnerParcPlanningPrincipal !== "function") {
