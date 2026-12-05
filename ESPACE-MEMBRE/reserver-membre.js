@@ -4387,9 +4387,22 @@
     zoneMessage.textContent = "";
     delete zoneMessage.dataset.lcdpMessageType;
 
-    parcs.forEach((parc) => {
-      zoneListe.appendChild(navigationParcs?.light ? creerCardParcLight(parc) : creerCardParc(parc));
-    });
+    const ajouterCarte = parc => zoneListe.appendChild(navigationParcs?.light ? creerCardParcLight(parc) : creerCardParc(parc));
+    const code = nettoyerDepartement(departement);
+    if (navigationParcs?.light && !resultatsAlerteActifs && code) {
+      const principaux = parcs.filter(parc => !estParcDeProximite(parc, code));
+      const proches = parcs.filter(parc => estParcDeProximite(parc, code));
+      principaux.forEach(ajouterCarte);
+      if (proches.length) {
+        const separateur = document.createElement("h3");
+        separateur.className = "lcdp-liste-parcs__proximite";
+        separateur.textContent = "À proximité";
+        zoneListe.appendChild(separateur);
+        proches.forEach(ajouterCarte);
+      }
+    } else {
+      parcs.forEach(ajouterCarte);
+    }
 
     return listeCard;
   }
@@ -4465,7 +4478,7 @@
       }
 
       const departement = String(data.departement || "");
-      const parcs = normaliserParcsPlanifier(data.parcs);
+      const parcs = normaliserParcsCatalogue(data.parcs, departement);
       etatPage.nomDepartement = String(data.nomDepartement || data.nomdepartement || data.libelleDepartement || data.departementNom || "").trim();
       const listePreparee = construireListeParcsPreparee(
         parcs,
@@ -4525,7 +4538,7 @@
       const departementRecu = String(
         data.departement || departement
       );
-      const parcs = normaliserParcsPlanifier(data.parcs);
+      const parcs = normaliserParcsCatalogue(data.parcs, departementRecu);
       etatPage.nomDepartement = String(data.nomDepartement || data.nomdepartement || data.libelleDepartement || data.departementNom || "").trim();
       const listePreparee = construireListeParcsPreparee(
         parcs,
@@ -4624,6 +4637,21 @@
     const dernierJour = new Date(Date.UTC(fin.getUTCFullYear(), fin.getUTCMonth() + 1, 0)).getUTCDate();
     fin.setUTCDate(Math.min(jour, dernierJour));
     return Date.now() >= debut.getTime() && Date.now() < fin.getTime();
+  }
+
+  function estParcDeProximite(parc, departement) {
+    const code = nettoyerDepartement(parc?.dptmt || parc?.departement);
+    return Boolean(code && departement && code !== nettoyerDepartement(departement));
+  }
+
+  function normaliserParcsCatalogue(parcs, departement) {
+    const eligibles = (Array.isArray(parcs) ? parcs : [])
+      .filter(parc => ["oui", "enligne", "prepa"].includes(statutParcPlanifier(parc)));
+    const principaux = normaliserParcsPlanifier(eligibles.filter(parc => !estParcDeProximite(parc, departement)));
+    // Le serveur tire déjà deux parcs par voisin et mélange les suggestions.
+    // Ne pas retrier ces résultats : garder le tirage pendant la consultation.
+    if (!navigationParcs?.light || resultatsAlerteActifs) return principaux;
+    return principaux.concat(eligibles.filter(parc => estParcDeProximite(parc, departement)));
   }
 
   function normaliserParcsPlanifier(parcs) {
