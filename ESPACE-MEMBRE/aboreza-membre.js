@@ -600,8 +600,8 @@
         entree.required = true;
         actions.append(champDialogueCentre('Date de démarrage choisie', entree));
         const continuer = bouton('Confirmer', true);
-        continuer.addEventListener('click', () => {
-          if (!entree.validity.valid) { entree.reportValidity(); return; }
+        continuer.addEventListener('click', async () => {
+          if (!entree.validity.valid) { continuer.disabled=true;try{await bridge()?.informer?.('Choisissez une date de début comprise entre le '+dateLibelle(offre.dateMin)+' et le '+dateLibelle(offre.dateMax)+'.',{libelleBouton:'Fermer'});}finally{continuer.disabled=false;entree.focus();}return; }
           afficherAttenteFormules('Vérification de la date de démarrage…');
           finir(entree.value);
         });
@@ -748,9 +748,9 @@
       };
       choix.addEventListener('change', reconstruire); reconstruire();
       const continuer = bouton('Continuer', true);
-      continuer.addEventListener('click', () => {
+      continuer.addEventListener('click', async () => {
         const entree = espace.querySelector('input,select');
-        if (!entree || !entree.value || !entree.validity.valid) { entree?.reportValidity(); return; }
+        if (!entree || !entree.value || !entree.validity.valid) { continuer.disabled=true;try{await bridge()?.informer?.('Choisissez une date de démarrage autorisée pour cet abonnement.',{libelleBouton:'Fermer'});}finally{continuer.disabled=false;entree?.focus();}return; }
         afficherAttenteFormules('Préparation de vos accès…');
         finir({ formule: choix.value, dateDebut: entree.value });
       });
@@ -1122,8 +1122,10 @@
         if(precedent?.isConnected)precedent.focus({preventScroll:true});
         resolve(valeur);
       };
-      const confirmer=()=>{
-        if(!entree.value.trim()){entree.reportValidity();return;}
+      let notificationEnCours=false;
+      const confirmer=async()=>{
+        if(notificationEnCours||ferme)return;
+        if(!entree.value.trim()){notificationEnCours=true;valider.disabled=true;try{await bridge()?.informer?.('Renseignez le code de souscription fourni par le club.',{libelleBouton:'Fermer'});}finally{notificationEnCours=false;valider.disabled=false;if(!ferme)entree.focus();}return;}
         afficherAttenteFormules('Vérification de votre code de souscription');
         fermer(entree.value);
       };

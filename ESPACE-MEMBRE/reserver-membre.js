@@ -288,12 +288,12 @@
       lignes: options.lignes
     }),
     ouvrirEtatCivilCommande: async (compte, enregistrer, creerAttente) => {
-      await chargerScriptMembreUneFois("/ESPACE-MEMBRE/mes-informations.js?v=20261205-information-commande-v1");
+      await chargerScriptMembreUneFois("/ESPACE-MEMBRE/mes-informations.js?v=20261205-information-commande-v2");
       if (typeof window.LCDP_ouvrirDialogueEtatCivilCommande !== "function") throw Error("Dialogue état civil indisponible.");
       return window.LCDP_ouvrirDialogueEtatCivilCommande(compte, enregistrer, creerAttente);
     },
     ouvrirAdresseFacturation: async (compte, creerAttente) => {
-      await chargerScriptMembreUneFois("/ESPACE-MEMBRE/mes-informations.js?v=20261205-information-commande-v1");
+      await chargerScriptMembreUneFois("/ESPACE-MEMBRE/mes-informations.js?v=20261205-information-commande-v2");
       if (typeof window.LCDP_ouvrirDialogueAdresseFacturationMembre !== "function") throw Error("Dialogue adresse de facturation indisponible.");
       return window.LCDP_ouvrirDialogueAdresseFacturationMembre(compte, creerAttente);
     },
@@ -491,13 +491,13 @@
       }
       if (entreeBienfaiteurDirecte) {
         if(invitationBienfaiteur !== null) {
-          if(!/^[a-f0-9]{64}$/.test(invitationBienfaiteur))throw Error("Invitation invalide ou expirée.");
+          if(!/^[a-f0-9]{64}$/.test(invitationBienfaiteur))throw window.LCDP_notificationsCommande.information("Ce lien de souscription est invalide ou a expiré.");
           const endpoint=construireEndpointApi("workerAboRezaUrl","WORKER_ABOREZA_URL","aboreza-api");
           if(!endpoint)throw Error("Service d’invitation indisponible.");
           const r=await fetch(endpoint+"/bienfaiteur/invitation",{method:"POST",credentials:"include",cache:"no-store",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({token:invitationBienfaiteur}),signal:AbortSignal.timeout(15000)});
           if(r.status===401){redirigerConnexionMembre("inactive");return;}
           const d=await r.json().catch(()=>null);
-          if(!r.ok||d?.success!==true)throw Error(d?.message||"Invitation non confirmée.");
+          if(!r.ok||d?.success!==true)throw window.LCDP_notificationsCommande.erreurServeur(r,d,d?.message||"Invitation non confirmée.");
           const propre=new URL(window.location.href);
           const fragment=new URLSearchParams(propre.hash.slice(1));fragment.delete("invitation_bienfaiteur");propre.hash=fragment.toString();
           window.history.replaceState(window.history.state,"",propre.href);

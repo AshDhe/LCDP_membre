@@ -247,6 +247,7 @@
     checkout.on('change', synchroniser);
     // Le compte membre possède déjà un email validé. Stripe doit le recevoir
     // AVANT que canConfirm puisse devenir true, et non au clic sur le bouton.
+    let notificationEmailInitiale=null;
     if (emailCompte && email.validity.valid) {
       const synchronisationEmail = await avecDelai(actions.updateEmail(email.value.trim()),15000,'La vérification de l’adresse e-mail ne répond pas.');
       if (synchronisationEmail.type === 'error') {
@@ -255,10 +256,11 @@
         email.hidden = false;
         const etiquette = document.querySelector('label[for="email-paiement"]');
         if (etiquette) etiquette.hidden = false;
-        await retourBancaire(synchronisationEmail.error?.message || 'Vérifiez votre adresse e-mail.',notifications.profilStripe(synchronisationEmail.error));
+        notificationEmailInitiale=synchronisationEmail.error||{};
       }
     }
     await Promise.all([cartesPretes,formulairePret]);
+    if(notificationEmailInitiale){afficherTunnel();await retourBancaire(notificationEmailInitiale.message||'Vérifiez votre adresse e-mail.',notifications.profilStripe(notificationEmailInitiale));}
     synchroniser();
     el('paiement-formulaire').addEventListener('submit', async event => {
       event.preventDefault();
@@ -356,7 +358,16 @@
             return;
           }
           if(commande.statut==='incident'){
-            afficher('Paiement à vérifier','Votre paiement nécessite une vérification. Ne réglez pas une seconde fois.','Mon compte');
+            const texteIncident='Votre paiement nécessite une vérification. Ne réglez pas une seconde fois.';
+            afficher('Paiement à vérifier',texteIncident,'Mon compte');
+            try{
+              const boite=await chargerCarte('02-dialogue-reference-erreur.html','[data-lcdp-dialogue-reference="erreur"]');
+              const t=boite.querySelector('[data-lcdp-dialogue-titre]'),m=boite.querySelector('[data-lcdp-dialogue-message]'),b=boite.querySelector('[data-lcdp-dialogue-action="fermer"]');
+              if(!t||!m||!b)throw Error('Dialogue incomplet');
+              boite.setAttribute('data-lcdp-retour-paiement','');t.textContent='Paiement à vérifier';m.textContent=texteIncident;b.textContent='Mon compte';
+              b.addEventListener('click',()=>location.replace(pageCompte),{once:true});
+              racine.replaceWith(boite);b.focus();
+            }catch(e){console.warn('Dialogue incident indisponible :',e);}
             return;
           }
         }

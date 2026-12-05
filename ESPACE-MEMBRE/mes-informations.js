@@ -3795,7 +3795,7 @@ function afficherResumePointsPassion(compte) {
     }
 
     try {
-      const resultat = await posterJson(ENDPOINT_MON_COMPTE_MEMBRE + "/adresse-facturation", donnees);
+      const resultat = await posterJson(ENDPOINT_MON_COMPTE_MEMBRE + "/adresse-facturation", donnees, !depuisCompte);
       const compte = resultat?.compte;
       if (!compte) throw new Error("Adresse de facturation non enregistrée.");
       if (!depuisCompte) return compte;
@@ -4626,7 +4626,7 @@ function afficherResumePointsPassion(compte) {
     return afficherAlerte(message, slotParcours);
   }
 
-  async function posterJson(endpoint, payload) {
+  async function posterJson(endpoint, payload, contexteCommande=false) {
     const reponse = await fetch(endpoint, {
       method: "POST",
       credentials: "include",
@@ -4648,6 +4648,7 @@ function afficherResumePointsPassion(compte) {
     }
 
     if (!reponse.ok || !resultat || resultat.ok !== true) {
+      if(contexteCommande && window.LCDP_notificationsCommande)throw window.LCDP_notificationsCommande.erreurServeur(reponse,resultat,messageErreurApi(resultat,"Erreur technique. Merci de réessayer."));
       throw Object.assign(new Error(messageErreurApi(resultat, "Erreur technique. Merci de réessayer.")), {information:refusUtilisateurCompte(reponse,resultat)});
     }
 

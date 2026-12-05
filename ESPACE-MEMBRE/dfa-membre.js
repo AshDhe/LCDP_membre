@@ -204,7 +204,7 @@
   async function initialiserPage() {
     // Le cadre et les polices ne peuvent pas empêcher l'accès à un formulaire prêt.
     const cadre = Promise.resolve(window.LCDP_cadreAccessoiresPret).catch(error=>console.warn("Cadre DFA :",error));
-    const donnees = demarrer().catch(async e=>{el("dfa-choix").hidden=false;await erreur(e);});
+    const donnees = demarrer().catch(async e=>{el("dfa-choix").hidden=false;window.LCDP_dfaAttenteTerminer?.();await erreur(e);});
     let delaiCadre;
     await Promise.all([donnees,Promise.race([cadre,new Promise(resolve=>{delaiCadre=setTimeout(resolve,4000);})]).finally(()=>clearTimeout(delaiCadre))]);
     window.LCDP_dfaAttenteTerminer?.();
