@@ -1191,16 +1191,41 @@
     (entete || liste).appendChild(bouton);
   }
 
+  // Les refus restent dans la vue source. Les pages de destination gardent leurs propres contrôles défensifs.
+  let ouvertureControleCompteEnCours=false;
+  async function ouvrirDepuisCompte(destination, options={}) {
+    if(ouvertureControleCompteEnCours)return;
+    ouvertureControleCompteEnCours=true;
+    try{
+      await window.LCDP_compteRessources?.controle;
+      const controle=window.LCDP_controleCommande;
+      if(!controle?.verifierOuverture)throw Error("Contrôle du compte indisponible.");
+      const resultat=await controle.verifierOuverture({origine:"mon-compte",attente:true,...options});
+      if(resultat==="autorise")window.location.assign(destination);
+    }catch(error){await afficherAlerte(error?.message||"Impossible de vérifier les conditions d’ouverture.");}
+    finally{ouvertureControleCompteEnCours=false;}
+  }
+
   function ouvrirRechercheDepuisCompte(idalerte=null) {
     const url=new URL(construireUrlMembre("/ESPACE-MEMBRE/reserver-membre.html"));
     url.searchParams.set("mode","recherche-enregistree");
     url.searchParams.set("origine","mon-compte");
     if(idalerte)url.searchParams.set("idalerte",String(idalerte));
-    window.location.assign(url.href);
+    return ouvrirDepuisCompte(url.href,{
+      fonctionnalite:idalerte?"recherche-modification":"recherche-nouvelle",
+      verificationComplementaire:async etat=>{
+        const data=await apiAlertesCompte("/alertes");
+        if(!Array.isArray(data.alertes))throw Error("Vérification des recherches indisponible.");
+        if(idalerte && !data.alertes.some(item=>String(item.idalerte)===String(idalerte)))return {titre:"Recherche enregistrée",message:"Recherche enregistrée introuvable."};
+        const permanent=["1A","11M","10M"].includes(String(etat.abonnementEnCours?.typeabo||etat.abonnementEnCours?.typeaboPrix||"").trim().toUpperCase());
+        if(!idalerte && data.alertes.length >= (permanent?2:1))return {titre:"Recherche enregistrée",message:"Le quota de recherches enregistrées est atteint. Modifiez-les depuis MON COMPTE."};
+        return null;
+      }
+    });
   }
 
   function creerAlerteDepuisCompte(){
-    ouvrirRechercheDepuisCompte();
+    return ouvrirRechercheDepuisCompte();
   }
 
   function structurerSectionsCompte(form) {
@@ -1635,12 +1660,14 @@
         await window.LCDP_compteRessources?.controle;
         const controle = window.LCDP_controleCommande;
         if (!controle?.verifierOuverture) throw Error("Contrôle du compte indisponible.");
-        if (await controle.verifierOuverture({origine:"mon-compte"}) !== "autorise") return;
+        if (await controle.verifierOuverture({origine:"mon-compte",attente:true}) !== "autorise") return;
         const cfg = window.SITE_CONFIG || {};
         const endpoint = String(cfg.workerDfaUrl || cfg.WORKER_DFA_URL || (typeof cfg.apiUrl === "function" ? cfg.apiUrl("dfa-api") : "")).replace(/\/+$/, "");
         if (!endpoint) throw Error("Le service DFA n’est pas configuré.");
-        const r = await fetch(endpoint + "/contexte", {credentials:"include",cache:"no-store",signal:AbortSignal.timeout(15000),headers:{Accept:"application/json"}});
-        const d = await r.json().catch(() => null);
+        const {r,d}=await controle.pendantVerification(async()=>{
+          const r=await fetch(endpoint+"/contexte",{credentials:"include",cache:"no-store",signal:AbortSignal.timeout(15000),headers:{Accept:"application/json"}});
+          return {r,d:await r.json().catch(()=>null)};
+        });
         if (!r.ok || !d?.ok) {
           const message = String(d?.message || "Impossible de vérifier l’accès à la DFA.").replace(/Une DA validée est nécessaire/gi,"Un DA valide est nécessaire");
           if (["DFA_DA_INVALIDE","DFA_IDENTITE_INCOMPLETE","DA_INVALIDE"].includes(d?.code)) {
@@ -1865,8 +1892,8 @@
     section.appendChild(creerActionFacturesCompte("voir-factures-abonnements-membre"));
     const action = section.querySelector("#lcdp-compte-abonnement-action");
     action.addEventListener("click", () => {
-      // Même grisé, ce raccourci passe par les contrôles d’ouverture d’ABO-RÉZA.
-      window.location.href = construireUrlMembre("/ESPACE-MEMBRE/reserver-membre.html?mode=aboreza&origine=mon-compte");
+      // Ne pas quitter Mon compte tant que les conditions d'ouverture ne sont pas confirmées.
+      void ouvrirDepuisCompte(construireUrlMembre("/ESPACE-MEMBRE/reserver-membre.html?mode=aboreza&origine=mon-compte"),{fonctionnalite:"abonnement"});
     });
     membre.insertAdjacentElement("afterend", section);
     const bouton = section.querySelector("#lcdp-compte-abonnement-compteur");
@@ -2844,7 +2871,7 @@
         const controle = window.LCDP_controleDuoActif;
         if (!controle?.verifierOuverture) throw new Error("Contrôle DUO ACTIF indisponible.");
         try {
-          await controle.verifierOuverture(() => apiDuoActifCompte());
+          await window.LCDP_controleCommande.pendantVerification(()=>controle.verifierOuverture(() => apiDuoActifCompte()));
         } catch (erreur) {
           if (erreur.profil === "information") {
             await afficherInformationMembre(erreur.message, "DUO ACTIF");
@@ -4065,7 +4092,7 @@ function afficherResumePointsPassion(compte) {
     try{
       const controle=window.LCDP_controleCommande;
       if (!controle?.verifierOuverture) throw Error("Contrôle du compte indisponible.");
-      if (await controle.verifierOuverture({origine:"mon-compte"}) !== "autorise") return;
+      if (await controle.verifierOuverture({origine:"mon-compte",attente:true}) !== "autorise") return;
       const confirmer=await ouvrirChoixSecurite(
         "Cette opération vous déconnectera.",
         {titre:"Mettre à jour votre autorisation de géolocalisation ?",libelleAnnuler:"Annuler",libelleConfirmer:"Modifier"}
