@@ -147,6 +147,7 @@
 
   const panierPlanning = { reservations: [], abonnements: [], donneesConnues: false, calcul: null, generation: 0, selection: null, derniereAction: null };
   let choixPlanningEnCours = false;
+  let clicHoraireEnCours = false;
   // Le bouton « Abonnement » ouvre la préparation des dates dans PLANIFIER.
   // Le choix d'une date est ensuite permis pour constituer le panier provisoire.
   let preparationAbonnementPlanifier = false;
@@ -6419,6 +6420,24 @@
     return nomParcAvecDepartementPlanifier({nom, dptmt: departement});
   }
 
+  // L'état d'attente est posé synchroniquement au clic. Deux frames donnent
+  // au navigateur l'occasion de le peindre avant tout traitement, même en cache.
+  function attendreRenduAttenteLocale() {
+    if (document.visibilityState === "hidden") return Promise.resolve();
+    return new Promise(resolve => {
+      let termine = false;
+      let secours;
+      const finir = () => {
+        if (termine) return;
+        termine = true;
+        window.clearTimeout(secours);
+        resolve();
+      };
+      secours = window.setTimeout(finir, 100);
+      window.requestAnimationFrame(() => window.requestAnimationFrame(finir));
+    });
+  }
+
   function commencerAttenteHoraire(card) {
     const busy = card.getAttribute("aria-busy"), label = card.getAttribute("aria-label");
     card.setAttribute("data-lcdp-attente-locale", "");
@@ -6495,9 +6514,11 @@
     card.appendChild(detail);
     card.setAttribute("aria-label", "Plage " + periode + " : " + sousLibelle);
     card.addEventListener("click", async () => {
-      if (choixPlanningEnCours || card.getAttribute("aria-busy") === "true") return;
+      if (clicHoraireEnCours || choixPlanningEnCours || card.getAttribute("aria-busy") === "true") return;
+      clicHoraireEnCours = true;
       const terminer = commencerAttenteHoraire(card);
       try {
+        await attendreRenduAttenteLocale();
         if (card.dataset.indisponible) {
           const motifs = {
             invitation: (() => {
@@ -6533,7 +6554,10 @@
         });
       } catch (error) {
         await afficherAlerteSuperposee(error.message || "Impossible de sélectionner cette plage.", "orange", {onAffiche:terminer});
-      } finally { terminer(); }
+      } finally {
+        terminer();
+        clicHoraireEnCours = false;
+      }
     });
     return card;
   }
@@ -7470,6 +7494,7 @@
           dialogue.focus({preventScroll:true});
           let resultat;
           try {
+            await attendreRenduAttenteLocale();
             resultat = await configuration.executer();
             if (!resultat?.titre) throw new Error("L’enregistrement de votre accès n’est pas confirmé.");
           } catch (erreur) {
