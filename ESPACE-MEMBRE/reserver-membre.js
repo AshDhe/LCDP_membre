@@ -1236,9 +1236,11 @@
     const depassement = typeClic === "mois" || (typeClic === "jour" && aPaye && daValidee && !dansHorizon);
     const depassementAffiche = typeClic === "mois" || (typeClic === "jour" && Boolean(dateIso) && !dansHorizon);
     const titre = depassementAffiche ? "Nouvel abonnement" : "Abonnement nécessaire";
-    const motif = depassementAffiche
-      ? "Un nouvel abonnement est nécessaire pour planifier au-delà de cette date."
-      : "Un nouvel abonnement est nécessaire pour planifier un nouvel accès à cette date.";
+    const motif = typeClic === "mois" && !aPaye
+      ? "Un abonnement 3M (ou plus) est nécessaire pour voir le planning au-delà de cette date."
+      : depassementAffiche
+        ? "Un nouvel abonnement est nécessaire pour planifier au-delà de cette date."
+        : "Un nouvel abonnement est nécessaire pour planifier un nouvel accès à cette date.";
     const jour = typeClic === "jour";
     const parc = contexte.parc || etatPage.calendrierMoisActif?.parc;
     const invitation = parc ? "Demandez à être invité(e) sur ce parc." : "Demandez à être invité(e) DUO ACTIF sur un parc.";
@@ -1272,20 +1274,11 @@
       await afficherDialogueInformationPlanifier({titre,message:texte,onAffiche:contexte.onAffiche});
       return true;
     }
-    if (boutons.length === 1) {
-      const action = boutons[0];
-      choix = await afficherDialogueInformationPlanifier({
-        titre:action.valeur === "invitation" ? "Demande DUO ACTIF" : titre,
-        message:texte,libelleAction:action.label,valeurAction:action.valeur,styleAction:action.style,
-        annulable: !(depassement && daValidee),onAffiche:contexte.onAffiche
-      });
-    } else {
-      choix = await afficherChoixPlanifier(texte,{profil:"information-actions",
-        titre,libelleAnnuler:boutons[1].label,libelleConfirmer:boutons[0].label,
-        principalEnPremier:true,fermetureFondValeur:null,annulable:true,onAffiche:contexte.onAffiche
-      });
-      choix = choix === true ? boutons[0].valeur : choix === false ? boutons[1].valeur : null;
-    }
+    choix = await ouvrirDialogueBoutonsSuperpose({
+      titre, texte,
+      boutons: [...boutons, {label:"Fermer",valeur:"fermer",style:"lcdp-button--neutre"}],
+      onAffiche: contexte.onAffiche
+    });
     if (choix === "demande") {
       await ouvrirDemandeAbonnementDepuisPlanning();
     } else if (choix === "invitation") {
