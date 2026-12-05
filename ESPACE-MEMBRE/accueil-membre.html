@@ -79,6 +79,7 @@
       const href = window.LCDP_urlObjet("/CSSBASE/lcdp-central-mobile-first.css");
       document.write('<link rel="stylesheet" href="' + href.replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '">');
       document.write('<script src="' + window.LCDP_urlObjet("/JSBASE/02-footer.js") + '" data-lcdp-footer-autonome defer><\/script>');
+      document.write('<script src="' + window.LCDP_urlObjet("/JSBASE/bandeau-image.js") + '" defer><\/script>');
     })();
   </script>
   <script>
@@ -130,6 +131,10 @@
     <div id="lcdp-bandeau-slot"></div>
 
     <main class="public-home__main" id="lcdp-accueil-contenu" hidden aria-busy="true">
+      <div class="public-home__bandeau-reserve">
+        <section class="lcdp-bandeau-image" data-lcdp-bandeau-image-public data-lcdp-bandeau-galerie aria-label="Images du réseau La Clé du Parc" hidden></section>
+      </div>
+
       <!-- Seule addition éditoriale membre : identité, statut et éventuelle suspension. -->
       <div aria-label="Votre compte membre" class="public-home__intro lcdp-accueil-intro">
       <p aria-live="polite" class="lcdp-mention-connexion lcdp-etiquette-statut-membre" id="mention-statut-membre"></p>
