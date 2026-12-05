@@ -379,11 +379,10 @@
     if (Number.isNaN(date.getTime())) return dateIso;
     const index = Math.round((date - new Date(aujourdHui + "T12:00:00Z")) / 86400000);
     if (index >= 0 && index < 3) return ["Aujourd’hui", "Demain", "Après-demain"][index];
-    const format = new Intl.DateTimeFormat("fr-FR", {
-      timeZone: "Europe/Paris", weekday: "long", day: "numeric", month: "long"
-    });
-    const libelle = format.format(date);
-    return libelle.charAt(0).toUpperCase() + libelle.slice(1);
+    const jour = new Intl.DateTimeFormat("fr-FR", {
+      timeZone: "Europe/Paris", weekday: "long"
+    }).format(date);
+    return jour.charAt(0).toUpperCase() + jour.slice(1) + " " + dateIso.slice(8, 10) + "/" + dateIso.slice(5, 7);
   }
 
   function motifRefusDatePlanningVisuel(dateIso, droits) {
