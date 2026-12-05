@@ -468,9 +468,10 @@
       workflow?.classList.add('lcdp-aboreza-catalogue');
       objet.classList.add('lcdp-aboreza-catalogue__dialogue');
 
+      const titre = objet.querySelector('[data-lcdp-dialogue-title]');
       const texte = objet.querySelector('[data-lcdp-dialogue-text]');
       const actions = objet.querySelector('[data-lcdp-dialogue-actions]');
-      if (!texte || !actions) throw Error('Le choix de l’abonnement est momentanément indisponible.');
+      if (!titre || !texte || !actions) throw Error('Le choix de l’abonnement est momentanément indisponible.');
       texte.textContent = offres.some(offre => offre.disponible === false)
         ? 'Certains abonnements sont incompatibles avec votre planning actuel.'
         : 'Tous les abonnements sont compatibles avec votre planning actuel.';
@@ -485,12 +486,25 @@
       modeleSection.remove();
       const continuer = bouton('Suivant', true);
       continuer.classList.add('lcdp-aboreza-catalogue__continuer');
-      continuer.disabled = true;
+      const continuerHaut = bouton('Suivant', true);
+      continuerHaut.classList.add('lcdp-aboreza-catalogue__continuer');
+      const validationHaut = zoneValidation.cloneNode(false);
+      validationHaut.removeAttribute('data-lcdp-catalogue-validation');
+      validationHaut.classList.add('lcdp-aboreza-catalogue__validation--haut');
+      validationHaut.append(continuerHaut);
+      titre.after(validationHaut);
+      const boutonsSuivant = [continuerHaut, continuer];
       let selection = null;
       let actionCatalogueEnCours = false;
+      let validationEnCours = false;
+      const actualiserSuivant = () => {
+        boutonsSuivant.forEach(b => { b.disabled = !selection || actionCatalogueEnCours || validationEnCours; });
+      };
+      actualiserSuivant();
       async function executerActionCatalogue(declencheur, action) {
         if (actionCatalogueEnCours) return;
         actionCatalogueEnCours = true;
+        actualiserSuivant();
         const inertInitial = workflow?.inert;
         if (workflow) workflow.inert = true;
         try {
@@ -500,6 +514,7 @@
         } finally {
           if (workflow) workflow.inert = inertInitial;
           actionCatalogueEnCours = false;
+          actualiserSuivant();
           if (declencheur.isConnected) {
             (declencheur.hasAttribute('href') ? declencheur : continuer).focus({preventScroll:true});
           }
@@ -564,7 +579,7 @@
           radio.addEventListener('change', () => {
             if (!radio.checked) return;
             selection = offre.formule;
-            continuer.disabled = false;
+            actualiserSuivant();
           });
           option.addEventListener('click', evenement => {
             if (actionCatalogueEnCours || evenement.target.closest('a')) return;
@@ -574,17 +589,19 @@
           listeDisponibles.append(option);
           if (radio.checked) selection = offre.formule;
         });
-        continuer.disabled = !selection;
+        actualiserSuivant();
       }
 
-      // Valider la formule disponible avant de présenter les offres non sélectionnables.
-      continuer.addEventListener('click', () => {
-        if (!selection || actionCatalogueEnCours) return;
+      // Les deux commandes valident la même sélection, une seule fois.
+      const validerSelection = () => {
+        if (!selection || actionCatalogueEnCours || validationEnCours) return;
+        validationEnCours = true;
+        actualiserSuivant();
         afficherAttenteFormules('Préparation de l’étape suivante…');
         finir(selection);
-      });
+      };
+      boutonsSuivant.forEach(b => b.addEventListener('click', validerSelection));
       zoneValidation.append(continuer);
-      zoneDefilement.append(zoneValidation);
 
       if (indisponibles.length) {
         const listeIndisponibles = section('Abonnement incompatible', 'lcdp-aboreza-catalogue__section--indisponibles');
@@ -638,6 +655,7 @@
       }
 
       if (!offres.length) zoneDefilement.append(elem('p', 'lcdp-aboreza-catalogue__vide', 'Aucun abonnement disponible.'));
+      zoneDefilement.append(zoneValidation);
       actions.append(zoneDefilement);
     });
   }
