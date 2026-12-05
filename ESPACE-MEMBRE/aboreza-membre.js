@@ -2351,7 +2351,7 @@
         if(devis.tauxTva==null||!Number.isFinite(taux)||taux<0||taux>100)throw Error('TVA du devis indisponible.');
         const ht=Math.round(ttc*100/(100+taux)),tva=ttc-ht;
         rendreCartePrixCommande(modelePrix,parent,[[variant==='total'?'Total TTC à payer':'Montant TTC',euroBienfaiteur(ttc)],['TVA '+taux+' %',euroBienfaiteur(tva)],['Montant HT',euroBienfaiteur(ht)]],variant);
-        if(remiseHt!==null){
+        if(remiseHt!==null&&remiseHt>0){
           const carte=parent.lastElementChild;
           const ligne=carte.querySelector('[data-lcdp-card-prix-ht]').closest('.lcdp-box-card-prix__row').cloneNode(true);
           const label=ligne.querySelector('[data-lcdp-card-prix-ht-label]'),valeur=ligne.querySelector('[data-lcdp-card-prix-ht]');
