@@ -1264,7 +1264,7 @@
         annulable: !(depassement && daValidee),onAffiche:contexte.onAffiche
       });
     } else {
-      choix = await afficherChoixPlanifier(texte,{
+      choix = await afficherChoixPlanifier(texte,{profil:"information-actions",
         titre,libelleAnnuler:boutons[1].label,libelleConfirmer:boutons[0].label,
         principalEnPremier:true,fermetureFondValeur:null,annulable:true,onAffiche:contexte.onAffiche
       });
@@ -1778,7 +1778,7 @@
       await afficherDialogueInformationPlanifier({titre:"COACH", message});
       return;
     }
-    const choix = await afficherChoixPlanifier(message, { titre: "Abonnement", libelleAnnuler: "Annuler", libelleConfirmer: "M'abonner" });
+    const choix = await afficherChoixPlanifier(message, { profil:"information-actions", titre: "Abonnement", libelleAnnuler: "Annuler", libelleConfirmer: "M'abonner" });
     if (choix !== true) return;
     // Le catalogue ABO-RÉZA décide des formules réellement disponibles.
     // Aucun paiement ni réservation n'est créé directement ici.
@@ -7862,7 +7862,7 @@
         resolu = true;
         const encoreVisible = conteneur.isConnected;
         conteneur.remove();
-        if(question && encoreVisible && focusAvant?.isConnected) focusAvant.focus({preventScroll:true});
+        if(encoreVisible && focusAvant?.isConnected) focusAvant.focus({preventScroll:true});
         resolve(valeur || null);
       }
 
@@ -8016,8 +8016,9 @@
     const conteneur = document.createElement("div");
     hoteDialoguesPlanifier().appendChild(conteneur);
     try {
-      conteneur.appendChild(await chargerFragmentObjet("/HTMLBASE/02-dialogue-question-choix.html"));
-      const dialogue = conteneur.querySelector('[data-lcdp-dialogue-reference="choix"]');
+      const reference = options.profil === "information-actions" ? "information-actions" : "choix";
+      conteneur.appendChild(await chargerFragmentObjet(reference === "information-actions" ? "/HTMLBASE/02-dialogue-information-choix.html" : "/HTMLBASE/02-dialogue-question-choix.html"));
+      const dialogue = conteneur.querySelector('[data-lcdp-dialogue-reference="' + reference + '"]');
       const titre = conteneur.querySelector("[data-lcdp-dialogue-titre]");
       const texte = conteneur.querySelector("[data-lcdp-dialogue-message]");
       const annuler = conteneur.querySelector('[data-lcdp-dialogue-action="annuler"]');
@@ -8101,7 +8102,7 @@
       if (options.couleurBouton === "vert-plein-partage") {
         dialogue.classList.add("lcdp-planifier-partage-confirmation");
       }
-      // Le bouton FERmer conserve le style du dialogue ERREUR officiel.
+      // Le bouton Fermer conserve le style du dialogue ERREUR officiel.
 
       if (superposition) hoteDialoguesPlanifier().appendChild(conteneur);
       if (typeof options.onAffiche === "function") {
