@@ -305,6 +305,7 @@
     confirmerAnnulationPanier: options => afficherConfirmationSuppressionPanier(options),
     viderCache: () => cachePlanningParcLecture.clear(),
     choisirParc: () => ouvrirFiltreParcPlanifier(),
+    ouvrirCatalogueParcs: ouvrirCatalogueParcsPlanifier,
     retourBoutique: quitterVersBoutiqueAboReza,
     afficherCadreCommande,
     changerMode: actif => {
@@ -923,10 +924,22 @@
     }));
   }
 
-  async function ouvrirFiltreParcPlanifier() {
+  function catalogueParcsLight() {
+    return !resultatsAlerteActifs && !choixParcDuoActif;
+  }
+
+  async function ouvrirCatalogueParcsPlanifier(mois) {
+    await assurerPlanningGeneral();
+    if (navigationParcs) navigationParcs.fermer?.();
+    entreePlanningVisuel = true;
+    await ouvrirFiltreParcPlanifier({departementCompte: true});
+    if (mois) await etatPage.allerMoisAboReza?.(mois, {catalogue: true});
+  }
+
+  async function ouvrirFiltreParcPlanifier({departementCompte = false} = {}) {
     if (filtreParcOuvert) {
       if (!retourListePlanningVisuel) return;
-      if (!window.LCDP_ABOREZA?.actif() && !choixParcDuoActif) {
+      if (catalogueParcsLight()) {
         restaurerListePlanningVisuel();
         return;
       }
@@ -993,7 +1006,7 @@
       zoneDiaporama.className = "lcdp-planifier-parcs-diaporama";
       zoneDiaporama.hidden = true;
       content.appendChild(zoneDiaporama);
-      navigationParcs = { zoneCarte, zoneDiaporama, carte, liste, mode: entreePlanningVisuel && !resultatsAlerteActifs ? "liste" : "diaporama", active: false, numero: 0, controleur: null };
+      navigationParcs = { zoneCarte, zoneDiaporama, carte, liste, light: catalogueParcsLight(), mode: catalogueParcsLight() || resultatsExpressActifs ? "liste" : "diaporama", active: false, numero: 0, controleur: null };
       actualiserVueParcs();
       let ferme = false;
       const fermer = () => {
@@ -1020,6 +1033,9 @@
           if(resultatsExpressActifs)window.LCDP_alerteNavigation?.fermerExpress?.();
           resultatsExpressActifs=null;resultatsAlerteActifs=null;
           window.location.assign(construireUrlMembre("/ESPACE-MEMBRE/accueil-membre.html"));
+        } else if (window.LCDP_ABOREZA?.actif() && navigationParcs?.light) {
+          fermer();
+          window.LCDP_ABOREZA.quitter().catch(console.error);
         } else if (entreePlanningVisuel && !window.LCDP_ABOREZA?.actif()) {
           fermer();
           window.location.assign(construireUrlMembre("/ESPACE-MEMBRE/accueil-membre.html"));
@@ -1060,6 +1076,9 @@
           await revelerDialogueParcs(dialogue, chargement);
         } catch(error) {parcInitialise = false; throw error;}
       } else {
+        if (departementCompte) await chargerParcsDepartementMembre();
+        else if (navigationParcs.light) publierListeParcs(construireListeParcsPreparee(etatPage.parcs, etatPage.departement));
+        actualiserTitreParcsDepartement();
         afficherCommandeBarReserver();
         actualiserVueParcs();
         await revelerDialogueParcs(dialogue, chargement);
@@ -2146,11 +2165,18 @@
     // Actualisation après un accès confirmé : même mois, même parc et mêmes filtres.
     etatPage.actualiserPlanningPrincipal = actualiserMoisParc;
     // ABO-RÉZA réutilise la grille permanente, mais pilote seul son mois courant.
-    etatPage.allerMoisAboReza = async (cle, {attente=true}={}) => {
+    etatPage.allerMoisAboReza = async (cle, {attente=true, catalogue=false}={}) => {
       if (!/^\d{4}-\d{2}$/.test(String(cle || ""))) throw new Error("Choisissez un mois valide.");
       const avant = { annee: etat.annee, mois: etat.mois, planning: planningCourant };
       etat.annee = Number(cle.slice(0,4));
       etat.mois = Number(cle.slice(5,7));
+      if (catalogue) {
+        generationPlanning++;
+        parcSelectionne = null;
+        droitsParc = droitsInitiaux;
+        etatPage.droitsPlanningParcActifs = droitsInitiaux;
+        etatPage.calendrierMoisActif = null;
+      }
       if (!parcSelectionne) {
         planningCourant = [];
         afficher();
@@ -2308,6 +2334,7 @@
     });
     fermer.addEventListener("click", () => {
       fermer.blur();
+      if (navigationParcs?.light && retourListePlanningVisuel && restaurerListePlanningVisuel()) return;
       // Fermer le mode d'achat revient au planning, sans annuler le panier.
       // Ne jamais rediriger vers l'accueil membre depuis ABO-RÉZA.
       if (preparationAbonnementPlanifier || window.LCDP_ABOREZA?.actif()) {
@@ -2743,7 +2770,7 @@
     boutonCarte.setAttribute("aria-expanded", "false");
     boutonCarte.addEventListener("click", () => {
       if (!navigationParcs) return;
-      if (navigationParcs.mode === "carte") basculerVueParcs(resultatsExpressActifs || (entreePlanningVisuel && !resultatsAlerteActifs && !window.LCDP_ABOREZA?.actif()) ? "liste" : "diaporama");
+      if (navigationParcs.mode === "carte") basculerVueParcs(resultatsExpressActifs || navigationParcs.light ? "liste" : "diaporama");
       else basculerVueParcs("carte");
     });
 
@@ -2769,7 +2796,7 @@
     navigation.zoneDiaporama.hidden = navigation.mode !== "diaporama";
     navigation.zoneCarte.hidden = navigation.mode !== "carte";
     const boutonCarte = document.getElementById("bouton-voir-carte");
-    const retourEnListe = Boolean(resultatsExpressActifs || (entreePlanningVisuel && !resultatsAlerteActifs && !window.LCDP_ABOREZA?.actif()));
+    const retourEnListe = Boolean(resultatsExpressActifs || navigation.light);
     if (boutonCarte) ajouterPictoCommandeBar(boutonCarte,
       navigation.mode === "carte" ? "/IMAG/PICTO/picto-galerie-cadre.svg" : "/IMAG/PICTO/picto-localiser.svg",
       navigation.mode === "carte" ? (retourEnListe ? "LISTE" : "DIAPORAMA") : "CARTE");
@@ -2792,6 +2819,54 @@
       zone.appendChild(message);
     }
     navigation.zoneDiaporama.replaceChildren(liste);
+  }
+
+  // Variante sans scène 3D, sans verso, ni badge de statut.
+  function creerCardParcLight(parc) {
+    const media = etatPage.templateCardParc?.querySelector(".lcdp-box-card-parc__media")?.cloneNode(true);
+    if (!media) throw new Error("Image de Card Parc indisponible.");
+    media.querySelector("[data-lcdp-card-parc-badge-prepa]")?.remove();
+    const card = document.createElement("article");
+    card.className = "lcdp-box-card-parc lcdp-card-parc-light";
+    card.appendChild(media);
+    remplirCardParc(card, parc);
+    const idparc = String(parc.idparc || parc.id || "");
+    const nom = String(parc.nom || parc.nomparc || "Parc");
+    const actions = document.createElement("div");
+    actions.className = "lcdp-card-parc-light__actions";
+    for (const [action, libelle, picto] of [
+      ["ouvrir-fiche-parc", "Informations", "presentation"],
+      ["voir-planning-parc", "Planning mensuel", "planning"]
+    ]) {
+      const bouton = document.createElement("button");
+      bouton.type = "button";
+      bouton.className = "lcdp-card-parc-light__action";
+      bouton.dataset.action = action;
+      bouton.dataset.idparc = idparc;
+      bouton.setAttribute("aria-label", libelle + " du parc " + nom);
+      bouton.title = libelle;
+      if (picto === "presentation") {
+        const info = document.createElement("span");
+        info.className = "lcdp-card-parc-light__info";
+        info.textContent = "i";
+        info.setAttribute("aria-hidden", "true");
+        bouton.appendChild(info);
+      } else {
+        const image = document.createElement("img");
+        image.src = construireUrlObjet("/IMAG/PICTO/picto-planning.svg");
+        image.alt = "";
+        image.width = 24;
+        image.height = 24;
+        bouton.appendChild(image);
+        if (estParcProjet(parc)) {
+          bouton.setAttribute("aria-disabled", "true");
+          bouton.title = "Ce parc n'est pas encore accessible.";
+        }
+      }
+      actions.appendChild(bouton);
+    }
+    media.appendChild(actions);
+    return card;
   }
 
   function creerCardParc(parc) {
@@ -2892,8 +2967,9 @@
     navigation.zoneCarte.hidden = false;
     navigation.zoneCarte.classList.add("is-loading");
     const bouton = document.getElementById("bouton-voir-carte");
-    ajouterPictoCommandeBar(bouton, "/IMAG/PICTO/picto-galerie-cadre.svg", "DIAPORAMA");
-    bouton?.setAttribute("aria-label", "Voir le diaporama");
+    const retourListe = navigation.light || resultatsExpressActifs;
+    ajouterPictoCommandeBar(bouton, "/IMAG/PICTO/picto-galerie-cadre.svg", retourListe ? "LISTE" : "DIAPORAMA");
+    bouton?.setAttribute("aria-label", retourListe ? "Voir la liste" : "Voir le diaporama");
     bouton?.setAttribute("aria-expanded", "true");
     const attente = document.createElement("div");
     attente.className = "lcdp-planifier-parcs-chargement lcdp-planifier-carte-attente";
@@ -3004,7 +3080,7 @@
         carteNavigation: true,
         creerCardParcCarte: parc => {
           const original = parcs.find(item => String(item.idparc || item.id || "") === String(parc.idparc || parc.id || ""));
-          return original ? creerCardParc(original) : null;
+          return original ? (navigation.light ? creerCardParcLight(original) : creerCardParc(original)) : null;
         }
       });
       if (!estCourante()) { controleur?.detruire(); return; }
@@ -4207,16 +4283,7 @@
     delete zoneMessage.dataset.lcdpMessageType;
 
     parcs.forEach((parc) => {
-      // La première étape visuelle distribue des Card Parc classiques.
-      // Le recto-verso reste le composant du diaporama et de la carte.
-      if (entreePlanningVisuel && !resultatsAlerteActifs &&
-          !choixParcDuoActif && !window.LCDP_ABOREZA?.actif()) {
-        const card = etatPage.templateCardParc?.querySelector("[data-lcdp-box-card-parc]")?.cloneNode(true);
-        if (!card) throw new Error("Objet Card Parc indisponible.");
-        zoneListe.appendChild(remplirCardParc(card, parc, { afficherTitreTexte: true }));
-      } else {
-        zoneListe.appendChild(creerCardParc(parc));
-      }
+      zoneListe.appendChild(navigationParcs?.light ? creerCardParcLight(parc) : creerCardParc(parc));
     });
 
     return listeCard;
@@ -4753,7 +4820,19 @@
         await informerParcProjet();
         return;
       }
-      if(resultatsExpressActifs)await ouvrirJourResultatExpress(parc);
+      if (boutonPlanning.closest(".lcdp-card-parc-light")) {
+        if (choixDatePlanningVisuelEnCours) return;
+        choixDatePlanningVisuelEnCours = true;
+        const masque = afficherMasqueAttenteSvgPlanifier("Chargement du planning mensuel");
+        try {
+          await selectionnerParcPlanningPrincipal(parc, {conserverListe: true});
+        } catch (error) {
+          await afficherAlerte(error.message || "Impossible d’afficher le planning du parc.");
+        } finally {
+          masque.remove();
+          choixDatePlanningVisuelEnCours = false;
+        }
+      } else if(resultatsExpressActifs)await ouvrirJourResultatExpress(parc);
       else if (navigationParcs && !resultatsAlerteActifs && !choixParcDuoActif &&
            !preparationAbonnementPlanifier && !window.LCDP_ABOREZA?.actif() && !modeCoachPlanifierActif) {
          await ouvrirDialoguePlanningVisuel(parc);
