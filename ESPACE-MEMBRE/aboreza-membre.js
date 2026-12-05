@@ -409,6 +409,7 @@
     lien.removeAttribute('href');
     lien.setAttribute('aria-disabled', 'true');
     lien.classList.add('lcdp-aboreza-catalogue__privileges--ajoutes');
+    lien.textContent = 'Ajout de privilèges';
   }
   function lienAjouterPrivileges(formule, activer) {
     const lien = elem('a', 'lcdp-aboreza-catalogue__privileges lcdp-aboreza-catalogue__privileges--ajouter', 'Ajouter des privilèges');
@@ -1130,7 +1131,9 @@
           const zonePrivileges=ligne.querySelector('.lcdp-offre-abonnement__privileges');
           if(optionsChoisies.has(formuleAjout)){
             const ajouts=optionsChoisies.get(formuleAjout);
-            zonePrivileges.append(elem('span','', 'Ajouter des privilèges : '+ajouts.join(' · ')));
+            const recapAjouts=lienAjouterPrivileges(formuleAjout,()=>{});
+            recapAjouts.textContent='Ajout de privilèges : '+ajouts.join(' · ');
+            zonePrivileges.append(recapAjouts);
           }else{
             lienAjout=lienAjouterPrivileges(formuleAjout,()=>clore('ajouter'));
             zonePrivileges.append(lienAjout);
