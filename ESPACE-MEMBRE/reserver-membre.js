@@ -6518,19 +6518,27 @@
       meta.after(navigation);
       habillerNavigationPlanning(navigation);
       let changementEnCours = false;
+      const motifJour = cible => {
+        const droits = etatPage.droitsPlanningParcActifs;
+        const motif = motifRefusDatePlanningVisuel(cible, droits);
+        if (motif && modeAboReza && window.LCDP_ABOREZA?.panier?.()?.formule === "1J") {
+          return "Vous ne pouvez pas planifier d’accès à une autre date sur cet abonnement d’une journée.";
+        }
+        return motif || motifRefusAccpDl(cible, droits);
+      };
       const actualiserFleches = () => {
         for (const [bouton, delta] of [[precedent,-1],[suivant,1]]) {
           bouton.disabled = changementEnCours;
-          bouton.setAttribute("aria-disabled", String(changementEnCours || Boolean(motifRefusDatePlanningVisuel(dateDecaleePlanningVisuel(contexte.dateIso, delta), etatPage.droitsPlanningParcActifs))));
+          bouton.setAttribute("aria-disabled", String(changementEnCours || Boolean(motifJour(dateDecaleePlanningVisuel(contexte.dateIso, delta)))));
         }
       };
       const changerJour = async delta => {
         if (changementEnCours) return;
         const cible = dateDecaleePlanningVisuel(contexte.dateIso, delta);
         const droits = etatPage.droitsPlanningParcActifs;
-        const motif = motifRefusDatePlanningVisuel(cible, droits);
+        const motif = motifJour(cible);
         if (motif) {
-          await afficherDialogueInformationPlanifier({titre:"Information",message:window.LCDP_ABOREZA?.panier?.()?.formule === "1J" ? "Vous ne pouvez pas planifier d’accès à une autre date sur cet abonnement d’une journée." : motif});
+          await afficherDialogueInformationPlanifier({titre:"Information",message:motif});
           return;
         }
         changementEnCours = true;
