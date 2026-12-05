@@ -9,14 +9,29 @@
     if(reponse.status===401||reponse.status===429)return 'information';
     return codesInformation.has(data.code)||messagesInformation.has(String(data.message||'').trim())?'information':'erreur';
   }
+  // Les noms des moteurs restent internes, même dans les réponses des services.
+  const nomMoteur=/\b(?:abo[\s_‐‑–—-]*r[eé][sz]a|r[eé][sz]a[\s_‐‑–—-]*abo|r[eé][sz]abo)\b/iu;
+  const messagePanier='Un panier est déjà en cours sur votre compte.\nReprenez-le ou annulez-le.';
+  function textePublic(message,code){
+    const texte=String(message??'');
+    if(code==='PANIER_DEJA_OUVERT'||(nomMoteur.test(texte)&&/\bpanier\b/iu.test(texte)&&/d[eé]j[aà]/iu.test(texte)&&/ouvert|en cours/iu.test(texte)))return messagePanier;
+    if(!nomMoteur.test(texte))return texte;
+    if(/indisponible|introuvable|incompl[eè]t|raccord[eé]|structure|wrapper|tunnel/iu.test(texte))return 'La commande est momentanément indisponible.';
+    return texte.replace(new RegExp(nomMoteur.source,'giu'),'de commande').replace(/\bde commande de commande\b/giu,'de commande');
+  }
+  function rendreMessage(element,message){
+    const lignes=textePublic(message).split(/\r?\n/);
+    element.replaceChildren(...lignes.flatMap((ligne,index)=>index?[document.createElement('br'),document.createTextNode(ligne)]:[document.createTextNode(ligne)]));
+  }
   function erreurServeur(reponse,data,message){
     const texte=String(message||data?.message||'Le service est momentanément indisponible.');
-    const libelle=texte.replace(/Une DA validée est nécessaire/gi,'Un DA valide est nécessaire');
+    const libelle=textePublic(texte,data?.code).replace(/Une DA validée est nécessaire/gi,'Un DA valide est nécessaire');
     return Object.assign(new Error(libelle),{profil:profilServeur(reponse,data),code:data?.code});
   }
-  function information(message){return Object.assign(new Error(message),{profil:'information'});}
+  function information(message){return Object.assign(new Error(textePublic(message)),{profil:'information'});}
   function profilStripe(erreur){return ['card_error','validation_error'].includes(erreur?.type)||codesBancaires.has(erreur?.code)?'information':'erreur';}
   async function notifier(message,profil='erreur',secours=null){
+    message=textePublic(message);
     const avant=document.activeElement,cfg=window.SITE_CONFIG||{};
     const chemin='/HTMLBASE/02-dialogue-reference-'+profil+'.html';
     const url=typeof window.LCDP_urlObjet==='function'?window.LCDP_urlObjet(chemin):typeof cfg.objetUrl==='function'?cfg.objetUrl(chemin):'https://lacleduparc.fr/OBJET'+chemin;
@@ -29,7 +44,7 @@
       const titre=dialogue?.querySelector('[data-lcdp-dialogue-titre]'),texte=dialogue?.querySelector('[data-lcdp-dialogue-message]');
       const bouton=dialogue?.querySelector('[data-lcdp-dialogue-action="'+(profil==='information'?'compris':'fermer')+'"]');
       if(!titre||!texte||!bouton)throw Error('Structure du dialogue indisponible');
-      titre.textContent=profil==='information'?'Information':'Erreur';texte.textContent=message;bouton.textContent='Fermer';
+      titre.textContent=profil==='information'?'Information':'Erreur';rendreMessage(texte,message);bouton.textContent='Fermer';
       dialogue.classList.add('lcdp-boite-dialogue--superposee');
       hote=document.createElement('div');hote.append(dialogue);
       etats=Array.from(document.body.children).filter(e=>!['SCRIPT','STYLE','LINK'].includes(e.tagName)).map(e=>[e,e.inert]);
@@ -44,5 +59,5 @@
     }catch(e){if(typeof secours==='function')secours(message,profil);else window.alert(message);}
     finally{hote?.remove();etats.forEach(([e,inert])=>{e.inert=inert;});if(avant?.isConnected&&!avant.disabled)avant.focus();}
   }
-  window.LCDP_notificationsCommande=Object.freeze({profilServeur,erreurServeur,information,profilStripe,notifier});
+  window.LCDP_notificationsCommande=Object.freeze({profilServeur,erreurServeur,information,profilStripe,notifier,textePublic,rendreMessage});
 })();

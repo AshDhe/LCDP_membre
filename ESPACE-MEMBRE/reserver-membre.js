@@ -1650,7 +1650,7 @@
     }
     await afficherDialogueInformationPlanifier({
       titre: "Abonnement",
-      message: "Le sous-tunnel ABO-RÉZA n'est pas encore raccordé. Aucun abonnement n'a été commandé."
+      message: "La commande est momentanément indisponible. Aucun abonnement n’a été commandé."
     });
   }
 
@@ -2106,7 +2106,7 @@
     etatPage.actualiserPlanningPrincipal = actualiserMoisParc;
     // ABO-RÉZA réutilise la grille permanente, mais pilote seul son mois courant.
     etatPage.allerMoisAboReza = async (cle) => {
-      if (!/^\d{4}-\d{2}$/.test(String(cle || ""))) throw new Error("Mois ABO-RÉZA invalide.");
+      if (!/^\d{4}-\d{2}$/.test(String(cle || ""))) throw new Error("Choisissez un mois valide.");
       const avant = { annee: etat.annee, mois: etat.mois, planning: planningCourant };
       etat.annee = Number(cle.slice(0,4));
       etat.mois = Number(cle.slice(5,7));
@@ -5338,7 +5338,7 @@
   // w-planning-parc ne fournit plus les décisions de navigation à cette page.
   async function chargerDroitsRezabo() {
     if (!ENDPOINT_REZABO) {
-      throw new Error("Le service Rézabo n’est pas configuré.");
+      throw new Error("La réservation est momentanément indisponible.");
     }
     const reponse = await fetch(ENDPOINT_REZABO + "/droits", {
       signal: AbortSignal.timeout(12000),
@@ -6823,9 +6823,9 @@
       if (classe) dialogue.classList.add(classe);
       if (classe === 'lcdp-aboreza-privileges-information')
         dialogue.classList.add('lcdp-aboreza-dialogue-transition');
-      titre.textContent = libelleTitre;
+      titre.textContent = window.LCDP_notificationsCommande.textePublic(libelleTitre);
       if (profil !== "compte-ferme" || contenu !== null) {
-        const phrases = String(contenu ?? "").split(/(?<=[.!?])\s+(?=[A-ZÀÂÄÉÈÊËÎÏÔÖÙÛÜÇŒ])/u);
+        const phrases = window.LCDP_notificationsCommande.textePublic(contenu).split(/\r?\n|(?<=[.!?])\s+(?=[A-ZÀÂÄÉÈÊËÎÏÔÖÙÛÜÇŒ])/u);
         message.replaceChildren(...phrases.flatMap((phrase, index) =>
           index ? [document.createElement("br"), document.createTextNode(phrase)] : [document.createTextNode(phrase)]));
       }
@@ -7325,7 +7325,7 @@
     return afficherErreurPlanifier(message,{superposition:true,libelleBouton:"Fermer",...options});
   }
   async function enregistrerReservation(payload) {
-    if (!ENDPOINT_REZABO) throw new Error("Le service Rézabo n'est pas configuré.");
+    if (!ENDPOINT_REZABO) throw new Error("La réservation est momentanément indisponible.");
     const reponse = await fetch(ENDPOINT_REZABO + "/reserver", {
       method: "POST", credentials: "include", cache: "no-store",
       headers: {"Accept":"application/json", "Content-Type":"application/json"},
@@ -7468,7 +7468,7 @@
       const confirmer = conteneur.querySelector('[data-lcdp-dialogue-action="confirmer"]');
       if (!dialogue || !titre || !texte || !annuler || !confirmer) throw new Error("Structure CHOIX incomplète.");
       titre.textContent = options.titre || "Confirmation";
-      texte.textContent = String(message || "");
+      window.LCDP_notificationsCommande.rendreMessage(texte, message);
       annuler.textContent = options.libelleAnnuler || "Annuler";
       confirmer.textContent = options.libelleConfirmer || "Confirmer";
       if (options.principalEnPremier === true) annuler.before(confirmer);
@@ -7531,7 +7531,7 @@
       if (!dialogue || !titre || !texte || !bouton) throw new Error("Structure ERREUR PLANIFIER incomplète.");
 
       titre.textContent = options.titre || "Erreur";
-      texte.textContent = String(message || "");
+      window.LCDP_notificationsCommande.rendreMessage(texte, message);
       if (options.lienInvitation === true) {
         const lien = document.createElement("a");
         lien.className = "lcdp-link-secondary";
