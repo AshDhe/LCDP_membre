@@ -1136,6 +1136,11 @@
       }
       close.addEventListener("click", ()=>{
         if (sortieAccueilEnCours) return;
+        // La croix ferme d'abord la carte, sans fermer le catalogue parent.
+        if (navigationParcs?.mode === "carte") {
+          basculerVueParcs(resultatsExpressActifs || navigationParcs.light ? "liste" : "diaporama");
+          return;
+        }
         if (navigationParcs?.changementParc) { fermer(); return; }
         if(resultatsAlerteActifs){
           if(resultatsExpressActifs)window.LCDP_alerteNavigation?.fermerExpress?.();
