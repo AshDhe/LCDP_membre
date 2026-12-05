@@ -2880,6 +2880,8 @@
     navigation.zoneDiaporama.replaceChildren(liste);
   }
 
+  let compteurInfobulleCardParcLight = 0;
+
   // Variante sans scène 3D, sans verso, ni badge de statut.
   function creerCardParcLight(parc) {
     const media = etatPage.templateCardParc?.querySelector(".lcdp-box-card-parc__media")?.cloneNode(true);
@@ -2893,6 +2895,18 @@
     const nom = String(parc.nom || parc.nomparc || "Parc");
     const actions = document.createElement("div");
     actions.className = "lcdp-card-parc-light__actions";
+    // Le pied couvre la largeur de la carte : la bulle reste dans le média rogné.
+    const pied = document.createElement("div");
+    pied.className = "lcdp-card-parc-light__pied lcdp-tooltip";
+    const infobulles = new Map();
+    const afficherInfobulle = boutonActif => {
+      for (const [bouton, bulle] of infobulles) {
+        bulle.hidden = bouton !== boutonActif;
+      }
+    };
+    pied.addEventListener("pointerleave", () => {
+      afficherInfobulle(document.activeElement);
+    });
     for (const [action, libelle, picto] of [
       ["voir-planning-parc", "Planning", "planning"],
       ["ouvrir-fiche-parc", "Informations", "presentation"]
@@ -2903,7 +2917,7 @@
       bouton.dataset.action = action;
       bouton.dataset.idparc = idparc;
       bouton.setAttribute("aria-label", (action === "voir-planning-parc" ? "Choisir une date" : libelle) + " du parc " + nom);
-      bouton.title = libelle;
+      let texteInfobulle = libelle;
       if (picto === "presentation") {
         const info = document.createElement("span");
         info.className = "lcdp-card-parc-light__info";
@@ -2919,13 +2933,30 @@
         bouton.appendChild(image);
         if (estParcProjet(parc)) {
           bouton.setAttribute("aria-disabled", "true");
-          bouton.title = "Ouverture de ce parc prochainement.";
+          texteInfobulle = "Ouverture de ce parc prochainement.";
         }
       }
+      const bulle = document.createElement("span");
+      bulle.className = "lcdp-tooltip__bubble";
+      bulle.id = "lcdp-tooltip-card-parc-light-" + (++compteurInfobulleCardParcLight);
+      bulle.setAttribute("role", "tooltip");
+      bulle.hidden = true;
+      if (texteInfobulle === "Ouverture de ce parc prochainement.") {
+        bulle.append("Ouverture de ce parc", document.createElement("br"), "prochainement.");
+      } else {
+        bulle.textContent = texteInfobulle;
+      }
+      bouton.setAttribute("aria-describedby", bulle.id);
+      infobulles.set(bouton, bulle);
+      bouton.addEventListener("pointerenter", () => afficherInfobulle(bouton));
+      bouton.addEventListener("focus", () => afficherInfobulle(bouton));
+      bouton.addEventListener("blur", () => afficherInfobulle(null));
+      bouton.addEventListener("keydown", event => {
+        if (event.key === "Escape") afficherInfobulle(null);
+      });
       actions.appendChild(bouton);
+      pied.appendChild(bulle);
     }
-    const pied = document.createElement("div");
-    pied.className = "lcdp-card-parc-light__pied";
     const titre = media.querySelector("[data-lcdp-card-parc-nom-image]");
     if (titre) pied.appendChild(titre);
     pied.appendChild(actions);
