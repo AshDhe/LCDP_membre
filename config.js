@@ -865,21 +865,26 @@
 
 })();
 
-// Chargement à la demande du seul contrôleur d’ouverture des commandes.
+// Contrôleur d’ouverture commun, disponible avant les actions du membre.
 (() => {
   "use strict";
   let chargement;
-  window.LCDP_chargerControleCommande=()=>{
-    if(window.LCDP_controleCommande?.ouvrirDestination)return Promise.resolve(window.LCDP_controleCommande);
+  window.LCDP_chargerControleOuverture=()=>{
+    if(window.LCDP_controleOuverture?.ouvrirDestination)return Promise.resolve(window.LCDP_controleOuverture);
     if(!chargement)chargement=new Promise((resolve,reject)=>{
       const script=document.createElement("script");
-      script.src=window.SITE_CONFIG.objetUrl("/JSBASE/04-controle-statut.js");
-      script.onload=()=>window.LCDP_controleCommande?.ouvrirDestination?resolve(window.LCDP_controleCommande):(script.remove(),reject(Error("Contrôle du compte indisponible.")));
+      script.src=window.SITE_CONFIG.objetUrl("/JSBASE/04-controle-ouverture.js");
+      script.onload=()=>window.LCDP_controleOuverture?.ouvrirDestination?resolve(window.LCDP_controleOuverture):(script.remove(),reject(Error("Contrôle du compte indisponible.")));
       script.onerror=()=>{script.remove();reject(Error("Contrôle du compte indisponible."));};
       document.head.append(script);
     }).catch(error=>{chargement=null;throw error;});
     return chargement;
   };
+  if(document.readyState==="loading"){
+    document.write('<script src="'+window.SITE_CONFIG.objetUrl("/JSBASE/04-controle-ouverture.js")+'"><\/script>');
+  }else{
+    window.LCDP_chargerControleOuverture().catch(console.error);
+  }
 })();
 
 /* Le chargeur CSS canonique réside dans OBJET/JSBASE, commun aux espaces.

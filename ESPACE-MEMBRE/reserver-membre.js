@@ -210,7 +210,7 @@
 
   // Le contrôle fonctionnel est désormais propriétaire et transversal aux commandes.
   function situationComptePourCommande(etat) {
-    return window.LCDP_controleCommande?.situation(etat) || "inconnu";
+    return window.LCDP_controleOuverture?.situation(etat) || "inconnu";
   }
 
   async function verifierComptePourCommande(onAffiche, etatVerifie = null) {
@@ -532,7 +532,13 @@
       } else {
         // L'entrée visuelle ordinaire présente les parcs, pas la grille vierge.
         entreePlanningVisuel = !urlEntree.search && !contexteRetourCommandePlanning && !lireReprisePlanifier();
-        if (entreePlanningVisuel) await ouvrirFiltreParcPlanifier();
+        if (urlEntree.searchParams.get("mode")==="duo-actif") {
+          await proposerDuoActif(null,{onAffiche:revelerEntree});
+          const propre=new URL(window.location.href);
+          propre.searchParams.delete("mode");
+          propre.searchParams.delete("origine");
+          window.history.replaceState(window.history.state,"",propre.href);
+        } else if (entreePlanningVisuel) await ouvrirFiltreParcPlanifier();
         masquerAttenteInitialePlanifier();
       }
       // Ouverture directe du catalogue ABO-RÉZA depuis un droit membre vérifié.
@@ -544,7 +550,7 @@
         const formuleDemandee = urlOuverture.searchParams.get("formule");
         const formuleSouhaitee = entreeTabloabo && ["1J","1M","3M","5M","1A","12M"].includes(formuleDemandee)
           ? (formuleDemandee === "1A" ? "12M" : formuleDemandee) : null;
-        const refusAbonnement=window.LCDP_controleCommande.refusFonctionnalite(etatMembre,"abonnement");
+        const refusAbonnement=window.LCDP_controleOuverture.refusFonctionnalite(etatMembre,"abonnement");
         const bienfaiteur = retourExterne && vueRetour === "dfa";
         const compteActif = situationComptePourCommande(etatMembre) === "actif";
         if (!compteActif) {
@@ -605,10 +611,8 @@
       if (parametresPlanifier.searchParams.get("mode") === "ia") {
         parametresPlanifier.searchParams.delete("mode");
         window.history.replaceState(window.history.state, "", parametresPlanifier.href);
-        const autoriseIa = etatMembre.abonne === true &&
-          etatMembre.abonnementSuspendu !== true &&
-          etatMembre.abonnementAnnuleNonPaye !== true &&
-          ["1A", "11M", "10M"].includes(String(etatMembre.typeabo || "").trim().toUpperCase());
+        const autoriseIa = !window.LCDP_controleOuverture.refusFonctionnalite(etatMembre,"planifier-ia") &&
+          etatMembre.abonnementAnnuleNonPaye !== true;
         if (autoriseIa) {
           await demanderOuvertureRechercheIaShift();
         } else {
@@ -662,42 +666,24 @@
   }
 
   async function ouvrirRechercheEnregistreeDepuisPlanning(url, etat, destination, reveler) {
-    const quitter = () => window.location.replace(destination || construireUrlMembre("/ESPACE-MEMBRE/reserver-membre.html"));
-    // La page PLANIFIER porte les contrôles d’ouverture et les composants de recherche.
-    const section = document.querySelector("[data-lcdp-workflow-planning]");
+    const quitter=()=>window.location.replace(destination||construireUrlMembre("/ESPACE-MEMBRE/reserver-membre.html"));
+    const section=document.querySelector("[data-lcdp-workflow-planning]");
     if(section)section.hidden=true;
-    const idalerte = url.searchParams.get("idalerte");
-    const refusRecherche=idalerte===null ? window.LCDP_controleCommande.refusFonctionnalite(etat,"recherche-nouvelle") : null;
-    if(refusRecherche) {
-      await afficherDialogueInformationPlanifier({...refusRecherche,onAffiche:reveler});
-      quitter();return;
-    }
-    const permanent=window.LCDP_controleCommande.estPermanent(etat);
-    let alerte=null;
-    if(idalerte!==null){
-      const cfg=window.SITE_CONFIG||{};
-      const endpoint=String(cfg.workerAlertePlanifierUrl||cfg.WORKER_ALERTE_PLANIFIER_URL||"").replace(/\/+$/,"");
-      if(!endpoint)throw Error("Service de recherches enregistrées indisponible.");
-      const reponse=await fetch(endpoint+"/alertes",{method:"GET",credentials:"include",cache:"no-store",headers:{Accept:"application/json"}});
-      const data=await reponse.json().catch(()=>null);
-      if(!reponse.ok||data?.ok!==true)throw Error(data?.message||"Service de recherches enregistrées indisponible.");
-      alerte=(data.alertes||[]).find(item=>String(item.idalerte)===idalerte);
-      if(!alerte)throw Error("Recherche enregistrée introuvable.");
-    }
+    const idalerte=url.searchParams.get("idalerte");
     await chargerScriptMembreUneFois("/ESPACE-MEMBRE/alerte-planifier-formulaire.js");
     if(typeof window.LCDP_ouvrirFormulaireAlertePlanifier!=="function")throw Error("Formulaire de recherche indisponible.");
-    // Le quota peut afficher un dialogue avant que la promesse de montage ne se résolve.
-    const slot=document.getElementById("lcdp-lightbox-slot");
-    const observer=new MutationObserver(()=>{if(slot.firstElementChild)reveler();});
-    observer.observe(slot,{childList:true});
-    try{
-      await window.LCDP_ouvrirFormulaireAlertePlanifier({permanent,alerte,onFermer:quitter,
-        onEnregistre:async()=>{
-          await afficherDialogueInformationPlanifier({titre:"Recherche enregistrée",message:alerte?"La recherche a été modifiée et enregistrée.":"La recherche a été enregistrée."});
-          quitter();
-        }});
+    const resultat=await window.LCDP_ouvrirFormulaireAlertePlanifier({
+      idalerte,origine:url.searchParams.get("origine")||"planifier",onAffiche:reveler,onFermer:quitter,
+      onEnregistre:async()=>{
+        await afficherDialogueInformationPlanifier({titre:"Recherche enregistrée",message:idalerte?"La recherche a été modifiée et enregistrée.":"La recherche a été enregistrée."});
+        quitter();
+      }
+    });
+    if(resultat!=="autorise"&&resultat!=="navigation_sortie"){
+      await assurerPlanningGeneral();
+      if(section)section.hidden=false;
       reveler();
-    } finally {observer.disconnect();}
+    }
   }
 
   async function reprendreContextePlanifier(contexte) {
@@ -1220,35 +1206,41 @@
   let choixParcDuoActif = false;
   let ouvertureDuoActifEnCours = false;
   async function verifierOuvertureDuoActif() {
-    if (!window.LCDP_controleDuoActif?.verifierOuverture) {
-      await chargerScriptMembreUneFois("/ESPACE-MEMBRE/duoactif-controle.js");
-    }
-    const controle = window.LCDP_controleDuoActif;
-    if (!controle?.verifierOuverture) throw new Error("Contrôle DUO ACTIF indisponible.");
-    return controle.verifierOuverture(() => requeteDuoActif());
+    const controle=await window.LCDP_chargerControleOuverture();
+    return controle.verifierDuoActif();
   }
 
-  async function proposerDuoActif(parc = etatPage.calendrierMoisActif?.parc) {
+  async function proposerDuoActif(parc = etatPage.calendrierMoisActif?.parc,options={}) {
     if (ouvertureDuoActifEnCours || (!parc && filtreParcOuvert)) return;
     ouvertureDuoActifEnCours = true;
     try {
-      // Même autorisation, avant le sélecteur de parc et avant le choix du mois.
-      const etat = await verifierOuvertureDuoActif();
-      if (!parc) {
-        choixParcDuoActif = true;
-        try { await ouvrirFiltreParcPlanifier(); } catch (err) { choixParcDuoActif = false; throw err; }
-        return;
-      }
-      const idparc = String(parc.idparc || parc.id || "").trim();
-      if (!idparc) throw new Error("Parc introuvable.");
-      const mois = etat.moisAutorises;
-      const format = new Intl.DateTimeFormat("fr-FR",{month:"long",year:"numeric",timeZone:"Europe/Paris"});
-      const nomMois = m => format.format(new Date(m+"-01T12:00:00Z"));
-      const choix = await afficherDialogueInformationPlanifier({
-        titre:"Demande DUO ACTIF",message:"Pour quel mois demandez-vous une invitation ?",
-        actions:mois.map((m,i)=>({valeur:m,label:i===0?"Ce mois-ci":i===1?"Le mois prochain":nomMois(m).split(" ")[0].replace(/^./,c=>c.toUpperCase())})),
-        annulable:true
+      const controle=await window.LCDP_chargerControleOuverture();
+      let mois,idparc,promesseChoix,nomMois;
+      const resultatOuverture=await controle.ouvrir({
+        fonctionnalite:"duo-actif",origine:"planifier",onAffiche:options.onAffiche,
+        afficher:async({data,onAffiche,signal})=>{
+          if(signal.aborted)return false;
+          if(!parc){
+            choixParcDuoActif=true;
+            try{await ouvrirFiltreParcPlanifier();}catch(e){choixParcDuoActif=false;throw e;}
+            onAffiche();
+            return;
+          }
+          idparc=String(parc.idparc||parc.id||"").trim();
+          if(!idparc)throw new Error("Parc introuvable.");
+          mois=data.moisAutorises;
+          const format=new Intl.DateTimeFormat("fr-FR",{month:"long",year:"numeric",timeZone:"Europe/Paris"});
+          nomMois=m=>format.format(new Date(m+"-01T12:00:00Z"));
+          promesseChoix=afficherDialogueInformationPlanifier({
+            titre:"Demande DUO ACTIF",message:"Pour quel mois demandez-vous une invitation ?",
+            actions:mois.map((m,i)=>({valeur:m,label:i===0?"Ce mois-ci":i===1?"Le mois prochain":nomMois(m).split(" ")[0].replace(/^./,c=>c.toUpperCase())})),
+            annulable:true,onAffiche
+          });
+          await promesseChoix;
+        }
       });
+      if(resultatOuverture!=="autorise"||!parc)return resultatOuverture;
+      const choix=await promesseChoix;
       if (!mois.includes(choix)) return;
       const confirmation = await afficherChoixPlanifier(
         "Faire une demande DUO ACTIF sur ce parc pour le mois de "+nomMois(choix)+" ?",

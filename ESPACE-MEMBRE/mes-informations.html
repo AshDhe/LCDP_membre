@@ -134,7 +134,7 @@
         chargerRessource("link", chemin).catch(error => console.error(error))
       ));
       const formulaire = chargerRessource("script", "/JSBASE/03-formulaire.js");
-      const controle = chargerRessource("script", "/JSBASE/04-controle-statut.js");
+      const controle = window.LCDP_chargerControleOuverture();
       window.LCDP_compteRessources = { styles, formulaire, controle };
     })();
   </script>

@@ -122,10 +122,10 @@
 
     try {
       // Même autorisation d'ouverture que PLANIFIER, y compris par URL directe.
-      const controle = window.LCDP_controleCommande;
+      const controle = window.LCDP_controleOuverture;
       if (!controle?.verifierOuverture) throw Error("Contrôle du compte indisponible.");
       const resultat = await controle.verifierOuverture({
-        origine:"planifier",
+        origine:"planifier",fonctionnalite:"mes-acces",
         onAffiche:()=>document.documentElement.classList.add("lcdp-mes-acces-ready")
       });
       if (resultat !== "autorise") {
@@ -712,7 +712,7 @@
         boutonPlanifier.className = "lcdp-button lcdp-button-primary lcdp-mes-acces-vide__bouton";
         boutonPlanifier.textContent = "PLANIFIER";
         boutonPlanifier.addEventListener("click",async()=>{
-          try{const controle=await window.LCDP_chargerControleCommande();await controle.ouvrirDestination(construireUrlMembre("/ESPACE-MEMBRE/reserver-membre.html"),{origine:"mes-acces"});}
+          try{const controle=await window.LCDP_chargerControleOuverture();await controle.ouvrirDestination(construireUrlMembre("/ESPACE-MEMBRE/reserver-membre.html"),{origine:"mes-acces"});}
           catch(error){console.error(error);await afficherAlerte(error.message||"Contrôle indisponible.");}
         });
         vide.appendChild(boutonPlanifier);
@@ -732,7 +732,7 @@
         boutonSouscrire.className = "lcdp-button lcdp-button-secondary lcdp-mes-acces-vide__bouton";
         boutonSouscrire.textContent = "SOUSCRIRE";
         boutonSouscrire.addEventListener("click",async()=>{
-          try{const controle=await window.LCDP_chargerControleCommande();await controle.ouvrirDestination(construireUrlMembre("/ESPACE-MEMBRE/reserver-membre.html?mode=aboreza&origine=mes-acces"),{origine:"mes-acces",fonctionnalite:"abonnement"});}
+          try{const controle=await window.LCDP_chargerControleOuverture();await controle.ouvrirDestination(construireUrlMembre("/ESPACE-MEMBRE/reserver-membre.html?mode=aboreza&origine=mes-acces"),{origine:"mes-acces",fonctionnalite:"abonnement"});}
           catch(error){console.error(error);await afficherAlerte(error.message||"Contrôle indisponible.");}
         });
         blocSouscription.appendChild(boutonSouscrire);
