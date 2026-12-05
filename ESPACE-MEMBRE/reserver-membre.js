@@ -352,20 +352,9 @@
     }));
   }
 
-  // Positionner le calendrier, et non son en-tête photographique, dans le
-  // véritable conteneur défilant du wrapper. Même résultat quelle que soit l'entrée.
-  function centrerPlanningParc(calendrier) {
-    const scroller = calendrier?.closest(".lcdp-site-main");
-    const zone = calendrier?.querySelector(".lcdp-box-calendrier-mois__body");
-    if (!scroller || !zone || !zone.getClientRects().length ||
-        scroller.clientHeight <= 0 || !zone.getBoundingClientRect().height) return;
-    const cadre = scroller.getBoundingClientRect();
-    const contenu = zone.getBoundingClientRect();
-    const hauteurVisible = scroller.clientHeight;
-    // Si tout le planning ne tient pas à l'écran, garder sa navigation visible.
-    const marge = Math.max(0, (hauteurVisible - contenu.height) / 2);
-    const cible = scroller.scrollTop + contenu.top - cadre.top - scroller.clientTop - marge;
-    scroller.scrollTop = Math.max(0, Math.min(cible, scroller.scrollHeight - hauteurVisible));
+  // Le mois et le jour prennent la même ancre haute dans le wrapper commun.
+  function alignerHautPlanning() {
+    document.querySelector(".lcdp-planifier-wrapper > .lcdp-site-main")?.scrollTo?.(0, 0);
   }
 
   function masquerListePlanningVisuel() {
@@ -1827,6 +1816,7 @@
       }
     });
     return parc => {
+      entete.toggleAttribute("data-lcdp-parc-selectionne", Boolean(parc));
       const url = parc ? construireUrlImageParc(parc) : secours;
       if (photo.getAttribute("src") !== url) photo.src = url;
       photo.alt = parc ? "Photo du parc " + nomParcAvecDepartementPlanifier(parc) : "";
@@ -2418,7 +2408,7 @@
               !document.body.classList.contains("lcdp-planifier-vue-parcs-active") &&
               !document.body.classList.contains("lcdp-planifier-vue-jour-active") &&
               !document.body.classList.contains("lcdp-planifier-vue-fiche-active")) {
-            centrerPlanningParc(calendrier);
+            alignerHautPlanning();
           }
         }
         return true;
@@ -6854,7 +6844,7 @@
     }
     document.body.classList.remove("lcdp-planifier-vue-jour-active");
     if (window.LCDP_ABOREZA?.actif()) window.LCDP_ABOREZA.actualiserBandeau?.();
-    if (versCalendrier) { jourDirectPlanningVisuel = false; return; }
+    if (versCalendrier) { jourDirectPlanningVisuel = false; alignerHautPlanning(); return; }
     if(retourExpress)retournerResultatsExpress();
     else if (jourDirectPlanningVisuel && !window.LCDP_ABOREZA?.actif() &&
         !preparationAbonnementPlanifier) restaurerListePlanningVisuel();
@@ -7123,7 +7113,7 @@
     if (jourDirectPlanningVisuel) masquerListePlanningVisuel();
     if (modeAboReza) window.LCDP_ABOREZA.actualiserBandeau?.();
     // Revenir au haut de la nouvelle vue, sans faire défiler le calendrier conservé.
-    document.querySelector(".lcdp-planifier-wrapper .lcdp-site-main")?.scrollTo?.(0, 0);
+    alignerHautPlanning();
     const titreFocus=slot.querySelector('h1,h2,h3')||slot;titreFocus.tabIndex=-1;titreFocus.focus({preventScroll:true});
   }
 
