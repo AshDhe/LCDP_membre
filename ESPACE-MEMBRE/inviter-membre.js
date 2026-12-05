@@ -826,7 +826,7 @@
       boutonInvitation.hidden = estPasse || reservation.statut === "cancd";
       if (reservation.ajoutsAutorises === false) {
         boutonInvitation.textContent = "Invités";
-        boutonInvitation.title = "Annulation des invitations uniquement";
+        boutonInvitation.setAttribute("data-lcdp-tooltip", "Annulation des invitations uniquement");
       }
     }
 

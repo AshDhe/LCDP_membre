@@ -522,7 +522,7 @@
       boutonAnnuler.textContent = 'Fermer le récapitulatif';
       boutonAnnuler.classList.add('lcdp-paiement-refonte__fermer');
       boutonAnnuler.setAttribute('aria-label', 'Fermer le récapitulatif');
-      boutonAnnuler.setAttribute('title', 'Fermer et revenir au planning');
+      boutonAnnuler.setAttribute('data-lcdp-tooltip', 'Fermer et revenir au planning');
       boutonAnnuler.textContent = '×';
       recap.querySelector('.lcdp-paiement-refonte__entete')?.append(boutonAnnuler);
     }
@@ -696,7 +696,7 @@
     logo.setAttribute('aria-hidden', 'true');
     bouton.className = 'lcdp-button-logo';
     bouton.setAttribute('aria-label', 'Fermer');
-    bouton.title = 'Fermer';
+    bouton.setAttribute("data-lcdp-tooltip", 'Fermer');
     const libelle = document.createElement('span');
     libelle.className = 'lcdp-sr-only';
     libelle.textContent = 'Fermer';

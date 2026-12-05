@@ -319,7 +319,7 @@
     description.textContent = dat + (h ? ' à ' + h : '');
     if (estRecue(r)) {
       const rond = document.createElement('span');
-      rond.title = 'Invitation reçue';
+      rond.setAttribute("data-lcdp-tooltip", 'Invitation reçue');
       rond.setAttribute('aria-label', 'Invitation reçue');
       rond.classList.add("lcdp-picto--invitation-recue");
       description.prepend(rond);
@@ -497,8 +497,8 @@
         textes.push('plage '+p+': '+(res.invitation?'invitation reçue':'accès planifié')
           +(res.parcs.size?' · '+[...res.parcs].join(', '):''));
       }
-      card.title=date+(textes.length?' · '+textes.join(' · '):' · aucun accès');
-      card.setAttribute('aria-label',card.title);
+      card.setAttribute("data-lcdp-tooltip", date+(textes.length?' · '+textes.join(' · '):' · aucun accès'));
+      card.setAttribute('aria-label',card.getAttribute('data-lcdp-tooltip'));
       card.tabIndex=-1; // Le calendrier est en lecture seule.
       grid.append(card);
     }
@@ -697,13 +697,13 @@
           champ.value = identite(principal);
           champ.readOnly = true;
           effacer.innerHTML = corbeille;
-          effacer.title = "Supprimer cet invité";
+          effacer.setAttribute("data-lcdp-tooltip", "Supprimer cet invité");
           effacer.setAttribute("aria-label","Supprimer cet invité");
         } else {
           champ.readOnly = false;
           champ.value = adresseSaisie;
           effacer.innerHTML = croix;
-          effacer.title = "Effacer";
+          effacer.setAttribute("data-lcdp-tooltip", "Effacer");
           effacer.setAttribute("aria-label","Effacer l'adresse e-mail");
         }
         actifs.slice(1).forEach(personne => {

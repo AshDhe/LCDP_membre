@@ -282,7 +282,7 @@
         const lib=i===0?"Aujourd’hui":i===1?"Demain":i===2?"Après-demain":jour.charAt(0).toUpperCase()+jour.slice(1);
         const b=bouton(lib,()=>{etat.periodes=[{debut:iso,fin:iso}];actualiser();msg.textContent="";});
         b.dataset.lcdpDateExpress=iso;b.setAttribute("aria-pressed","false");
-        b.title=new Intl.DateTimeFormat("fr-FR",{dateStyle:"full",timeZone:"Europe/Paris"}).format(d);
+        b.setAttribute("data-lcdp-tooltip", new Intl.DateTimeFormat("fr-FR",{dateStyle:"full",timeZone:"Europe/Paris"}).format(d));
         rapides.append(b);
       }
       rapides.append(periodes.ajouter);periodes.n.append(rapides);

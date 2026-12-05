@@ -28,7 +28,7 @@
         <div class="lcdp-compte-rdv-da__control">
           <span class="lcdp-compte-rdv-da__value" id="lcdp-compte-rdv-da-texte">Demander un RDV</span>
           <button type="button" class="lcdp-compte-rdv-da__button" id="lcdp-compte-rdv-da-ouvrir"
-            aria-label="Demander un rendez-vous visio pour votre DA" title="Demander un RDV">
+            aria-label="Demander un rendez-vous visio pour votre DA" data-lcdp-tooltip="Demander un RDV">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/>
               <path d="M7 3v4M17 3v4M3 10h18"/><path d="M9 15h6M12 12v6"/></svg>
           </button>

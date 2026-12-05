@@ -815,7 +815,7 @@
       photo.hidden = true;
       badge.disabled = true;
       badge.setAttribute("aria-label","Aucun selfie enregistré");
-      badge.removeAttribute("title");
+      badge.removeAttribute("data-lcdp-tooltip");
       badge.querySelector("[data-selfie-silhouette]").hidden=false;
       photo.removeAttribute("src");
       if (config.url) URL.revokeObjectURL(config.url);
@@ -835,7 +835,7 @@
       const image=document.getElementById(id+"-photo");
       const ancienne=config.url;config.url=URL.createObjectURL(blob);image.src=config.url;
       if(typeof image.decode==="function")await image.decode();
-      image.hidden=false;badge.disabled=false;badge.setAttribute("aria-label","Agrandir mon selfie");badge.title="Agrandir mon selfie";
+      image.hidden=false;badge.disabled=false;badge.setAttribute("aria-label","Agrandir mon selfie");badge.setAttribute("data-lcdp-tooltip", "Agrandir mon selfie");
       badge.querySelector("[data-selfie-silhouette]").hidden=true;
       document.getElementById(id+"-libelle")?.setAttribute("hidden", "");
       if(ancienne)URL.revokeObjectURL(ancienne);
@@ -2783,13 +2783,13 @@
       const modifier=document.createElement("button");
       modifier.type="button";
       modifier.className="lcdp-button lcdp-button-secondary lcdp-button-mini lcdp-button-mini--picto";
-      modifier.title="Modifier la recherche";
+      modifier.setAttribute("data-lcdp-tooltip", "Modifier la recherche");
       modifier.setAttribute("aria-label","Modifier la recherche "+alerte.titre);
       modifier.innerHTML='<svg class="lcdp-box-champ-formulaire__action-edit-icon" aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path d="M4 16.8V20h3.2L17.9 9.3l-3.2-3.2L4 16.8Z"></path><path d="M19.2 8 16 4.8l1.1-1.1a1.7 1.7 0 0 1 2.4 0l.8.8a1.7 1.7 0 0 1 0 2.4L19.2 8Z"></path></svg>';
       const supprimer=document.createElement("button");
       supprimer.type="button";
       supprimer.className="lcdp-button lcdp-button-secondary lcdp-button-mini lcdp-button-mini--picto";
-      supprimer.title="Supprimer la recherche";
+      supprimer.setAttribute("data-lcdp-tooltip", "Supprimer la recherche");
       supprimer.setAttribute("aria-label","Supprimer la recherche "+alerte.titre);
       supprimer.innerHTML='<svg class="lcdp-picto--16" aria-hidden="true" viewBox="0 0 24 24" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v7M14 10v7"/></svg>';
       const edit=async()=>ouvrirRechercheDepuisCompte(alerte.idalerte);
@@ -2864,7 +2864,7 @@
       const supprimer=document.createElement("button");
       supprimer.type="button";
       supprimer.className="lcdp-button lcdp-button-secondary lcdp-button-mini lcdp-button-mini--picto";
-      supprimer.title="Supprimer la demande Duo Actif";
+      supprimer.setAttribute("data-lcdp-tooltip", "Supprimer la demande Duo Actif");
       supprimer.setAttribute("aria-label","Supprimer la demande Duo Actif pour "+nomParc);
       supprimer.innerHTML='<svg class="lcdp-picto--16" aria-hidden="true" viewBox="0 0 24 24" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v7M14 10v7"/></svg>';
       supprimer.addEventListener("click",async()=>{
@@ -2992,7 +2992,7 @@
     }
 
     bouton.setAttribute("aria-label", action.texte || "Modifier l'alias");
-    bouton.title = action.texte || "Modifier l'alias";
+    bouton.setAttribute("data-lcdp-tooltip", action.texte || "Modifier l'alias");
     if (action.enAttente === true) {
       bouton.disabled = true;
       bouton.setAttribute("aria-disabled", "true");
@@ -4342,7 +4342,7 @@ function afficherResumePointsPassion(compte) {
     if(!bouton)return;
     bouton.disabled=bloque;
     bouton.setAttribute("aria-disabled",String(bloque));
-    bouton.title=bloque?"Modification du CODA bloquée. Contactez l’administrateur.":"Modifier le CODA";
+    bouton.setAttribute("data-lcdp-tooltip", bloque?"Modification du CODA bloquée. Contactez l’administrateur.":"Modifier le CODA");
     const champ=document.getElementById("champ-code-a-membre")?.closest("[data-lcdp-box-champ-formulaire]");
     if(!champ)return;
     let note=champ.querySelector("[data-lcdp-coda-modification-bloquee]");

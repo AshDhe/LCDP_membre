@@ -272,7 +272,7 @@
     precedent.className = "lcdp-table-lecture__month-button";
     precedent.textContent = "‹";
     precedent.setAttribute("aria-label", "Afficher le mois suivant");
-    precedent.title = "Mois suivant";
+    precedent.setAttribute("data-lcdp-tooltip", "Mois suivant");
     precedent.disabled = true;
 
     libelle.className = "lcdp-table-lecture__month-label";
@@ -283,7 +283,7 @@
     suivant.className = "lcdp-table-lecture__month-button";
     suivant.textContent = "›";
     suivant.setAttribute("aria-label", "Afficher le mois précédent");
-    suivant.title = "Mois précédent";
+    suivant.setAttribute("data-lcdp-tooltip", "Mois précédent");
     suivant.disabled = true;
 
     racine.appendChild(precedent);

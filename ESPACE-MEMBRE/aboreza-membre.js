@@ -1526,7 +1526,7 @@
       let modificationEnCours=false;
       const pictoModification=(libelle,action)=>{
         const bouton=elem('button','lcdp-box-champ-formulaire__action-edit lcdp-box-card-membre__action');
-        bouton.type='button';bouton.title=libelle;bouton.setAttribute('aria-label',libelle);
+        bouton.type='button';bouton.setAttribute("data-lcdp-tooltip", libelle);bouton.setAttribute('aria-label',libelle);
         bouton.innerHTML='<svg class="lcdp-box-champ-formulaire__action-edit-icon" aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path d="M4 16.8V20h3.2L17.9 9.3l-3.2-3.2L4 16.8Z"></path><path d="M19.2 8 16 4.8l1.1-1.1a1.7 1.7 0 0 1 2.4 0l.8.8a1.7 1.7 0 0 1 0 2.4L19.2 8Z"></path></svg>';
         bouton.addEventListener('click',()=>action(bouton));
         return bouton;
@@ -2156,7 +2156,7 @@
       slot.hidden=false;
       slot.classList.remove('lcdp-planifier-plage--masquee');
       slot.classList.add('lcdp-planifier-plage--acces-personnel');
-      slot.title='Plage '+String(acces.plagebookd).slice(5)+' · Accès provisoire (tous parcs)';
+      slot.setAttribute("data-lcdp-tooltip", 'Plage '+String(acces.plagebookd).slice(5)+' · Accès provisoire (tous parcs)');
       card.setAttribute('aria-label',date+' · Accès provisoire, plage '+String(acces.plagebookd).slice(5));
     }
   }

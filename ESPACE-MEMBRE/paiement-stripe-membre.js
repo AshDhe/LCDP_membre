@@ -298,7 +298,7 @@
     logo.setAttribute('aria-hidden', 'true');
     bouton.className = 'lcdp-button-logo';
     bouton.setAttribute('aria-label', 'Fermer');
-    bouton.title = 'Fermer';
+    bouton.setAttribute("data-lcdp-tooltip", 'Fermer');
     const libelle = document.createElement('span');
     libelle.className = 'lcdp-sr-only';
     libelle.textContent = 'Fermer';

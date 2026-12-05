@@ -73,7 +73,7 @@
       boutonValider.disabled = true;
       boutonValider.classList.remove("is-loading");
       boutonValider.setAttribute("aria-label", "Validation indisponible");
-      boutonValider.setAttribute("title", "Validation indisponible");
+      boutonValider.setAttribute("data-lcdp-tooltip", "Validation indisponible");
     }
 
     definirEtatBoutonValidation(false);
