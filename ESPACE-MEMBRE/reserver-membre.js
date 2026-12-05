@@ -1881,6 +1881,7 @@
       ligneCoach.appendChild(etiquette);
     }
     contenuLegende.appendChild(ligneCoach);
+    window.LCDP_rendreZoneRepliable(contenuLegende, titreFiltres, { libelle: "les filtres" });
     enteteFiltres.appendChild(legende);
     const informationCoach = document.createElement("p");
     informationCoach.dataset.lcdpInformationCoach = "true";
@@ -6218,6 +6219,8 @@
     if (filtresInvitesJour) {
       filtresInvitesJour.hidden = false;
     }
+    const contenuFiltreJour = enteteJour.querySelector(".lcdp-planifier-legende-autorisations .lcdp-box-legende__contenu");
+    window.LCDP_rendreZoneRepliable(contenuFiltreJour, titreFiltreJour, { libelle: "les filtres" });
     const ligneIdentiteJour = enteteJour.querySelector(".lcdp-planifier-entete-identite");
     const informationsJour = enteteJour.querySelector(".lcdp-planifier-entete-parc");
     const actionsJour = enteteJour.querySelector(".lcdp-planifier-actions-filtres");
