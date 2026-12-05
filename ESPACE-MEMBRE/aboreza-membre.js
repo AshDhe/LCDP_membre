@@ -815,36 +815,29 @@
       if (!titre || !texte || !actions) throw Error('Zones du dialogue générique absentes.');
       const etiquette = elem('span', 'lcdp-ui-badge lcdp-ui-badge--green lcdp-ui-badge--step lcdp-aboreza-preparation__badge', 'ACCÈS À PLANIFIER');
       titre.before(etiquette);
-      texte.textContent = 'Vous pouvez les modifier après abonnement.';
-      texte.hidden = false;
-      // Le composant partagé peut imposer un alignement de texte plus spécifique :
-      // centrer explicitement ce seul sous-titre sans toucher aux autres dialogues.
-
-
-
-
-
-
+      texte.remove();
       actions.replaceChildren();
       actions.classList.add('lcdp-aboreza-preparation__contenu');
 
-      // Récapitulatif issu de la sélection effective, sans dates ni formules figées.
-      const resume = creerResumeAbonnement(p, 'preparation');
-      actions.append(resume);
-
-      const continuer = bouton('Continuer vers PLANIFIER', true);
-      continuer.classList.add('lcdp-aboreza-preparation__continuer');
+      const actionPrincipale = elem('div', 'lcdp-actions-centrees');
+      const continuer = bouton('', true);
+      continuer.classList.add('lcdp-button--haut-etroit', 'lcdp-button--deux-niveaux');
+      const libelle = elem('span');
+      libelle.append('Continuer vers', document.createElement('br'), elem('strong', '', 'PLANIFIER'));
+      continuer.append(libelle);
       continuer.addEventListener('click', () => finir(true));
-      const fleche = elem('span', 'lcdp-aboreza-preparation__fleche', '→');
-      fleche.setAttribute('aria-hidden', 'true');
-      continuer.append(fleche);
-      actions.append(continuer);
+      actionPrincipale.append(continuer);
+      actions.append(actionPrincipale);
+
+      // Récapitulatif issu de la sélection effective, sans dates ni formules figées.
+      actions.append(creerResumeAbonnement(p, 'preparation'));
 
       const regles = elem('section', 'lcdp-aboreza-preparation__regles');
       regles.append(elem('h3', 'lcdp-aboreza-preparation__section-titre', 'COMMENT PLANIFIER À LA COMMANDE ?'));
       const icones = {
         parc: '<path d="M12 22s7-4.4 7-11a7 7 0 1 0-14 0c0 6.6 7 11 7 11Z"/><circle cx="12" cy="11" r="2.5"/>',
         calendrier: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M8 14h3"/>',
+        flexibilite: '<path d="M3 7h15m-4-4 4 4-4 4M21 17H6m4-4-4 4 4 4"/>',
         temps: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>'
       };
       function ajouterRegle(icone, titreRegle, description, alerte = false) {
@@ -861,7 +854,9 @@
       }
       ajouterRegle('parc', 'Multi-parcs autorisé',
         'si vous planifiez plusieurs accès, vous pouvez changer de parc à chaque retour sur le planning.');
-      ajouterRegle('calendrier', 'Accès à planifier', texteGarantieAcces(p) + (p.formule === '1J' ? '' : ' Le planning avance automatiquement de mois en mois.'));
+      ajouterRegle('calendrier', 'Quantité à planifier', texteQuantiteGarantie(p) + (p.formule === '1J' ? '' : ' Le planning avance automatiquement de mois en mois.'));
+      ajouterRegle('flexibilite', 'Accès modifiables',
+        'Les accès que vous planifiez dans le cadre de votre commande (garantie d’accès) sont modifiables après votre commande si vous le souhaitez');
       ajouterRegle('temps', 'Délai de 15 minutes',
         'à chaque accès planifié, vous disposez de 15 min pour passer à l’étape suivante (nouvel accès ou paiement).', true);
       if (p.nbDejaReserves > 0) {
@@ -871,6 +866,27 @@
       }
       actions.append(regles);
     });
+  }
+
+  // Les quantités sont celles du panier confirmé par le serveur, sans barème local.
+  function texteQuantiteGarantie(p) {
+    const total = Number(p.nbAccesRequis);
+    const quantite = n => n + ' accès';
+    if (p.formule === '1J') return Number.isInteger(total) && total >= 0
+      ? quantite(total) + ' à planifier le jour choisi.'
+      : 'la quantité à planifier pour le jour choisi est indisponible.';
+    const q = Array.isArray(p.quotasGacc) && p.quotasGacc.length
+      ? p.quotasGacc.map(Number)
+      : Array.isArray(p.mois) ? p.mois.map(m => Number(m.attendu)) : [];
+    if (q.length && q.every(n => Number.isInteger(n) && n >= 0)) {
+      const detail = q.map((n, i) => quantite(n) + (i === 0 ? ' le premier mois' : i === 1 ? ' le deuxième mois' : ' le mois ' + (i + 1)));
+      return 'planifiez ' + new Intl.ListFormat('fr', { style: 'long', type: 'conjunction' }).format(detail) + '.';
+    }
+    const mois = Number(p.nbMoisGuides);
+    if (Number.isInteger(total) && total >= 0 && Number.isInteger(mois) && mois > 0) {
+      return quantite(total) + ' à planifier sur ' + mois + (mois === 1 ? ' mois.' : ' mois consécutifs.');
+    }
+    return 'la quantité à planifier est momentanément indisponible.';
   }
 
   function texteGarantieAcces(p) {
