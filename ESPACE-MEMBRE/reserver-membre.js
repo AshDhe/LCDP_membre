@@ -1105,18 +1105,45 @@
         restaurerAncreChangementParc();
       };
       navigationParcs.fermer = fermer;
+      let sortieAccueilEnCours = false;
+      function quitterListeVersAccueil() {
+        if (sortieAccueilEnCours) return;
+        const destination = construireUrlMembre("/ESPACE-MEMBRE/accueil-membre.html");
+        sortieAccueilEnCours = true;
+        // Conserver la liste et sa classe de visibilité jusqu'au changement de
+        // document : ne jamais dévoiler le calendrier préparé en arrière-plan.
+        const retirerAttente = window.LCDP_controleOuverture?.commencerDestination(
+          "Retour à l’accueil en cours", {bloquerInteractions: true}
+        );
+        let delai;
+        const reinitialiserSortie = () => {
+          window.clearTimeout(delai);
+          window.removeEventListener("pageshow", reinitialiserSortie);
+          sortieAccueilEnCours = false;
+          retirerAttente?.();
+        };
+        // Libérer le masque en cas de retour via BFCache ou de navigation bloquée.
+        window.addEventListener("pageshow", reinitialiserSortie, {once: true});
+        delai = window.setTimeout(reinitialiserSortie, 20000);
+        try {
+          window.location.assign(destination);
+        } catch (erreur) {
+          reinitialiserSortie();
+          console.error("Retour à l’accueil impossible :", erreur);
+        }
+      }
       close.addEventListener("click", ()=>{
+        if (sortieAccueilEnCours) return;
         if (navigationParcs?.changementParc) { fermer(); return; }
         if(resultatsAlerteActifs){
           if(resultatsExpressActifs)window.LCDP_alerteNavigation?.fermerExpress?.();
           resultatsExpressActifs=null;resultatsAlerteActifs=null;
-          window.location.assign(construireUrlMembre("/ESPACE-MEMBRE/accueil-membre.html"));
+          quitterListeVersAccueil();
         } else if (window.LCDP_ABOREZA?.actif() && navigationParcs?.light) {
           fermer();
           window.LCDP_ABOREZA.quitter().catch(console.error);
         } else if (entreePlanningVisuel && !window.LCDP_ABOREZA?.actif()) {
-          fermer();
-          window.location.assign(construireUrlMembre("/ESPACE-MEMBRE/accueil-membre.html"));
+          quitterListeVersAccueil();
         } else fermer();
       });
       dialogue.addEventListener("click", event => {
