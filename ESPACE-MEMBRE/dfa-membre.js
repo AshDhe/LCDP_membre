@@ -52,6 +52,7 @@
   const montant = el("dfa-montant"), valeur = el("dfa-valeur"), enregistrer = el("dfa-enregistrer");
   const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const euros = n => new Intl.NumberFormat("fr-FR", {style:"currency",currency:"EUR",minimumFractionDigits:0,maximumFractionDigits:2}).format(n/100);
+  const notifications=window.LCDP_notificationsCommande;
   let operation = null, demandeId = null, cents = null, occupe = false, saisie = false;
   function convertir(code) {
     if (!/^\d{1,3}(?:,\d{1,2})?$/.test(code)) return null;
@@ -63,7 +64,7 @@
     if (!endpoint) throw Error("Le service DFA n’est pas configuré.");
     const r = await fetch(endpoint+path,{method:body?"POST":"GET",credentials:"include",cache:"no-store",signal:AbortSignal.timeout(15000),headers:{Accept:"application/json",...(body?{"Content-Type":"application/json"}:{})},...(body?{body:JSON.stringify(body)}:{})});
     const d = await r.json().catch(()=>null);
-    if (!r.ok || !d?.ok) throw Error(d?.message || "Le service DFA est momentanément indisponible.");
+    if (!r.ok || !d?.ok) throw notifications.erreurServeur(r,d,d?.message || "Le service DFA est momentanément indisponible.");
     return d;
   }
   function message(texte, erreur = false) {
@@ -71,7 +72,7 @@
     etat.classList.toggle("dfa-error", erreur);
     etat.hidden = !texte;
   }
-  function erreur(e) { message(e?.message || "Impossible de poursuivre la dotation.", true); }
+  function erreur(e) { return notifications.notifier(e?.message || "Impossible de poursuivre la dotation.",e?.profil||"erreur",(texte,profil)=>message(texte,profil==="erreur")); }
   function pagePaiement(d) {
     if (!uuid.test(d?.iddfa || "")) throw Error("Référence de dotation indisponible.");
     location.assign(origine.transmettre("./paiement-dfa.html?iddfa="+encodeURIComponent(d.iddfa),source));
@@ -115,12 +116,12 @@
   const lienConfirmation=el("dfa-lien-accueil");
   const libelleConfirmation=lienConfirmation.querySelector("strong");
   if(libelleConfirmation)libelleConfirmation.textContent=source.origine==="boutique"?"la boutique":"la page d’origine";
-  reprendre.addEventListener("click",()=>{try{pagePaiement(operation);}catch(e){erreur(e);}});
+  reprendre.addEventListener("click",async()=>{try{pagePaiement(operation);}catch(e){await erreur(e);}});
   annuler.addEventListener("click",async()=>{
     if (occupe || !operation) return;
     occupe = true; actualiserBoutons();
     try { const d = await api("/annuler",{iddfa:operation.iddfa}); afficherOperation(d.operation,true); }
-    catch(e) { erreur(e); }
+    catch(e) { await erreur(e); }
     finally { occupe = false; actualiserBoutons(); }
   });
   function script(src) {
@@ -142,6 +143,7 @@
         placeholder:"Montant en euros",
         longueurMax:6,
         valeurInitiale:cents===null?"":String(cents/100).replace(".",","),
+        notifierRefus:(texte,profil)=>notifications.notifier(texte,profil,(m,p)=>message(m,p==="erreur")),
         verifier:code=>convertir(code)===null?"Choisissez un montant de 10 € à 150 €.":null
       });
       if (code !== null) {
@@ -153,7 +155,7 @@
         montant.setAttribute("data-montant-selectionne", "");
         message("");
       }
-    } catch(e) { erreur(e); }
+    } catch(e) { await erreur(e); }
     finally { saisie = false; actualiserBoutons(); montant.focus({preventScroll:true}); }
   });
   form.addEventListener("submit",async event=>{
@@ -172,7 +174,7 @@
         navigation = true;
       }
     } catch(e) {
-      erreur(e);
+      await erreur(e);
       const c = await api("/contexte").catch(()=>null);
       if (c?.operation) afficherOperation(c.operation);
     } finally {
@@ -192,7 +194,7 @@
     if (contexte.operation) { afficherOperation(contexte.operation); return; }
     const bonjour = el("dfa-bonjour");
     if (contexte.prenom) { bonjour.textContent = "Bonjour "+String(contexte.prenom); bonjour.hidden = false; }
-    await script(window.LCDP_urlObjet("/JSBASE/07-diginum.js?v=b92b39e"));
+    await script(window.LCDP_urlObjet("/JSBASE/07-diginum.js?v=20261205-information-compte-v1"));
     if (typeof window.LCDP_diginum?.ouvrir !== "function") throw Error("Pavé numérique indisponible.");
     message("");
     form.hidden = false;
@@ -202,7 +204,7 @@
   async function initialiserPage() {
     // Le cadre et les polices ne peuvent pas empêcher l'accès à un formulaire prêt.
     const cadre = Promise.resolve(window.LCDP_cadreAccessoiresPret).catch(error=>console.warn("Cadre DFA :",error));
-    const donnees = demarrer().catch(e=>{el("dfa-choix").hidden=false;erreur(e);});
+    const donnees = demarrer().catch(async e=>{el("dfa-choix").hidden=false;await erreur(e);});
     let delaiCadre;
     await Promise.all([donnees,Promise.race([cadre,new Promise(resolve=>{delaiCadre=setTimeout(resolve,4000);})]).finally(()=>clearTimeout(delaiCadre))]);
     window.LCDP_dfaAttenteTerminer?.();

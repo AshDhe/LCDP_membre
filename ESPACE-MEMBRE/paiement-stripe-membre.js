@@ -52,7 +52,16 @@
     tunnel.setAttribute('aria-busy','false');
     el('paiement-attente').hidden=true;
   }
-  function afficherErreur(message) { erreur.textContent = message || 'Paiement indisponible.'; erreur.hidden = false; }
+  const notifications=window.LCDP_notificationsCommande;
+  function afficherErreur(message,profil='erreur'){
+    erreur.textContent=message||'Paiement indisponible.';
+    erreur.classList.toggle('lcdp-stripe__erreur',profil==='erreur');
+    erreur.classList.toggle('lcdp-box-formulaire__note',profil==='information');
+    erreur.setAttribute('role',profil==='information'?'status':'alert');erreur.hidden=false;
+  }
+  async function retourBancaire(message,profil='erreur'){
+    return notifications.notifier(message||'Paiement indisponible.',profil,afficherErreur);
+  }
   function retirerErreur() { erreur.hidden = true; erreur.textContent = ''; }
   const boutonReprise = el('reprendre-paiement');
   async function proposerRepriseSessionExpiree(code) {
@@ -61,8 +70,7 @@
     // /valider vérifie la commande et la preuve d'expiration Stripe.
     if (!['STRIPE_REFERENCES','SESSION_INDISPONIBLE'].includes(String(code || ''))) return false;
     boutonReprise.hidden = false;
-    erreur.textContent = 'La session bancaire est indisponible ou expirée. Vous pouvez reprendre le paiement de cette commande ; le serveur vérifiera qu’aucun paiement n’a été réalisé.';
-    erreur.hidden = false;
+    afficherErreur('La session bancaire est indisponible ou expirée. Vous pouvez reprendre le paiement de cette commande ; le serveur vérifie qu’aucun paiement n’a été réalisé.',code==='SESSION_INDISPONIBLE'?'information':'erreur');
     boutonReprise.addEventListener('click', async () => {
       if (boutonReprise.disabled) return;
       boutonReprise.disabled = true;
@@ -74,9 +82,8 @@
           body:JSON.stringify({idpanier,echeancier:'comptant'})
         });
         const data = await reprise.json().catch(() => null);
-        if (!reprise.ok || !data?.ok ||
-            (data.commande?.idpanier && data.commande.idpanier !== idpanier))
-          throw new Error(data?.message || 'Impossible de reprendre la session de paiement.');
+        if(!reprise.ok||!data?.ok)throw notifications.erreurServeur(reprise,data,data?.message||'Impossible de reprendre la session de paiement.');
+        if(data.commande?.idpanier && data.commande.idpanier !== idpanier)throw Error('Référence de commande non confirmée.');
         if (data.commande?.statut === 'paye') {
           location.replace(urlRetourPaiement());
           return;
@@ -90,7 +97,7 @@
           throw new Error('Adresse de reprise inattendue.');
         location.assign(origine.transmettre(destination.href,source));
       } catch (e) {
-        afficherErreur(e.message || 'Impossible de reprendre le paiement.');
+        await retourBancaire(e.message || 'Impossible de reprendre le paiement.',e?.profil);
         boutonReprise.disabled = false;
         boutonReprise.textContent = 'Reprendre le paiement';
       }
@@ -173,7 +180,7 @@
     if (!reponse.ok || !d?.ok) {
       const reprisePossible = await proposerRepriseSessionExpiree(d?.code).catch(() => false);
       if (reprisePossible) return;
-      throw new Error(d?.message || 'Impossible de charger la commande.');
+      throw notifications.erreurServeur(reponse,d,d?.message || 'Impossible de charger la commande.');
     }
     // Ne pas rejeter les identifiants Stripe sur un alphabet supposé.
     // Le Worker a déjà contrôlé le statut, le montant, la devise et les références.
@@ -248,7 +255,7 @@
         email.hidden = false;
         const etiquette = document.querySelector('label[for="email-paiement"]');
         if (etiquette) etiquette.hidden = false;
-        afficherErreur(synchronisationEmail.error?.message || 'Adresse e-mail à vérifier.');
+        await retourBancaire(synchronisationEmail.error?.message || 'Vérifiez votre adresse e-mail.',notifications.profilStripe(synchronisationEmail.error));
       }
     }
     await Promise.all([cartesPretes,formulairePret]);
@@ -259,21 +266,21 @@
       retirerErreur(); bouton.disabled = true;
       try {
         const retour = urlRetourPaiement();
-        if (!email.validity.valid) { email.reportValidity(); synchroniser(); return; }
+        if (!email.validity.valid) { await retourBancaire('Saisissez une adresse e-mail valide.','information'); synchroniser(); return; }
         const emailResultat = await actions.updateEmail(email.value.trim());
         if (emailResultat.type === 'error') {
-          afficherErreur(emailResultat.error?.message || 'Adresse e-mail non valide.');
+          await retourBancaire(emailResultat.error?.message || 'Vérifiez votre adresse e-mail.',notifications.profilStripe(emailResultat.error));
           synchroniser(); return;
         }
         const resultat = await actions.confirm({email:email.value.trim()});
         if (resultat.type === 'error') {
-          afficherErreur(resultat.error?.message || 'Le paiement a été refusé.');
+          await retourBancaire(resultat.error?.message || 'Le paiement n’est pas confirmé.',notifications.profilStripe(resultat.error));
           synchroniser();
         } else {
           // Le statut définitif provient du webhook, jamais du navigateur.
           location.replace(retour);
         }
-      } catch (e) { afficherErreur(e.message); synchroniser(); }
+      } catch (e) { await retourBancaire(e.message,e?.profil); synchroniser(); }
     });
   }
   function urlRetourPaiement() {
@@ -374,7 +381,7 @@
       const resultat=await Promise.allSettled([bandeauPret,demarrer()]);
       if(resultat[1].status==='rejected')throw resultat[1].reason;
     } catch(e) {
-      afficherErreur(e.message); bouton.disabled=true;
+      afficherTunnel();bouton.disabled=true;await retourBancaire(e.message,e?.profil);
     } finally {
       afficherTunnel();
     }

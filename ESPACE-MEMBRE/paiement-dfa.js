@@ -11,12 +11,19 @@
   const retour=()=>location.assign(origine.transmettre('./dfa-membre.html?iddfa='+encodeURIComponent(iddfa)+'&retour=verification',source));
   const logoUrl=typeof window.LCDP_urlObjet==='function'?window.LCDP_urlObjet('/IMAG/LOGO/logo-bouton-navigation-76.webp'):'';
   if(logoUrl){const logo=el('logo-lcdp');logo.addEventListener('load',()=>{logo.hidden=false;el('logo-attente').hidden=true;},{once:true});logo.src=logoUrl;}
-  function afficherErreur(message){erreur.textContent=message||'Paiement indisponible.';erreur.hidden=false;}
+  const notifications=window.LCDP_notificationsCommande;
+  function afficherErreur(message,profil='erreur'){
+    erreur.textContent=message||'Paiement indisponible.';
+    erreur.classList.toggle('lcdp-stripe__erreur',profil==='erreur');
+    erreur.classList.toggle('lcdp-box-formulaire__note',profil==='information');
+    erreur.setAttribute('role',profil==='information'?'status':'alert');erreur.hidden=false;
+  }
+  const retourBancaire=(message,profil='erreur')=>notifications.notifier(message||'Paiement indisponible.',profil,afficherErreur);
   el('dfa-abandon').addEventListener('click',()=>origine.quitter(source));
   async function demarrer(){
     if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(iddfa)||!endpoint)throw Error('Référence DFA indisponible.');
     const r=await fetch(endpoint+'/elements-session?iddfa='+encodeURIComponent(iddfa),{credentials:'include',cache:'no-store',headers:{Accept:'application/json'}});
-    const d=await r.json().catch(()=>null);if(!r.ok||!d?.ok||d.operation?.iddfa!==iddfa)throw Error(d?.message||'Impossible de charger le règlement.');
+    const d=await r.json().catch(()=>null);if(!r.ok||!d?.ok)throw notifications.erreurServeur(r,d,d?.message||'Impossible de charger le règlement.');if(d.operation?.iddfa!==iddfa)throw Error('Référence de dotation non confirmée.');
     el('numero-commande').textContent=d.operation.reference;
     el('description-commande').textContent='Dotation financière annuelle — La Clé du Parc';
     const clePublique = typeof d.publishableKey === 'string' ? d.publishableKey.trim() : '';
@@ -53,7 +60,7 @@
     const email=el('email-paiement');
     const emailSession=()=>String(actions.getSession()?.email||'').trim();
     email.value=emailSession()||String(d.emailMembre||'').trim();
-    if(!email.validity.valid)throw Error('Adresse du compte membre invalide.');
+    if(!email.validity.valid)throw notifications.information('Vérifiez l’adresse e-mail de votre compte membre avant de poursuivre.');
     let emailPret=Boolean(emailSession());
     const synchroniser=()=>{bouton.disabled=!emailPret||!actions.getSession()?.canConfirm;};
     checkout.on('change',synchroniser);
@@ -61,16 +68,16 @@
     if(!emailPret){
       const emailResultat=await actions.updateEmail(email.value.trim());
       if(emailResultat.type==='error'){
-        if(!emailSession())throw Error(emailResultat.error?.message||'Adresse du compte indisponible.');
+        if(!emailSession())throw Object.assign(Error(emailResultat.error?.message||'Adresse du compte indisponible.'),{profil:notifications.profilStripe(emailResultat.error)});
       }
       emailPret=true;
     }
     synchroniser();
     el('paiement-formulaire').addEventListener('submit',async event=>{
       event.preventDefault();if(bouton.disabled)return;bouton.disabled=true;erreur.hidden=true;
-      try{const resultat=await actions.confirm();if(resultat.type==='error'){afficherErreur(resultat.error?.message||'Le paiement est refusé.');synchroniser();}else retour();}
-      catch(e){afficherErreur(e.message);synchroniser();}
+      try{const resultat=await actions.confirm();if(resultat.type==='error'){await retourBancaire(resultat.error?.message||'Le paiement n’est pas confirmé.',notifications.profilStripe(resultat.error));synchroniser();}else retour();}
+      catch(e){await retourBancaire(e.message,e?.profil);synchroniser();}
     });
   }
-  demarrer().catch(e=>{afficherErreur(e.message);bouton.disabled=true;});
+  demarrer().catch(async e=>{bouton.disabled=true;await retourBancaire(e.message,e?.profil);});
 })();
