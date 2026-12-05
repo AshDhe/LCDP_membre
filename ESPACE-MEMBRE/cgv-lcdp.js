@@ -136,17 +136,35 @@
         return;
       }
 
+      if (typeof window.LCDP_rendreRubriqueRepliable !== 'function') {
+        await new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = urlObjet('/JSBASE/03-formulaire.js');
+          script.defer = true;
+          script.onload = resolve;
+          script.onerror = () => reject(new Error('Composant accordéon indisponible.'));
+          document.body.appendChild(script);
+        }).catch(console.warn);
+      }
+
+      // Conserver l'accès direct aux articles depuis les liens contractuels existants.
+      const ancre = /^#article-\d+$/.test(location.hash) &&
+        (location.hash !== '#article-10' || data.blocs[9]?.id === 'bloc-15-15') &&
+        (location.hash !== '#article-12' || data.blocs[11]?.id === 'bloc-16')
+        ? location.hash.slice(1) : '';
+
       const fragment = document.createDocumentFragment();
       for (const [index, bloc] of data.blocs.entries()) {
         const enveloppe = document.createElement('div');
         const section = document.createElement('section');
-        section.className = 'lcdp-component lcdp-boxtext';
+        section.className = 'lcdp-component lcdp-boxtext lcdp-box-formulaire--lecture-compacte';
         section.setAttribute('data-lcdp-boxtext', '');
 
         const titre = String(bloc?.titre || '');
         enveloppe.id = 'article-' + (index + 1);
         const h2 = document.createElement('h2');
         h2.className = 'lcdp-boxtext__title';
+        h2.id = 'lcdp-cgv-bloc-' + (index + 1);
         h2.textContent = titre;
 
         // Même numérotation visuelle que les règlements ; aucun titre administratif modifié.
@@ -159,6 +177,7 @@
         texte.innerHTML = nettoyerHtml(bloc?.html);
 
         section.append(h2, texte);
+        window.LCDP_rendreRubriqueRepliable?.(section, { deployee: index === 0 || enveloppe.id === ancre });
         enveloppe.append(section);
         fragment.append(enveloppe);
       }
@@ -166,9 +185,9 @@
       contenu.replaceChildren(fragment);
       contenu.setAttribute('aria-busy', 'false');
       status.hidden = true;
-      if (/^#article-\d+$/.test(location.hash)) {
-        const cible=document.getElementById(location.hash.slice(1));
-        if(cible && (location.hash!=='#article-10' || data.blocs[9]?.id==='bloc-15-15') && (location.hash!=='#article-12' || data.blocs[11]?.id==='bloc-16')) requestAnimationFrame(()=>cible.scrollIntoView({block:'start'}));
+      if (ancre) {
+        const cible = document.getElementById(ancre);
+        if (cible) requestAnimationFrame(() => cible.scrollIntoView({block:'start'}));
       }
 
       (window.LCDP_affichagesLegauxEnAttente ||= []).push('cgv');
