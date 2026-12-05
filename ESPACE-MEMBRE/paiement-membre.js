@@ -131,7 +131,7 @@
     });
     const retour = await reponse.json().catch(() => null);
     if (!reponse.ok || retour?.ok !== true) {
-      throw window.LCDP_notificationsCommande.erreurServeur(reponse,retour,retour?.message || 'Impossible de relire le panier Aboresa.');
+      throw window.LCDP_notificationsCommande.erreurServeur(reponse,retour,retour?.message || 'Impossible de retrouver votre panier.');
     }
     const panier = retour.panier;
     if (!panier || panier.idpanier !== idpanier) {
