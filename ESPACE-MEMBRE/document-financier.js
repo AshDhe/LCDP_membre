@@ -33,6 +33,16 @@
     fermer.className="lcdp-button lcdp-button-secondary";
     fermer.href="./mes-factures-membre.html";fermer.textContent="Fermer";
     actions.append(imprimer,fermer);
+    const noteCgv = type === "facture" ? document.createElement("p") : null;
+    if (noteCgv) {
+      noteCgv.className = "lcdp-box-formulaire__note lcdp-commande-confirmation-cgv lcdp-no-print";
+      const lien = document.createElement("a");
+      lien.href = "./cgv-facture.html?orderid=" + encodeURIComponent(id);
+      lien.target = "_blank";
+      lien.rel = "noopener noreferrer";
+      lien.textContent = "Conditions générales de vente";
+      noteCgv.append(lien, " applicables à cette commande");
+    }
     const cadre=document.createElement("iframe");
     cadre.className="lcdp-document-financier-archive";
     cadre.title=type==="avoir"?"Avoir archivé":"Facture archivée";
@@ -48,7 +58,7 @@
     });
     imprimer.addEventListener("click",()=>{cadre.contentWindow.focus();cadre.contentWindow.print();});
     cadre.srcdoc="<!doctype html>"+doc.documentElement.outerHTML;
-    racine.replaceChildren(actions,cadre);
+    racine.replaceChildren(actions,...(noteCgv?[noteCgv]:[]),cadre);
     document.title=(type==="avoir"?"Avoir":"Facture")+" — La Clé du Parc";
   }
   window.LCDP_DOCUMENT_FINANCIER=Object.freeze({ouvrir});
