@@ -37,7 +37,7 @@
   // La carte est l'objet HTMLBASE commun ; son montage précède les liaisons métier.
   const slot = document.getElementById("dfa-card-slot");
   if (!slot) throw Error("Emplacement de la carte DFA introuvable.");
-  const reponseCarte = await fetch(window.LCDP_urlObjet("/HTMLBASE/04-card-dfa.html?v=20261203-card-dfa-v1"), {
+  const reponseCarte = await fetch(window.LCDP_urlObjet("/HTMLBASE/04-card-dfa.html"), {
     credentials: "omit", cache: "no-cache", signal: AbortSignal.timeout(8000)
   });
   if (!reponseCarte.ok) throw Error("Carte DFA indisponible.");
@@ -194,7 +194,7 @@
     if (contexte.operation) { afficherOperation(contexte.operation); return; }
     const bonjour = el("dfa-bonjour");
     if (contexte.prenom) { bonjour.textContent = "Bonjour "+String(contexte.prenom); bonjour.hidden = false; }
-    await script(window.LCDP_urlObjet("/JSBASE/07-diginum.js?v=20261205-information-compte-v1"));
+    await script(window.LCDP_urlObjet("/JSBASE/07-diginum.js"));
     if (typeof window.LCDP_diginum?.ouvrir !== "function") throw Error("Pavé numérique indisponible.");
     message("");
     form.hidden = false;

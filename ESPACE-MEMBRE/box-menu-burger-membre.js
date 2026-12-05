@@ -468,7 +468,7 @@
     conteneur.className = "lcdp-burger-alerte";
     const focusInitial = document.activeElement;
     try {
-      await window.LCDP_chargerCssDialogueUneFois(construireUrlObjet("/CSSBASE/lcdp-boite-dialogue.css?v=20261201-css-proprietaires-v3"));
+      await window.LCDP_chargerCssDialogueUneFois(construireUrlObjet("/CSSBASE/lcdp-boite-dialogue.css"));
       const fragment = {
         choix: "/HTMLBASE/02-dialogue-question-choix.html",
         information: "/HTMLBASE/02-dialogue-reference-information.html",
@@ -713,7 +713,7 @@
       if (!window.LCDP_chargementGalerieCommune) {
         window.LCDP_chargementGalerieCommune = new Promise((resolve, reject) => {
           const script = document.createElement("script");
-          script.src = construireUrlObjet("/JSBASE/bandeau-image.js?v=20261202-galerie-baseline-v1");
+          script.src = construireUrlObjet("/JSBASE/bandeau-image.js");
           script.onload = () => typeof window.LCDP_BANDEAU_IMAGE?.ouvrirGalerie === "function"
             ? resolve() : reject(new Error("Galerie indisponible."));
           script.onerror = () => { script.remove(); reject(new Error("Galerie indisponible.")); };
@@ -996,7 +996,7 @@
   }
 
   async function confirmerDeconnexionBurger() {
-    await window.LCDP_chargerCssDialogueUneFois(construireUrlObjet("/CSSBASE/lcdp-boite-dialogue.css?v=20261201-css-proprietaires-v3"));
+    await window.LCDP_chargerCssDialogueUneFois(construireUrlObjet("/CSSBASE/lcdp-boite-dialogue.css"));
     const slot = obtenirLightboxSlotBurger();
     slot.replaceChildren();
     try {
@@ -1243,7 +1243,7 @@
   async function ouvrirPremiereDaDepuisBurger(contexte, boutonBurger, navBurger) {
     try {
       if (typeof window.LCDP_ouvrirPremiereDaMembre !== "function") {
-        await chargerScriptMembreUneFois("/ESPACE-MEMBRE/da-membre.js?v=20261205-information-compte-v2", { forcer: true });
+        await chargerScriptMembreUneFois("/ESPACE-MEMBRE/da-membre.js", { forcer: true });
       }
 
       if (typeof window.LCDP_ouvrirPremiereDaMembre !== "function") {

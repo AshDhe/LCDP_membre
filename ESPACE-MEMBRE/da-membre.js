@@ -308,7 +308,7 @@
     const conteneur = document.createElement("div");
     const focusInitial = document.activeElement;
     try {
-      await window.LCDP_chargerCssDialogueUneFois(construireUrlObjet("/CSSBASE/lcdp-boite-dialogue.css?v=20261201-css-proprietaires-v3")).catch(erreur => console.error("CSS dialogue DA :", erreur));
+      await window.LCDP_chargerCssDialogueUneFois(construireUrlObjet("/CSSBASE/lcdp-boite-dialogue.css")).catch(erreur => console.error("CSS dialogue DA :", erreur));
       conteneur.appendChild(await chargerDialogueReferenceDa(type));
       const dialogue = conteneur.querySelector('[data-lcdp-dialogue-reference="' + type + '"]');
       const titre = conteneur.querySelector("[data-lcdp-dialogue-titre]");
@@ -349,7 +349,7 @@
   async function chargerSocleDa() {
     if (!window.LCDP_verrouTunnel) {
       if (!chargementVerrouDa) {
-        chargementVerrouDa = chargerScriptObjetUneFois("/JSBASE/04-verrouillage-sortie.js?v=20261203-v1")
+        chargementVerrouDa = chargerScriptObjetUneFois("/JSBASE/04-verrouillage-sortie.js")
           .catch(erreur => { chargementVerrouDa = null; throw erreur; });
       }
       await chargementVerrouDa;
@@ -371,7 +371,7 @@
   async function chargerDependancesFormulaireDa() {
     await Promise.all([
       chargerFondationsDa(),
-      chargerScriptObjetUneFois("/JSBASE/03-formulaire.js?v=20261126-da-modele")
+      chargerScriptObjetUneFois("/JSBASE/03-formulaire.js")
     ]);
     if (typeof window.LCDP_creerFormulaire !== "function") {
       throw new Error("Composant formulaire introuvable.");
@@ -413,7 +413,7 @@
   async function verifierOuvertureDa() {
     if (!window.LCDP_controleCommande?.verifierOuverture) {
       if (!chargementControleDa) {
-        chargementControleDa = chargerScriptObjetUneFois("/JSBASE/04-controle-statut.js?v=20261203-v2")
+        chargementControleDa = chargerScriptObjetUneFois("/JSBASE/04-controle-statut.js")
           .catch(erreur => { chargementControleDa = null; throw erreur; });
       }
       await chargementControleDa;
