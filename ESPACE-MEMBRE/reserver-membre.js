@@ -1918,6 +1918,7 @@
       ligneCoach.appendChild(etiquette);
     }
     contenuLegende.appendChild(ligneCoach);
+    window.LCDP_rendreZoneRepliable(contenuLegende, titreFiltres, { libelle: "les filtres" });
     enteteFiltres.prepend(legende);
     enteteFiltres.appendChild(ligneParc);
     habillerNavigationPlanning(precedent.parentElement);
@@ -6255,6 +6256,8 @@
     if (filtresInvitesJour) {
       filtresInvitesJour.hidden = false;
     }
+    const contenuFiltreJour = enteteJour.querySelector(".lcdp-planifier-legende-autorisations .lcdp-box-legende__contenu");
+    window.LCDP_rendreZoneRepliable(contenuFiltreJour, titreFiltreJour, { libelle: "les filtres" });
     const badgeJour = enteteJour.querySelector(".lcdp-planifier-parc-en-tete");
     if (badgeJour) {
       badgeJour.textContent = "Parc de " + nomParc;

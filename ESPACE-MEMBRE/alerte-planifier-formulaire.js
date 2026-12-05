@@ -39,6 +39,21 @@
       }
     });
   }
+  let chargementRepli;
+  function chargerRepliGenerique() {
+    if (typeof window.LCDP_rendreZoneRepliable === "function") return Promise.resolve();
+    if (!chargementRepli) {
+      chargementRepli = new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = construireUrlObjet("/JSBASE/03-formulaire.js");
+        script.onload = () => typeof window.LCDP_rendreZoneRepliable === "function"
+          ? resolve() : reject(new Error("Commande de repli indisponible."));
+        script.onerror = () => reject(new Error("Commande de repli indisponible."));
+        document.head.appendChild(script);
+      }).catch(erreur => { chargementRepli = null; throw erreur; });
+    }
+    return chargementRepli;
+  }
   async function monterFormulaireAlertePlanning(options={}) {
     // Même grille de filtre que MES ACCÈS ; composants Diginum et calendrier
     // identiques à ceux utilisés dans PLANIFIER, sans navigateur de dates natif.
@@ -48,7 +63,7 @@
     const source=express?null:(options.alerte||null);
     // Le contrôle du quota et le montage précèdent l’affichage.
     const endpoint=String(CONFIG_PAGE.workerAlertePlanifierUrl||CONFIG_PAGE.WORKER_ALERTE_PLANIFIER_URL||"").replace(/\/+$/,"");
-    const fragment=await chargerFragmentObjet("/HTMLBASE/02-dialogue-bouton.html");
+    const [fragment]=await Promise.all([chargerFragmentObjet("/HTMLBASE/02-dialogue-bouton.html"), chargerRepliGenerique()]);
     const preparation=document.createElement("div");
     preparation.appendChild(fragment);
     const dialogue=preparation.querySelector("[data-lcdp-box-dialogue-bouton]");
@@ -321,6 +336,7 @@
     }
     syncInvites();
     invites.n.append(ligneInvites);
+    window.LCDP_rendreZoneRepliable(invites.n, invites.n.querySelector(".lcdp-alerte-critere__titre"), { libelle: "le filtre invités" });
     formulaire.append(champs);
     const barre=noeud("div","lcdp-alerte-formulaire__actions");
     const effacer=bouton("Effacer",()=>{
