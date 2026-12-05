@@ -2201,8 +2201,8 @@
       const paiement=window.LCDP_PAIEMENT;
       if(!paiement?.lireCommande||!paiement?.preparerBonCommande||!paiement?.reglerCommande)throw Error('Le service de commande est indisponible.');
       const idpanier=p.idpanier;
-      const [[modeleChamp,modeleChoix,modeleCarrousel,modeleAbonnement,,modelePrix,modelePaiement,modeleMembre,modeleMail],initial,identite,tarifs]=await Promise.all([
-        chargerTemplatesBienfaiteur(),paiement.lireCommande(idpanier),lireIdentiteCommande(),lireOffresTarifairesAbonnement(),bridge()?.attendreBandeauCommande?.()
+      const [[modeleChamp,modeleChoix,modeleCarrousel,modeleAbonnement,,modelePrix,modelePaiement,modeleMembre,modeleMail],initial]=await Promise.all([
+        chargerTemplatesBienfaiteur(),paiement.lireCommande(idpanier),bridge()?.attendreBandeauCommande?.()
       ]);
       let {panier,devis}=initial;
       let bon=panier.commandeBon||null;
@@ -2212,8 +2212,9 @@
         if(bon.idpanier!==idpanier||bon.panier?.idpanier!==idpanier||bon.devis?.idpanier!==idpanier||
           !bon.identite||!['comptant','echeances'].includes(bon.echeancier)||!/^LCDP-\d{6}-[A-F0-9]{12}-[1-9]\d*$/.test(bon.numeroCommande||''))
           throw Error('Bon de commande enregistré incohérent.');
-        panier=bon.panier;devis=bon.devis;Object.assign(identite,bon.identite);
+        panier=bon.panier;devis=bon.devis;
       }
+      const [identite,tarifs]=bon?[{...bon.identite},[]]:await Promise.all([lireIdentiteCommande(),lireOffresTarifairesAbonnement()]);
       const offre=bon?{nom:bon.nomabo,code:panier.formule==='12M'?'1A':panier.formule}:identiteAbonnement(panier.formule,tarifs);
       const clesAdresse=['adresse1','adresse2','adresse3'];
       const libellesAdresse=['Numéro et voie','Code postal et ville','Complément (facultatif)'];
