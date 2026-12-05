@@ -372,8 +372,9 @@
   }
 
   function dateConsultablePlanningVisuel(dateIso, droits) {
-    return dateIso >= dateAujourdhuiIso() &&
-      /^\d{4}-\d{2}$/.test(String(droits?.moisMaximum || "")) &&
+    if (dateIso < dateAujourdhuiIso()) return false;
+    if (window.LCDP_ABOREZA?.actif()) return window.LCDP_ABOREZA.datePossible(dateIso);
+    return /^\d{4}-\d{2}$/.test(String(droits?.moisMaximum || "")) &&
       dateIso.slice(0, 7) <= droits.moisMaximum;
   }
 
@@ -2859,14 +2860,14 @@
     actions.className = "lcdp-card-parc-light__actions";
     for (const [action, libelle, picto] of [
       ["ouvrir-fiche-parc", "Informations", "presentation"],
-      ["voir-planning-parc", "Planning mensuel", "planning"]
+      ["voir-planning-parc", "Planning", "planning"]
     ]) {
       const bouton = document.createElement("button");
       bouton.type = "button";
       bouton.className = "lcdp-card-parc-light__action";
       bouton.dataset.action = action;
       bouton.dataset.idparc = idparc;
-      bouton.setAttribute("aria-label", libelle + " du parc " + nom);
+      bouton.setAttribute("aria-label", (action === "voir-planning-parc" ? "Choisir une date" : libelle) + " du parc " + nom);
       bouton.title = libelle;
       if (picto === "presentation") {
         const info = document.createElement("span");
@@ -4844,17 +4845,7 @@
         return;
       }
       if (boutonPlanning.closest(".lcdp-card-parc-light")) {
-        if (choixDatePlanningVisuelEnCours) return;
-        choixDatePlanningVisuelEnCours = true;
-        const masque = afficherMasqueAttenteSvgPlanifier("Chargement du planning mensuel");
-        try {
-          await selectionnerParcPlanningPrincipal(parc, {conserverListe: true});
-        } catch (error) {
-          await afficherAlerte(error.message || "Impossible d’afficher le planning du parc.");
-        } finally {
-          masque.remove();
-          choixDatePlanningVisuelEnCours = false;
-        }
+        await ouvrirDialoguePlanningVisuel(parc);
       } else if(resultatsExpressActifs)await ouvrirJourResultatExpress(parc);
       else if (navigationParcs && !resultatsAlerteActifs && !choixParcDuoActif &&
            !preparationAbonnementPlanifier && !window.LCDP_ABOREZA?.actif() && !modeCoachPlanifierActif) {
@@ -5436,7 +5427,10 @@
       });
       if (!choix) return;
       const selection = await selectionnerParcPlanningPrincipal(parc, {
-        dateVisuelle: choix === "autre" ? dateAujourdhuiIso() : choix,
+        // En garantie d'accès, « Autre date » conserve le mois imposé par le panier.
+        dateVisuelle: choix === "autre"
+          ? (window.LCDP_ABOREZA?.actif() ? undefined : dateAujourdhuiIso())
+          : choix,
         conserverListe: true,
         jourDirect: choix !== "autre"
       });
