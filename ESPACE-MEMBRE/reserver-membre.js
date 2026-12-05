@@ -199,6 +199,7 @@
     reservationsMembre: [],
     templateListeParcs: null,
     templateCardParc: null,
+    templateCardParcLight: null,
     templateListeParcsDiaporama: null,
     templateJourMois: null,
     templateHeureJour: null,
@@ -762,6 +763,7 @@
   const CHEMINS_FRAGMENTS_LISTE_PARCS = [
     "/HTMLBASE/04-liste-card.html",
     "/HTMLBASE/04-card-parc.html",
+    "/HTMLBASE/04-card-parc-light.html",
     "/HTMLBASE/04-liste-card-diaporama.html",
     "/HTMLBASE/04-shift-detail-parc.html",
     "/HTMLBASE/04-card-jour-in-calendrier-mois.html",
@@ -2725,6 +2727,7 @@
     const [
       fragmentListe,
       fragmentCard,
+      fragmentCardLight,
       fragmentListeDiaporama,
       fragmentShiftDetailParc,
       fragmentJour,
@@ -2732,6 +2735,7 @@
     ] = await Promise.all([
       chargerFragmentListeParcs("/HTMLBASE/04-liste-card.html"),
       chargerFragmentListeParcs("/HTMLBASE/04-card-parc.html"),
+      chargerFragmentListeParcs("/HTMLBASE/04-card-parc-light.html"),
       chargerFragmentListeParcs("/HTMLBASE/04-liste-card-diaporama.html"),
       chargerFragmentListeParcs("/HTMLBASE/04-shift-detail-parc.html"),
       chargerFragmentListeParcs("/HTMLBASE/04-card-jour-in-calendrier-mois.html"),
@@ -2749,6 +2753,7 @@
     etatPage.templateListeParcs = listeCard;
 
     etatPage.templateCardParc = fragmentCard.querySelector("[data-lcdp-card-parc]");
+    etatPage.templateCardParcLight = fragmentCardLight.querySelector("[data-lcdp-card-parc-light]");
     etatPage.templateListeParcsDiaporama = fragmentListeDiaporama.querySelector("[data-lcdp-liste-card-diaporama]");
 
     // Styles du diaporama chargés directement par le CSS central.
@@ -2761,6 +2766,8 @@
     if (
       !etatPage.templateListeParcs ||
       !etatPage.templateCardParc ||
+      !etatPage.templateCardParcLight ||
+      typeof window.LCDP_creerCardParcLight !== "function" ||
       !etatPage.templateListeParcsDiaporama ||
       !etatPage.templateShiftDetailParc ||
       !etatPage.templateJourMois ||
@@ -2880,88 +2887,20 @@
     navigation.zoneDiaporama.replaceChildren(liste);
   }
 
-  let compteurInfobulleCardParcLight = 0;
-
-  // Variante sans scène 3D, sans verso, ni badge de statut.
+  // La carte light est un objet autonome ; la carte historique reste distincte.
   function creerCardParcLight(parc) {
-    const media = etatPage.templateCardParc?.querySelector(".lcdp-box-card-parc__media")?.cloneNode(true);
-    if (!media) throw new Error("Image de Card Parc indisponible.");
-    media.querySelector("[data-lcdp-card-parc-badge-prepa]")?.remove();
-    const card = document.createElement("article");
-    card.className = "lcdp-box-card-parc lcdp-card-parc-light";
-    card.appendChild(media);
-    remplirCardParc(card, parc);
-    const idparc = String(parc.idparc || parc.id || "");
-    const nom = String(parc.nom || parc.nomparc || "Parc");
-    const actions = document.createElement("div");
-    actions.className = "lcdp-card-parc-light__actions";
-    // Le pied couvre la largeur de la carte : la bulle reste dans le média rogné.
-    const pied = document.createElement("div");
-    pied.className = "lcdp-card-parc-light__pied lcdp-tooltip";
-    const infobulles = new Map();
-    const afficherInfobulle = boutonActif => {
-      for (const [bouton, bulle] of infobulles) {
-        bulle.hidden = bouton !== boutonActif;
-      }
-    };
-    pied.addEventListener("pointerleave", () => {
-      afficherInfobulle(document.activeElement);
+    const nom = String(parc.nom || parc.nomparc || "Parc").trim() || "Parc";
+    const titre = (nomParcAvecDepartementPlanifier(parc)
+      .replace(/^(?:parc\s+(?:(?:de|du|des)\s+|d[’']\s*)?)+/i, "").trim() || nom).toLocaleUpperCase("fr-FR");
+    return window.LCDP_creerCardParcLight(etatPage.templateCardParcLight, {
+      idparc: parc.idparc || parc.id,
+      nom,
+      titre,
+      photoRecto: construireUrlImageParc(parc),
+      photoDefaut: construireUrlObjet(DOSSIER_IMAGES_PARC_OBJET + "/cardlogo.webp"),
+      pictoPlanning: construireUrlObjet("/IMAG/PICTO/picto-planning.svg"),
+      planningDisponible: !estParcProjet(parc)
     });
-    for (const [action, libelle, picto] of [
-      ["voir-planning-parc", "Planning", "planning"],
-      ["ouvrir-fiche-parc", "Informations", "presentation"]
-    ]) {
-      const bouton = document.createElement("button");
-      bouton.type = "button";
-      bouton.className = "lcdp-card-parc-light__action";
-      bouton.dataset.action = action;
-      bouton.dataset.idparc = idparc;
-      bouton.setAttribute("aria-label", (action === "voir-planning-parc" ? "Choisir une date" : libelle) + " du parc " + nom);
-      let texteInfobulle = libelle;
-      if (picto === "presentation") {
-        const info = document.createElement("span");
-        info.className = "lcdp-card-parc-light__info";
-        info.textContent = "i";
-        info.setAttribute("aria-hidden", "true");
-        bouton.appendChild(info);
-      } else {
-        const image = document.createElement("img");
-        image.src = construireUrlObjet("/IMAG/PICTO/picto-planning.svg");
-        image.alt = "";
-        image.width = 24;
-        image.height = 24;
-        bouton.appendChild(image);
-        if (estParcProjet(parc)) {
-          bouton.setAttribute("aria-disabled", "true");
-          texteInfobulle = "Ouverture de ce parc prochainement.";
-        }
-      }
-      const bulle = document.createElement("span");
-      bulle.className = "lcdp-tooltip__bubble";
-      bulle.id = "lcdp-tooltip-card-parc-light-" + (++compteurInfobulleCardParcLight);
-      bulle.setAttribute("role", "tooltip");
-      bulle.hidden = true;
-      if (texteInfobulle === "Ouverture de ce parc prochainement.") {
-        bulle.append("Ouverture de ce parc", document.createElement("br"), "prochainement.");
-      } else {
-        bulle.textContent = texteInfobulle;
-      }
-      bouton.setAttribute("aria-describedby", bulle.id);
-      infobulles.set(bouton, bulle);
-      bouton.addEventListener("pointerenter", () => afficherInfobulle(bouton));
-      bouton.addEventListener("focus", () => afficherInfobulle(bouton));
-      bouton.addEventListener("blur", () => afficherInfobulle(null));
-      bouton.addEventListener("keydown", event => {
-        if (event.key === "Escape") afficherInfobulle(null);
-      });
-      actions.appendChild(bouton);
-      pied.appendChild(bulle);
-    }
-    const titre = media.querySelector("[data-lcdp-card-parc-nom-image]");
-    if (titre) pied.appendChild(titre);
-    pied.appendChild(actions);
-    media.appendChild(pied);
-    return card;
   }
 
   function creerCardParc(parc) {
