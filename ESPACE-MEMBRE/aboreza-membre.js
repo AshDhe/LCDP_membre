@@ -2246,8 +2246,9 @@
       return {titre:'Votre accès est confirmé',
         message:moisTermine
           ? 'Accès à la commande planifié pour '+nomMois(avant)+'.\nPlanifier '+nomMois(courant.moisActif)+'.'
-          : 'Il reste '+restants+' accès à planifier à la commande pour '+moisLibelle(courant.moisActif)+'.',
-        libelle:moisTermine?'Planifier':'Fermer',valeur:'confirme'};
+          : 'Il reste '+restants+' accès à planifier à la commande\npour '+moisLibelle(courant.moisActif)+'.',
+        classe:'lcdp-aboreza-confirmation-acces-resultat',
+        libelle:'Continuer',valeur:'confirme'};
     }finally{occupe=false;}
   }
   // La confirmation de garantie est une boîte ABO-RÉZA, non un résultat PLANIFIER.
