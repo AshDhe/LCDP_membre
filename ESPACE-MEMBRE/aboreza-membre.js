@@ -120,15 +120,15 @@
       composants = Promise.all([
         lireObjet('/HTMLBASE/04-workflow-commande.html', '[data-lcdp-box-workflow-commande]'),
         lireObjet('/HTMLBASE/02-dialogue-bouton.html', '[data-lcdp-box-dialogue-bouton]'),
-        lireObjet('/HTMLBASE/04-calendrier-an.html', '[data-lcdp-box-calendrier-an]'),
+        lireObjet('/HTMLBASE/04-selecteur-date-panier.html', '[data-lcdp-selecteur-date-panier]'),
         lireObjet('/HTMLBASE/03-champ-formulaire.html', '[data-lcdp-box-champ-formulaire]'),
         lireObjet('/HTMLBASE/04-card-abonnement.html', '[data-lcdp-box-card-abonnement]'),
         lireObjet('/HTMLBASE/04-card-suivi.html', '[data-lcdp-card-suivi]'),
         lireObjet('/HTMLBASE/04-wrapper-panier.html', '[data-lcdp-wrapper-panier]'),
         lireObjet('/HTMLBASE/04-card-abonnement-panier.html', '[data-lcdp-card-abonnement-panier]'),
         lireObjet('/HTMLBASE/04-liste-card.html', '[data-lcdp-box-liste-card]')
-      ]).then(([workflow, dialogue, calendrier, champ, carte, suivi, panier, cardAbonnementPanier, listeCard]) => {
-        composants = { workflow, dialogue, calendrier, champ, carte, suivi, panier, cardAbonnementPanier, listeCard };
+      ]).then(([workflow, dialogue, selecteurDatePanier, champ, carte, suivi, panier, cardAbonnementPanier, listeCard]) => {
+        composants = { workflow, dialogue, selecteurDatePanier, champ, carte, suivi, panier, cardAbonnementPanier, listeCard };
         return composants;
       }).catch(erreur => { composants = null; throw erreur; });
     }
@@ -184,12 +184,17 @@
     if (!contenu) throw Error('Emplacement du workflow commande manquant.');
     contenu.className = 'lcdp-box-workflow-commande__content';
     contenu.inert = false;
-    const objet = modele ? modele.cloneNode(true) : contenu;
+    const panierExistant = type === 'panier' ? contenu.querySelector(':scope > [data-lcdp-wrapper-panier]') : null;
+    const objet = panierExistant || (modele ? modele.cloneNode(true) : contenu);
+    if (panierExistant) {
+      objet.inert = false;
+      objet.querySelector('[data-lcdp-panier-content]').replaceChildren();
+    }
     // Le bon se compose directement dans le contenu du workflow.
     if (modele) {
       objet.removeAttribute('role');
       objet.removeAttribute('aria-modal');
-      contenu.replaceChildren(objet);
+      if (!panierExistant) contenu.replaceChildren(objet);
     } else {
       contenu.replaceChildren();
     }
@@ -224,16 +229,14 @@
       }
       const commande = type === 'recapitulatif';
       const personnalise = commande || Boolean(modelePersonnalise);
-      const modele = commande ? null : modelePersonnalise || (type === 'calendrier' ? composants.calendrier : composants.dialogue);
+      const modele = commande ? null : modelePersonnalise || composants.dialogue;
       const { workflow, objet } = monterWorkflow(modele,
-        personnalise ? type : type === 'calendrier' ? 'calendrier-an' : 'confirmation', titre);
+        personnalise ? type : 'confirmation', titre);
       workflow.classList.add('lcdp-aboreza-workflow-interne');
       workflow.setAttribute('role', 'region');
       workflow.removeAttribute('aria-modal');
-      const titreElement = type === 'panier' ? objet.querySelector('[data-lcdp-panier-title]') : personnalise ? null : objet.querySelector(type === 'calendrier'
-        ? '[data-lcdp-calendrier-an-title]' : '[data-lcdp-dialogue-title]');
-      const fermeture = type === 'panier' ? objet.querySelector('[data-lcdp-panier-close]') : personnalise ? null : objet.querySelector(type === 'calendrier'
-        ? '[data-lcdp-calendrier-an-close]' : '[data-lcdp-dialogue-close]');
+      const titreElement = type === 'panier' ? objet.querySelector('[data-lcdp-panier-title]') : personnalise ? null : objet.querySelector('[data-lcdp-dialogue-title]');
+      const fermeture = type === 'panier' ? objet.querySelector('[data-lcdp-panier-close]') : personnalise ? null : objet.querySelector('[data-lcdp-dialogue-close]');
       if ((!personnalise || type === 'panier') && (!titreElement || !fermeture)) {
         reject(new Error('La commande est momentanément indisponible.'));
         return;
@@ -253,12 +256,14 @@
           afficherAttenteFormules('Vérification de votre commande…');
         }
         workflow.removeEventListener('keydown', esc);
+        fermeture?.removeEventListener('click', fermer);
         // Une étape terminée ne réaffiche pas la page de départ.
         objet.inert = true;
         resolve(valeur);
       };
       const esc = neutraliserEchap;
-      fermeture?.addEventListener('click', () => finir(null));
+      const fermer = () => finir(type === 'panier' ? 'fermer-panier' : null);
+      fermeture?.addEventListener('click', fermer);
       workflow.addEventListener('keydown', esc);
       try {
         installer(objet, finir, workflow);
@@ -280,6 +285,7 @@
         if(typeof surMontage==='function')surMontage(workflow);
       } catch (erreur) {
         workflow.removeEventListener('keydown', esc);
+        fermeture?.removeEventListener('click', fermer);
         if(vueEtapes) fermerVueEtapes();
         else {
           slot.replaceChildren();
@@ -646,30 +652,25 @@
   async function choisirDateDemarrage(offre, identite, datePreselectionnee = null) {
     const {code, nom, duree} = identite;
     const titre = 'Démarrage de votre abonnement';
-    return modalComposant('calendrier', titre, (objet, finir) => {
-      const workflow = objet.closest('[data-lcdp-box-workflow-commande]');
-      workflow?.classList.add('lcdp-aboreza-demarrage');
-      const carte = objet.querySelector('.lcdp-box-calendrier-an__card');
-      const entete = objet.querySelector('.lcdp-box-calendrier-an__header');
-      const meta = objet.querySelector('[data-lcdp-calendrier-an-meta]');
-      const annees = objet.querySelector('[data-lcdp-calendrier-an-years]');
-      const message = objet.querySelector('[data-lcdp-calendrier-an-message]');
-      const precedent = objet.querySelector('[data-lcdp-calendrier-an-back]');
-      const suivant = objet.querySelector('[data-lcdp-calendrier-an-next]');
-      if (!carte || !entete || !meta || !annees || !message || !precedent || !suivant) {
-        throw Error('Le choix de la date de début est momentanément indisponible.');
-      }
-
-      objet.classList.add('lcdp-aboreza-date-demarrage');
-      const titrePage = objet.querySelector('[data-lcdp-calendrier-an-title]');
-      titrePage.replaceChildren('Démarrage de votre', elem('br'), 'abonnement');
-      meta.classList.add('lcdp-aboreza-date-demarrage__identite');
-      meta.replaceChildren(
-        elem('span', 'lcdp-aboreza-date-demarrage__nom', 'Abonnement ' + nom + ' (' + code + ')'),
-        elem('span', 'lcdp-aboreza-date-demarrage__duree', duree)
+    return modalComposant('panier', titre, (objet, finir) => {
+      const contenu = objet.querySelector('[data-lcdp-panier-content]');
+      const selecteur = composants.selecteurDatePanier.cloneNode(true);
+      const annees = selecteur.querySelector('[data-lcdp-selecteur-date-choix]');
+      const message = selecteur.querySelector('[data-lcdp-selecteur-date-message]');
+      const recap = selecteur.querySelector('[data-lcdp-selecteur-date-recap]');
+      const recapTexte = selecteur.querySelector('[data-lcdp-selecteur-date-periode]');
+      if (!contenu || !annees || !message || !recap || !recapTexte) throw Error('Sélecteur de date indisponible.');
+      const identite = elem('div', 'lcdp-wrapper-panier__identite');
+      identite.append(
+        elem('strong', 'lcdp-aboreza-catalogue__nom', 'Abonnement ' + nom + ' (' + code + ')'),
+        elem('p', 'lcdp-text-muted', duree)
       );
-      precedent.textContent = 'Retour';
-      suivant.textContent = 'Confirmer';
+      const actions = elem('div', 'lcdp-dialogue-ref__actions lcdp-dialogue-ref__actions--choix');
+      const precedent = elem('button', 'lcdp-dialogue-ref__bouton lcdp-dialogue-ref__bouton--secondaire lcdp-button--compact lcdp-button--neutre', 'Retour');
+      const suivant = elem('button', 'lcdp-dialogue-ref__bouton lcdp-dialogue-ref__bouton--principal lcdp-button--compact lcdp-button--foret', 'Confirmer');
+      precedent.type = suivant.type = 'button';
+      actions.append(precedent, suivant);
+      contenu.append(identite, selecteur, actions);
       precedent.addEventListener('click', () => finir(null));
       let lireDate = () => null;
       let validerDate = async () => true;
@@ -689,8 +690,7 @@
         entree.type = 'date'; entree.min = offre.dateMin; entree.max = offre.dateMax;
         entree.value = datePreselectionnee && datePreselectionnee >= offre.dateMin && datePreselectionnee <= offre.dateMax ? datePreselectionnee : offre.dateMin;
         entree.required = true;
-        const champ = champDialogueCentre('Date de démarrage choisie', entree);
-        champ.classList.add('lcdp-aboreza-date-demarrage__champ');
+        const champ = champGenerique('Date de démarrage choisie', entree);
         annees.append(champ);
         lireDate = () => entree.value;
         validerDate = async () => {
@@ -713,12 +713,6 @@
       }
       let selection = dates.includes(datePreselectionnee) ? datePreselectionnee : null;
       const boutons = [];
-      const recap = elem('div', 'lcdp-aboreza-demarrage__recap');
-      recap.setAttribute('aria-live', 'polite');
-      const recapTitre = elem('strong', 'lcdp-aboreza-demarrage__recap-titre', 'Durée de l’abonnement');
-      const recapTexte = elem('p', 'lcdp-aboreza-demarrage__recap-texte');
-      recap.append(recapTitre, recapTexte);
-
       const moisDuree = { '1M': 1, '3M': 3, '5M': 5, '10M': 10, '11M': 11, '12M': 12 }[offre.formule];
       function actualiserRecap() {
         if (!selection || !moisDuree || !/^\d{4}-\d{2}-\d{2}$/.test(selection)) {
@@ -737,7 +731,7 @@
 
       for (const [annee, debuts] of parAnnee) {
         const bloc = elem('section', 'lcdp-aboreza-demarrage__annee');
-        const titreAnnee = elem('h3', 'lcdp-box-calendrier-an__year-title', annee);
+        const titreAnnee = elem('h3', 'lcdp-text-strong-left', annee);
         bloc.append(titreAnnee);
         const grille = elem('div', 'lcdp-box-calendrier-an__months');
         for (const date of debuts) {
@@ -761,7 +755,6 @@
         bloc.append(grille);
         annees.append(bloc);
       }
-      annees.after(recap);
       actualiserRecap();
       suivant.disabled = !selection;
       if (!dates.length) {
@@ -770,7 +763,7 @@
         suivant.disabled = true;
       }
       lireDate = () => selection;
-    });
+    }, composants.panier);
   }
   async function presenterCompatibilite(verification) {
     const { compatible, inclusions = [], dateDebut, dateFin, message } = verification;
@@ -2093,7 +2086,7 @@
       const etapes=[
         {actionPrincipale:'suivant',ouvrir:async()=>{
           const formule=await choisirFormuleCatalogue(offres,formuleChoisie||formuleSouhaitee,identites);
-          if(!formule)return null;
+          if(!formule || formule==='fermer-panier')return null;
           formuleChoisie=formule;
           if (!await verifierHorairesNouvelleCommande()) return 'horaires_fermes';
           return 'suivant';
@@ -2102,6 +2095,7 @@
           const offre=offres.find(o=>o.formule===formuleChoisie && o.disponible!==false);
           if(!offre)return 'retour';
           const dateDebut=await choisirDateDemarrage(offre,identites.get(offre.formule),datesChoisies.get(offre.formule));
+          if(dateDebut==='fermer-panier')return null;
           if(!dateDebut)return 'retour';
           datesChoisies.set(offre.formule,dateDebut);
           inclureExistants=false;
