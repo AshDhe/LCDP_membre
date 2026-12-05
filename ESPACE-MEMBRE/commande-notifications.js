@@ -10,7 +10,7 @@
     return codesInformation.has(data.code)||messagesInformation.has(String(data.message||'').trim())?'information':'erreur';
   }
   // Les noms des moteurs restent internes, même dans les réponses des services.
-  const nomMoteur=/\b(?:abo[\s_‐‑–—-]*r[eé][sz]a|r[eé][sz]a[\s_‐‑–—-]*abo)\b/iu;
+  const nomMoteur=/\b(?:abo[\s_‐‑–—-]*r[eé][sz]a|r[eé][sz]a[\s_‐‑–—-]*abo|r[eé][sz]abo)\b/iu;
   const messagePanier='Un panier est déjà en cours sur votre compte.\nReprenez-le ou annulez-le.';
   function textePublic(message,code){
     const texte=String(message??'');
