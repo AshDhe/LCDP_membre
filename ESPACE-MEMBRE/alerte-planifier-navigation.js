@@ -9,7 +9,11 @@
     if(!endpoint)throw new Error("Service RECHERCHE ENREGISTRÉE non configuré.");
     const rep=await fetch(endpoint+route,{method,credentials:"include",cache:"no-store",headers:{"Accept":"application/json",...(payload?{"Content-Type":"application/json"}:{})},...(payload?{body:JSON.stringify(payload)}:{})});
     const data=await rep.json().catch(()=>null);
-    if(!rep.ok||data?.ok!==true)throw new Error(data?.message||"Service d'alerte indisponible.");
+    if(!rep.ok||data?.ok!==true){
+      const message=data?.message||"Service de recherche indisponible.";
+      const profil=data&&(rep.status===429||rep.status===409&&["Réactivez cette alerte avant de la relancer.","Quota d'alertes atteint pour ce membre."].includes(message)||rep.status===400&&/^(Sélectionnez |Deux périodes maximum|Période de dates invalide|Une période ne peut pas commencer|Les périodes doivent)/.test(message))?"information":"erreur";
+      throw Object.assign(new Error(message),{profil});
+    }
     return data;
   }
   async function choix(options,message){
@@ -70,8 +74,7 @@
     const quota = data.quotaLancements;
     const quotaJournalierAtteint = quota && Number(quota.restants) === 0;
     if(quotaJournalierAtteint){
-      await choix([{label:"Annuler",value:null}],
-        "Vous ne pouvez plus lancer de recherche enregistrée aujourd'hui. Modifiez vos critères depuis MON COMPTE, si besoin.");
+      throw Object.assign(new Error("Vous ne pouvez plus lancer de recherche enregistrée aujourd’hui. Modifiez vos critères depuis MON COMPTE, si besoin."),{profil:"information"});
       return;
     }
     const options=alertes.map(a=>({label:"Lancer : "+a.titre,value:a.idalerte,primary:true}));

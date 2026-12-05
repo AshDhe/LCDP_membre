@@ -3995,7 +3995,9 @@
             personnesSansEmail:[]
           }, declencheur);
         } catch (erreur) {
-          afficherMessage(erreur?.message || "Enregistrement impossible. La saisie est conservée.",true);
+          afficherMessage("");
+          await (erreur?.profil==="information"?afficherInformationInvitation:afficherErreurInvitation)(erreur?.message || "Enregistrement impossible. La saisie est conservée.");
+          return;
         } finally {
           enregistrementEnCours = false;
           if (!resolu) {
@@ -4018,7 +4020,7 @@
         if (valeur && !annulations.size) {
           const confirmee = await verifierInvitationActiveReservation(idReservation, valeur);
           if (!confirmee) {
-            afficherMessage("L’envoi de l’invitation n’a pas pu être confirmé. Votre saisie est conservée.", true);
+            await afficherErreurInvitation("L’envoi de l’invitation n’a pas pu être confirmé. Votre saisie est conservée.");
             return;
           }
           await chargerStatutsInvitationsPlanning();
@@ -4110,8 +4112,7 @@
     }
 
     if (!reponse.ok || !data || !reponseApiOk(data)) {
-      await afficherAlerteInvitationReservation(messageErreurApi(data, "Impossible de mettre à jour la liste des invités."), declencheur,{profil:profilRefusInvitation(reponse,data)});
-      return null;
+      throw erreurInvitationApi(reponse,data,messageErreurApi(data, "Impossible de mettre à jour la liste des invités."));
     }
 
     return data;
@@ -4377,11 +4378,11 @@
       }
     }
 
-    function ajouterChamp(valeur = "") {
+    async function ajouterChamp(valeur = "") {
       if (traitementEnCours) return;
 
       if (liste.querySelectorAll("input[type='email']").length >= limiteEmails) {
-        afficherMessageEmails("Votre droit d'invitation est limité à " + String(limiteEmails) + " e-mail" + (limiteEmails > 1 ? "s" : "") + ".", true);
+        await afficherInformationInvitation("Vous pouvez inviter jusqu’à " + String(limiteEmails) + " personne" + (limiteEmails > 1 ? "s" : "") + " pour cet accès.");
         return;
       }
 

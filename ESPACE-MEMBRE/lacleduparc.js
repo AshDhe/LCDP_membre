@@ -663,6 +663,7 @@
       function fermer(valeur) {
         if (resolu) return;
         resolu = true;
+        document.removeEventListener("keydown",clavierSaisie);
         slot.innerHTML = "";
         resolve(valeur);
       }
@@ -689,13 +690,10 @@
         if (event.target === dialogue) fermer(null);
       });
 
-      document.addEventListener(
-        "keydown",
-        (event) => {
-          if (event.key === "Escape"&&!notificationEnCours) fermer(null);
-        },
-        { once: true }
-      );
+      const clavierSaisie=event=>{
+        if(event.key==="Escape"&&!notificationEnCours){event.preventDefault();fermer(null);}
+      };
+      document.addEventListener("keydown",clavierSaisie);
 
       window.setTimeout(() => {
         const premierChamp=casesCode[0] || input;
@@ -723,6 +721,7 @@
         vider();
         throw new Error("Structure INFORMATION incomplète.");
       }
+      if(options.superposition)dialogue.classList.add("lcdp-boite-dialogue--superposee");
       titre.textContent = options.titre || "Information";
       texte.textContent = normaliserPonctuation(message);
       bouton.textContent = options.boutonOkLabel || "OK";

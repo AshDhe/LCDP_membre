@@ -87,6 +87,8 @@
   let detailVisible = false;
   let dernierEtat = null;
   let rafraichirControle = null;
+  let notifierErreur=null,profilErreur=null;
+  let dernierProfilControle='erreur';
   let controleAvantIntro = false;
   let workflowAvantIntro = false;
   let repriseEnCours = false;
@@ -150,6 +152,8 @@
         dernierEtat?.reservation?.parkName || "Chargement des informations du parc…");
       messageErreurControle.hidden = !derniereErreurControle;
       messageErreurControle.textContent = derniereErreurControle;
+      messageErreurControle.classList.toggle('lcdp-ma-cle-pilote__erreur',dernierProfilControle==='erreur');
+      messageErreurControle.setAttribute('role',dernierProfilControle==='information'?'status':'alert');
       suiteAcces.disabled = false;
       // Lecture asynchrone, sans retarder la navigation de l'étape 2.
       void chargerGuideAcces().catch(() => {});
@@ -285,10 +289,9 @@
       indiquerEtape(etapeDepuisEtat(dernierEtat) || 3);
       zoneDefilante.scrollTop = 0;
     } catch (error) {
-      messageErreurControle.textContent = error?.message || "Le contrôle d'accès est momentanément indisponible.";
-      messageErreurControle.hidden = false;
+      signalerErreurControle(error);
       console.error("MA CLÉ : reprise du contrôle impossible :", error);
-      rendre();
+      if(notifierErreur)await notifierErreur(error,"Le contrôle d'accès est momentanément indisponible.").catch(console.warn);
     } finally {
       repriseEnCours = false;
       suiteAcces.disabled = false;
@@ -331,6 +334,7 @@
     obtenirGuideAcces = options?.obtenirGuideAcces || null;
     controleAccesDisponible = Boolean(options?.controlePret);
     rafraichirControle = options?.rafraichirControle || null;
+    notifierErreur=options?.notifierErreur||null;profilErreur=options?.profilErreur||null;
     // Ne jamais réinitialiser une présence déjà commencée ou un checkout.
     if (etat?.screen === "active" || etat?.screen === "presence" ||
         etat?.screen === "expired" || etat?.screen === "key_closed" ||
@@ -372,8 +376,11 @@
 
   function signalerErreurControle(error) {
     derniereErreurControle = String(error?.message || "Le contrôle d'accès est momentanément indisponible.");
+    dernierProfilControle=profilErreur?.(error)||"erreur";
     if (!actif || etape !== 2) return;
     messageErreurControle.textContent = derniereErreurControle;
+    messageErreurControle.classList.toggle('lcdp-ma-cle-pilote__erreur',dernierProfilControle==='erreur');
+    messageErreurControle.setAttribute('role',dernierProfilControle==='information'?'status':'alert');
     messageErreurControle.hidden = false;
     rendre();
   }

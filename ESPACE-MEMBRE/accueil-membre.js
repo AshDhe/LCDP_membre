@@ -594,7 +594,7 @@
         try {
           await window.LCDP_ouvrirFormulaireAlertePlanifier({express:true});
         } catch(err) {
-          await afficherAlerte(err.message||"Recherche express indisponible.");
+          await afficherAlerte(err.message||"Recherche express indisponible.",{profil:err?.profil||"erreur"});
         }
         return "dialogue";
       }
@@ -604,7 +604,7 @@
             permanent,creer:()=>ouvrirFormulaireAlertePlanning()
           });
         } catch(err) {
-          await afficherAlerte(err.message||"Recherche enregistrée indisponible.");
+          await afficherAlerte(err.message||"Recherche enregistrée indisponible.",{profil:err?.profil||"erreur"});
         }
         return "dialogue";
       }
