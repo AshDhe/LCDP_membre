@@ -4921,9 +4921,9 @@
       clicJourPlanifierEnCours = true;
       const masquerAttente = afficherAttenteClicJourPlanifier();
       try {
-        // Sans parc, la demande DUO ACTIF ouvre le sélecteur existant.
+        // Sans parc, ouvrir le sélecteur avant toute décision de commande.
         if (!etatPage.calendrierMoisActif?.parc) {
-           const choix = await ouvrirDialogueBoutonsSuperpose({
+          const choix = await ouvrirDialogueBoutonsSuperpose({
             titre: "Choisir un parc",
             texte: "Vous n'avez pas de parc sélectionné.",
             boutons: [{label: "Choisir un parc", valeur: "choisir", style: "lcdp-button-primary"}],
