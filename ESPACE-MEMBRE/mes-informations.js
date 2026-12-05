@@ -5077,8 +5077,7 @@ function afficherResumePointsPassion(compte) {
       };
       fermerParcours = fermer;
       bouton.addEventListener("click", fermer, { once: true });
-      titreElement.tabIndex = -1;
-      titreElement.focus({preventScroll:true});
+      bouton.focus({preventScroll:true});
     });
   }
 
