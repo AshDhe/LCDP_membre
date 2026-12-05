@@ -2120,6 +2120,11 @@
     piedMois.className = "lcdp-planifier-pied-mois";
     piedMois.append(ligneIdentite, ligneParc);
     grille.parentNode.append(legendePlanning, piedMois);
+    // L'attente reste dans le cadre des jours, indépendant du rendu des cases.
+    const cadreGrille = document.createElement("div");
+    cadreGrille.className = "lcdp-planifier-cadre-grille-mois";
+    grille.before(cadreGrille);
+    cadreGrille.appendChild(grille);
 
     meta.textContent = "";
     meta.hidden = true;
@@ -2152,10 +2157,8 @@
     };
 
     function commencerAttenteCalendrierMois() {
-      const carte = calendrier.querySelector(".lcdp-box-calendrier-mois__card");
-      if (!carte) return () => {};
       chargementsCalendrierEnCours += 1;
-      let masque = carte.querySelector("[data-lcdp-planifier-attente-mois]");
+      let masque = cadreGrille.querySelector("[data-lcdp-planifier-attente-mois]");
       if (!masque) {
         masque = document.createElement("div");
         masque.className = "lcdp-planifier-attente-mois";
@@ -2164,9 +2167,10 @@
         masque.setAttribute("role", "status");
         masque.setAttribute("aria-label", "Chargement du calendrier mensuel");
         masque.appendChild(creerSpinnerPlanifier("Chargement du calendrier mensuel…"));
-        carte.appendChild(masque);
+        cadreGrille.appendChild(masque);
       }
-      calendrier.setAttribute("aria-busy", "true");
+      grille.inert = true;
+      grille.setAttribute("aria-busy", "true");
       let termine = false;
       return () => {
         if (termine) return;
@@ -2174,13 +2178,14 @@
         chargementsCalendrierEnCours = Math.max(0, chargementsCalendrierEnCours - 1);
         if (chargementsCalendrierEnCours !== 0) return;
         // Une attente très brève serait imperceptible : 300 ms maximum de maintien minimal.
-        const affichage = carte.querySelector("[data-lcdp-planifier-attente-mois]");
+        const affichage = cadreGrille.querySelector("[data-lcdp-planifier-attente-mois]");
         const debut = Number(affichage?.dataset.lcdpAttenteDebut || performance.now());
         const restant = Math.max(0, 300 - (performance.now() - debut));
         window.setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(() => {
           if (chargementsCalendrierEnCours !== 0) return;
-          carte.querySelector("[data-lcdp-planifier-attente-mois]")?.remove();
-          calendrier.removeAttribute("aria-busy");
+          cadreGrille.querySelector("[data-lcdp-planifier-attente-mois]")?.remove();
+          grille.inert = false;
+          grille.removeAttribute("aria-busy");
         })), restant);
       };
     }
@@ -2446,32 +2451,45 @@
       suivant.disabled = modeGuide;
       if (modeCoachPlanifierActif) void igChargerMois();
     }
-    precedent.addEventListener("click", () => {
-      if (window.LCDP_ABOREZA?.actif()) return;
-      if (etat.annee * 12 + etat.mois <= borne) return;
-      changerMois(etat, -1);
-      enregistrerContextePlanning();
-      // Ne jamais réutiliser le planning du mois précédent sur le nouveau mois.
-      planningCourant = [];
-      afficher();
-      if (parcSelectionne) actualiserMoisParc().catch(console.error);
-    });
-    suivant.addEventListener("click", () => {
-      if (window.LCDP_ABOREZA?.actif()) return;
+    async function naviguerMoisMensuel(delta) {
+      if (window.LCDP_ABOREZA?.actif() || grille.inert) return;
       const prochain = { ...etat };
-      changerMois(prochain, 1);
+      changerMois(prochain, delta);
+      if (prochain.annee * 12 + prochain.mois < borne) return;
       const cle = String(prochain.annee) + "-" + String(prochain.mois).padStart(2, "0");
-      if (droitsParc && cle > droitsParc.moisMaximum) {
-        afficherLimiteConsultationPlanning(droitsParc, cle).catch(console.error);
+      if (delta > 0 && droitsParc && cle > droitsParc.moisMaximum) {
+        await afficherLimiteConsultationPlanning(droitsParc, cle);
         return;
       }
-      changerMois(etat, 1);
-      enregistrerContextePlanning();
-      // Ne jamais réutiliser le planning du mois précédent sur le nouveau mois.
-      planningCourant = [];
-      afficher();
-      if (parcSelectionne) actualiserMoisParc().catch(console.error);
-    });
+      if (!parcSelectionne) {
+        Object.assign(etat, prochain);
+        planningCourant = [];
+        afficher();
+        enregistrerContextePlanning();
+        return;
+      }
+      // Garder le mois précédent intact pendant la lecture du mois demandé.
+      const generation = ++generationPlanning;
+      const demande = { parc: parcSelectionne, ...prochain };
+      const terminerAttente = commencerAttenteCalendrierMois();
+      try {
+        const donnees = await chargerPlanningParcMoisLecture(demande);
+        if (generation !== generationPlanning) return;
+        Object.assign(etat, prochain);
+        planningCourant = donnees;
+        etatPage.calendrierMoisActif = { ...demande, modePlanning: "lecture", planning: donnees };
+        afficher();
+        enregistrerContextePlanning();
+      } catch (error) {
+        if (generation !== generationPlanning) return;
+        message.textContent = error.message || "Impossible de charger le planning du parc.";
+        message.hidden = false;
+      } finally {
+        terminerAttente();
+      }
+    }
+    precedent.addEventListener("click", () => naviguerMoisMensuel(-1).catch(console.error));
+    suivant.addEventListener("click", () => naviguerMoisMensuel(1).catch(console.error));
     fermer.addEventListener("click", () => {
       fermer.blur();
       if (navigationParcs?.light && retourListePlanningVisuel && restaurerListePlanningVisuel()) return;
