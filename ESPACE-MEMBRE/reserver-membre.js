@@ -5253,11 +5253,28 @@
         };
       });
       boutons.push({ label: "Autre date", valeur: "autre", style: "lcdp-button-secondary" });
+      const [fragmentListe, fragmentJour] = await Promise.all([
+        chargerFragmentListeParcs("/HTMLBASE/04-liste-card.html"),
+        chargerFragmentObjet("/HTMLBASE/04-card-jour.html")
+      ]);
+      const listeCard = fragmentListe.querySelector("[data-lcdp-box-liste-card]");
+      const zoneListe = listeCard?.querySelector("[data-lcdp-liste-card-list]");
+      const modeleJour = fragmentJour.querySelector("[data-lcdp-card-jour]");
+      if (!listeCard || !zoneListe || !modeleJour) throw new Error("Objets Liste Card / Card Jour indisponibles.");
+      listeCard.querySelector(".lcdp-box-liste-card__header")?.remove();
+      listeCard.querySelector("[data-lcdp-liste-card-tools]")?.remove();
+      listeCard.querySelector("[data-lcdp-liste-card-message]")?.remove();
+      for (const bouton of boutons) {
+        bouton.modele = modeleJour;
+        if (bouton.valeur === "autre") bouton.variante = "lcdp-card-jour--autre";
+      }
       const choix = await ouvrirDialogueBoutonsSuperpose({
         titre: "Planning",
         texte: nomParcAvecDepartementPlanifier(parc),
         boutons,
         preparer: ({ fermer, actions, dialogue }) => {
+          zoneListe.append(...actions.children);
+          actions.appendChild(listeCard);
           dialogue.setAttribute("aria-label", "Planning du parc");
           dialogue.addEventListener("keydown", event => {
             if (event.key === "Escape") {
@@ -6157,6 +6174,10 @@
     }
 
     const modeAboReza = window.LCDP_ABOREZA?.actif() === true;
+    // La grille horaire est une Liste Card ; son ancien hook reste disponible
+    // pour les contrôleurs métier, sans créer un autre objet de planning.
+    grille.classList.add("lcdp-box-liste-card__list");
+    grille.setAttribute("data-lcdp-liste-card-list", "");
     const nomParc = nomParcAvecDepartementPlanifier(contexte.parc);
     // Réutiliser la structure exacte de l'en-tête mensuel et ses filtres.
     const enteteMois = document.querySelector(
@@ -7359,10 +7380,17 @@
       }
 
       (options.boutons || []).forEach((configuration) => {
-        const bouton = document.createElement("button");
+        const bouton = configuration.modele?.cloneNode(true) || document.createElement("button");
         bouton.type = "button";
-        bouton.className = "lcdp-button " + (configuration.style || "lcdp-button-primary");
-        bouton.textContent = configuration.label || "Valider";
+        if (configuration.modele) {
+          if (configuration.variante) bouton.classList.add(configuration.variante);
+          const libelle = bouton.querySelector("[data-lcdp-card-jour-label]") || bouton;
+          libelle.textContent = configuration.label || "Valider";
+          bouton.dataset.date = configuration.valeur === "autre" ? "" : configuration.valeur;
+        } else {
+          bouton.className = "lcdp-button " + (configuration.style || "lcdp-button-primary");
+          bouton.textContent = configuration.label || "Valider";
+        }
         if (configuration.carteMembre) {
           const carte = document.createElement("span");
           carte.className = "lcdp-box-card-membre lcdp-box-card-membre--choix";
