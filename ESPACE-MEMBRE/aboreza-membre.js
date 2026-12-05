@@ -1170,7 +1170,7 @@
     const code = formule === '12M' ? '1A' : formule;
     const tarif = tarifs.find(o => o.groupeabo === code);
     if (!tarif) throw Error('Le nom de cet abonnement est indisponible.');
-    const nom = nomCommercialAbonnement(tarif.nomabo, formule, code);
+    const nom = nomCommercialAbonnement(tarif.nomabo, formule, code).toLocaleUpperCase('fr-FR');
     const duree = nomFormule(formule);
     return {code, nom, duree, libelle: nom + ' (' + code + ') · ' + duree};
   }
