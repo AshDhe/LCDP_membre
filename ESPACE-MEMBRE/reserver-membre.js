@@ -261,8 +261,8 @@
     preparerPlanning: assurerPlanningGeneral,
     preparerRetourPlanning: () => Promise.all([assurerPlanningGeneral(), promesseBandeauCommande, promesseFooterCommande]),
     attendreBandeauCommande: () => promesseBandeauCommande,
-    allerMois: cle => etatPage.allerMoisAboReza?.(cle),
-    actualiser: () => etatPage.actualiserPlanningPrincipal?.(),
+    allerMois: (cle, options) => etatPage.allerMoisAboReza?.(cle, options),
+    actualiser: options => etatPage.actualiserPlanningPrincipal?.(options),
     fermerJour: () => fermerVueChoixPlagePlanifier(),
     hoteBandeau: () => etatPage.hoteBandeauAboReza,
     afficherTousLesFiltres: () => {
@@ -2080,11 +2080,11 @@
       }
     };
 
-    async function actualiserMoisParc() {
+    async function actualiserMoisParc({attente=true}={}) {
       if (!parcSelectionne) return;
       const generation = ++generationPlanning;
       const demande = { parc: parcSelectionne, annee: etat.annee, mois: etat.mois };
-      const terminerAttente = commencerAttenteCalendrierMois();
+      const terminerAttente = attente ? commencerAttenteCalendrierMois() : () => {};
       try {
         const donnees = await chargerPlanningParcMoisLecture(demande);
         if (generation !== generationPlanning) return;
@@ -2105,7 +2105,7 @@
     // Actualisation après un accès confirmé : même mois, même parc et mêmes filtres.
     etatPage.actualiserPlanningPrincipal = actualiserMoisParc;
     // ABO-RÉZA réutilise la grille permanente, mais pilote seul son mois courant.
-    etatPage.allerMoisAboReza = async (cle) => {
+    etatPage.allerMoisAboReza = async (cle, {attente=true}={}) => {
       if (!/^\d{4}-\d{2}$/.test(String(cle || ""))) throw new Error("Choisissez un mois valide.");
       const avant = { annee: etat.annee, mois: etat.mois, planning: planningCourant };
       etat.annee = Number(cle.slice(0,4));
@@ -2120,7 +2120,7 @@
       // Le précédent planning reste visible avec son indicateur de chargement.
       const generation = ++generationPlanning;
       const demande = { parc: parcSelectionne, annee: etat.annee, mois: etat.mois };
-      const terminerAttente = commencerAttenteCalendrierMois();
+      const terminerAttente = attente ? commencerAttenteCalendrierMois() : () => {};
       try {
         // Même lecture que « Changer de parc », mais en ignorant une éventuelle
         // réponse mise en cache avant la dernière réservation ABO-RÉZA.
@@ -4420,10 +4420,10 @@
       });
   }
 
-  async function informerParcProjet() {
+  async function informerParcProjet(onAffiche) {
     await afficherDialogueInformationPlanifier({
       titre: "Information",
-      message: "Ce parc n'est pas encore accessible."
+      message: "Ce parc n'est pas encore accessible.", onAffiche
     });
   }
 
@@ -4791,13 +4791,13 @@
     await afficherDialogueAbonnementPlanning("mois", droits, {moisCible});
   }
 
-  async function autoriserReservationParc(parc) {
+  async function autoriserReservationParc(parc, _api, onAffiche) {
     if (estParcProjet(parc)) {
-      await informerParcProjet();
+      await informerParcProjet(onAffiche);
       return false;
     }
     if (!parc) {
-      await afficherAlerteDetailParcOuPage("Parc introuvable.");
+      await afficherAlerteDetailParcOuPage("Parc introuvable.", {onAffiche});
       return false;
     }
     etatMembre = await chargerEtatMembre();
@@ -4805,7 +4805,7 @@
       const message = etatMembre.statuda === "encours"
         ? "Votre demande de DA est en cours. Un DA valide est nécessaire pour planifier."
         : "Un DA valide est nécessaire pour planifier.";
-      await afficherDialogueInformationPlanifier({titre:"Information",message}); return false;
+      await afficherDialogueInformationPlanifier({titre:"Information",message,onAffiche}); return false;
     }
     return true;
   }
@@ -5145,15 +5145,15 @@
 
 
 
-  async function afficherAlerteDetailParcOuPage(message) {
+  async function afficherAlerteDetailParcOuPage(message, options = {}) {
     const detail = obtenirShiftDetailParcActif();
 
     if (detail) {
-      await afficherAlerteSuperposee(message);
+      await afficherAlerteSuperposee(message, "orange", options);
       return;
     }
 
-    await afficherAlerte(message);
+    await afficherErreurPlanifier(message, options);
   }
 
   function construireUrlImageParcFichier(
@@ -6419,6 +6419,22 @@
     return nomParcAvecDepartementPlanifier({nom, dptmt: departement});
   }
 
+  function commencerAttenteHoraire(card) {
+    const busy = card.getAttribute("aria-busy"), label = card.getAttribute("aria-label");
+    card.setAttribute("data-lcdp-attente-locale", "");
+    card.setAttribute("aria-busy", "true");
+    card.setAttribute("aria-label", "Vérification de cet horaire");
+    let termine = false;
+    return () => {
+      if (termine) return;
+      termine = true;
+      card.removeAttribute("data-lcdp-attente-locale");
+      for (const [nom,valeur] of [["aria-busy",busy],["aria-label",label]]) {
+        if (valeur === null) card.removeAttribute(nom);
+        else card.setAttribute(nom,valeur);
+      }
+    };
+  }
   function creerCardHeure(contexte, heure, plage, reservationPlage) {
     const card = etatPage.templateHeureJour.cloneNode(true);
     const label = card.querySelector("[data-lcdp-card-heure-jour-label]");
@@ -6479,7 +6495,8 @@
     card.appendChild(detail);
     card.setAttribute("aria-label", "Plage " + periode + " : " + sousLibelle);
     card.addEventListener("click", async () => {
-      if (choixPlanningEnCours) return;
+      if (choixPlanningEnCours || card.getAttribute("aria-busy") === "true") return;
+      const terminer = commencerAttenteHoraire(card);
       try {
         if (card.dataset.indisponible) {
           const motifs = {
@@ -6499,24 +6516,24 @@
             await afficherDialogueAccesDejaPlanifie(
               card.dataset.indisponible === 'invitation'
                 ? { ...reservationPlage, invitation: true }
-                : reservationPlage
+                : reservationPlage, terminer
             );
           } else {
             await afficherDialogueInformationPlanifier({
               titre: card.dataset.indisponible === 'fermee' ? "Accès au parc clos" : "Plage indisponible",
               message: motifs[card.dataset.indisponible],
-              fermetureLibre: card.dataset.indisponible !== 'fermee'
+              fermetureLibre: card.dataset.indisponible !== 'fermee', onAffiche: terminer
             });
           }
           return;
         }
         await traiterChoixReservationDepuisFicheParc({
           parc:contexte.parc,dateIso:contexte.dateIso,
-          heure:plage.debut,heureFin:plage.fin,plagebookd:plage.nom,source:"calendrier-jour"
+          heure:plage.debut,heureFin:plage.fin,plagebookd:plage.nom,source:"calendrier-jour",onAffiche:terminer
         });
       } catch (error) {
-        await afficherAlerteSuperposee(error.message || "Impossible de sélectionner cette plage.");
-      }
+        await afficherAlerteSuperposee(error.message || "Impossible de sélectionner cette plage.", "orange", {onAffiche:terminer});
+      } finally { terminer(); }
     });
     return card;
   }
@@ -6911,14 +6928,14 @@
   }
 
   // Le texte métier vient de la réservation ; aucun style n'est créé ici.
-  async function afficherDialogueAccesDejaPlanifie(reservation) {
+  async function afficherDialogueAccesDejaPlanifie(reservation, onAffiche) {
     const invitation = reservation?.invitation === true;
     const prefixe = invitation ? 'Vous avez déjà une invitation' : 'Vous avez déjà un accès planifié';
     const libelle = libelleAccesDejaPlanifie(reservation);
     const detail = libelle.startsWith(prefixe) ? libelle.slice(prefixe.length).replace(/^\s*·\s*/, '') : libelle;
     return afficherDialogueInformationPlanifier({
       titre: invitation ? 'Invitation déjà reçue' : 'Accès déjà planifié',
-      message: detail
+      message: detail, onAffiche
     });
   }
 
@@ -6938,13 +6955,13 @@
     choixPlanningEnCours=true;
     let libererConfirmation;
     try {
-    if (await verifierComptePourCommande() !== "autorise") return false;
+    if (await verifierComptePourCommande(choix?.onAffiche) !== "autorise") return false;
     libererConfirmation = window.LCDP_verrouTunnel.activer(document.querySelector(".lcdp-planifier-wrapper"));
     if (!choix?.parc || !choix.dateIso || !choix.heure || !choix.heureFin || !choix.plagebookd) {
       throw new Error("Plage, date ou parc manquant.");
     }
     if (choix.planningMembre?.length) {
-      const resultat = await ouvrirPlanningEnCours(choix.planningMembre);
+      const resultat = await ouvrirPlanningEnCours(choix.planningMembre, choix.onAffiche);
       if (resultat === "actualiser") {
         cachePlanningParcLecture.clear();
         await choix.actualiser();
@@ -6955,7 +6972,7 @@
     // la même date et plage, indépendamment du département et du parc.
     const accesExistant = trouverReservationActiveDatePlage(choix.dateIso, choix.plagebookd);
     if (accesExistant) {
-      await afficherDialogueAccesDejaPlanifie(accesExistant);
+      await afficherDialogueAccesDejaPlanifie(accesExistant, choix.onAffiche);
       return false;
     }
     // Une plage est indivisible, y compris si l'ancienne fiche parc envoie
@@ -6966,7 +6983,7 @@
     choix = {...choix, heure:heuresDebut[choix.plagebookd], heureFin:heuresFin[choix.plagebookd]};
     const debut = construireDateBookd(choix.dateIso, choix.heure);
     if (!debut || Date.parse(debut) <= Date.now()) {
-      await afficherDialogueInformationPlanifier({ titre: "Plage indisponible", message: "Cette plage a déjà commencé." }); return false;
+      await afficherDialogueInformationPlanifier({ titre: "Plage indisponible", message: "Cette plage a déjà commencé.", onAffiche: choix.onAffiche }); return false;
     }
     const contenu = document.createElement('div');
     contenu.className = 'lcdp-aboreza-confirmation-acces__recap';
@@ -6983,46 +7000,40 @@
       ligne.textContent = texte;
       contenu.append(ligne);
     }
+    const panierActif = Boolean(window.LCDP_ABOREZA?.actif());
+    const couvert = jourCouvertParAbonnementPayePlanifier(choix.dateIso);
+    let suiteCommande = null;
+    const executer = panierActif || couvert ? async () => {
+      if (panierActif) {
+        const resultat = await window.LCDP_ABOREZA.selectionnerAcces(choix);
+        suiteCommande = resultat.apres || null;
+        return resultat;
+      }
+      const reservation = await enregistrerReservation({
+        idparc: String(choix.parc.idparc || choix.parc.id || ""),
+        date: choix.dateIso,
+        plagebookd: choix.plagebookd
+      });
+      if (!reservation?.idflux) throw new Error("Enregistrement non confirmé. Consultez votre planning avant de réessayer.");
+      etatPage.reservationsMembre.push({...reservation, parc: {...choix.parc}});
+      cachePlanningParcLecture.clear();
+      // L'accès est enregistré : une erreur de lecture ne doit pas faire croire à un échec.
+      try { await etatPage.actualiserPlanningPrincipal?.({attente:false}); }
+      catch (erreur) { console.error("Actualisation du planning :", erreur); }
+      fermerVueChoixPlagePlanifier();
+      return {titre:"Votre accès est confirmé", message:"", libelle:"Fermer", valeur:"confirme"};
+    } : null;
     const reponse = await ouvrirDialogueBoutonsSuperpose({
       titre: 'Planifier votre accès ?', contenu,
       classe: 'lcdp-aboreza-confirmation-acces',
-      boutons: [{label:'Confirmer', valeur:'confirmer',style:'lcdp-button-primary'}]
+      onAffiche: choix.onAffiche,
+      boutons: [{label:'Confirmer', valeur:'confirmer',style:'lcdp-button-primary',executer}]
     });
+    if (executer) {
+      if (reponse === "commander" && suiteCommande) await suiteCommande();
+      return false;
+    }
     if (reponse !== "confirmer") return false;
-    if (window.LCDP_ABOREZA?.actif()) {
-      await window.LCDP_ABOREZA.selectionnerAcces(choix);
-      return false;
-    }
-    if (jourCouvertParAbonnementPayePlanifier(choix.dateIso)) {
-      // L'attente commence avant l'appel à RÉZABO et se termine après
-      // l'actualisation du calendrier, sans modifier la requête métier.
-      const masqueReservation = afficherMasqueAttenteSvgPlanifier("Enregistrement de votre réservation");
-      try {
-        // Le Worker RÉZA-ABO est le seul point d'entrée pour une nouvelle réza.
-        const reservation = await enregistrerReservation({
-          idparc: String(choix.parc.idparc || choix.parc.id || ""),
-          date: choix.dateIso,
-          plagebookd: choix.plagebookd
-        });
-        if (!reservation?.idflux) throw new Error("Enregistrement non confirmé. Consultez votre planning avant de réessayer.");
-        etatPage.reservationsMembre.push({...reservation, parc: {...choix.parc}});
-        cachePlanningParcLecture.clear();
-        // Fermer uniquement la couche JOUR. Le calendrier mensuel est permanent.
-        fermerVueChoixPlagePlanifier();
-        await etatPage.actualiserPlanningPrincipal?.();
-        masqueReservation.remove();
-        await afficherDialogueInformationPlanifier({
-          titre: "Information",
-          message: "Accès planifié"
-        });
-      } catch (error) {
-        masqueReservation.remove();
-        await retourPlanifier(error,"Impossible d'enregistrer cette réservation.");
-      } finally {
-        masqueReservation.remove();
-      }
-      return false;
-    }
     await afficherDialogueAbonnementPlanning("jour", etatPage.droitsPlanningParcActifs,
       {dateIso:choix.dateIso});
     return false;
@@ -7262,11 +7273,11 @@
     }
   }
 
-  async function ouvrirPlanningEnCours(reservations) {
+  async function ouvrirPlanningEnCours(reservations, onAffiche) {
     const contenu = document.createElement("div");
     contenu.className = "lcdp-planning-en-cours";
     return ouvrirDialogueBoutonsSuperpose({
-      titre:"Planning en cours", contenu,
+      titre:"Planning en cours", contenu, onAffiche,
       preparer: ({fermer}) => {
         for (const reservation of reservations) {
           const carte = document.createElement("article"); carte.className="lcdp-planning-en-cours__carte";
