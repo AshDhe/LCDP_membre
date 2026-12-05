@@ -2315,7 +2315,7 @@
       const [identite,tarifs]=bon?[{...bon.identite},[]]:await Promise.all([lireIdentiteCommande(),lireOffresTarifairesAbonnement()]);
       const offre=bon?{nom:bon.nomabo,code:panier.formule==='12M'?'1A':panier.formule}:identiteAbonnement(panier.formule,tarifs);
       // Même portrait authentifié que dans la commande membre bienfaiteur.
-      if(!bon){
+      {
         try{
           const base=String(cfg.workerMonCompteMembreUrl||cfg.WORKER_MON_COMPTE_MEMBRE_URL||
             (typeof cfg.apiUrl==='function'?cfg.apiUrl('mon-compte-membre-api'):'')).replace(/\/+$/,'');
@@ -2350,7 +2350,7 @@
         const taux=Number(devis.tauxTva);
         if(devis.tauxTva==null||!Number.isFinite(taux)||taux<0||taux>100)throw Error('TVA du devis indisponible.');
         const ht=Math.round(ttc*100/(100+taux)),tva=ttc-ht;
-        rendreCartePrixCommande(modelePrix,parent,[[variant==='total'?'Total TTC à payer':'Montant TTC',euroBienfaiteur(ttc)],['TVA '+taux+' %',euroBienfaiteur(tva)],['Montant HT',euroBienfaiteur(ht)]],variant);
+        rendreCartePrixCommande(modelePrix,parent,[[variant==='total'?'Total TTC à payer':'Montant TTC',euroBienfaiteur(ttc)],['TVA '+taux+' %',euroBienfaiteur(tva)],[variant==='total'&&bon?'Total HT':'Montant HT',euroBienfaiteur(ht)]],variant);
         if(remiseHt!==null&&remiseHt>0){
           const carte=parent.lastElementChild;
           const ligne=carte.querySelector('[data-lcdp-card-prix-ht]').closest('.lcdp-box-card-prix__row').cloneNode(true);
@@ -2365,7 +2365,7 @@
         const beneficiaire=rubrique(parent,'BÉNÉFICIAIRE');
         const membre=modeleMembre.cloneNode(true);
         membre.classList.add('lcdp-box-card-membre--identite');
-        if(editable&&portraitUrl){
+        if(portraitUrl){
           const portrait=elem('img','lcdp-box-card-membre__portrait');
           portrait.alt='';portrait.src=portraitUrl;
           portrait.addEventListener('error',()=>portrait.remove(),{once:true});
@@ -2465,12 +2465,11 @@
         }
         garantie.groupe.append(listeAcces);
         if(editable)cases.push(confirmation(garantie.groupe,'Je confirme ces garanties d’accès.'));
-        const extensions=(panier.options||[]).filter(o=>editable||!extensionsRetirees.has(o.code));
+        const extensions=panier.options||[];
         if(extensions.length){
-          const options=editable?null:rubrique(fields,'EXTENSION'+(extensions.length>1?'S':''));
           const libelles={'+5 DUOMAX':'+5 invités DUO différents','+5 DUO+':'+5 invités DUO+ par mois','+2 FAMILLE':'+2 invités FAMILLE'};
           for(const option of extensions){
-            const bloc=editable?rubrique(fields,'EXTENSION'):options;
+            const bloc=rubrique(fields,'EXTENSION');
             const produit=modeleAbonnement.cloneNode(true);
             produit.querySelector('[data-lcdp-card-abonnement-type]').textContent=libelles[option.code]||option.code;
             const periode=produit.querySelector('[data-lcdp-card-abonnement-periode]');
@@ -2503,9 +2502,8 @@
         liste.replaceChildren(...lignes.map(texte=>{const ligne=modele.cloneNode(true);ligne.textContent=texte;return ligne;}));parent.append(carte);
       };
       const mentionCgv=parent=>{
-        const etape1=parent.classList.contains('lcdp-commande-abonnement-etape1');
-        const mention=elem('p','lcdp-box-formulaire__note'+(etape1?' lcdp-commande-confirmation-cgv':''));
-        const lien=elem('a','',etape1?'Conditions générales de vente':'CGV');lien.href=window.LCDP_urlMembre('/ESPACE-MEMBRE/cgv-lcdp.html');lien.target='_blank';lien.rel='noopener noreferrer';
+        const mention=elem('p','lcdp-box-formulaire__note lcdp-commande-confirmation-cgv');
+        const lien=elem('a','','Conditions générales de vente');lien.href=window.LCDP_urlMembre('/ESPACE-MEMBRE/cgv-lcdp.html');lien.target='_blank';lien.rel='noopener noreferrer';
         mention.append(lien,' applicables');parent.append(mention);
       };
       const annuler=async(finir,apresCommande)=>{
@@ -2594,16 +2592,22 @@
           actions.replaceChildren(annulation,commander);actualiser();
         }},
         {titre:'Bon de commande',actionPrincipale:'payer',installer:(fields,actions,finir)=>{
-          if(!bon)throw Error('Bon de commande non numéroté.');
+          if(!bon||!Number.isSafeInteger(bon.totalCentimes)||bon.totalCentimes<0||centimesCommande(total())!==bon.totalCentimes)
+            throw Error('Montant du bon de commande enregistré incohérent.');
+          if(!/^LCDP-\d{6}-[A-F0-9]{12}-[1-9]\d*$/.test(bon.numeroCommande||''))
+            throw Error('Bon de commande non numéroté.');
           const titre=fields.parentElement.querySelector('header .lcdp-paiement-refonte__identification > h2');
           if(!titre)throw Error('Titre du bon de commande indisponible.');
           titre.after(elem('p','lcdp-commande-numero-bon',bon.numeroCommande));
           fields.classList.add('lcdp-commande-confirmations');
           afficherIdentite(fields,false);afficherProduits(fields,false);
-          const paiementRubrique=rubrique(fields,'PAIEMENT');afficherPaiement(paiementRubrique.groupe);
-          const montant=rubrique(fields,'TOTAL TTC');montant.heading.classList.add('lcdp-commande-total-titre');afficherTotal(montant.groupe);mentionCgv(fields);
+          const montant=rubrique(fields,'TOTAL DE LA COMMANDE');
+          montant.heading.classList.add('lcdp-commande-total-titre');
+          prix(montant.groupe,bon.totalCentimes/100,'total',remiseHt());
+          afficherPaiement(fields);
+          mentionCgv(fields);
           const payer=actions.querySelector('[data-lcdp-dialogue-action="confirmer"]'),annulation=actions.querySelector('[data-lcdp-dialogue-action="annuler"]');
-          payer.textContent=centimesBienfaiteur(total())===0?'Valider la commande':'Payer';
+          payer.textContent='Payer';
           payer.classList.remove('lcdp-button-accueil-blue','lcdp-button-accueil-green','lcdp-button--foret','lcdp-dialogue-ref__bouton--principal');payer.classList.add('lcdp-button-accueil-orange');
           annulation.textContent='Annuler';
           payer.addEventListener('click',()=>{if(!operation)finir('paiement');});
