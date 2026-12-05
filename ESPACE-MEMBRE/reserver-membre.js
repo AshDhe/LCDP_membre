@@ -903,8 +903,7 @@
   function libelleCatalogueParcs() {
     const nom = String(etatPage.nomDepartement || "").trim();
     const code = String(etatPage.departement || "").trim();
-    if (code === "41") return "Parcs du Loir-et-Cher";
-    return nom || code ? "Parcs — " + (nom || code) : "Parcs du département";
+    return "Parcs du " + (nom || "département") + (code ? " (" + code + ")" : "");
   }
 
   function libelleDepartementListeParcs() {
@@ -1028,11 +1027,12 @@
         const sousTitre = document.createElement("p");
         sousTitre.className = "lcdp-planifier-catalogue-departement";
         sousTitre.textContent = libelleCatalogueParcs();
-        entete.appendChild(sousTitre);
+        entete.append(sousTitre, barre);
       }
       form.querySelector("[data-lcdp-dialogue-champ-actions]")?.remove();
       close.hidden=false;close.classList.add("lcdp-box-dialogue-bouton__close");
-      content.append(barre,liste);
+      if (catalogueParcsLight()) content.append(liste);
+      else content.append(barre,liste);
       // Garder le pictogramme hors de la box jusqu’à la fin du chargement.
       // Évite le changement visible de dimensions de la box.
       barre.hidden = false;
