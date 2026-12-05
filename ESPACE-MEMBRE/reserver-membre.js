@@ -356,6 +356,20 @@
     return date.toISOString().slice(0, 10);
   }
 
+  // Référence commune au choix rapide et à la navigation journalière.
+  function libelleDatePlanningVisuel(dateIso, aujourdHui = dateAujourdhuiIso()) {
+    const date = new Date(dateIso + "T12:00:00Z");
+    if (Number.isNaN(date.getTime())) return dateIso;
+    const index = Math.round((date - new Date(aujourdHui + "T12:00:00Z")) / 86400000);
+    if (index >= 0 && index < 3) return ["Aujourd’hui", "Demain", "Après-demain"][index];
+    const format = new Intl.DateTimeFormat("fr-FR", {
+      timeZone: "Europe/Paris", weekday: "long",
+      ...(index >= 3 && index < 6 ? {} : { day: "numeric", month: "long" })
+    });
+    const libelle = format.format(date);
+    return libelle.charAt(0).toUpperCase() + libelle.slice(1);
+  }
+
   function dateConsultablePlanningVisuel(dateIso, droits) {
     return dateIso >= dateAujourdhuiIso() &&
       /^\d{4}-\d{2}$/.test(String(droits?.moisMaximum || "")) &&
@@ -5290,12 +5304,10 @@
       // Les droits REZABO sont indépendants du parc et déjà chargés par PLANIFIER.
       // La sélection vérifie de nouveau ces droits auprès du serveur.
       const droits = etatPage.droitsPlanningParcActifs || await chargerDroitsPlanningParcMembre(parc);
-      const formatJour = new Intl.DateTimeFormat("fr-FR", { weekday: "long", timeZone: "Europe/Paris" });
       const boutons = Array.from({ length: 6 }, (_, index) => {
         const dateIso = dateDecaleePlanningVisuel(aujourdHui, index);
-        const nom = formatJour.format(new Date(dateIso + "T12:00:00Z"));
         return {
-          label: ["Aujourd’hui", "Demain", "Après-demain"][index] || nom.charAt(0).toUpperCase() + nom.slice(1),
+          label: libelleDatePlanningVisuel(dateIso, aujourdHui),
           valeur: dateIso,
           disabled: !dateConsultablePlanningVisuel(dateIso, droits)
         };
@@ -6318,7 +6330,7 @@
     titre.after(meta);
     meta.appendChild(date);
     // Même navigation que la grille mensuelle, sans nouvel objet calendrier.
-    if (retourListePlanningVisuel && !modeAboReza && !modeCoachPlanifierActif) {
+    if (!modeAboReza && !preparationAbonnementPlanifier && !modeCoachPlanifierActif) {
       const modeleNavigation = document.querySelector("#lcdp-planifier-calendrier-slot .lcdp-box-calendrier-mois__navigation");
       if (!modeleNavigation) throw new Error("Navigation calendrier indisponible.");
       const navigation = modeleNavigation.cloneNode(true);
@@ -6330,6 +6342,9 @@
       suivant.removeAttribute("data-lcdp-calendrier-mois-next");
       precedent.setAttribute("aria-label", "Jour précédent");
       suivant.setAttribute("aria-label", "Jour suivant");
+      date.textContent = libelleDatePlanningVisuel(contexte.dateIso);
+      date.setAttribute("aria-live", "polite");
+      date.setAttribute("aria-label", formaterDateFr(contexte.dateIso));
       libelle.replaceWith(date);
       meta.hidden = true;
       meta.after(navigation);
@@ -6361,7 +6376,8 @@
           const planningJour = planning.find(jour => String(jour.date || "") === cible);
           if (!planningJour) throw new Error("Planning indisponible pour cette date.");
           contexte = { ...contexte, dateIso: cible, planningJour };
-          date.textContent = "Pour le " + formaterDateFr(cible);
+          date.textContent = libelleDatePlanningVisuel(cible);
+          date.setAttribute("aria-label", formaterDateFr(cible));
           remplirGrilleHoraires(grille, message, contexte);
           actualiserFiltreHoraires();
         } catch (erreur) {
