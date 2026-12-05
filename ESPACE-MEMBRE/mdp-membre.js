@@ -50,7 +50,7 @@
       if (envoiEnCours || confirmationTerminee || mode !== "change" || !passwordEnAttente) return;
       const coda = casesCoda.map(champ => champ.value).join("");
       if (!/^[0-9]{4}$/.test(coda)) {
-        await afficherInformation("Veuillez renseigner les quatre cases.");
+        await afficherInformation("Veuillez renseigner les quatre cases.", null, "saisie");
         return;
       }
       await envoyerMotDePasse(passwordEnAttente, coda);
@@ -114,7 +114,7 @@
       desactiverBoutonValidation();
 
       afficherInformation(
-        "Le lien utilisé n’est pas valide ou a expiré."
+        "Le lien utilisé n’est pas valide ou a expiré.", null, "saisie"
       );
       return;
     }
@@ -159,20 +159,20 @@
 
       if (!passwordmembre.trim()) {
         afficherInformation(
-          "Veuillez saisir un mot de passe."
+          "Veuillez saisir un mot de passe.", null, "saisie"
         );
         return;
       }
 
       if (passwordmembre.length < 10) {
         afficherInformation(
-          "Le mot de passe doit contenir au moins 10 caractères."
+          "Le mot de passe doit contenir au moins 10 caractères.", null, "saisie"
         );
         return;
       }
 
       if (!confirmationUtilisateurUniqueMdp.checked) {
-        afficherInformation("Vous devez confirmer être l'unique utilisateur du mot de passe.");
+        afficherInformation("Vous devez confirmer être l'unique utilisateur du mot de passe.", null, "saisie");
         return;
       }
 
@@ -222,10 +222,10 @@
             confirmationTerminee = true;
             passwordEnAttente = "";
             casesCoda.forEach(champ => { champ.value = ""; champ.disabled = true; });
-            await afficherInformation(data.message, urlAccueil);
+            await afficherInformation(data.message, urlAccueil, profilRefusMotDePasse(response.status, data));
             return;
           }
-          await afficherInformation(data?.message || "La demande n’a pas pu être enregistrée.");
+          await afficherInformation(data?.message || "La demande n’a pas pu être enregistrée.", null, profilRefusMotDePasse(response.status, data));
           envoiEnCours = false;
           definirEtatBoutonValidation(false);
           if (boutonConfirmer) boutonConfirmer.disabled = false;
@@ -394,6 +394,10 @@
     return "";
   }
 
+  function profilRefusMotDePasse(statut, data) {
+    return data && [400, 401, 403, 409, 410, 422, 429].includes(statut) ? "saisie" : null;
+  }
+
   async function afficherInformation(message, redirectUrl = null, profil = null) {
     const slot = document.getElementById("lcdp-lightbox-slot");
     const texteMessage = message || "";
@@ -411,7 +415,8 @@
     slot.innerHTML = "";
 
     try {
-      const information = profil === "information";
+      const enregistre = profil === "information";
+      const information = enregistre || profil === "saisie";
       const fragment = await chargerFragmentObjet(information
         ? "/HTMLBASE/02-dialogue-reference-information.html"
         : "/HTMLBASE/02-dialogue-reference-erreur.html");
@@ -429,7 +434,7 @@
       if (!alerte || !titre || !texte || !boutonOk) {
         throw new Error("Structure du dialogue incomplète.");
       }
-      titre.textContent = information ? "Mot de passe enregistré" : "Erreur";
+      titre.textContent = enregistre ? "Mot de passe enregistré" : information ? "Information" : "Erreur";
       texte.textContent = texteMessage;
       boutonOk.textContent = "Fermer";
 
