@@ -79,9 +79,9 @@
     if (!res.ok || result?.ok !== true) throw notifications().erreurServeur(res,result,result?.message || 'La commande est momentanément indisponible.');
     return result;
   }
-  // Contrôle serveur avant la confirmation d'une NOUVELLE souscription.
-  // Les paniers existants peuvent toujours être consultés et repris.
-  async function verifierHorairesNouvelleCommande() {
+  // Lecture commune du contrôle horaire serveur : aucune heure locale ni
+  // dérogation ne doit être recalculée côté navigateur.
+  async function lireOuvertureCommande() {
     const endpointPaiement = String(cfg.workerPaiementUrl || cfg.WORKER_PAIEMENT_URL ||
       (typeof cfg.apiUrl === 'function' ? cfg.apiUrl('paiement-api') : 'https://paiement-api.lacleduparc.fr')).replace(/\/+$/, '');
     const reponse = await fetch(endpointPaiement + '/ouverture-commande', {
@@ -91,6 +91,11 @@
     const donnees = await reponse.json().catch(() => null);
     if (!reponse.ok || donnees?.ok !== true)
       throw notifications().erreurServeur(reponse,donnees,donnees?.message || 'Impossible de vérifier les horaires de commande.');
+    return donnees;
+  }
+  // Les paniers existants peuvent toujours être consultés et repris.
+  async function verifierHorairesNouvelleCommande() {
+    const donnees = await lireOuvertureCommande();
     if (donnees.ouverte !== true) {
       await bridge()?.informer?.(
         donnees.message || 'Les commandes sont enregistrées entre 8 h et 22 h, heure de Paris.',
@@ -2623,7 +2628,7 @@
     if(tunnelOuvert && vueEtapes?.workflow?.classList.contains('lcdp-aboreza-recapitulatif'))return false;
     return quitterTunnel();
   }
-  window.LCDP_ABOREZA={actualiserBandeau: miseAJourBandeau,actif:()=>Boolean(courant),tunnelActif:()=>tunnelOuvert,panier:()=>courant,demarrer,quitter:quitterDepuisPlanning,annulerPanierCourant,selectionnerAcces,datePossible,accesDejaChoisi,marquerAccesProvisoires,afficherPrivilegesAbonnement};
+  window.LCDP_ABOREZA={lireOuvertureCommande,actualiserBandeau: miseAJourBandeau,actif:()=>Boolean(courant),tunnelActif:()=>tunnelOuvert,panier:()=>courant,demarrer,quitter:quitterDepuisPlanning,annulerPanierCourant,selectionnerAcces,datePossible,accesDejaChoisi,marquerAccesProvisoires,afficherPrivilegesAbonnement};
   window.LCDP_ouvrirAboReza=demarrer;
 
   // Présentation de l'étape 2 : seul le texte défile. Le bouton PLANIFIER et
