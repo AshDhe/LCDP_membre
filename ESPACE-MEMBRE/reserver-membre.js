@@ -6401,14 +6401,14 @@
     enteteJour.querySelectorAll("[id]").forEach(element => element.removeAttribute("id"));
     // Le titre et le statut appartiennent à la vue journalère elle-même.
     const statutJour = document.createElement("p");
-    statutJour.className = "lcdp-mention-connexion lcdp-planifier-jour-statut";
-    statutJour.textContent = document.getElementById("mention-statut-membre")?.textContent || "";
+    const statutOriginal = document.getElementById("mention-statut-membre");
+    statutJour.className = (statutOriginal?.className || "lcdp-mention-connexion") + " lcdp-planifier-jour-statut";
+    statutJour.textContent = statutOriginal?.textContent || "";
     const titrePageJour = document.createElement("div");
     titrePageJour.className = "lcdp-planifier-jour-titre-page";
     titre.className = "lcdp-boxtext__title lcdp-boxtext__title--center lcdp-planifier-titre-page";
     titre.textContent = "PLANIFIER";
     titrePageJour.append(titre, boutonFermer);
-    const carteJour = calendrier.querySelector(".lcdp-box-calendrier-jour__card");
     const headerJour = calendrier.querySelector(".lcdp-box-calendrier-jour__header");
     headerJour.prepend(titrePageJour, statutJour);
     // La vue jour porte uniquement sur les accès au parc : le filtre COACH
@@ -6459,16 +6459,8 @@
       boutonAccesJour.setAttribute("aria-pressed", "true");
       boutonAccesJour.addEventListener("click", revenirModeAccesPlanifier);
     }
-    const boutonChanger = enteteJour.querySelector(".lcdp-planifier-filtre--parc");
-    if (boutonChanger) {
-      const motif = () => window.LCDP_ABOREZA?.panier?.()?.formule === "1J"
-        ? "Vous ne pouvez pas planifier d’accès à une autre date sur cet abonnement d’une journée."
-        : "Pour changer de parc, revenez au catalogue des parcs.";
-      boutonChanger.disabled = false;
-      boutonChanger.setAttribute("aria-disabled", "true");
-      boutonChanger.setAttribute("aria-label", "Changer de parc");
-      boutonChanger.addEventListener("click", () => void afficherDialogueInformationPlanifier({titre:"Information",message:motif()}));
-    }
+    // Le changement de parc appartient exclusivement au planning général.
+    enteteJour.querySelector(".lcdp-planifier-filtre--parc")?.remove();
 
     // Les copies des coches pilotent les contrôles originaux : un seul état
     // de filtre partagé entre la vue mensuelle et la vue des horaires.
@@ -6580,8 +6572,7 @@
       }
     }
     const fermer = () => {
-      fermerVueChoixPlagePlanifier();
-      if (modeAboReza) window.LCDP_ABOREZA_UI?.fermer?.();
+      fermerVueChoixPlagePlanifier({versCalendrier: true});
     };
     boutonFermer.addEventListener('click', fermer);
     calendrier.addEventListener('click', event => {
