@@ -1260,7 +1260,7 @@
 
   async function afficherBlocageReservationPublique(acces) {
     const message = "La planification d'un accès nécessite un abonnement en cours de validité et le paiement de ses échéances.";
-    await window.LCDP_chargerCssDialogueUneFois(construireUrlSite("/OBJET/CSSBASE/lcdp-boite-dialogue.css?v=20261201-css-proprietaires-v3"));
+    await window.LCDP_chargerCssDialogueUneFois(construireUrlSite("/OBJET/CSSBASE/lcdp-boite-dialogue.css"));
     const hote = document.createElement("div");
     document.body.appendChild(hote);
     try {
@@ -1836,7 +1836,7 @@
     const focusInitial = document.activeElement;
     const hote = document.createElement("div");
     try {
-      await window.LCDP_chargerCssDialogueUneFois(construireUrlSite("/OBJET/CSSBASE/lcdp-boite-dialogue.css?v=20261201-css-proprietaires-v3"));
+      await window.LCDP_chargerCssDialogueUneFois(construireUrlSite("/OBJET/CSSBASE/lcdp-boite-dialogue.css"));
       hote.appendChild(await chargerFragment("/OBJET/HTMLBASE/02-dialogue-question-choix.html"));
       const dialogue = hote.querySelector('[data-lcdp-dialogue-reference="choix"]');
       const titreDialogue = hote.querySelector("[data-lcdp-dialogue-titre]");
@@ -1889,7 +1889,7 @@
 
   async function afficherMessageShift(message, profil = null) {
     if (profil === "information") {
-      await window.LCDP_chargerCssDialogueUneFois(construireUrlSite("/OBJET/CSSBASE/lcdp-boite-dialogue.css?v=20261201-css-proprietaires-v3"));
+      await window.LCDP_chargerCssDialogueUneFois(construireUrlSite("/OBJET/CSSBASE/lcdp-boite-dialogue.css"));
       const hote = document.createElement("div");
       document.body.appendChild(hote);
       try {

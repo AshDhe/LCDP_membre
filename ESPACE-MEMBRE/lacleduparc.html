@@ -8,7 +8,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Validation de la clé d'accès La Clé du Parc.">
 
-  <script src="../config.js?v=20261202-css-dialogues-v2"></script>
+  <script src="../config.js"></script>
   <script>
     (() => {
       const cfg = window.SITE_CONFIG || {};
@@ -84,7 +84,7 @@
 
       [
         "/CSSBASE/cssbase.css",
-        "/CSSBASE/lcdp-central-mobile-first.css?v=20261205-wrapper-v5",
+        "/CSSBASE/lcdp-central-mobile-first.css",
       ].forEach((chemin) => {
         document.write('<link rel="stylesheet" href="' + window.LCDP_urlObjet(chemin) + '">');
       });
@@ -97,7 +97,7 @@
   <script>
     // Sources uniques partagées avec les autres espaces, cascade historique conservée.
     [
-      "/CSSBASE/lcdp-ma-cle.css?v=20261205-wrapper-v5"
+      "/CSSBASE/lcdp-ma-cle.css"
     ].forEach(path => {
       const href = window.LCDP_urlObjet(path);
       document.write('<link rel="stylesheet" href="' + href.replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '">');
@@ -255,10 +255,10 @@
     </form>
   </dialog>
 
-  <script src="./controle-acces-ui.js?v=20261205-information-interactions-v1"></script>
-  <script src="./ma-cle-parcours.js?v=20261205-information-interactions-v2"></script>
-  <script>document.write('<script src="' + window.SITE_CONFIG.objetUrl('/JSBASE/04-verrouillage-sortie.js?v=20261203-v1') + '"><\/script>');</script>
-  <script>document.write('<script src="' + window.SITE_CONFIG.objetUrl('/JSBASE/04-controle-statut.js?v=20261203-v2') + '"><\/script>');</script>
-  <script src="./lacleduparc.js?v=20261205-information-interactions-v2"></script>
+  <script src="./controle-acces-ui.js"></script>
+  <script src="./ma-cle-parcours.js"></script>
+  <script>document.write('<script src="' + window.SITE_CONFIG.objetUrl('/JSBASE/04-verrouillage-sortie.js') + '"><\/script>');</script>
+  <script>document.write('<script src="' + window.SITE_CONFIG.objetUrl('/JSBASE/04-controle-statut.js') + '"><\/script>');</script>
+  <script src="./lacleduparc.js"></script>
 </body>
 </html>

@@ -19,7 +19,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Journée bénévole — La Clé du Parc</title>
-  <script src="../config.js?v=20261202-css-dialogues-v2"></script>
+  <script src="../config.js"></script>
   <script>
     (() => {
       const cfg = window.SITE_CONFIG || {};
@@ -53,10 +53,10 @@
         "/CSSBASE/lcdp-central-mobile-first.css",
         "/CSSBASE/lcdp-navigation-onglets.css",
         "/CSSBASE/lcdp-carte-acces-visuel.css",
-        "/CSSBASE/lcdp-ui-badges.css?v=20261124-action-ambre",
+        "/CSSBASE/lcdp-ui-badges.css",
         "/CSSBASE/lcdp-mes-acces-membre.css",
-        "/CSSBASE/lcdp-fiche-parc-wrapper.css?v=20261113-wrapper-unique-v9",
-        "/CSSBASE/lcdp-fiche-parc-vue-carte.css?v=20261113-wrapper-unique-v9"
+        "/CSSBASE/lcdp-fiche-parc-wrapper.css",
+        "/CSSBASE/lcdp-fiche-parc-vue-carte.css"
       ].forEach(path => {
         // Comme sur mes-informations.html : conserver l'ordre de cascade CSS
         // avant le style de page, sans chargement asynchrone concurrent.
@@ -68,8 +68,8 @@
   <script>
     // Sources uniques partagées avec les autres espaces, cascade historique conservée.
     [
-      "/CSSBASE/lcdp-grille-filtrage-acces.css?v=20261127-commun-v1",
-      "/CSSBASE/lcdp-alerte-planifier.css?v=20261127-commun-v1"
+      "/CSSBASE/lcdp-grille-filtrage-acces.css",
+      "/CSSBASE/lcdp-alerte-planifier.css"
     ].forEach(path => {
       const href = window.LCDP_urlObjet(path);
       document.write('<link rel="stylesheet" href="' + href.replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '">');
@@ -163,6 +163,6 @@
     <div id="lcdp-footer-slot"></div>
     <div id="lcdp-lightbox-slot"></div>
   </div>
-  <script src="./journee-benevole.js?v=20261126-wrapper-ready-v2"></script>
+  <script src="./journee-benevole.js"></script>
 </body>
 </html>
