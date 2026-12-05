@@ -803,7 +803,7 @@
       actions.append(continuer);
     });
   }
-  async function informerContrainte(p) {
+  async function informerContrainte(p, {reprise=false}={}) {
     return modalComposant('dialogue', 'PLANIFIEZ VOS ACCÈS À LA COMMANDE', (objet, finir) => {
       const workflow = objet.closest('[data-lcdp-box-workflow-commande]');
       workflow?.classList.add('lcdp-aboreza-preparation');
@@ -822,14 +822,14 @@
       const continuer = bouton('', true);
       continuer.classList.add('lcdp-button--haut-etroit', 'lcdp-button--deux-niveaux');
       const libelle = elem('span');
-      libelle.append('Continuer vers', document.createElement('br'), elem('strong', '', 'PLANIFIER'));
+      libelle.append(reprise?'Continuer à':'Continuer vers', document.createElement('br'), elem('strong', '', 'PLANIFIER'));
       continuer.append(libelle);
       continuer.addEventListener('click', () => finir(true));
       actionPrincipale.append(continuer);
       actions.append(actionPrincipale);
 
       // Récapitulatif issu de la sélection effective, sans dates ni formules figées.
-      actions.append(creerResumeAbonnement(p, 'preparation'));
+      actions.append(reprise ? creerCarteSuivi(p) : creerResumeAbonnement(p, 'preparation'));
 
       const regles = elem('section', 'lcdp-aboreza-preparation__regles');
       regles.append(elem('h3', 'lcdp-aboreza-preparation__section-titre', 'COMMENT PLANIFIER À LA COMMANDE ?'));
@@ -1841,28 +1841,11 @@
     const preparation=await controle.controlerPanierCommande({
       bienfaiteur,intention:lireIntentionPanier(),onAffiche:masquerAttenteFormules
     });
-    if(preparation.suite!=='recommencer')return preparation;
-    const enCours=preparation.panier;
-    if(!enCours||!['en_cours','pret_paiement'].includes(enCours.statut))return {suite:'stop'};
-    afficherAttenteFormules('Vérification de la commande');
-    if(!await verifierHorairesNouvelleCommande())return {suite:'horaires_fermes'};
-    const panierBienfaiteur=enCours.origine==='bienfaiteur';
-    const compatible=bienfaiteur===panierBienfaiteur;
-    // Confirmation explicite obligatoire, y compris si le lien contient l'intention d'annuler.
-    const options=compatible?{}:{
-      titre:'Annuler la commande en cours ?',
-      message:panierBienfaiteur
-        ? 'Une commande membre bienfaiteur est en cours. Pour souscrire un nouvel abonnement, vous devez annuler cette commande.'
-        : 'Un abonnement est en cours de commande. Pour devenir membre bienfaiteur, vous devez annuler cette commande et les accès planifiés qui y sont associés.',
-      conserver:'Conserver la commande',
-      supprimer:'Oui, annuler la commande'
-    };
-    if(await bridge()?.confirmerAnnulationPanier?.({...options,onAffiche:masquerAttenteFormules})!==true)return {suite:'stop'};
-    afficherAttenteFormules('Annulation de la commande en cours');
-    // La route métier conserve ses contrôles d'identité, de statut et de concurrence.
-    await api('/annuler','POST',{idpanier:enCours.idpanier});
-    if((await api('/panier')).panier)throw notifications().information('Une commande reste en cours. Reprenez-la ou annulez-la avant d’en commencer une autre.');
-    return {suite:'nouvelle'};
+    if(preparation.suite==='annule'){
+      bridge()?.viderCache?.();
+      await bridge()?.actualiser?.();
+    }
+    return preparation;
   }
 
   // ÉLIGIBILITÉ : une lecture métier à l'entrée commune, sans nouvelle route.
@@ -1944,6 +1927,17 @@
     }
     return resultat;
   }
+  // Le panier est une vue COMMANDE ; la garantie d'accès ouvre le planning
+  // uniquement après l'action explicite du membre.
+  async function reprendrePanierAbonnement(p){
+    afficherAttenteFormules('Préparation de votre panier');
+    if(p.complet && p.statut==='pret_paiement'){
+      await afficherRecap(p);
+      return;
+    }
+    const suivant=await informerContrainte(p,{reprise:true});
+    if(suivant===true)await entrerDansCalendrier(p);
+  }
   async function demarrerAbonnement(contexte,enCours=null,catalogue=null){
     let navigationPaiementEnCours = false;
     try{
@@ -1951,9 +1945,9 @@
         if(enCours.statut==='transmis_paiement'){
           // Paiement déjà engagé : ne pas recalculer le devis du panier.
           const action=await modal('Commande en cours',
-            'Votre commande a déjà été transmise au paiement. Vous pouvez reprendre le règlement ou revenir au planning sans perdre votre sélection.',
+            'Votre commande a déjà été transmise au paiement. Vous pouvez reprendre le règlement ou fermer ce dialogue.',
             [{texte:'Reprendre le paiement',valeur:'payer',primaire:true},
-             {texte:'Retour au planning',valeur:'planning'}]);
+             {texte:'Fermer',valeur:'fermer'}]);
           if(action==='payer'){
             afficherAttenteFormules('Vérification de votre commande…');
             try{
@@ -1966,13 +1960,7 @@
           }
           return navigationPaiementEnCours ? 'navigation_paiement' : undefined;
         }
-        if(enCours.complet){
-          // Conserver une vue planning récupérable même si le devis échoue à la reprise.
-          await entrerDansCalendrier(enCours);
-          await afficherRecap(enCours);
-        }else{
-          await entrerDansCalendrier(enCours);
-        }
+        await reprendrePanierAbonnement(enCours);
         return;
       }
       const offres=catalogue.offres;
@@ -2079,8 +2067,10 @@
     }finally{masquerAttenteFormules();occupe=false;}
   }
   async function afficherRecap(p) {
+    afficherAttenteFormules('Préparation du bon de commande…');
     fermerVueEtapes();
     if (typeof window.LCDP_PAIEMENT?.ouvrirBonCommande !== 'function') {
+      masquerAttenteFormules();
       await bridge()?.alerter?.('Le bon de commande n’est pas disponible. Votre panier reste récupérable.', { libelleBouton: 'Fermer' });
       return;
     }
