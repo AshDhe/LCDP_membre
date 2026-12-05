@@ -5505,55 +5505,112 @@
       // Les droits REZABO sont indépendants du parc.
       const droits = await chargerDroitsPlanningParcMembre(parc);
       const aujourdHui = droits.accpDl?.dateParis || dateAujourdhuiIso();
-      const boutons = Array.from({ length: 6 }, (_, index) => {
+      const dates = Array.from({ length: 6 }, (_, index) => {
         const dateIso = dateDecaleePlanningVisuel(aujourdHui, index);
         return {
           label: libelleDatePlanningVisuel(dateIso, aujourdHui),
           valeur: dateIso,
           motifRefus: motifRefusDatePlanningVisuel(dateIso, droits),
-          titreRefus: "Journée indisponible",
           variante: index >= 1 && index <= 3 ? "lcdp-card-jour--proche" : ""
         };
       });
-      boutons.push({ label: "Autre date", valeur: "autre", style: "lcdp-button-secondary" });
+      dates.push({label:"Autre date",valeur:"autre",variante:"lcdp-card-jour--autre"});
       const [fragmentListe, fragmentJour] = await Promise.all([
         chargerFragmentListeParcs("/HTMLBASE/04-liste-card.html"),
         chargerFragmentObjet("/HTMLBASE/04-card-jour.html")
       ]);
+      const vueParcs = document.getElementById("lcdp-planifier-parcs-vue");
+      const catalogue = navigationParcs?.carte?.closest(".lcdp-planifier-parcs-etape");
       const listeCard = fragmentListe.querySelector("[data-lcdp-box-liste-card]");
       const zoneListe = listeCard?.querySelector("[data-lcdp-liste-card-list]");
+      const titre = listeCard?.querySelector("[data-lcdp-liste-card-title]");
+      const commande = listeCard?.querySelector("[data-lcdp-liste-card-commande]");
       const modeleJour = fragmentJour.querySelector("[data-lcdp-card-jour]");
-      if (!listeCard || !zoneListe || !modeleJour) throw new Error("Objets Liste Card / Card Jour indisponibles.");
-      listeCard.querySelector(".lcdp-box-liste-card__header")?.remove();
-      listeCard.querySelector("[data-lcdp-liste-card-tools]")?.remove();
-      listeCard.querySelector("[data-lcdp-liste-card-message]")?.remove();
-      for (const bouton of boutons) {
-        bouton.modele = modeleJour;
-        bouton.attenteBouton = true;
-        bouton.ouvrir = afficher => ouvrirDatePlanningVisuel(parc,bouton.valeur,afficher);
-        if (bouton.valeur === "autre") bouton.variante = "lcdp-card-jour--autre";
-      }
-      await ouvrirDialogueBoutonsSuperpose({
-        titre: "PLANIFIER",
-        onAffiche,
-        classe: "lcdp-planifier-choix-jour",
-        texte: /^parc(?:\s|$)/i.test(nomParcAvecDepartementPlanifier(parc))
-          ? nomParcAvecDepartementPlanifier(parc)
-          : "Parc de " + nomParcAvecDepartementPlanifier(parc),
-        boutons,
-        preparer: ({ fermer, actions, dialogue }) => {
-          zoneListe.append(...actions.children);
-          actions.appendChild(listeCard);
-          dialogue.setAttribute("aria-label", "Planning du parc");
-          dialogue.addEventListener("keydown", event => {
-            if (event.key === "Escape") {
-              event.preventDefault();
-              event.stopPropagation();
-              fermer(null);
+      if (!vueParcs || !catalogue || !listeCard || !zoneListe || !titre || !commande || !modeleJour)
+        throw new Error("Objets Liste Card / Card Jour indisponibles.");
+
+      listeCard.classList.add("lcdp-planifier-choix-jour");
+      listeCard.setAttribute("aria-label", "Choisir une date du parc");
+      titre.className = "lcdp-boxtext__title lcdp-boxtext__title--center lcdp-planifier-titre-page";
+      titre.textContent = "PLANIFIER";
+      titre.tabIndex = -1;
+      const nom = nomParcAvecDepartementPlanifier(parc);
+      const sousTitre = document.createElement("p");
+      sousTitre.className = "lcdp-planifier-choix-jour__parc";
+      sousTitre.textContent = /^parc(?:\s|$)/i.test(nom) ? nom : "Parc de " + nom;
+      titre.parentElement.append(sousTitre);
+      const croix = document.createElement("button");
+      croix.type = "button";
+      croix.className = "lcdp-picto-fermer";
+      croix.setAttribute("aria-label", "Fermer le choix de date");
+      croix.textContent = "×";
+      commande.replaceChildren(croix);
+
+      const scroller = document.querySelector(".lcdp-planifier-wrapper .lcdp-site-main");
+      const positionCatalogue = scroller?.scrollTop || 0;
+      const focusAvant = document.activeElement;
+      await new Promise(resolve => {
+        let traitement = false, ferme = false;
+        const fermer = () => {
+          if (ferme) return;
+          ferme = true;
+          listeCard.remove();
+          catalogue.hidden = false;
+          // La vue parcs est conservée pendant la consultation du calendrier.
+          scrollListePlanningVisuel = positionCatalogue;
+          if (!vueParcs.hidden) {
+            scroller?.scrollTo?.(0, positionCatalogue);
+            if (focusAvant?.isConnected) focusAvant.focus({preventScroll:true});
+          }
+          resolve();
+        };
+        croix.addEventListener("click", () => { if (!traitement) fermer(); });
+        listeCard.addEventListener("keydown", event => {
+          if (event.key === "Escape" && !traitement) {
+            event.preventDefault();
+            event.stopPropagation();
+            fermer();
+          }
+        });
+        for (const date of dates) {
+          const card = modeleJour.cloneNode(true);
+          card.querySelector("[data-lcdp-card-jour-label]").textContent = date.label;
+          card.dataset.date = date.valeur === "autre" ? "" : date.valeur;
+          if (date.variante) card.classList.add(date.variante);
+          if (date.motifRefus) card.setAttribute("aria-disabled", "true");
+          card.addEventListener("click", async () => {
+            if (ferme || traitement) return;
+            traitement = true;
+            croix.disabled = true;
+            const terminer = commencerAttenteBoutonDate(card);
+            try {
+              await attendreRenduAttenteLocale();
+              if (date.motifRefus) {
+                await afficherDialogueInformationPlanifier({
+                  titre:"Journée indisponible",message:date.motifRefus,
+                  libelleAction:"Fermer",onAffiche:terminer
+                });
+              } else {
+                await ouvrirDatePlanningVisuel(parc,date.valeur,terminer);
+              }
+            } catch (erreur) {
+              await afficherAlerteSuperposee(erreur.message || "Impossible d’afficher cette journée.", "orange", {onAffiche:terminer});
+            } finally {
+              terminer();
+              traitement = false;
+              croix.disabled = false;
+              if (vueParcs.hidden || !catalogue.isConnected) fermer();
+              else if (card.isConnected) card.focus({preventScroll:true});
             }
           });
-          const titreFocus=dialogue.querySelector('[data-lcdp-dialogue-titre],h1,h2,h3')||dialogue;titreFocus.tabIndex=-1;titreFocus.focus({preventScroll:true});
+          zoneListe.append(card);
         }
+        // Une étape de la page, pas un dialogue superposé.
+        catalogue.hidden = true;
+        vueParcs.append(listeCard);
+        scroller?.scrollTo?.(0, 0);
+        titre.focus({preventScroll:true});
+        if (typeof onAffiche === "function") onAffiche();
       });
     } catch (error) {
       if (retourListePlanningVisuel && !window.LCDP_ABOREZA?.actif()) restaurerListePlanningVisuel();
