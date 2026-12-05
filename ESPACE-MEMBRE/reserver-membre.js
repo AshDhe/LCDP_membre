@@ -1713,6 +1713,37 @@
     afficherModeCoachPlanifier();
   }
 
+  // Composition de la variante planning de la Card Parc Light.
+  function composerEntetePhotoPlanning(entete, titre, statut, ligneParc, croix) {
+    entete.classList.add("lcdp-card-parc-light", "lcdp-planifier-entete-photo");
+    const media = document.createElement("div");
+    media.className = "lcdp-box-card-parc__media lcdp-box-card-parc__media--avec-nom";
+    const photo = document.createElement("img");
+    photo.className = "lcdp-box-card-parc__image";
+    photo.alt = "";
+    photo.decoding = "async";
+    const haut = document.createElement("div");
+    haut.className = "lcdp-planifier-photo-titres";
+    haut.append(titre, statut);
+    ligneParc.classList.add("lcdp-card-parc-light__pied");
+    const nom = ligneParc.querySelector(".lcdp-planifier-parc-en-tete");
+    nom?.classList.add("lcdp-box-card-parc__nom-image");
+    media.append(photo, haut, ligneParc, croix);
+    entete.prepend(media);
+    const secours = construireUrlObjet(DOSSIER_IMAGES_PARC_OBJET + "/cardlogo.webp");
+    photo.addEventListener("error", () => {
+      if (photo.getAttribute("src") !== secours) {
+        photo.alt = "Image d’illustration par défaut";
+        photo.src = secours;
+      }
+    });
+    return parc => {
+      const url = parc ? construireUrlImageParc(parc) : secours;
+      if (photo.getAttribute("src") !== url) photo.src = url;
+      photo.alt = parc ? "Photo du parc " + nomParcAvecDepartementPlanifier(parc) : "";
+    };
+  }
+
   // Réemploi des commandes compactes du carrousel, sans son moteur de défilement.
   function habillerNavigationPlanning(navigation) {
     if (!navigation) return;
@@ -1946,7 +1977,7 @@
     iconeParc.className = "lcdp-planifier-filtre__picto";
     iconeParc.setAttribute("aria-hidden", "true");
     iconeParc.innerHTML = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="2.4"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>';
-    boutonParc.append(iconeParc);
+    boutonParc.append(iconeParc, document.createTextNode("CHANGER"));
     boutonParc.setAttribute("data-lcdp-tooltip", "Changer de parc");
     ligneParc.appendChild(boutonParc);
     // Modes exclusifs : accès du membre et présence des coachs.
@@ -2114,10 +2145,11 @@
       lignesPlanning[rang].appendChild(item);
     }
     contenuPlanning.append(...lignesPlanning);
-    const piedMois = document.createElement("div");
-    piedMois.className = "lcdp-planifier-pied-mois";
-    piedMois.append(ligneParc);
-    grille.parentNode.append(legendePlanning, piedMois);
+    grille.parentNode.append(legendePlanning);
+    const actualiserPhoto = composerEntetePhotoPlanning(
+      entetePage, entetePage.querySelector(".lcdp-planifier-titre-page"),
+      entetePage.querySelector("#mention-statut-membre"), ligneParc, fermer
+    );
     // L'attente reste dans le cadre des jours, indépendant du rendu des cases.
     const cadreGrille = document.createElement("div");
     cadreGrille.className = "lcdp-planifier-cadre-grille-mois";
@@ -2374,7 +2406,7 @@
       const nomParcEnTete = badgeParc;
       if (nomParcEnTete) {
         nomParcEnTete.textContent = parcSelectionne
-          ? "Parc de " + nomParcAvecDepartementPlanifier(parcSelectionne)
+          ? libelleCardParcLight(parcSelectionne)
           : "Aucun parc sélectionné";
         // Un parc sélectionné est un titre, pas un badge de statut.
         nomParcEnTete.classList.remove("lcdp-ui-badge--green");
@@ -2382,6 +2414,7 @@
           nomParcEnTete.classList.toggle(classe, !parcSelectionne);
         }
       }
+      actualiserPhoto(parcSelectionne);
       courant.textContent = formaterMoisAnnee(etat.annee, etat.mois);
       grille.replaceChildren();
       const premierJour = new Date(etat.annee, etat.mois - 1, 1);
@@ -2553,11 +2586,11 @@
       window.requestAnimationFrame(() => window.requestAnimationFrame(retournerAccueil));
     });
     slot.replaceChildren(calendrier);
-    // La croix existante reste au sommet de la carte, au niveau de PLANIFIER.
-    // Conserver son parent direct pour l’insertion du bandeau ABO-RÉZA.
+    // Photo, filtre, suivi éventuel puis calendrier : aucun doublon de titre.
     const suiviMois = document.createElement("div");
     suiviMois.dataset.lcdpMoisSuivi = "";
-    carteMois.prepend(entetePage, suiviMois);
+    carteMois.prepend(entetePage);
+    enteteFiltres.parentElement.after(suiviMois);
     afficher();
 
   }
@@ -2638,7 +2671,8 @@
       bloc = document.createElement("div");
       bloc.id = "mention-suspension-abonnement-membre";
       bloc.className = "lcdp-mention-connexion lcdp-mention-suspension-abonnement";
-      mention.insertAdjacentElement("afterend", bloc);
+      const media = mention.closest(".lcdp-planifier-entete-photo > .lcdp-box-card-parc__media");
+      (media || mention).insertAdjacentElement("afterend", bloc);
     }
 
     bloc.innerHTML = "";
@@ -3006,10 +3040,15 @@
   }
 
   // La carte light est un objet autonome ; la carte historique reste distincte.
+  function libelleCardParcLight(parc) {
+    const nom = String(parc?.nom || parc?.nomparc || "Parc").trim() || "Parc";
+    return (nomParcAvecDepartementPlanifier(parc)
+      .replace(/^(?:parc\s+(?:(?:de|du|des)\s+|d[’']\s*)?)+/i, "").trim() || nom).toLocaleUpperCase("fr-FR");
+  }
+
   function creerCardParcLight(parc) {
     const nom = String(parc.nom || parc.nomparc || "Parc").trim() || "Parc";
-    const titre = (nomParcAvecDepartementPlanifier(parc)
-      .replace(/^(?:parc\s+(?:(?:de|du|des)\s+|d[’']\s*)?)+/i, "").trim() || nom).toLocaleUpperCase("fr-FR");
+    const titre = libelleCardParcLight(parc);
     return window.LCDP_creerCardParcLight(etatPage.templateCardParcLight, {
       idparc: parc.idparc || parc.id,
       nom,
@@ -6530,30 +6569,26 @@
       calendrier.removeAttribute("aria-modal");
       calendrier.setAttribute("aria-label", "Choix des horaires du parc");
     }
-    const nomParc = nomParcAvecDepartementPlanifier(contexte.parc);
     // Réutiliser la structure exacte de l'en-tête mensuel et ses filtres.
     const enteteMois = document.querySelector(
       "#lcdp-planifier-calendrier-slot .lcdp-planifier-entete-filtres"
     );
     if (!enteteMois) throw new Error("Filtres PLANIFIER indisponibles.");
     const enteteJour = enteteMois.cloneNode(true);
-    // Les modes sont déjà dans le filtre cloné ; seul le parc vient du pied mensuel.
-    const piedMois = document.querySelector("#lcdp-planifier-calendrier-slot .lcdp-planifier-pied-mois");
-    if (piedMois) enteteJour.append(...Array.from(piedMois.children, ligne => ligne.cloneNode(true)));
+    // Réutiliser la ligne de parc affichée sur la photo mensuelle.
+    const ligneParcMois = document.querySelector("#lcdp-planifier-calendrier-slot .lcdp-planifier-entete-photo .lcdp-planifier-ligne-parc");
+    if (ligneParcMois) enteteJour.append(ligneParcMois.cloneNode(true));
     enteteJour.classList.add("lcdp-planifier-entete-jour");
     enteteJour.querySelectorAll("[id]").forEach(element => element.removeAttribute("id"));
     // Le titre et le statut appartiennent à la vue journalère elle-même.
     const statutJour = document.createElement("p");
     const statutOriginal = document.getElementById("mention-statut-membre");
     statutJour.className = (statutOriginal?.className || "lcdp-mention-connexion") + " lcdp-planifier-jour-statut";
-    statutJour.textContent = modeAboReza ? (etatMembre.abonne ? "MEMBRE ABONNÉ" : "MEMBRE INVITÉ") : statutOriginal?.textContent || "";
+    statutJour.textContent = modeAboReza ? "ABONNEMENT" : statutOriginal?.textContent || "";
     const titrePageJour = document.createElement("div");
-    titrePageJour.className = "lcdp-planifier-jour-titre-page";
     titre.className = "lcdp-boxtext__title lcdp-boxtext__title--center lcdp-planifier-titre-page";
     titre.textContent = "PLANIFIER";
-    titrePageJour.append(titre, boutonFermer);
     const headerJour = calendrier.querySelector(".lcdp-box-calendrier-jour__header");
-    headerJour.prepend(titrePageJour, statutJour);
     // La vue jour porte uniquement sur les accès au parc : le filtre COACH
     // ne doit pas être dupliqué, même s'il était masqué dans la vue mensuelle.
     enteteJour.querySelector("[data-lcdp-filtres-coach]")?.remove();
@@ -6572,19 +6607,18 @@
       window.LCDP_rendreZoneRepliable(contenuFiltreJour, titreFiltreJour, {deployee:false, libelle:"les filtres"});
     }
     const ligneParcJour = enteteJour.querySelector(".lcdp-planifier-ligne-parc");
-    // Dans la liste horaire, les modes restent dans la carte filtre.
-    ligneParcJour?.classList.remove("lcdp-planifier-actions-filtres");
-    if (ligneParcJour && filtreJour) {
-      enteteJour.replaceChildren(ligneParcJour);
-      const emplacement = document.createElement("div");
-      emplacement.dataset.lcdpJourSuivi = "";
-      enteteJour.append(emplacement, filtreJour);
-    }
-    const badgeJour = enteteJour.querySelector(".lcdp-planifier-parc-en-tete");
+    if (!ligneParcJour || !filtreJour) throw new Error("En-tête parc indisponible.");
+    const badgeJour = ligneParcJour.querySelector(".lcdp-planifier-parc-en-tete");
     if (badgeJour) {
-      badgeJour.textContent = "Parc de " + nomParc;
+      badgeJour.textContent = libelleCardParcLight(contexte.parc);
       badgeJour.classList.remove("lcdp-ui-badge", "lcdp-ui-badge--context", "lcdp-ui-badge--neutral", "lcdp-ui-badge--green");
     }
+    const emplacement = document.createElement("div");
+    emplacement.dataset.lcdpJourSuivi = "";
+    enteteJour.replaceChildren(filtreJour, emplacement);
+    titrePageJour.className = "lcdp-planifier-entete-photo";
+    composerEntetePhotoPlanning(titrePageJour, titre, statutJour, ligneParcJour, boutonFermer)(contexte.parc);
+    headerJour.prepend(titrePageJour);
     const boutonCoachJour = enteteJour.querySelector(".lcdp-planifier-filtre--coach");
     if (boutonCoachJour) {
       boutonCoachJour.setAttribute("aria-pressed", "false");
@@ -6594,8 +6628,11 @@
     if (boutonAccesJour) {
       boutonAccesJour.addEventListener("click", revenirModeAccesPlanifier);
     }
-    // Le changement de parc appartient exclusivement au planning général.
-    enteteJour.querySelector(".lcdp-planifier-filtre--parc")?.remove();
+    // Le bouton journalier réutilise le sélecteur mensuel, sans seconde logique métier.
+    ligneParcJour.querySelector(".lcdp-planifier-filtre--parc")?.addEventListener("click", () => {
+      fermerVueChoixPlagePlanifier({versCalendrier: true});
+      ligneParcMois?.querySelector(".lcdp-planifier-filtre--parc")?.click();
+    });
 
     // Les copies des coches pilotent les contrôles originaux : un seul état
     // de filtre partagé entre la vue mensuelle et la vue des horaires.
@@ -6624,7 +6661,7 @@
       });
     });
     const header = calendrier.querySelector(".lcdp-box-calendrier-jour__header");
-    statutJour.after(enteteJour);
+    titrePageJour.after(enteteJour);
     meta.replaceChildren();
     const date = document.createElement("span");
     date.className = "lcdp-planifier-heure-entete-date";
