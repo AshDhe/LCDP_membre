@@ -2261,7 +2261,7 @@
     if(!titre||!message||!fermer||!hote)throw Error('Confirmation de garantie indisponible.');
     titre.textContent='Garantie d’accès planifiée';
     message.textContent='Tous vos accès de la garantie d’accès sont planifiés.';
-    fermer.textContent='Fermer';
+    fermer.textContent='Continuer';
     dialogue.dataset.lcdpDialogueContext='conteneur';
     hote.append(dialogue);
     onAffiche?.();
