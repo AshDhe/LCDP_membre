@@ -1973,7 +1973,7 @@
     actionsFiltres.appendChild(boutonAcces);
     actionsFiltres.appendChild(boutonCoach);
     boutonCoach.addEventListener("click", () => ouvrirModeCoachPlanifier().catch(console.error));
-    // Les commandes rejoignent la carte filtre, hors de sa zone repliable.
+    // Les commandes rejoignent le contenu repliable de la carte filtre.
 
     const legende = fragmentLegende?.querySelector("[data-lcdp-box-legende]") || document.createElement("div");
     legende.className = "lcdp-box-legende lcdp-planifier-legende-autorisations";
@@ -2064,8 +2064,8 @@
       ligneCoach.appendChild(etiquette);
     }
     contenuLegende.appendChild(ligneCoach);
-    window.LCDP_rendreZoneRepliable(contenuLegende, titreFiltres, { deployee: false, libelle: "les filtres" });
     contenuLegende.appendChild(actionsFiltres);
+    window.LCDP_rendreZoneRepliable(contenuLegende, titreFiltres, { deployee: false, libelle: "les filtres" });
     enteteFiltres.prepend(legende);
     habillerNavigationPlanning(precedent.parentElement);
     const informationCoach = document.createElement("p");
