@@ -833,53 +833,20 @@
     svg.append(trace);bouton.replaceChildren(svg);
   }
   async function informerContrainte(p) {
-    const modeleNavigation = await lireObjet('/HTMLBASE/01-box-carrousel.html', '[data-lcdp-box-carousel]');
-    return modalComposant('dialogue', 'PLANIFIEZ VOS ACCÈS À LA COMMANDE', (objet, finir) => {
-      const workflow = objet.closest('[data-lcdp-box-workflow-commande]');
-      workflow?.classList.add('lcdp-aboreza-preparation');
-      objet.classList.add('lcdp-aboreza-preparation__dialogue');
-      const titre = objet.querySelector('[data-lcdp-dialogue-title]');
-      const texte = objet.querySelector('[data-lcdp-dialogue-text]');
-      const actions = objet.querySelector('[data-lcdp-dialogue-actions]');
-      if (!titre || !texte || !actions) throw Error('Zones du dialogue générique absentes.');
-      const etiquette = elem('span', 'lcdp-ui-badge lcdp-ui-badge--green lcdp-ui-badge--step lcdp-aboreza-preparation__badge', 'ACCÈS À PLANIFIER');
-      const navigation = modeleNavigation.cloneNode(true);
-      const precedent = navigation.querySelector('[data-lcdp-carousel-prev]');
-      const centre = navigation.querySelector('[data-lcdp-carousel-dots]');
-      if (!precedent || !centre) throw Error('Navigation de commande indisponible.');
-      dessinerChevronCommande(precedent, 'prev');
-      precedent.removeAttribute('data-lcdp-carousel-prev');
-      precedent.setAttribute('aria-label', 'Étape précédente : date de démarrage');
+    const modele = await lireObjet('/HTMLBASE/04-consignes-planification-panier.html', '[data-lcdp-planification-panier]');
+    return modalComposant('panier', 'PLANIFIEZ VOS ACCÈS À LA COMMANDE', (objet, finir, workflow) => {
+      workflow.classList.add('lcdp-aboreza-preparation');
+      const contenu = objet.querySelector('[data-lcdp-panier-content]');
+      const planification = modele.cloneNode(true);
+      const precedent = planification.querySelector('[data-lcdp-planification-retour]');
+      const continuer = planification.querySelector('[data-lcdp-planification-continuer]');
+      const resume = planification.querySelector('[data-lcdp-planification-resume]');
+      const regles = planification.querySelector('[data-lcdp-planification-regles]');
+      if (!contenu || !precedent || !continuer || !resume || !regles) throw Error('Écran de planification indisponible.');
       precedent.addEventListener('click', () => finir('retour'));
-      navigation.removeAttribute('aria-roledescription');
-      navigation.setAttribute('data-lcdp-carousel-initialise', 'true');
-      navigation.classList.add('lcdp-box-carousel--progression');
-      const nav = elem('div', 'lcdp-box-carousel__navigation');
-      nav.setAttribute('aria-label', 'Navigation entre les étapes');
-      centre.setAttribute('aria-label', 'Progression de la commande');
-      centre.replaceChildren(etiquette);
-      nav.append(precedent, centre, elem('span'));
-      navigation.replaceChildren(nav);
-      titre.before(navigation);
-      texte.remove();
-      actions.replaceChildren();
-      actions.classList.add('lcdp-aboreza-preparation__contenu');
-
-      const actionPrincipale = elem('div', 'lcdp-actions-centrees');
-      const continuer = bouton('', true);
-      continuer.classList.add('lcdp-button--haut-etroit', 'lcdp-button--deux-niveaux');
-      const libelle = elem('span');
-      libelle.append('Continuer vers', document.createElement('br'), elem('strong', '', 'PLANIFIER'));
-      continuer.append(libelle);
       continuer.addEventListener('click', () => finir(true));
-      actionPrincipale.append(continuer);
-      actions.append(actionPrincipale);
-
-      // Récapitulatif issu de la sélection effective, sans dates ni formules figées.
-      actions.append(creerResumeAbonnement(p, 'preparation'));
-
-      const regles = elem('section', 'lcdp-aboreza-preparation__regles');
-      regles.append(elem('h3', 'lcdp-aboreza-preparation__section-titre', 'COMMENT PLANIFIER À LA COMMANDE ?'));
+      resume.append(creerResumeAbonnement(p, 'preparation'));
+      contenu.append(planification);
       const icones = {
         parc: '<path d="M12 22s7-4.4 7-11a7 7 0 1 0-14 0c0 6.6 7 11 7 11Z"/><circle cx="12" cy="11" r="2.5"/>',
         calendrier: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M8 14h3"/>',
@@ -910,8 +877,7 @@
           p.nbSelectionnes + ' accès requis déjà couverts ; il reste ' +
           Math.max(0, p.nbAccesRequis - p.nbSelectionnes) + ' accès à planifier.'));
       }
-      actions.append(regles);
-    });
+    }, composants.panier);
   }
 
   // Les quantités sont celles du panier confirmé par le serveur, sans barème local.
