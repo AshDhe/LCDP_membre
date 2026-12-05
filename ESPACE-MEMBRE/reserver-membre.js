@@ -7927,6 +7927,28 @@
               message:erreur?.message || "L’enregistrement de votre accès n’est pas confirmé.",
               libelle:"Fermer",valeur:"erreur"};
           }
+          if (resultat.profilDialogue === "information") {
+            // Le résultat final utilise le véritable dialogue INFORMATION :
+            // garder le spinner de confirmation jusqu'au montage de sa référence.
+            const onAffiche = () => conteneur.remove();
+            let valeur = "erreur";
+            try {
+              valeur = await afficherDialogueInformationPlanifier({
+                titre: resultat.titre,
+                message: resultat.message,
+                libelleAction: resultat.libelle || "Fermer",
+                valeurAction: resultat.valeur || "confirme",
+                onAffiche
+              });
+            } catch (erreur) {
+              console.error("Affichage de la confirmation finale :", erreur);
+              await afficherAlerteSuperposee("La confirmation est indisponible. Votre panier reste récupérable.", "orange", {onAffiche});
+            } finally {
+              traitementEnCours = false;
+              fermer(valeur);
+            }
+            return;
+          }
           // Remplacer le contenu avant de retirer le spinner. Le clic de confirmation
           // ne ferme plus la boîte et ne peut pas déclencher deux écritures.
           titre.textContent = resultat.titre;
