@@ -1737,7 +1737,7 @@
     label.type = "button";
     // Label d'action de référence : rayon 6 px, sans le badge pilule.
     label.className = "lcdp-ui-badge--action";
-    label.textContent = "Filtres invités accès parc";
+    label.textContent = "Filtres invités (accès parc)";
     titre.replaceChildren(label);
     // Le label utilise le même contrôleur de repli que le chevron.
     label.addEventListener("click", () => {
