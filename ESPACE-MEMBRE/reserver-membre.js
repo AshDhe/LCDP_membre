@@ -7862,7 +7862,7 @@
     const autorisations = document.createElement("p");
     autorisations.className = "lcdp-aboreza-confirmation-acces__autorisations";
     if (autorisation) {
-      autorisations.textContent = "Autorisé :";
+      autorisations.textContent = "Autorisé";
       ajouterPictosAutorisationsPlanifier(autorisations, autorisation);
     } else {
       autorisations.textContent = "Autorisations indisponibles";
@@ -9323,13 +9323,11 @@
 
   function ajouterPictosAutorisationsPlanifier(conteneur, autorisation) {
     const types = ["duo",
-      ...(autorisation === "famille" || autorisation === "famille-coach" ? ["famille"] : []),
-      ...(autorisation === "coach" || autorisation === "famille-coach" ? ["coach"] : [])];
+      ...(autorisation === "coach" || autorisation === "famille-coach" ? ["coach"] : []),
+      ...(autorisation === "famille" || autorisation === "famille-coach" ? ["famille"] : [])];
+    conteneur.append(" (" + types.map(type => type.toUpperCase()).join(", ") + ")");
     for (const type of types) {
       const picto = creerPictoAutorisationPlanifier(type);
-      picto.removeAttribute("aria-hidden");
-      picto.setAttribute("role", "img");
-      picto.setAttribute("aria-label", type === "duo" ? "Duo" : type === "famille" ? "Famille" : "Coach");
       conteneur.append(" ", picto);
     }
   }
