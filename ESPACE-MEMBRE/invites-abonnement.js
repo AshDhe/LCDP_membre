@@ -248,7 +248,7 @@
           if (violation) {
             selection[categorie].delete(id);
             caseACocher.checked = false;
-            void erreur(violation);
+            void info(violation);
           }
         } else {
           selection[categorie].delete(id);
@@ -337,7 +337,7 @@
         fermer();
       } catch (erreur) {
         console.error("Confirmation de fermeture des invités indisponible :", erreur);
-        messageLocal("Impossible de confirmer la fermeture. Vos modifications sont conservées.");
+        await erreur("Impossible de confirmer la fermeture. Vos modifications sont conservées.");
       } finally {
         fermetureEnCours = false;
       }
@@ -366,12 +366,12 @@
           const email = normaliserEmail(contact.input.value);
           if (!email) continue;
           if (!EMAIL_VALIDE.test(email)) {
-            messageLocal("Veuillez renseigner une adresse e-mail valide dans la rubrique " + categorie.toUpperCase() + ".");
+            await info("Renseignez une adresse e-mail valide dans la rubrique " + categorie.toUpperCase() + ".");
             contact.input.focus();
             return;
           }
           if (emailsTous.has(email)) {
-            messageLocal("Cette adresse e-mail figure déjà parmi les invités.");
+            await info("Cette adresse e-mail figure déjà parmi les invités.");
             contact.input.focus();
             return;
           }
@@ -380,7 +380,7 @@
       }
       const violation = verifierSelection();
       if (violation) {
-        await erreur(violation);
+        await info(violation);
         return;
       }
       const donnees = {
@@ -411,8 +411,8 @@
         await info(envoiPartiel
           ? "Liste mise à jour. Certains destinataires n’ont pas pu être informés."
           : "Liste mise à jour. Destinataire(s) informé(s).");
-      } catch (erreur) {
-        messageLocal(erreur?.message || "Enregistrement impossible. Les choix sont conservés.");
+      } catch (incident) {
+        await (incident?.profil==="information"?info:erreur)(incident?.message || "Enregistrement impossible. Les choix sont conservés.");
       } finally {
         enregistrementEnCours = false;
         spinnerEnregistrement?.remove();
@@ -457,7 +457,7 @@
         return;
       }
       if (modificationsEnCours()) {
-        afficherEtatDuoActif("Enregistrez ou annulez d'abord vos modifications DUO/FAMILLE avant d'utiliser DUO ACTIF.");
+        await info("Enregistrez ou annulez d’abord vos modifications DUO/FAMILLE avant d’utiliser DUO ACTIF.");
         return;
       }
       enregistrementEnCours = true;
@@ -474,7 +474,7 @@
         fermer();
         await info(resultat.message || "Invitation DUO ACTIF enregistrée.");
       } catch (e) {
-        afficherEtatDuoActif(e?.message || "Impossible d'enregistrer l'invitation DUO ACTIF.");
+        await (e?.profil==="information"?info:erreur)(e?.message || "Impossible d’enregistrer l’invitation DUO ACTIF.");
       } finally {
         enregistrementEnCours = false;
         if (!ferme) {

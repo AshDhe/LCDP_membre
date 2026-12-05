@@ -3158,7 +3158,7 @@
           });
           const resultat = await response.json().catch(()=>null);
           if (!response.ok || resultat?.ok!==true || resultat?.confirme!==true) {
-            throw new Error(resultat?.message || "Invitation D-ACTIF non confirmée.");
+            throw erreurInvitationApi(response,resultat,resultat?.message || "Invitation D-ACTIF non confirmée.");
           }
           const n = Number(reservation.invitationStats?.in || 0)+1;
           reservation.invitationStats={...(reservation.invitationStats||{}),in:n};
@@ -3169,7 +3169,7 @@
           actualiserCompteursDuoActifDuParc(reservation.idparc || reservation.parc?.idparc);
           await afficherInformationInvitation(resultat.message || "Invitation D-ACTIF enregistrée.");
         } catch(erreur) {
-          await afficherErreurInvitation(erreur?.message || "Invitation D-ACTIF indisponible.");
+          await (erreur?.profil==="information"?afficherInformationInvitation:afficherErreurInvitation)(erreur?.message || "Invitation D-ACTIF indisponible.");
         } finally {
           envoyer.disabled=false;
           envoyer.textContent="Inviter";
@@ -3491,7 +3491,7 @@
 
     if (!reponse.ok || !data || !reponseApiOk(data)) {
       masquerAttente();
-      await afficherAlerteInvitationReservation(messageErreurApi(data, "Impossible de charger la liste des invités."), declencheur);
+      await afficherAlerteInvitationReservation(messageErreurApi(data, "Impossible de charger la liste des invités."), declencheur,{profil:profilRefusInvitation(reponse,data)});
       return null;
     }
 
@@ -3731,7 +3731,7 @@
     // Afficher le formulaire DUO/FAMILLE indépendamment du déploiement Worker.
     // Une route absente ne doit plus ramener à l'ancien formulaire.
     await Promise.all(["/CSSBASE/lcdp-objets-specifiques.css?v=20261203-card-membre-v1","/CSSBASE/lcdp-formulaire.css?v=20261203-card-membre-v1","/CSSBASE/lcdp-bouton-lien-picto.css","/CSSBASE/lcdp-boite-dialogue.css?v=20261203-card-membre-v1"].map(chargerCssObjetUneFois));
-    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/invites-abonnement.js?interface=spinner-officiel&v=20261203-card-membre-v1");
+    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/invites-abonnement.js?interface=spinner-officiel&v=20261205-information-interactions-v1");
     const [fragment, fragmentCarteMembre] = await Promise.all([
       chargerFragmentObjet("/HTMLBASE/04-card-invites-abonnement.html?formulaire=inviter-invites&v=20261113-invites-ux-v5"),
       chargerFragmentObjet("/HTMLBASE/04-card-membre.html?v=20261203-card-membre-v1").catch(() => null)
@@ -3793,7 +3793,7 @@
           });
           const resultat = await resultatHttp.json().catch(() => null);
           if (!resultatHttp.ok || resultat?.ok !== true) {
-            throw new Error(resultat?.message || "Enregistrement DUO/FAMILLE non confirmé.");
+            throw erreurInvitationApi(resultatHttp,resultat,resultat?.message || "Enregistrement DUO/FAMILLE non confirmé.");
           }
           // Sélection confirmée par le POST : compteur exact sans
           // deuxième requête générale bloquante.
@@ -3971,15 +3971,15 @@
         const actifs = restants();
         const valeur = !actifs.length ? nettoyerEmail(champ.value) : "";
         if (valeur && !emailValide(valeur)) {
-          afficherMessage("Saisissez une adresse e-mail valide.",true);
+          await afficherInformationInvitation("Saisissez une adresse e-mail valide.");
           return;
         }
         if (actifs.length > 1 || (actifs.length && valeur)) {
-          afficherMessage("Une seule invitation est autorisée par accès.",true);
+          await afficherInformationInvitation("Une seule invitation est autorisée par accès.");
           return;
         }
         if (!annulations.size && !valeur) {
-          afficherMessage(actifs.length ? "Aucune modification à enregistrer." : "Saisissez l’adresse e-mail de l’invité.");
+          await afficherInformationInvitation(actifs.length ? "Aucune modification à enregistrer." : "Saisissez l’adresse e-mail de l’invité.");
           return;
         }
 
@@ -4010,7 +4010,7 @@
           return;
         }
         if (/aucune modification/i.test(String(resultat.message || ""))) {
-          afficherMessage("Aucune invitation n’a été enregistrée. Votre saisie est conservée.", true);
+          await afficherInformationInvitation("Aucune modification n’est enregistrée. Votre saisie est conservée.");
           return;
         }
         // Une réponse HTTP positive ne suffit pas : confirmer la présence
@@ -4110,7 +4110,7 @@
     }
 
     if (!reponse.ok || !data || !reponseApiOk(data)) {
-      await afficherAlerteInvitationReservation(messageErreurApi(data, "Impossible de mettre à jour la liste des invités."), declencheur);
+      await afficherAlerteInvitationReservation(messageErreurApi(data, "Impossible de mettre à jour la liste des invités."), declencheur,{profil:profilRefusInvitation(reponse,data)});
       return null;
     }
 
@@ -4300,6 +4300,16 @@
     }
   }
 
+  function profilRefusInvitation(reponse,data){
+    if(!data||![400,403,404,409,410,422,429].includes(reponse?.status))return "erreur";
+    const m=String(data.message||"");
+    return reponse.status===429||["Cette réservation est annulée.","Aucun e-mail invité renseigné.","Aucune adresse mail valide pour utiliser la fonction Inviter.","Aucun invité à mettre à jour.","Vous devez être membre abonné pour inviter.","Votre abonnement est suspendu (impayé). Vous devez régulariser votre abonnement avant de pouvoir utiliser la fonction Inviter."].includes(m)||
+      ["DUO_HABILITATION","QUOTA_DUO","QUOTA_FAMILLE","ABONNEMENT_IMPAYE","COMPTE_NON_AUTORISE"].includes(data.code)||
+      /^(?:Le (?:nombre )?maximum d.invités|Le quota (?:DUO|FAMILLE)|Une seule invitation est autorisée|Cette adresse e-mail figure déjà)/i.test(m)?"information":"erreur";
+  }
+  function erreurInvitationApi(reponse,data,message){
+    return Object.assign(new Error(message),{profil:profilRefusInvitation(reponse,data)});
+  }
   async function afficherAlerteInvitationReservation(message, declencheur, options = {}) {
     if (options.profil === "information") {
       return afficherInformationPlanning(message);
@@ -4427,7 +4437,7 @@
       const collecte = collecterEmailsBox();
 
       if (collecte.erreur) {
-        afficherMessageEmails(collecte.erreur, true);
+        await afficherInformationInvitation(collecte.erreur);
         return;
       }
 
@@ -4449,7 +4459,7 @@
         console.error("[LCDP invitation] échec invitation", error);
         definirTraitementEnCours(false);
         boutonInviter.textContent = "Inviter";
-        afficherMessageEmails(error.message || "Impossible d’envoyer l’invitation.", true);
+        await (error?.profil==="information"?afficherInformationInvitation:afficherErreurInvitation)(error.message || "Impossible d’envoyer l’invitation.");
       }
     });
     const boutonAnnuler = creerBoutonInvitationEmails("Annuler", "lcdp-button-secondary", () => fermerBox(null));
@@ -4538,7 +4548,7 @@
     }
 
     if (!reponse.ok || !data || !reponseApiOk(data)) {
-      throw new Error(messageErreurApi(data, "Impossible d’envoyer l’invitation."));
+      throw erreurInvitationApi(reponse,data,messageErreurApi(data, "Impossible d’envoyer l’invitation."));
     }
 
     return data;
@@ -4550,7 +4560,7 @@
       await afficherAlerteInvitationReservation(data.message || "Invitation envoyée.", declencheur, { profil: "information" });
       return data;
     } catch (error) {
-      await afficherAlerteInvitationReservation(error.message || "Impossible d’envoyer l’invitation.", declencheur);
+      await afficherAlerteInvitationReservation(error.message || "Impossible d’envoyer l’invitation.", declencheur,{profil:error?.profil||"erreur"});
       return null;
     }
   }
@@ -4672,7 +4682,7 @@
     } catch (error) {
       boutonAnnuler.disabled = false;
       boutonAnnuler.textContent = texteInitial;
-      if(!estInvite && error.information===true) await afficherInformationPlanning(error.message,{superposition:Boolean(workflowReservation)});
+      if(error.information===true) await afficherInformationPlanning(error.message,{superposition:Boolean(workflowReservation)});
       else await afficherAlerte(error.message || "Impossible d’annuler cette réservation.");
     }
   }
@@ -4712,7 +4722,7 @@
 
     if (!blocage) return true;
 
-    await afficherAlerte(blocage);
+    await afficherInformationPlanning(blocage,{superposition:Boolean(workflowReservation)});
     return false;
   }
 

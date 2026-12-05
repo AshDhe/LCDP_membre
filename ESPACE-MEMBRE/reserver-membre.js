@@ -694,7 +694,7 @@
       alerte=(data.alertes||[]).find(item=>String(item.idalerte)===idalerte);
       if(!alerte)throw Error("Recherche enregistrée introuvable.");
     }
-    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/alerte-planifier-formulaire.js?v=20261204-origine-planning-v1");
+    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/alerte-planifier-formulaire.js?v=20261205-information-interactions-v1");
     if(typeof window.LCDP_ouvrirFormulaireAlertePlanifier!=="function")throw Error("Formulaire de recherche indisponible.");
     // Le quota peut afficher un dialogue avant que la promesse de montage ne se résolve.
     const slot=document.getElementById("lcdp-lightbox-slot");
@@ -1221,6 +1221,7 @@
     if (!reponse.ok || donnees?.ok !== true) {
       const erreur = new Error(donnees?.message || "Le service Duo Actif est momentanément indisponible.");
       erreur.code = donnees?.code;
+      erreur.profil = profilRefusPlanifier(reponse,donnees);
       throw erreur;
     }
     return donnees;
@@ -1264,9 +1265,8 @@
       await afficherDialogueInformationPlanifier({titre:"DUO ACTIF",message:"Votre demande est enregistrée. Retrouvez-la depuis Mon compte ou Mes accès.",libelleAction:"Fermer"});
     } catch (erreur) {
       if (erreur.sessionExpiree) { redirigerConnexionMembre("inactive"); return; }
-      await afficherErreurPlanifier(erreur.message || "L'enregistrement de votre demande est impossible.",{
-        titre:"DUO ACTIF",superposition:true,libelleBouton:"Fermer",
-        lienInvitation:erreur.code === "DUO_HABILITATION"
+      await retourPlanifier(erreur,"L'enregistrement de votre demande est impossible.",{
+        titre:"DUO ACTIF",lienInvitation:erreur.code === "DUO_HABILITATION"
       });
     }
   }
@@ -4811,7 +4811,7 @@
       const message = etatMembre.statuda === "encours"
         ? "Votre demande d’abonnement est en cours. Sa validation est nécessaire pour planifier."
         : "Une demande d’abonnement validée est nécessaire pour planifier.";
-      await afficherAlerteDetailParcOuPage(message); return false;
+      await afficherDialogueInformationPlanifier({titre:"Information",message}); return false;
     }
     return true;
   }
@@ -5311,7 +5311,7 @@
       jourDirectPlanningVisuel = true;
       if (!card || card.disabled) {
         restaurerListePlanningVisuel();
-        await afficherAlerteSuperposee("Cette journée n’est pas accessible.");
+        await afficherDialogueInformationPlanifier({titre:"Journée indisponible",message:"Choisissez une autre journée accessible dans le planning."});
         return;
       }
       await gererClicDocument({ target: card, preventDefault() {} });
@@ -6812,7 +6812,7 @@
     }
   }
 
-  async function afficherDialogueInformationPlanifier({ titre: libelleTitre, message: contenu, fermetureLibre = false, libelleAction = "Fermer", valeurAction = "fermer", onAffiche = null, classe = "", lignes = null, annulable = false, actions = null, profil = "information" }) {
+  async function afficherDialogueInformationPlanifier({ titre: libelleTitre, message: contenu, fermetureLibre = false, libelleAction = "Fermer", valeurAction = "fermer", onAffiche = null, classe = "", lignes = null, annulable = false, actions = null, profil = "information", lienInvitation = false }) {
     const enveloppe = document.createElement('div');
     hoteDialoguesPlanifier().appendChild(enveloppe);
     try {
@@ -6858,6 +6858,12 @@
           liste.appendChild(item);
         }
         message.replaceWith(liste);
+      }
+      if(lienInvitation){
+        const lien=document.createElement("a");lien.className="lcdp-link-secondary";
+        lien.href=construireUrlPublic("/ESPACE-PUBLIC/reglement-app.html");
+        lien.target="_blank";lien.rel="noopener noreferrer";lien.textContent="Règlement de l’application — Invitation";
+        message.append(document.createElement("br"),lien);
       }
       fermer.textContent = libelleAction;
       // Retirer l'attente dès que la boîte d'information est réellement visible.
@@ -7017,7 +7023,7 @@
         });
       } catch (error) {
         masqueReservation.remove();
-        await afficherAlerteSuperposee(error.message || "Impossible d'enregistrer cette réservation.");
+        await retourPlanifier(error,"Impossible d'enregistrer cette réservation.");
       } finally {
         masqueReservation.remove();
       }
@@ -7298,13 +7304,13 @@
                 body:JSON.stringify({idflux:reservation.idflux})
               });
               const data=await response.json().catch(()=>null);
-              if(!response.ok || !reponseApiOk(data))throw new Error(data?.message || "Impossible d’annuler ce planning.");
+              if(!response.ok || !reponseApiOk(data))throw Object.assign(new Error(data?.message || "Impossible d’annuler ce planning."),{profil:profilRefusPlanifier(response,data)});
               await afficherDialogueInformationPlanifier({
                 titre: "Information",
                 message: reservation.invitation === true ? "Votre invitation est annulée." : "Votre réservation est annulée."
               });
               fermer("actualiser");
-            } catch(error) {await afficherAlerteSuperposee(error.message);}
+            } catch(error) {await retourPlanifier(error,"Impossible d’annuler ce planning.");}
             finally {annuler.disabled=false;}
           });
           carte.append(image,texte,annuler); contenu.append(carte);
@@ -7314,6 +7320,17 @@
     });
   }
 
+  function profilRefusPlanifier(reponse,data){
+    if(!data||![400,403,409,410,422,429].includes(reponse?.status))return "erreur";
+    const m=String(data.message||"");
+    return reponse.status===429||["ABONNEMENT_IMPAYE","COMPTE_SUSPENDU","COMPTE_NON_AUTORISE","ABONNEMENT_NECESSAIRE","PLAGE_DEJA_PLANIFIEE","QUOTA_JOUR","QUOTA_PARC_JOUR","QUOTA_SEMAINE","DUO_HABILITATION"].includes(data.code)||
+      ["Une demande d’abonnement validée est nécessaire.","Cette plage a déjà commencé.","Cette plage n’est pas ouverte dans ce parc.","Date en dehors de l’horizon du planning.","Annulation impossible après 14h","Annulation impossible après 14h."].includes(m)?"information":"erreur";
+  }
+  async function retourPlanifier(error,defaut,options={}){
+    const message=error?.message||defaut;
+    if(error?.profil==="information")return afficherDialogueInformationPlanifier({titre:options.titre||"Information",message,libelleAction:"Fermer",onAffiche:options.onAffiche,lienInvitation:options.lienInvitation});
+    return afficherErreurPlanifier(message,{superposition:true,libelleBouton:"Fermer",...options});
+  }
   async function enregistrerReservation(payload) {
     if (!ENDPOINT_REZABO) throw new Error("Le service Rézabo n'est pas configuré.");
     const reponse = await fetch(ENDPOINT_REZABO + "/reserver", {
@@ -7331,7 +7348,7 @@
       throw new Error("Session membre inactive.");
     }
     if (!reponse.ok || !data || !reponseApiOk(data)) {
-      throw new Error(messageErreurApi(data, "Impossible d'enregistrer la réservation."));
+      throw Object.assign(new Error(messageErreurApi(data, "Impossible d'enregistrer la réservation.")),{profil:profilRefusPlanifier(reponse,data)});
     }
     return data.reservation || null;
   }

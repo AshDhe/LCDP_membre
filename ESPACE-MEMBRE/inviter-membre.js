@@ -275,6 +275,16 @@
     }
   }
 
+  function profilRefusInvitation(reponse,data){
+    if(!data||![400,403,404,409,410,422,429].includes(reponse?.status))return "erreur";
+    const m=String(data.message||"");
+    return reponse.status===429||["Cette réservation est annulée.","Aucun e-mail invité renseigné.","Aucune adresse mail valide pour utiliser la fonction Inviter.","Aucun invité à mettre à jour.","Vous devez être membre abonné pour inviter.","Votre abonnement est suspendu (impayé). Vous devez régulariser votre abonnement avant de pouvoir utiliser la fonction Inviter."].includes(m)||
+      ["DUO_HABILITATION","QUOTA_DUO","QUOTA_FAMILLE","ABONNEMENT_IMPAYE","COMPTE_NON_AUTORISE"].includes(data.code)||
+      /^(?:Le (?:nombre )?maximum d.invités|Le quota (?:DUO|FAMILLE)|Une seule invitation est autorisée|Cette adresse e-mail figure déjà)/i.test(m)?"information":"erreur";
+  }
+  function erreurInvitationApi(reponse,data,message){
+    return Object.assign(new Error(message),{profil:profilRefusInvitation(reponse,data)});
+  }
   async function gererClicDocument(event) {
     const boutonAdresse = event.target.closest("[data-action='adresse']");
     const boutonInvitation = event.target.closest("[data-action='invitation']");
@@ -288,7 +298,7 @@
 
     if (boutonInvitation) {
       try { await ouvrirDialogueInvitation(String(boutonInvitation.dataset.id || "")); }
-      catch (erreur) { await afficherAlerte(erreur?.message || "Formulaire d’invitation indisponible.", { profil: "information" }); }
+      catch (erreur) { await afficherAlerte(erreur?.message || "Formulaire d’invitation indisponible.", { profil: erreur?.profil || "erreur" }); }
       return;
     }
 
@@ -318,7 +328,7 @@
     const data = await reponse.json().catch(() => null);
 
     if (!reponse.ok || !data || !reponseApiOk(data)) {
-      await afficherAlerte(messageErreurApi(data, "Impossible de charger les annulations."));
+      await afficherAlerte(messageErreurApi(data, "Impossible de charger les annulations."),{profil:profilRefusInvitation(reponse,data)});
       return;
     }
 
@@ -872,14 +882,14 @@
     if (reponse.status === 404) throw new Error("Le formulaire d’invitation est indisponible.");
     const contexte = await reponse.json().catch(() => null);
     if (!reponse.ok || contexte?.ok !== true) {
-      throw new Error(contexte?.message || "Les droits DUO/FAMILLE sont indisponibles.");
+      throw erreurInvitationApi(reponse,contexte,contexte?.message || "Les droits DUO/FAMILLE sont indisponibles.");
     }
     // Les composants c040/c054/c065 sont déjà dans le CSS central.
     // Activer les sélecteurs existants sans recharger un ancien module.
     const classes = new Set(String(document.documentElement.dataset.lcdpCss || "").split(/\s+/).filter(Boolean));
     ["c040","c054","c065"].forEach(code => classes.add(code));
     document.documentElement.dataset.lcdpCss = [...classes].join(" ");
-    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/invites-abonnement.js?interface=spinner-officiel&v=20261127-majorite-checkin-v1");
+    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/invites-abonnement.js?interface=spinner-officiel&v=20261205-information-interactions-v1");
     const fragment = await chargerFragmentObjet("/HTMLBASE/04-card-invites-abonnement.html?formulaire=inviter-invites&v=20261121-mineurs-confirmation-v3");
     const dialogue = document.createElement("div");
     dialogue.className = "lcdp-box-dialogue-champ-inviter";
@@ -923,7 +933,7 @@
         const resultatDuo = await reponseDuo.json().catch(() => null);
         if (reponseDuo.status === 401) redirigerConnexionMembre("inactive");
         if (!reponseDuo.ok || resultatDuo?.ok !== true || resultatDuo.confirme !== true) {
-          throw new Error(resultatDuo?.message || "Invitation DUO ACTIF non confirmée.");
+          throw erreurInvitationApi(reponseDuo,resultatDuo,resultatDuo?.message || "Invitation DUO ACTIF non confirmée.");
         }
         void chargerReservations().catch(e =>
           console.warn("Actualisation des réservations après DUO ACTIF :",e)
@@ -938,7 +948,7 @@
         });
         const resultat = await resultatHttp.json().catch(() => null);
         if (!resultatHttp.ok || resultat?.ok !== true) {
-          throw new Error(resultat?.message || "Invitations non enregistrées.");
+          throw erreurInvitationApi(resultatHttp,resultat,resultat?.message || "Invitations non enregistrées.");
         }
         // La mise à jour des autres cartes ne doit pas retarder la confirmation.
         void chargerReservations().catch(erreur =>
@@ -998,14 +1008,14 @@
     // Ne jamais revenir au formulaire historique d’ajout pour un droit neutralisé.
     const reservation = etat.reservations.find(r => String(r.idflux) === String(idflux));
     if (etatMembre.abonnementSuspendu === true || reservation?.ajoutsAutorises === false || reservation?.abonnementSuspendu === true) {
-      await afficherAlerte("Le formulaire d’annulation des invitations est indisponible.", { profil: "information" });
+      await afficherAlerte("Le formulaire d’annulation des invitations est indisponible.", { profil: "erreur" });
       return;
     }
 
     const maxinvit = lireMaxinvit();
 
     if (maxinvit <= 0) {
-      await afficherAlerte("Votre droit d'invitation n'est pas configuré.", { profil: "information" });
+      await afficherAlerte("Vos droits d’invitation ne sont pas disponibles. Consultez votre abonnement.", { profil: "erreur" });
       return;
     }
 
@@ -1041,7 +1051,7 @@
       const nombre = zoneFields.querySelectorAll("input[type='email']").length;
 
       if (nombre >= maxinvit) {
-        await afficherAlerte("Votre maxinvit est atteint.", { profil: "information", titre: "Limite d’invitations", superposition: true });
+        await afficherAlerte("Vous avez atteint le nombre d’invités autorisé pour cet accès.", { profil: "information", titre: "Limite d’invitations", superposition: true });
         return;
       }
 
@@ -1084,7 +1094,7 @@
         .filter(Boolean);
 
       if (!emails.length) {
-        afficherErreur("Merci de saisir au moins une adresse e-mail.");
+        await afficherAlerte("Saisissez au moins une adresse e-mail.",{profil:"information",superposition:true});
         return;
       }
 
@@ -1094,7 +1104,7 @@
         await afficherAlerte("Invitation envoyée.", { profil: "information" });
         await chargerReservations();
       } catch (error) {
-        await afficherAlerte(error.message || "Impossible d'envoyer l'invitation.");
+        await afficherAlerte(error.message || "Impossible d'envoyer l'invitation.",{profil:error?.profil||"erreur",superposition:true});
       }
     });
 
@@ -1125,7 +1135,7 @@
     }
 
     if (!reponse.ok || !data || !reponseApiOk(data)) {
-      throw new Error(messageErreurApi(data, "Impossible d'envoyer l'invitation."));
+      throw erreurInvitationApi(reponse,data,messageErreurApi(data, "Impossible d'envoyer l'invitation."));
     }
 
     return data;

@@ -353,20 +353,36 @@
     };
     croix.addEventListener("click",()=>fermer(),{signal:controller.signal});
     dialogue.addEventListener("click",e=>{if(e.target===dialogue)fermer();},{signal:controller.signal});
-    document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(modeCalendrier){modeCalendrier=false;slot.replaceChildren(dialogue);}else fermer();}},{signal:controller.signal});
+    document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!notificationEnCours){if(modeCalendrier){modeCalendrier=false;slot.replaceChildren(dialogue);}else fermer();}},{signal:controller.signal});
+    let notificationEnCours=false;
+    const notifier=async (message,profil="information")=>{
+      if(notificationEnCours)return;
+      notificationEnCours=true;const precedent=document.activeElement,inert=dialogue.inert;
+      let hote;
+      try{
+        const fragment=await chargerFragmentObjet("/HTMLBASE/02-dialogue-reference-"+profil+".html");
+        const boite=fragment.querySelector('[data-lcdp-dialogue-reference="'+profil+'"]');
+        const titre=boite?.querySelector("[data-lcdp-dialogue-titre]"),texte=boite?.querySelector("[data-lcdp-dialogue-message]"),action=boite?.querySelector('[data-lcdp-dialogue-action="'+(profil==="information"?"compris":"fermer")+'"]');
+        if(!titre||!texte||!action)throw Error("Dialogue incomplet");
+        titre.textContent=profil==="information"?"Information":"Erreur";texte.textContent=message;action.textContent="Fermer";
+        boite.classList.add("lcdp-boite-dialogue--superposee");hote=document.createElement("div");hote.append(boite);dialogue.inert=true;document.body.append(hote);
+        await new Promise(resolve=>{action.addEventListener("click",resolve,{once:true});action.focus();});
+      }catch{msg.textContent=message;msg.setAttribute("role",profil==="information"?"status":"alert");}
+      finally{hote?.remove();dialogue.inert=inert;notificationEnCours=false;if(precedent?.isConnected&&!precedent.disabled)precedent.focus();}
+    };
     formulaire.addEventListener("submit",async e=>{
-      e.preventDefault();
-      if(!express&&!nom.value.trim()){msg.textContent="Donnez un nom à la recherche.";return;}
-      if(!etat.departements.length){msg.textContent="Ajoutez au moins un département.";return;}
-      if(!etat.periodes.length){msg.textContent=express?"Sélectionnez une date.":"Ajoutez au moins une période.";return;}
-      if(express&&!etat.plages.length){msg.textContent="Sélectionnez au moins une plage horaire.";return;}
+      e.preventDefault();if(notificationEnCours||enregistrer.disabled)return;
+      if(!express&&!nom.value.trim()){await notifier("Donnez un nom à la recherche.");return;}
+      if(!etat.departements.length){await notifier("Ajoutez au moins un département.");return;}
+      if(!etat.periodes.length){await notifier(express?"Sélectionnez une date.":"Ajoutez au moins une période.");return;}
+      if(express&&!etat.plages.length){await notifier("Sélectionnez au moins une plage horaire.");return;}
       const horizon=horizonRecherche();
       if(etat.periodes.some(p=>p.debut<horizon.today||p.fin>horizon.fin||p.fin<p.debut)){
-        msg.textContent="Les périodes doivent être comprises entre aujourd'hui et la fin du mois M+6.";
+        await notifier("Les périodes doivent être comprises entre aujourd'hui et la fin du mois M+6.");
         return;
       }
-      if(!etat.categories.length){msg.textContent="Cochez au moins une catégorie d'invités.";return;}
-      if(!endpoint){msg.textContent="Le Worker RECHERCHE ENREGISTRÉE n'est pas configuré.";return;}
+      if(!etat.categories.length){await notifier("Cochez au moins une catégorie d'invités.");return;}
+      if(!endpoint){await notifier("Le service de recherche est momentanément indisponible.","erreur");return;}
       enregistrer.disabled=true;msg.textContent=express?"Recherche en cours…":"Enregistrement…";
       try{
         if(express){
@@ -382,7 +398,7 @@
           }})
         });
         const data=await reponse.json().catch(()=>null);
-        if(!reponse.ok||data?.ok!==true)throw new Error(data?.message||"Enregistrement indisponible.");
+        if(!reponse.ok||data?.ok!==true)throw Object.assign(new Error(data?.message||"Enregistrement indisponible."),{profil:data&&([400,422,429].includes(reponse.status)||reponse.status===409&&data.message==="Quota d'alertes atteint pour ce membre.")?"information":"erreur"});
         fermer("enregistrement");
         if(typeof options.onEnregistre==="function")await options.onEnregistre(data);
         else {
@@ -396,10 +412,10 @@
         // TypeError au fetch : aucun statut HTTP récupérable (réseau, DNS,
         // TLS ou CORS). Ne pas l'attribuer à tort à la session membre.
         if(err instanceof TypeError){
-          msg.textContent="Connexion à l'API impossible. Vérifier le domaine Cloudflare et l'autorisation CORS de l'origine membre.";
+          await notifier("Le service de recherche ne répond pas. Réessayez.","erreur");
           console.error("RECHERCHE ENREGISTRÉE : requête inaboutie vers",endpoint+"/alertes",err);
         }else{
-          msg.textContent=err?.message||"Enregistrement indisponible.";
+          await notifier(err?.message||"Enregistrement indisponible.",err?.profil||"erreur");
         }
         enregistrer.disabled=false;
       }
