@@ -5464,7 +5464,9 @@
       const choix = await ouvrirDialogueBoutonsSuperpose({
         titre: "PLANIFIER",
         classe: "lcdp-planifier-choix-jour",
-        texte: nomParcAvecDepartementPlanifier(parc),
+        texte: /^parc(?:\s|$)/i.test(nomParcAvecDepartementPlanifier(parc))
+          ? nomParcAvecDepartementPlanifier(parc)
+          : "Parc de " + nomParcAvecDepartementPlanifier(parc),
         boutons,
         preparer: ({ fermer, actions, dialogue }) => {
           zoneListe.append(...actions.children);
