@@ -2845,6 +2845,8 @@
     navigation.zoneDiaporama.replaceChildren(liste);
   }
 
+  let compteurInfobullesCardParcLight = 0;
+
   // Variante sans scène 3D, sans verso, ni badge de statut.
   function creerCardParcLight(parc) {
     const media = etatPage.templateCardParc?.querySelector(".lcdp-box-card-parc__media")?.cloneNode(true);
@@ -2868,7 +2870,7 @@
       bouton.dataset.action = action;
       bouton.dataset.idparc = idparc;
       bouton.setAttribute("aria-label", (action === "voir-planning-parc" ? "Choisir une date" : libelle) + " du parc " + nom);
-      bouton.title = libelle;
+      let texteInfobulle = libelle;
       if (picto === "presentation") {
         const info = document.createElement("span");
         info.className = "lcdp-card-parc-light__info";
@@ -2884,10 +2886,19 @@
         bouton.appendChild(image);
         if (estParcProjet(parc)) {
           bouton.setAttribute("aria-disabled", "true");
-          bouton.title = "Ce parc n'est pas encore accessible.";
+          texteInfobulle = "Ce parc n'est pas encore accessible.";
         }
       }
-      actions.appendChild(bouton);
+      const infobulle = document.createElement("span");
+      infobulle.className = "lcdp-tooltip";
+      const bulle = document.createElement("span");
+      bulle.className = "lcdp-tooltip__bubble";
+      bulle.id = "lcdp-tooltip-card-parc-light-" + (++compteurInfobullesCardParcLight);
+      bulle.setAttribute("role", "tooltip");
+      bulle.textContent = texteInfobulle;
+      bouton.setAttribute("aria-describedby", bulle.id);
+      infobulle.append(bouton, bulle);
+      actions.appendChild(infobulle);
     }
     const pied = document.createElement("div");
     pied.className = "lcdp-card-parc-light__pied";
