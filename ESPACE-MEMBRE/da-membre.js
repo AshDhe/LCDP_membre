@@ -3,7 +3,6 @@
 
   const CONFIG_DA_MEMBRE = window.SITE_CONFIG || {};
   const PAGE_ABONNEMENT_MEMBRE = "/ESPACE-MEMBRE/abonnement-membre.html";
-  const PAGE_MON_COMPTE = "/ESPACE-MEMBRE/mes-informations.html";
   const PAGE_REGLEMENT_CLUB = "/ESPACE-PUBLIC/reglement-club.html";
   const PAGE_REGLEMENT_APPLICATION = "/ESPACE-PUBLIC/reglement-app.html";
 
@@ -196,6 +195,7 @@
     const main = document.querySelector(".lcdp-site-page .lcdp-site-main");
     if (!main) throw new Error("Wrapper de l'espace membre introuvable.");
 
+    const position = { scrollTop: main.scrollTop, scrollX: window.scrollX, scrollY: window.scrollY };
     const libererTunnel = window.LCDP_verrouTunnel.activer(main.closest(".lcdp-app-wrapper"));
     const precedents = Array.from(main.children).map(element => ({
       element, hidden: element.hidden
@@ -215,7 +215,7 @@
     conteneur.appendChild(contenu);
     section.appendChild(conteneur);
     main.appendChild(section);
-    vueDaInitiale = { section, precedents, libererTunnel };
+    vueDaInitiale = { section, precedents, libererTunnel, main, ...position };
     main.scrollTo?.({ top: 0 });
     return slot;
   }
@@ -231,6 +231,8 @@
       vue.precedents.forEach(({ element, hidden }) => {
         if (element.isConnected) element.hidden = hidden;
       });
+      vue.main.scrollTop = vue.scrollTop;
+      window.scrollTo(vue.scrollX, vue.scrollY);
     } else {
       document.getElementById("lcdp-da-membre-overlay-slot")?.remove();
     }
@@ -392,7 +394,7 @@
       afficher:async({data,onAffiche,signal})=>{
         if(signal.aborted)return false;
         const statuda=normaliserStatuda(data.statuda);
-        majContexte(options,{statuda,dateda:data.dateda||null,datenext:data.datenext||null,daactive:data.daactive});
+        await majContexte(options,{statuda,dateda:data.dateda||null,datenext:data.datenext||null,daactive:data.daactive});
         const contexte={...options,onAffiche};
         if(options.depuisPresentation===true)await afficherFormulaireDa(data.membre||{},data.parrain||{},contexte);
         else await afficherIntroductionDa(data.membre||{},data.parrain||{},contexte);
@@ -415,7 +417,7 @@
     }
 
     if (typeof options?.onStatudaChange === "function") {
-      options.onStatudaChange({
+      return options.onStatudaChange({
         statuda: normaliserStatuda(donnees.statuda),
         dateda: donnees.dateda || null,
         datenext: donnees.datenext || null,
@@ -1101,14 +1103,14 @@
       return;
     }
 
+    form.dataset.lcdpTransmissionDaEnCours = "true";
     const confirmation = await afficherAlerteDa("Votre demande de DA est terminée ?", { mode: "confirmation", boutonOk: "Confirmer", sansCroix: true });
-    if (!confirmation) return;
+    if (!confirmation) {
+      delete form.dataset.lcdpTransmissionDaEnCours;
+      return;
+    }
 
-    const bouton =
-      form.querySelector("button[type='submit']");
-
-form.dataset.lcdpTransmissionDaEnCours =
-      "true";
+    const bouton = form.querySelector("button[type='submit']");
 
     if (bouton) {
       bouton.disabled = true;
@@ -1136,41 +1138,43 @@ form.dataset.lcdpTransmissionDaEnCours =
         throw Object.assign(new Error(data?.message || "Impossible de transmettre votre demande de DA."),{information:Boolean(data && [400,403,409,410,422,429].includes(reponse.status))});
       }
 
-      majContexte(options, {
-        statuda: "encours",
-        dateda: data.dateda || null,
-        datenext: data.datenext || null,
-        daactive: true
-      });
-
+      // La transmission est acquise : une erreur de rafraîchissement ne doit pas inviter à la répéter.
       transmissionReussie = true;
-      retirerAttenteDa();
-
-      const confirmationLue = await afficherAlerteDa(
+      try {
+        await majContexte(options, {
+          statuda: "encours",
+          dateda: data.dateda || null,
+          datenext: data.datenext || null,
+          daactive: true
+        });
+        await options?.onTerminee?.();
+      } catch (erreur) {
+        console.error("Actualisation après dépôt DA :", erreur);
+      }
+      // Restaurer la vue appelante sous le masque ; aucun retour par le formulaire DA.
+      fermerWorkflowDa();
+      const url = new URL(window.location.href);
+      if (url.pathname.endsWith(PAGE_ABONNEMENT_MEMBRE) && url.searchParams.get("mode") === "da") {
+        url.searchParams.delete("mode");
+        window.history.replaceState(window.history.state, "", url.href);
+      }
+      await afficherAlerteDa(
         "Merci pour votre demande. Nous vous tenons informé(e).",
         {
           profil: "information",
           titre: "Demande de DA envoyée",
           boutonOk: "Fermer",
-          sansCroix: true
+          sansCroix: true,
+          onAffiche: retirerAttenteDa
         }
       );
-
-      if (confirmationLue === true) {
-        // Ne pas réafficher la présentation DA pendant la navigation.
-        afficherAttenteTransmissionDa();
-        if (typeof options?.onTerminee === "function") {
-          try {
-            await Promise.resolve(options.onTerminee());
-          } catch (erreur) {
-            console.error("Actualisation après dépôt DA :", erreur);
-          }
-        }
-        window.location.replace(construireUrlMembre(PAGE_MON_COMPTE));
-      }
     } catch (error) {
       retirerAttenteDa();
       console.error("Transmission DA :", error);
+      if (transmissionReussie) {
+        fermerWorkflowDa();
+        return;
+      }
 
       /*
        * Le bouton est rétabli avant l'Alert Box :
