@@ -261,6 +261,8 @@
     {
       section: "Règlement",
       id: "champ-cgv-membre",
+      // Champ conservé, temporairement exclu de la construction de Mon compte.
+      masque: true,
       name: "cgvAffichage",
       label: "CGV en cours d’application",
       type: "text",
@@ -452,7 +454,7 @@
       mode: "lecture",
       titre: "",
       sousTitre: "",
-      champs: champsCompte.map((champ) => ({
+      champs: champsCompte.filter(champ => !champ.masque).map((champ) => ({
         id: champ.id,
         name: champ.name,
         label: champ.label,

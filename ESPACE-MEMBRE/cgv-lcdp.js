@@ -149,7 +149,8 @@
 
       if (depuisFacture && (data.orderid !== source.orderid ||
           !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(data.versionCgv || '') ||
-          !Number.isFinite(Date.parse(data.figeeLe)) || !String(data.nomVersion || '').trim())) {
+          !Number.isFinite(Date.parse(data.figeeLe)) || !Number.isFinite(Date.parse(data.dateCommande)) ||
+          !String(data.nomVersion || '').trim())) {
         message('La référence contractuelle de cette facture ne peut pas être vérifiée.');
         return;
       }
@@ -161,8 +162,7 @@
       if (depuisFacture) {
         const reference = document.getElementById('lcdp-cgv-reference-commande');
         if (reference) {
-          reference.textContent = 'Commande ' + source.orderid + ' — ' + data.nomVersion +
-            ' — CGV figées le ' + new Intl.DateTimeFormat('fr-FR', { timeZone:'Europe/Paris', dateStyle:'short' }).format(new Date(data.figeeLe));
+          reference.textContent = 'Version du ' + new Intl.DateTimeFormat('fr-FR', { timeZone:'Europe/Paris', dateStyle:'short' }).format(new Date(data.dateCommande));
           reference.hidden = false;
         }
       }
