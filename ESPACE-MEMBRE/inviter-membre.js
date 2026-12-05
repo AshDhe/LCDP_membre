@@ -889,8 +889,8 @@
     const classes = new Set(String(document.documentElement.dataset.lcdpCss || "").split(/\s+/).filter(Boolean));
     ["c040","c054","c065"].forEach(code => classes.add(code));
     document.documentElement.dataset.lcdpCss = [...classes].join(" ");
-    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/invites-abonnement.js?interface=spinner-officiel&v=20261205-information-interactions-v2");
-    const fragment = await chargerFragmentObjet("/HTMLBASE/04-card-invites-abonnement.html?formulaire=inviter-invites&v=20261121-mineurs-confirmation-v3");
+    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/invites-abonnement.js?interface=spinner-officiel");
+    const fragment = await chargerFragmentObjet("/HTMLBASE/04-card-invites-abonnement.html?formulaire=inviter-invites");
     const dialogue = document.createElement("div");
     dialogue.className = "lcdp-box-dialogue-champ-inviter";
     dialogue.setAttribute("role", "dialog");

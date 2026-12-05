@@ -60,8 +60,7 @@
       ].forEach(path => {
         // Comme sur mes-informations.html : conserver l'ordre de cascade CSS
         // avant le style de page, sans chargement asynchrone concurrent.
-        const versionVue = path.endsWith("/lcdp-mes-acces-membre.css") ? "?v=20261124-etat-vide-actions-v1" : "";
-        document.write('<link rel="stylesheet" href="' + window.LCDP_urlObjet(path) + versionVue + '">');
+        document.write('<link rel="stylesheet" href="' + window.LCDP_urlObjet(path) + '">');
       });
     })();
   </script>

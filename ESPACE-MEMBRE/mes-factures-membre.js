@@ -251,7 +251,7 @@
       "cash-out": "04-card-cash-out.html"
     };
     return Object.fromEntries(await Promise.all(Object.entries(objets).map(async ([type, fichier]) => {
-      const fragment = await chargerFragmentObjet("/HTMLBASE/" + fichier + (type === "facture" ? "?v=20261204-produit-souscrit-v1" : "?v=20261204-cards-reference-v2"));
+      const fragment = await chargerFragmentObjet("/HTMLBASE/" + fichier);
       if (!fragment.querySelector('[data-lcdp-financier-card="' + type + '"]')) {
         throw new Error("Objet financier introuvable : " + fichier);
       }

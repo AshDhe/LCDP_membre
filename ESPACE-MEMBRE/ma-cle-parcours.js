@@ -161,7 +161,7 @@
     rendre();
   }
 
-  function photoUrl(nomFichier, version) {
+  function photoUrl(nomFichier) {
     const parc = guideAcces?.parc;
     if (!parc || typeof global.LCDP_urlObjet !== "function") return null;
     const nom = String(nomFichier || "");
@@ -173,8 +173,7 @@
         dossier === "." || dossier === "..") return null;
     const url = global.LCDP_urlObjet("/IMAG/ACCESPARC/" +
       encodeURIComponent(dptmt) + "/" + encodeURIComponent(dossier) + "/" + nom);
-    const sha = String(version || "");
-    return /^[a-f0-9]{40}$/.test(sha) ? url + "?v=" + sha : url;
+    return url;
   }
 
   // Aucune donnée de démonstration: cette fonction n'affiche que la réponse
@@ -201,7 +200,7 @@
       bloc.appendChild(element("h2", "lcdp-ma-cle-detail__rubrique-titre", rubrique.titre));
       if (texte) bloc.appendChild(element("p", "lcdp-ma-cle-detail__texte", texte));
       images.forEach(nom => {
-        const url = photoUrl(nom, rubrique.versions?.[nom]);
+        const url = photoUrl(nom);
         if (!url) return;
         const figure = element("figure", "lcdp-ma-cle-detail__photo-bloc");
         const photo = element("img", "lcdp-ma-cle-detail__photo");
