@@ -444,6 +444,13 @@
   }
 
   async function ouvrirPremiereDaMembre(options = {}) {
+    const terminer = options.onAffiche || window.LCDP_ouvrirAttenteVue("Chargement de la demande de DA");
+    let affiche = false;
+    options = { ...options, onAffiche: () => {
+      if (affiche) return;
+      affiche = true;
+      terminer();
+    }};
     try {
       if (!await verifierOuvertureDa(options)) return;
       const data = await chargerContexteDa();
@@ -481,6 +488,8 @@
     } catch (error) {
       console.error("Erreur DA membre :", error);
       await afficherAlerteDa(error.message || "Erreur technique. Merci de réessayer.", { onAffiche: options.onAffiche });
+    } finally {
+      options.onAffiche();
     }
   }
 
@@ -621,7 +630,7 @@
       // Le spinner du bouton est fourni par le propriétaire commun lcdp-attente.css.
       try {
         // La situation peut changer pendant la lecture de la présentation.
-        await ouvrirPremiereDaMembre({ ...options, depuisPresentation: true });
+        await ouvrirPremiereDaMembre({ ...options, depuisPresentation: true, onAffiche: undefined });
       } catch (error) {
         console.error(error);
         await afficherAlerteDa(error.message || "Erreur technique. Merci de réessayer.");
@@ -646,6 +655,7 @@
     const slot = obtenirLightboxSlotDa();
     activerGabaritLegalDa();
     slot.replaceChildren(bloc);
+    options.onAffiche?.();
     // Préparer uniquement la structure statique, sans anticiper le contrôle de session.
     void preparerStructureFormulaireDa().catch(error => {
       console.warn("Préchargement du formulaire DA :", error);
@@ -744,6 +754,7 @@
     activerReferentielFormulaireDa();
     slot.replaceChildren(fragment);
     slot.closest(".lcdp-site-main")?.scrollTo?.({ top: 0 });
+    options.onAffiche?.();
   }
 
   function construireConfigurationDa() {
