@@ -1829,6 +1829,19 @@
     };
   }
 
+  // Bloc central unique : date et mention d'abonnement entre les chevrons.
+  function associerMentionAbonnementDate(date, mention) {
+    let bloc = date.parentElement;
+    if (!bloc.classList.contains("lcdp-planifier-date-abonnement")) {
+      bloc = document.createElement("div");
+      bloc.className = "lcdp-planifier-date-abonnement";
+      date.before(bloc);
+      bloc.appendChild(date);
+    }
+    bloc.querySelector(".lcdp-planifier-mention-abonnement-mois, .lcdp-planifier-mention-abonnement-jour")?.remove();
+    bloc.appendChild(mention);
+  }
+
   // Réemploi des commandes compactes du carrousel, sans son moteur de défilement.
   function habillerNavigationPlanning(navigation) {
     if (!navigation) return;
@@ -2187,7 +2200,7 @@
     const mentionAbonnementMois = document.createElement("p");
     mentionAbonnementMois.className = "lcdp-planifier-mention-abonnement-mois";
     mentionAbonnementMois.setAttribute("role", "status");
-    precedent.parentElement.parentElement.after(mentionAbonnementMois);
+    associerMentionAbonnementDate(courant, mentionAbonnementMois);
     const informationCoach = document.createElement("p");
     informationCoach.dataset.lcdpInformationCoach = "true";
     informationCoach.textContent = "Les présences des coachs seront affichées ici dès que les réservations Coach seront disponibles.";
@@ -6990,7 +7003,7 @@
       meta.hidden = true;
       meta.after(navigation);
       habillerNavigationPlanning(navigation);
-      navigation.parentElement.after(mentionAbonnementJour);
+      associerMentionAbonnementDate(date, mentionAbonnementJour);
       let changementEnCours = false;
       const motifJour = cible => {
         const droits = etatPage.droitsPlanningParcActifs;
