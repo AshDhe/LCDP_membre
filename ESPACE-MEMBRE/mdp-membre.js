@@ -458,7 +458,7 @@
           if (event.target === alerte) fermer();
         });
         if (!redirectUrl) document.addEventListener("keydown", gererClavier);
-        boutonOk.focus();
+        alerte.tabIndex=-1;alerte.focus({preventScroll:true});
       });
 
       if (redirectUrl) {

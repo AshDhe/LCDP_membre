@@ -312,7 +312,7 @@
       afficherEtatGuide("Chargement des informations d’accès du parc…",false);
       void chargerGuideAcces().catch(() => {});
     }
-    fermerDetail.focus({preventScroll: true});
+    ecranDetail.tabIndex=-1;ecranDetail.focus({preventScroll:true});
   });
   reessayerDetail.addEventListener("click", () => {
     afficherEtatGuide("Chargement des informations d’accès du parc…",false);

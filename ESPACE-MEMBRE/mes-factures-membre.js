@@ -550,7 +550,7 @@
       fermerBouton.addEventListener("click", clore, { once: true });
       dialogue.addEventListener("click", event => { if (event.target === dialogue) clore(); });
       document.addEventListener("keydown", clavier);
-      fermerBouton.focus();
+      dialogue.tabIndex=-1;dialogue.focus({preventScroll:true});
     } catch (erreur) {
       slot.replaceChildren();
       console.error("Affichage ERREUR indisponible :", erreur);
