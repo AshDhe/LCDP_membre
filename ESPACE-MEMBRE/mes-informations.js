@@ -3398,6 +3398,7 @@ let ouvertureDaCompteEnCours = false;
 async function ouvrirDemandeDaDepuisCompte() {
   if (ouvertureDaCompteEnCours || document.getElementById("lcdp-da-membre-overlay-slot")) return;
   ouvertureDaCompteEnCours = true;
+  const terminerAttente = window.LCDP_ouvrirAttenteVue("Chargement de la demande de DA");
   try {
     if (typeof window.LCDP_ouvrirPremiereDaMembre !== "function") {
       await chargerScriptMembreUneFois("/ESPACE-MEMBRE/da-membre.js");
@@ -3406,6 +3407,7 @@ async function ouvrirDemandeDaDepuisCompte() {
       throw new Error("Le formulaire de demande de DA est indisponible.");
     }
     await window.LCDP_ouvrirPremiereDaMembre({
+      onAffiche: terminerAttente,
       contexte: {...compteMembreActuel},
       onStatudaChange: donnees => {
         if (!compteMembreActuel) return;
@@ -3418,8 +3420,10 @@ async function ouvrirDemandeDaDepuisCompte() {
       }
     });
   } catch (erreur) {
+    terminerAttente();
     await afficherAlerte(erreur.message || "Le formulaire de demande de DA est indisponible.");
   } finally {
+    terminerAttente();
     ouvertureDaCompteEnCours = false;
   }
 }
