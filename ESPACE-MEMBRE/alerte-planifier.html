@@ -56,7 +56,7 @@
   </style>
   <meta name="description" content="Créer et consulter vos recherches PLANIFIER enregistrées.">
 
-  <script src="../config.js?v=20261202-css-dialogues-v2"></script>
+  <script src="../config.js"></script>
   <script>
     (() => {
       const cfg = window.SITE_CONFIG || {};
@@ -133,7 +133,7 @@
       // Coque commune : wrapper, bandeau, burger, footer et composants métier.
       // Les réglages de cette page restent dans lcdp-mon-compte.css.
       const feuillesCssObjet = [
-        "/CSSBASE/lcdp-central-mobile-first.css?v=20261203-tunnels-plein-ecran-v1",
+        "/CSSBASE/lcdp-central-mobile-first.css",
         "/CSSBASE/lcdp-mon-compte.css",
       ];
 
@@ -149,7 +149,7 @@
   <script>
     // Sources uniques partagées avec les autres espaces, cascade historique conservée.
     [
-      "/CSSBASE/lcdp-alerte-planifier.css?v=20261203-filtre-proprietaire-v1"
+      "/CSSBASE/lcdp-alerte-planifier.css"
     ].forEach(path => {
       const href = window.LCDP_urlObjet(path);
       document.write('<link rel="stylesheet" href="' + href.replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '">');
@@ -194,6 +194,6 @@
 
 
 
-  <script src="./alerte-planifier.js?v=20261126-ig-express-v1"></script>
+  <script src="./alerte-planifier.js"></script>
 </body>
 </html>

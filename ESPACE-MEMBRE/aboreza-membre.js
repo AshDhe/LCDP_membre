@@ -131,10 +131,10 @@
         chargerTemplates(),
         lireObjet('/HTMLBASE/02-dialogue-question-choix.html','[data-lcdp-dialogue-reference="choix"]'),
         lireObjet('/HTMLBASE/01-box-carrousel.html','[data-lcdp-box-carousel]'),
-        lireObjet('/HTMLBASE/04-card-abo-souscrit.html?v=20261203-card-abo-v3','[data-lcdp-box-card-abo-souscrit]'),
-        lireObjet('/HTMLBASE/04-card-dfa.html?v=20261203-cartes-standard-v1','template[data-lcdp-card-dfa-produit]'),
-        lireObjet('/HTMLBASE/04-card-prix.html?v=20261203-cartes-produits-v2','[data-lcdp-box-card-prix]'),
-        lireObjet('/HTMLBASE/04-card-paiement.html?v=20261203-cartes-produits-v2','[data-lcdp-box-card-paiement]'),
+        lireObjet('/HTMLBASE/04-card-abo-souscrit.html','[data-lcdp-box-card-abo-souscrit]'),
+        lireObjet('/HTMLBASE/04-card-dfa.html','template[data-lcdp-card-dfa-produit]'),
+        lireObjet('/HTMLBASE/04-card-prix.html','[data-lcdp-box-card-prix]'),
+        lireObjet('/HTMLBASE/04-card-paiement.html','[data-lcdp-box-card-paiement]'),
         lireObjet('/HTMLBASE/04-card-membre.html','[data-lcdp-card-membre]'),
         lireObjet('/HTMLBASE/04-card-mail.html','[data-lcdp-box-card-mail]')
       ]).then(([communs,choix,carrousel,abonnement,dfa,prix,paiement,membre,mail])=>{

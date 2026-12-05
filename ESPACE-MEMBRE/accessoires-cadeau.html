@@ -8,7 +8,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Cette page est en cours de mise à jour.">
 
-  <script src="../config.js?v=20261202-css-dialogues-v2"></script>
+  <script src="../config.js"></script>
   <script>
     (() => {
       const cfg = window.SITE_CONFIG || {};
@@ -21,10 +21,10 @@
       window.LCDP_urlMembre = path => typeof cfg.membreUrl === "function" ? cfg.membreUrl(path) : joindre(membreBase, path);
       window.LCDP_urlObjet = path => typeof cfg.objetUrl === "function" ? cfg.objetUrl(path) : joindre(objetBase, path);
       document.write('<link rel="stylesheet" href="' + window.LCDP_urlObjet('/CSSBASE/lcdp-central-mobile-first.css') + '">');
-      document.write('<link rel="stylesheet" href="' + window.LCDP_urlObjet('/CSSBASE/lcdp-objets-specifiques.css?v=20261127-proprietaire') + '">');
+      document.write('<link rel="stylesheet" href="' + window.LCDP_urlObjet('/CSSBASE/lcdp-objets-specifiques.css') + '">');
     })();
   </script>
-  <script src="./boutique-accessoires-cadre.js?v=20261126" defer></script>
+  <script src="./boutique-accessoires-cadre.js" defer></script>
 </head>
 
 <body class="lcdp-page-document-legal lcdp-app-page">

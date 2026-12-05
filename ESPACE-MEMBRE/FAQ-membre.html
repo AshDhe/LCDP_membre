@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="FAQ de l'espace membre La Clé du Parc.">
   <title>FAQ membre - La Clé du Parc</title>
-  <script src="../config.js?v=20261202-css-dialogues-v2"></script>
+  <script src="../config.js"></script>
   <script>
     (() => {
       const cfg = window.SITE_CONFIG || {};
@@ -17,15 +17,15 @@
       window.LCDP_urlPublic = path => typeof cfg.publicUrl === 'function' ? cfg.publicUrl(path) : join(publicBase, path);
       window.LCDP_urlObjet = path => typeof cfg.objetUrl === 'function' ? cfg.objetUrl(path) : join(objetBase, path);
       document.write('<link rel="stylesheet" href="' + window.LCDP_urlObjet('/CSSBASE/lcdp-central-mobile-first.css') + '">');
-      document.write('<link rel="stylesheet" href="' + window.LCDP_urlObjet('/CSSBASE/lcdp-attente.css?v=20261127-proprietaire') + '">');
+      document.write('<link rel="stylesheet" href="' + window.LCDP_urlObjet('/CSSBASE/lcdp-attente.css') + '">');
       window.LCDP_FAQ_PAGE = {
         membre: true,
         publicUrl: window.LCDP_urlPublic,
         objetUrl: window.LCDP_urlObjet,
         stylesPrets: Promise.resolve()
       };
-      document.write('<script defer src="' + window.LCDP_urlPublic('/ESPACE-PUBLIC/faq-accordeon.js?v=20261202-faq-boutons-v1') + '"><\/script>');
-      document.write('<script defer src="' + window.LCDP_urlPublic('/ESPACE-PUBLIC/faq.js?v=20261120-sans-ancrage') + '"><\/script>');
+      document.write('<script defer src="' + window.LCDP_urlPublic('/ESPACE-PUBLIC/faq-accordeon.js') + '"><\/script>');
+      document.write('<script defer src="' + window.LCDP_urlPublic('/ESPACE-PUBLIC/faq.js') + '"><\/script>');
     })();
   </script>
 
