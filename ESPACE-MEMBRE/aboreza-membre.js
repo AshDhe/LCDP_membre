@@ -660,7 +660,7 @@
       actions.append(zoneDefilement);
     });
   }
-  async function choisirDateDemarrage(offre, identite) {
+  async function choisirDateDemarrage(offre, identite, datePreselectionnee = null) {
     const {code, nom, duree} = identite;
     const titre = 'Démarrage de votre abonnement';
     function presenterDemarrage(objet, selecteurTitre, selecteurIdentite) {
@@ -678,7 +678,8 @@
         presenterDemarrage(objet, '[data-lcdp-dialogue-title]', '[data-lcdp-dialogue-text]');
         const actions = objet.querySelector('[data-lcdp-dialogue-actions]');
         const entree = elem('input');
-        entree.type = 'date'; entree.min = offre.dateMin; entree.max = offre.dateMax; entree.value = offre.dateMin;
+        entree.type = 'date'; entree.min = offre.dateMin; entree.max = offre.dateMax;
+        entree.value = datePreselectionnee && datePreselectionnee >= offre.dateMin && datePreselectionnee <= offre.dateMax ? datePreselectionnee : offre.dateMin;
         entree.required = true;
         const champ = champDialogueCentre('Date de démarrage choisie', entree);
         champ.classList.add('lcdp-aboreza-date-demarrage__champ');
@@ -717,7 +718,7 @@
         if (!parAnnee.has(annee)) parAnnee.set(annee, []);
         parAnnee.get(annee).push(date);
       }
-      let selection = null;
+      let selection = dates.includes(datePreselectionnee) ? datePreselectionnee : null;
       const boutons = [];
       const recap = elem('div', 'lcdp-aboreza-demarrage__recap');
       recap.setAttribute('aria-live', 'polite');
@@ -769,7 +770,7 @@
       }
       annees.after(recap);
       actualiserRecap();
-      suivant.disabled = true;
+      suivant.disabled = !selection;
       if (!dates.length) {
         message.textContent = 'Aucune date de démarrage disponible.';
         message.hidden = false;
@@ -839,7 +840,18 @@
       actions.append(continuer);
     });
   }
+  // Réutiliser le chevron compact de la navigation COMMANDE.
+  function dessinerChevronCommande(bouton,direction){
+    const ns='http://www.w3.org/2000/svg';
+    const svg=document.createElementNS(ns,'svg');
+    for(const [k,v] of Object.entries({viewBox:'0 0 12 12',width:'10',height:'10','aria-hidden':'true',focusable:'false'}))svg.setAttribute(k,v);
+    svg.classList.add('lcdp-box-carousel__chevron');
+    const trace=document.createElementNS(ns,'path');
+    for(const [k,v] of Object.entries({d:direction==='prev'?'M 8 2 L 4 6 L 8 10':'M 4 2 L 8 6 L 4 10',fill:'none',stroke:'currentColor','stroke-width':'1.7','stroke-linecap':'round','stroke-linejoin':'round'}))trace.setAttribute(k,v);
+    svg.append(trace);bouton.replaceChildren(svg);
+  }
   async function informerContrainte(p) {
+    const modeleNavigation = await lireObjet('/HTMLBASE/01-box-carrousel.html', '[data-lcdp-box-carousel]');
     return modalComposant('dialogue', 'PLANIFIEZ VOS ACCÈS À LA COMMANDE', (objet, finir) => {
       const workflow = objet.closest('[data-lcdp-box-workflow-commande]');
       workflow?.classList.add('lcdp-aboreza-preparation');
@@ -849,7 +861,24 @@
       const actions = objet.querySelector('[data-lcdp-dialogue-actions]');
       if (!titre || !texte || !actions) throw Error('Zones du dialogue générique absentes.');
       const etiquette = elem('span', 'lcdp-ui-badge lcdp-ui-badge--green lcdp-ui-badge--step lcdp-aboreza-preparation__badge', 'ACCÈS À PLANIFIER');
-      titre.before(etiquette);
+      const navigation = modeleNavigation.cloneNode(true);
+      const precedent = navigation.querySelector('[data-lcdp-carousel-prev]');
+      const centre = navigation.querySelector('[data-lcdp-carousel-dots]');
+      if (!precedent || !centre) throw Error('Navigation de commande indisponible.');
+      dessinerChevronCommande(precedent, 'prev');
+      precedent.removeAttribute('data-lcdp-carousel-prev');
+      precedent.setAttribute('aria-label', 'Étape précédente : date de démarrage');
+      precedent.addEventListener('click', () => finir('retour'));
+      navigation.removeAttribute('aria-roledescription');
+      navigation.setAttribute('data-lcdp-carousel-initialise', 'true');
+      navigation.classList.add('lcdp-box-carousel--progression');
+      const nav = elem('div', 'lcdp-box-carousel__navigation');
+      nav.setAttribute('aria-label', 'Navigation entre les étapes');
+      centre.setAttribute('aria-label', 'Progression de la commande');
+      centre.replaceChildren(etiquette);
+      nav.append(precedent, centre, elem('span'));
+      navigation.replaceChildren(nav);
+      titre.before(navigation);
       texte.remove();
       actions.replaceChildren();
       actions.classList.add('lcdp-aboreza-preparation__contenu');
@@ -1387,17 +1416,7 @@
       const entete=elem('header','lcdp-paiement-refonte__contenu');
       const sousTitre=elem('h3','lcdp-text-strong-left',titre);
       const nav=elem('div','lcdp-box-carousel__navigation');
-      // Reprendre exactement le chevron compact de 01-carrousel.js.
-      function chevron(bouton,direction){
-        const ns='http://www.w3.org/2000/svg';
-        const svg=document.createElementNS(ns,'svg');
-        for(const [k,v] of Object.entries({viewBox:'0 0 12 12',width:'10',height:'10','aria-hidden':'true',focusable:'false'}))svg.setAttribute(k,v);
-        svg.classList.add('lcdp-box-carousel__chevron');
-        const trace=document.createElementNS(ns,'path');
-        for(const [k,v] of Object.entries({d:direction==='prev'?'M 8 2 L 4 6 L 8 10':'M 4 2 L 8 6 L 4 10',fill:'none',stroke:'currentColor','stroke-width':'1.7','stroke-linecap':'round','stroke-linejoin':'round'}))trace.setAttribute(k,v);
-        svg.append(trace);bouton.replaceChildren(svg);
-      }
-      chevron(precedent,'prev');chevron(suivant,'next');
+      dessinerChevronCommande(precedent,'prev');dessinerChevronCommande(suivant,'next');
       precedent.removeAttribute('data-lcdp-carousel-prev');
       suivant.removeAttribute('data-lcdp-carousel-next');
       navigation.removeAttribute('aria-roledescription');
@@ -2025,10 +2044,19 @@
     }
     const suivant=await informerContrainte(p);
     if(suivant===true)await entrerDansCalendrier(p);
+    return suivant;
+  }
+  async function remplacerBrouillonPanier(p) {
+    // Le retour est une édition du brouillon, pas une annulation de commande payée.
+    afficherAttenteFormules('Retour à la date de démarrage…');
+    await api('/annuler','POST',{idpanier:p.idpanier});
+    if(courant?.idpanier===p.idpanier)courant=null;
+    bridge()?.viderCache?.();
   }
   async function demarrerAbonnement(contexte,enCours=null,catalogue=null){
     let navigationPaiementEnCours = false;
     try{
+      let brouillonRepris=null;
       if(enCours){
         if(enCours.statut==='transmis_paiement'){
           // Paiement déjà engagé : ne pas recalculer le devis du panier.
@@ -2049,18 +2077,31 @@
           return navigationPaiementEnCours ? 'navigation_paiement' : undefined;
         }
         const reprise=await reprendrePanierAbonnement(enCours);
-        navigationPaiementEnCours=reprise==='navigation_paiement';
-        return reprise;
+        if(reprise!=='retour'){
+          navigationPaiementEnCours=reprise==='navigation_paiement';
+          return reprise;
+        }
+        // Le même catalogue métier est recalculé après retrait du brouillon.
+        await remplacerBrouillonPanier(enCours);
+        brouillonRepris=enCours;
+        const eligibilite=await chargerEligibilite(contexte,{suite:'nouvelle'});
+        if(eligibilite.suite!=='nouvelle')return eligibilite.suite;
+        catalogue=eligibilite.catalogue;
       }
       const offres=catalogue.offres;
       const tarifs = offres.length ? await lireOffresTarifairesAbonnement() : [];
       const identites = new Map(offres.map(offre => [offre.formule, identiteAbonnement(offre.formule, tarifs)]));
       optionsChoisies.clear();
-      // Préparation ABO : même moteur de navigation que le bienfaiteur,
-      // avec les écrans historiques conservés jusqu'à leur intégration graphique.
+      if(brouillonRepris && Array.isArray(brouillonRepris.options)){
+        const codes=brouillonRepris.options.map(o=>o.code).filter(Boolean);
+        if(codes.length)optionsChoisies.set(brouillonRepris.formule,codes);
+      }
+      // Les trois écrans utilisent le moteur commun de navigation.
       let demande=null;
       let inclureExistants=false;
-      let formuleChoisie=null;
+      let formuleChoisie=brouillonRepris?.formule||null;
+      const datesChoisies=new Map(brouillonRepris ? [[brouillonRepris.formule,brouillonRepris.dateDebut]] : []);
+      let nouveau=null;
       let formuleSouhaitee = ['1J','1M','3M','5M','12M'].includes(contexte.formuleSouhaitee) ? contexte.formuleSouhaitee : null;
       const controleCompatibilite=catalogue.controleCompatibilite===true || ['jour_hors_couverture','horizon'].includes(contexte.origine);
       const etapes=[
@@ -2071,11 +2112,13 @@
           if (!await verifierHorairesNouvelleCommande()) return 'horaires_fermes';
           return 'suivant';
         }},
-        {actionPrincipale:'confirmer',ouvrir:async()=>{
-          const offre=offres.find(o=>o.formule===formuleChoisie);
-          if(!offre)throw Error('Abonnement indisponible.');
-          const dateDebut=await choisirDateDemarrage(offre,identites.get(offre.formule));
+        {actionPrincipale:'suivant',ouvrir:async()=>{
+          const offre=offres.find(o=>o.formule===formuleChoisie && o.disponible!==false);
+          if(!offre)return 'retour';
+          const dateDebut=await choisirDateDemarrage(offre,identites.get(offre.formule),datesChoisies.get(offre.formule));
           if(!dateDebut)return 'retour';
+          datesChoisies.set(offre.formule,dateDebut);
+          inclureExistants=false;
           if(controleCompatibilite){
             const verification=(await api('/verifier-debut','POST',{
               origine:contexte.origine,dateCible:contexte.date||'',moisCible:contexte.moisCible||'',formule:formuleChoisie,dateDebut
@@ -2085,29 +2128,37 @@
             inclureExistants=verification.inclusions.length>0;
           }
           demande={formule:formuleChoisie,dateDebut};
-          return 'confirmation_finale';
+          return 'suivant';
+        }},
+        {actionPrincipale:'confirmer',ouvrir:async()=>{
+          if (!await verifierHorairesNouvelleCommande()) return 'horaires_fermes';
+          afficherAttenteFormules('Préparation de vos accès…');
+          nouveau=(await api('/panier','POST',{
+            ...demande,origine:contexte.origine,inclureExistants,
+            options:optionsChoisies.get(demande.formule)||[],
+            ...(contexte.origine==='jour_hors_couverture'?{dateCible:contexte.date}:{}),
+            ...(contexte.origine==='horizon'?{moisCible:contexte.moisCible}:{}),
+          })).panier;
+          if(nouveau.complet===true)return 'confirmation_finale';
+          const suivant=await informerContrainte(nouveau);
+          if(suivant==='retour'){
+            await remplacerBrouillonPanier(nouveau);
+            nouveau=null;
+            return 'retour';
+          }
+          return suivant===true?'confirmation_finale':null;
         }}
       ];
-      const preparation=await parcourirEtapesCommande({etapes});
+      const depart=brouillonRepris && offres.some(o=>o.formule===formuleChoisie && o.disponible!==false)?2:1;
+      const preparation=await parcourirEtapesCommande({etapes,depart});
       if(preparation==='horaires_fermes')return preparation;
-      if(preparation!=='confirme'||!demande)return;
-      // Pendant le POST, le planning ne doit jamais réapparaître entre deux étapes.
-      if (!await verifierHorairesNouvelleCommande()) return 'horaires_fermes';
-      afficherAttenteFormules('Préparation de vos accès…');
-      const nouveau=(await api('/panier','POST',{
-        ...demande,origine:contexte.origine,inclureExistants,
-        options: optionsChoisies.get(demande.formule) || [],
-        ...(contexte.origine==='jour_hors_couverture'?{dateCible:contexte.date}:{}),
-        ...(contexte.origine==='horizon'?{moisCible:contexte.moisCible}:{}),
-      })).panier;
+      if(preparation!=='confirme'||!nouveau)return;
       if(nouveau.complet===true){
         courant=nouveau;
         const suite=await terminerGarantieAcces(nouveau.idpanier);
         navigationPaiementEnCours=suite==='navigation_paiement';
         return suite;
       }
-      const suivant=await informerContrainte(nouveau);
-      if(!suivant)return; // Le panier reste récupérable.
       await entrerDansCalendrier(nouveau);
     } catch(e){
       // L'alerte doit être visible et cliquable avant son attente :
