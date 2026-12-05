@@ -6674,6 +6674,7 @@
       message.textContent = options.message || 'Cette action annule votre demande d’abonnement en cours de préparation et tous les accès planifiés qui étaient associés.';
       conserver.textContent = options.conserver || 'Conserver le panier';
       supprimer.textContent = options.supprimer || 'Oui, annuler et recommencer';
+      if (typeof options.onAffiche === 'function') options.onAffiche();
       return await new Promise(resolve => {
         let termine = false;
         const fermer = confirme => {
