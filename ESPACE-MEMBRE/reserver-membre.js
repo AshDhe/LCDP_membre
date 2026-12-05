@@ -2192,7 +2192,7 @@
       }
       // Ne pas perdre le parc précédent lorsque le chargement échoue.
       const generationSelection = ++generationPlanning;
-      const terminerAttente = commencerAttenteCalendrierMois();
+      const terminerAttente = options.onAffiche ? () => {} : commencerAttenteCalendrierMois();
       try {
         const droits = await chargerDroitsPlanningParcMembre(parc);
         if (generationSelection !== generationPlanning) return;
@@ -2210,12 +2210,12 @@
         }
         const dateVisuelle = options.dateVisuelle;
         if (dateVisuelle && !dateConsultablePlanningVisuel(dateVisuelle, droits)) {
-          await afficherLimiteConsultationPlanning(droits, dateVisuelle.slice(0, 7));
+          await afficherLimiteConsultationPlanning(droits, dateVisuelle.slice(0, 7), options.onAffiche);
           return false;
         }
         const refusAccp = options.jourDirect && dateVisuelle ? motifRefusAccpDl(dateVisuelle, droits) : "";
         if (refusAccp) {
-          await afficherDialogueInformationPlanifier({titre:"Information", message:refusAccp, libelleAction:"Fermer", onAffiche:terminerAttente});
+          await afficherDialogueInformationPlanifier({titre:"Information", message:refusAccp, libelleAction:"Fermer", onAffiche:options.onAffiche || terminerAttente});
           return false;
         }
         const demande = dateVisuelle
@@ -4855,6 +4855,7 @@
   }
 
   let clicJourPlanifierEnCours = false;
+  let clicPlanningParcEnCours = false;
 
   function afficherAttenteClicJourPlanifier() {
     // Même durée minimale qu'avant, sans dépendre d'un ancien gestionnaire GIF.
@@ -4880,7 +4881,7 @@
     };
   }
 
-  async function gererClicDocument(event) {
+  async function gererClicDocument(event, onAffichePlanning = null) {
     const boutonFiche = event.target.closest("[data-action='ouvrir-fiche-parc']");
     const boutonPartager = event.target.closest("[data-action='partager-parc']");
     const boutonPlanning = event.target.closest("[data-action='voir-planning-parc']");
@@ -4941,15 +4942,33 @@
         await informerParcProjet();
         return;
       }
-      if (estPlanningDansTunnelCommande()) {
-        await ouvrirPlanningMoisParc(parc);
-      } else if (boutonPlanning.closest(".lcdp-card-parc-light")) {
-        await ouvrirDialoguePlanningVisuel(parc);
-      } else if(resultatsExpressActifs)await ouvrirJourResultatExpress(parc);
-      else if (navigationParcs && !resultatsAlerteActifs && !choixParcDuoActif &&
-           !modeCoachPlanifierActif) {
-         await ouvrirDialoguePlanningVisuel(parc);
-       } else await ouvrirPlanningMoisParc(parc);
+      if (clicPlanningParcEnCours) return;
+      clicPlanningParcEnCours = true;
+      // DUO ACTIF dispose déjà de son propre contrôle d'ouverture.
+      let terminer = () => {};
+      try {
+        if (!choixParcDuoActif) {
+          terminer = window.LCDP_ATTENTE_PLANIFIER.commencer("Chargement du planning du parc", {minimumMs: 0});
+          await attendreRenduAttenteLocale();
+        }
+        if (estPlanningDansTunnelCommande()) {
+          await ouvrirPlanningMoisParc(parc, terminer);
+        } else if (boutonPlanning.closest(".lcdp-card-parc-light")) {
+          await ouvrirDialoguePlanningVisuel(parc, terminer);
+        } else if (resultatsExpressActifs) {
+          await ouvrirJourResultatExpress(parc, terminer);
+        } else if (navigationParcs && !resultatsAlerteActifs && !choixParcDuoActif &&
+                   !modeCoachPlanifierActif) {
+          await ouvrirDialoguePlanningVisuel(parc, terminer);
+        } else {
+          await ouvrirPlanningMoisParc(parc, choixParcDuoActif ? null : terminer);
+        }
+      } catch (erreur) {
+        await afficherAlerteSuperposee(erreur.message || "Impossible d’afficher le planning du parc.", "orange", {onAffiche:terminer});
+      } finally {
+        await terminer();
+        clicPlanningParcEnCours = false;
+      }
       return;
     }
 
@@ -4966,7 +4985,7 @@
       event.preventDefault();
       if (clicJourPlanifierEnCours) return;
       clicJourPlanifierEnCours = true;
-      const masquerAttente = afficherAttenteClicJourPlanifier();
+      const masquerAttente = onAffichePlanning || afficherAttenteClicJourPlanifier();
       try {
         // Sans parc, ouvrir le sélecteur avant toute décision de commande.
         if (!etatPage.calendrierMoisActif?.parc) {
@@ -4991,7 +5010,7 @@
           await igChoisirJour(String(jourCalendrier.dataset.date || ""));
           return;
         }
-        await ouvrirCalendrierJourDepuisCard(jourCalendrier);
+        await ouvrirCalendrierJourDepuisCard(jourCalendrier, masquerAttente);
       } catch (erreur) {
         console.error("Erreur au clic sur une journée PLANIFIER :", erreur);
         await afficherAlerteSuperposee(erreur?.message || "Impossible d'ouvrir cette journée.", "orange", {onAffiche: masquerAttente});
@@ -5004,8 +5023,8 @@
 
   }
 
-  async function afficherLimiteConsultationPlanning(droits, moisCible) {
-    await afficherDialogueAbonnementPlanning("mois", droits, {moisCible});
+  async function afficherLimiteConsultationPlanning(droits, moisCible, onAffiche) {
+    await afficherDialogueAbonnementPlanning("mois", droits, {moisCible,onAffiche});
   }
 
   async function autoriserReservationParc(parc, _api, onAffiche) {
@@ -5422,24 +5441,24 @@
     requestAnimationFrame(()=>document.querySelector(".lcdp-planifier-wrapper .lcdp-site-main")?.scrollTo?.(0,scrollResultatsExpress));
   }
 
-  async function ouvrirJourResultatExpress(parc){
+  async function ouvrirJourResultatExpress(parc,onAffiche){
     if(ouvertureExpressEnCours||!resultatsExpressActifs)return;
     ouvertureExpressEnCours=true;
     scrollResultatsExpress=document.querySelector(".lcdp-planifier-wrapper .lcdp-site-main")?.scrollTop||0;
     document.body.classList.add("lcdp-express-ouverture-jour");
     try{
       // Réutiliser la sélection du parc, puis EXACTEMENT le clic jour normal.
-      await selectionnerParcPlanningPrincipal(parc);
+      await selectionnerParcPlanningPrincipal(parc,{onAffiche});
       const date=resultatsExpressActifs.criteres.date;
       const contexte=etatPage.calendrierMoisActif;
       const jour=[...document.querySelectorAll("#lcdp-planifier-calendrier-slot [data-lcdp-card-jour-mois]")]
         .find(card=>card.dataset.date===date);
       if(String(contexte?.parc?.idparc||contexte?.parc?.id||"")!==String(parc.idparc||parc.id||"")||!jour||jour.disabled){
         retournerResultatsExpress();
-        await afficherDialogueInformationPlanifier({titre:"Planning jour",message:"Cette journée n’est pas accessible avec vos droits actuels ou son planning n’est plus disponible."});
+        await afficherDialogueInformationPlanifier({titre:"Planning jour",message:"Cette journée n’est pas accessible avec vos droits actuels ou son planning n’est plus disponible.",onAffiche});
         return;
       }
-      await gererClicDocument({target:jour,preventDefault(){}});
+      await gererClicDocument({target:jour,preventDefault(){}},onAffiche);
       const slot=document.getElementById("lcdp-planifier-jour-overlay-slot");
       if(!slot||slot.hidden){
         // Si RÉZABO / ABO-RÉZA ouvre son parcours, ne pas le recouvrir.
@@ -5447,7 +5466,7 @@
       }
     }catch(error){
       retournerResultatsExpress();
-      await afficherAlerte(error.message||"Impossible d’ouvrir le planning jour.");
+      await afficherAlerte(error.message||"Impossible d’ouvrir le planning jour.",{onAffiche});
     }finally{
       ouvertureExpressEnCours=false;
       document.body.classList.remove("lcdp-express-ouverture-jour");
@@ -5459,8 +5478,8 @@
       window.LCDP_ABOREZA?.tunnelActif());
   }
 
-  async function ouvrirDialoguePlanningVisuel(parc) {
-    if (estPlanningDansTunnelCommande()) return ouvrirPlanningMoisParc(parc);
+  async function ouvrirDialoguePlanningVisuel(parc, onAffiche) {
+    if (estPlanningDansTunnelCommande()) return ouvrirPlanningMoisParc(parc,onAffiche);
     if (choixDatePlanningVisuelEnCours) return;
     choixDatePlanningVisuelEnCours = true;
     try {
@@ -5492,10 +5511,13 @@
       listeCard.querySelector("[data-lcdp-liste-card-message]")?.remove();
       for (const bouton of boutons) {
         bouton.modele = modeleJour;
+        bouton.attenteBouton = true;
+        bouton.ouvrir = afficher => ouvrirDatePlanningVisuel(parc,bouton.valeur,afficher);
         if (bouton.valeur === "autre") bouton.variante = "lcdp-card-jour--autre";
       }
-      const choix = await ouvrirDialogueBoutonsSuperpose({
+      await ouvrirDialogueBoutonsSuperpose({
         titre: "PLANIFIER",
+        onAffiche,
         classe: "lcdp-planifier-choix-jour",
         texte: /^parc(?:\s|$)/i.test(nomParcAvecDepartementPlanifier(parc))
           ? nomParcAvecDepartementPlanifier(parc)
@@ -5515,8 +5537,18 @@
           const titreFocus=dialogue.querySelector('[data-lcdp-dialogue-titre],h1,h2,h3')||dialogue;titreFocus.tabIndex=-1;titreFocus.focus({preventScroll:true});
         }
       });
-      if (!choix) return;
+    } catch (error) {
+      if (retourListePlanningVisuel && !window.LCDP_ABOREZA?.actif()) restaurerListePlanningVisuel();
+      await afficherAlerteSuperposee(error.message || "Impossible d’afficher le planning du parc.", "orange", {onAffiche});
+    } finally {
+      choixDatePlanningVisuelEnCours = false;
+    }
+  }
+
+  async function ouvrirDatePlanningVisuel(parc, choix, onAffiche) {
+    try {
       const selection = await selectionnerParcPlanningPrincipal(parc, {
+        onAffiche,
         // En consultation libre, « Autre date » ouvre le mois courant.
         dateVisuelle: choix === "autre" ? dateAujourdhuiIso() : choix,
         conserverListe: true,
@@ -5533,21 +5565,19 @@
           (!planningJour ? "Le planning de ce parc est indisponible pour cette date." :
            !planningJour.ouvert ? "Ce parc est fermé à cette date." :
            "Cette journée n’est pas accessible dans le planning actuel.");
-        await afficherDialogueInformationPlanifier({titre:"Journée indisponible",message:motif});
+        await afficherDialogueInformationPlanifier({titre:"Journée indisponible",message:motif,onAffiche});
         return;
       }
-      await gererClicDocument({ target: card, preventDefault() {} });
+      await gererClicDocument({ target: card, preventDefault() {} },onAffiche);
       if (document.getElementById("lcdp-planifier-jour-overlay-slot")?.hidden &&
           !window.LCDP_ABOREZA?.actif() && !window.LCDP_ABOREZA?.tunnelActif()) restaurerListePlanningVisuel();
     } catch (error) {
       if (retourListePlanningVisuel && !window.LCDP_ABOREZA?.actif()) restaurerListePlanningVisuel();
-      await afficherAlerteSuperposee(error.message || "Impossible d’afficher le planning du parc.");
-    } finally {
-      choixDatePlanningVisuelEnCours = false;
+      await afficherAlerteSuperposee(error.message || "Impossible d’afficher le planning du parc.", "orange", {onAffiche});
     }
   }
 
-  async function ouvrirPlanningMoisParc(parc) {
+  async function ouvrirPlanningMoisParc(parc,onAffiche) {
     if (estParcProjet(parc)) {
       await informerParcProjet();
       return;
@@ -5556,9 +5586,9 @@
       throw new Error("Le planning principal n'est pas initialisé.");
     }
     try {
-      await selectionnerParcPlanningPrincipal(parc);
+      await selectionnerParcPlanningPrincipal(parc,{onAffiche});
     } catch (error) {
-      await afficherAlerteDetailParcOuPage(error.message || "Impossible d'afficher ce parc.");
+      await afficherAlerteDetailParcOuPage(error.message || "Impossible d'afficher ce parc.",{onAffiche});
     }
   }
 
@@ -6339,12 +6369,12 @@
     };
   }
 
-  async function ouvrirCalendrierJourDepuisCard(cardJour) {
+  async function ouvrirCalendrierJourDepuisCard(cardJour,onAffiche) {
     const dateIso = String(cardJour.dataset.date || "").trim();
     const etatCalendrier = etatPage.calendrierMoisActif;
 
     if (!dateIso || !etatCalendrier || !etatCalendrier.parc) {
-      await afficherAlerte("Date ou parc manquant.");
+      await afficherAlerte("Date ou parc manquant.",{onAffiche});
       return;
     }
 
@@ -6352,14 +6382,15 @@
       .find((jour) => String(jour.date || "") === dateIso);
 
     if (!planningJour) {
-      await afficherAlerte("Planning indisponible pour cette date.");
+      await afficherAlerte("Planning indisponible pour cette date.",{onAffiche});
       return;
     }
 
     await ouvrirCalendrierJourParc({
       parc: etatCalendrier.parc,
       dateIso,
-      planningJour
+      planningJour,
+      onAffiche
     });
   }
 
@@ -6388,7 +6419,7 @@
     // Une journée consultable n'est pas encore une commande.
     const motifConsultation = motifRefusDatePlanningVisuel(contexte.dateIso, etatPage.droitsPlanningParcActifs);
     if (motifConsultation) {
-      await afficherDialogueInformationPlanifier({titre:"Information",message:motifConsultation});
+      await afficherDialogueInformationPlanifier({titre:"Information",message:motifConsultation,onAffiche:contexte.onAffiche});
       return;
     }
     // Troisième vue du même wrapper ; le calendrier mensuel demeure monté et inchangé.
@@ -7696,6 +7727,15 @@
     return new Date(instant).toISOString();
   }
 
+  function commencerAttenteBoutonDate(bouton) {
+    bouton.classList.add("lcdp-action-attente");
+    bouton.setAttribute("aria-busy","true");
+    return () => {
+      bouton.classList.remove("lcdp-action-attente");
+      bouton.removeAttribute("aria-busy");
+    };
+  }
+
   async function ouvrirDialogueBoutonsSuperpose(options) {
     const focusAvant = document.activeElement;
     const conteneur = document.createElement("div");
@@ -7783,11 +7823,14 @@
           if (configuration.motifRefus) {
             traitementEnCours = true;
             dialogue.inert = true;
+            const terminer = configuration.attenteBouton ? commencerAttenteBoutonDate(bouton) : () => {};
             try {
-              await afficherDialogueInformationPlanifier({titre: configuration.titreRefus || "Journée indisponible", message: configuration.motifRefus, libelleAction: "Fermer"});
+              if (configuration.attenteBouton) await attendreRenduAttenteLocale();
+              await afficherDialogueInformationPlanifier({titre: configuration.titreRefus || "Journée indisponible", message: configuration.motifRefus, libelleAction: "Fermer",onAffiche:terminer});
             } catch (erreur) {
-              await afficherAlerteSuperposee(erreur.message || configuration.motifRefus);
+              await afficherAlerteSuperposee(erreur.message || configuration.motifRefus,"orange",{onAffiche:terminer});
             } finally {
+              terminer();
               dialogue.inert = false;
               traitementEnCours = false;
               bouton.focus({preventScroll: true});
@@ -7798,10 +7841,14 @@
             // Le relais conserve la boîte cliquée et son spinner officiel
             // jusqu'au montage de la boîte suivante, sans masquer la page.
             traitementEnCours = true;
-            bouton.disabled = true;
             if (boutonFermer) boutonFermer.disabled = true;
-            carte.setAttribute("data-lcdp-attente-locale", "");
-            carte.setAttribute("aria-busy", "true");
+            if (configuration.attenteBouton) {
+              commencerAttenteBoutonDate(bouton);
+            } else {
+              bouton.disabled = true;
+              carte.setAttribute("data-lcdp-attente-locale", "");
+              carte.setAttribute("aria-busy", "true");
+            }
             dialogue.tabIndex = -1;
             dialogue.focus({preventScroll:true});
             const onAffiche = () => { if (conteneur.isConnected) conteneur.remove(); };
