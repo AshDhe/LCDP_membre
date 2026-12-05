@@ -319,6 +319,7 @@
       preparationAbonnementPlanifier = Boolean(actif);
       document.body.classList.toggle("lcdp-planifier-commande-active", preparationAbonnementPlanifier);
       afficherEtatMembre(etatMembre);
+      etatPage.actualiserIndicateursPlanningGeneral?.();
     }
   };
 
@@ -2507,8 +2508,11 @@
       const debut = construireDateIso(etat.annee, etat.mois, 1);
       const fin = construireDateIso(etat.annee, etat.mois, new Date(etat.annee, etat.mois, 0).getDate());
       const nombre = abonnementsSurPeriodePlanifier(source ?? etatPage.droitsPlanningParcActifs?.abonnements, debut, fin).length;
-      mentionAbonnementMois.classList.toggle("lcdp-planifier-mention-abonnement-mois--couvert", nombre > 0);
-      mentionAbonnementMois.textContent = nombre === 1
+      const enSouscription = souscriptionSurPeriodePlanifier(debut, fin);
+      mentionAbonnementMois.classList.toggle("lcdp-planifier-mention-abonnement-mois--couvert", nombre > 0 && !enSouscription);
+      mentionAbonnementMois.textContent = enSouscription
+        ? "Abonnement en cours de souscription sur ce mois."
+        : nombre === 1
         ? "Vous avez un abonnement sur ce mois."
         : nombre > 1
           ? "Vous avez " + nombre + " abonnements sur ce mois."
@@ -6623,6 +6627,18 @@
       : etatPage.abonnementsMembreCalendrier;
   }
 
+  // Le panier ABO-RÉZA est une souscription en cours, jamais un droit acquis.
+  // Les dates du panier serveur restent la référence, même pour une formule 1J.
+  function souscriptionSurPeriodePlanifier(debut, fin) {
+    const panier = window.LCDP_ABOREZA?.panier?.();
+    if (!window.LCDP_ABOREZA?.actif?.() || !panier?.idpanier) return false;
+    const iso = /^\d{4}-\d{2}-\d{2}$/;
+    const debutAbo = String(panier.dateDebut || "");
+    const finAbo = String(panier.dateFin || "");
+    return iso.test(debutAbo) && iso.test(finAbo) &&
+      debutAbo <= finAbo && debutAbo <= fin && finAbo >= debut;
+  }
+
   function jourCouvertParAbonnementCalendrierPlanifier(dateIso) {
     return abonnementsSurPeriodePlanifier(
       sourceAbonnementsCalendrierPlanifier() ?? etatPage.droitsPlanningParcActifs?.abonnements, dateIso, dateIso
@@ -7008,8 +7024,11 @@
         date.textContent = libelleDate;
         date.setAttribute("aria-label", libelleDate);
         const couvert = jourCouvertParAbonnementCalendrierPlanifier(dateIso);
-        mentionAbonnementJour.classList.toggle("lcdp-planifier-mention-abonnement-jour--couvert", couvert);
-        mentionAbonnementJour.textContent = couvert
+        const enSouscription = souscriptionSurPeriodePlanifier(dateIso, dateIso);
+        mentionAbonnementJour.classList.toggle("lcdp-planifier-mention-abonnement-jour--couvert", couvert && !enSouscription);
+        mentionAbonnementJour.textContent = enSouscription
+          ? "Abonnement en cours de souscription ce jour"
+          : couvert
           ? "Abonnement ce jour"
           : Array.isArray(sourceAbonnementsCalendrierPlanifier())
             ? "Pas d’abonnement ce jour"
