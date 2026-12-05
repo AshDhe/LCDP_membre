@@ -636,18 +636,22 @@
         } else {
           const resultat = await ouvrirAbonnementDepuisPlanning({ origine: bienfaiteur ? "bienfaiteur" : "sans_abonnement", ...(formuleSouhaitee ? {formuleSouhaitee} : {}) }, etatMembre);
           if (resultat === "navigation_paiement" || resultat === "navigation_sortie") return;
-          if (retourExterne && (resultat === "horaires_fermes" || !window.LCDP_ABOREZA?.actif())) {
+          if (retourExterne && !window.LCDP_ABOREZA?.tunnelActif()) {
             quitterEntreeAboReza(destinationRetourBoutiqueAboReza(vueRetour));
             return;
           }
         }
-        // Une fermeture explicite hors boutique revient à PLANIFIER ; une
-        // régularisation en cours de navigation ne doit pas dévoiler la grille.
-        if (retourExterne && restaurerPlanningEntreeAboReza) {
+        // Seule la fin du tunnel autorise un retour à la source. Une reprise
+        // encore active conserve sa vue COMMANDE ou son planning de garantie.
+        if (retourExterne && !window.LCDP_ABOREZA?.tunnelActif()) {
           quitterEntreeAboReza(destinationRetourBoutiqueAboReza(vueRetour));
           return;
         }
-        if (!window.LCDP_ABOREZA?.actif()) await Promise.all([assurerPlanningGeneral(), bandeauPret, footerPret]);
+        if (window.LCDP_ABOREZA?.tunnelActif()) {
+          revelerEntree();
+          return;
+        }
+        await Promise.all([assurerPlanningGeneral(), bandeauPret, footerPret]);
         restaurerPlanningEntreeAboReza?.();
         if (!window.LCDP_ABOREZA?.tunnelActif()) afficherCadreCommande(false);
         revelerEntree();
