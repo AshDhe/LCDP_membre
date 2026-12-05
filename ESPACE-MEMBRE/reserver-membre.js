@@ -1231,6 +1231,25 @@
     const invitation = parc ? "Demandez à être invité(e) sur ce parc." : "Demandez à être invité(e) DUO ACTIF sur un parc.";
     const texte = (daValidee || sansDa) ? motif + (sansDa ? " Vous ne disposez pas encore d'un droit d'abonnement." : "") + (jour ? " " + invitation : "")
       : jour ? invitation : "Vous ne disposez pas actuellement d'un droit d'abonnement.";
+    // Pour le choix horaire, réutiliser l'objet QUESTION de référence avec
+    // ses actions verticales et l'attente de l'objet jusqu'à la vue suivante.
+    if (jour) {
+      const ouvrirAbonnement = onAffiche => ouvrirAbonnementDepuisPlanning({
+        origine: depassement ? "horizon" : jourHorsCouverture ? "jour_hors_couverture" : "sans_abonnement",
+        formule: null, dureeMinimumMois: depassement ? 3 : null, date: dateIso || null,
+        moisCible: contexte.moisCible || null, idparc: String(parc?.idparc || parc?.id || "") || null,
+        onAffiche
+      });
+      const boutonsJour = [
+        ...(daValidee ? [{label:"Abonnement",valeur:"abonnement",style:"lcdp-button-accueil-blue",ouvrir:ouvrirAbonnement}]
+          : sansDa ? [{label:"Faire ma demande",valeur:"demande",style:"lcdp-button-accueil-blue",ouvrir:onAffiche=>ouvrirDemandeAbonnementDepuisPlanning(onAffiche)}] : []),
+        {label:"Demande DUO ACTIF",valeur:"invitation",style:"lcdp-button-accueil-green",
+          ouvrir:onAffiche=>proposerDuoActif(parc,{onAffiche,attenteLocale:true})},
+        {label:"Fermer",valeur:"fermer",style:"lcdp-button--neutre"}
+      ];
+      await ouvrirDialogueBoutonsSuperpose({question:true,titre,texte,boutons:boutonsJour,onAffiche:contexte.onAffiche});
+      return true;
+    }
     const boutonAbonnement = {label:"Abonnement",valeur:"abonnement"};
     const boutonDemande = {label:"Faire ma demande",valeur:"demande"};
     const boutonInvitation = {label:"Demande DUO ACTIF",valeur:"invitation"};
@@ -1313,7 +1332,7 @@
       const controle=await window.LCDP_chargerControleOuverture();
       let mois,idparc,promesseChoix,nomMois;
       const resultatOuverture=await controle.ouvrir({
-        fonctionnalite:"duo-actif",origine:"planifier",onAffiche:options.onAffiche,
+        fonctionnalite:"duo-actif",origine:"planifier",onAffiche:options.onAffiche,attenteLocale:options.attenteLocale===true,
         afficher:async({data,onAffiche,signal})=>{
           if(signal.aborted)return false;
           if(!parc){
@@ -1338,21 +1357,38 @@
       if(resultatOuverture!=="autorise"||!parc)return resultatOuverture;
       const choix=await promesseChoix;
       if (!mois.includes(choix)) return;
-      const confirmation = await afficherChoixPlanifier(
-        "Faire une demande DUO ACTIF sur ce parc pour le mois de "+nomMois(choix)+" ?",
+      // Un seul traitement final, quelle que soit la porte d'entrée.
+      const enregistrerDemande = async onAffiche => {
+        try {
+          const etatFinal = await verifierOuvertureDuoActif();
+          if (!etatFinal.moisAutorises.includes(choix)) throw new Error("Ce mois n’est plus autorisé pour une demande DUO ACTIF.");
+          const resultat = await requeteDuoActif("POST",{idparc,mois:choix});
+          if (resultat.demande?.mois_cible !== choix+"-01") throw new Error("Enregistrement du mois non confirmé. Consultez Mon compte avant de réessayer.");
+          await afficherDialogueInformationPlanifier({titre:"DUO ACTIF",message:"Votre demande est enregistrée. Retrouvez-la depuis Mon compte ou Mes accès.",libelleAction:"Fermer",onAffiche});
+        } catch (erreur) {
+          if (erreur.sessionExpiree) { redirigerConnexionMembre("inactive"); return; }
+          await retourPlanifier(erreur,"L'enregistrement de votre demande est impossible.",{titre:"DUO ACTIF",lienInvitation:erreur.code === "DUO_HABILITATION",onAffiche});
+        }
+      };
+      const messageConfirmation = "Faire une demande DUO ACTIF sur ce parc pour le mois de "+nomMois(choix)+" ?";
+      if (options.attenteLocale) {
+        await ouvrirDialogueBoutonsSuperpose({
+          question:true,titre:"DUO ACTIF",texte:messageConfirmation,
+          boutons:[
+            {label:"Oui",valeur:"oui",style:"lcdp-button-accueil-green",ouvrir:enregistrerDemande},
+            {label:"Non",valeur:"non",style:"lcdp-button--neutre"}
+          ]
+        });
+        return;
+      }
+      const confirmation = await afficherChoixPlanifier(messageConfirmation,
         {titre:"DUO ACTIF",libelleAnnuler:"Non",libelleConfirmer:"Oui",annulable:true}
       );
-      if (confirmation !== true) return;
-      // L’éligibilité peut changer pendant le choix. Le Worker et la base gardent le contrôle final.
-      const etatFinal = await verifierOuvertureDuoActif();
-      if (!etatFinal.moisAutorises.includes(choix)) throw new Error("Ce mois n’est plus autorisé pour une demande DUO ACTIF.");
-      const resultat = await requeteDuoActif("POST",{idparc,mois:choix});
-      if (resultat.demande?.mois_cible !== choix+"-01") throw new Error("Enregistrement du mois non confirmé. Consultez Mon compte avant de réessayer.");
-      await afficherDialogueInformationPlanifier({titre:"DUO ACTIF",message:"Votre demande est enregistrée. Retrouvez-la depuis Mon compte ou Mes accès.",libelleAction:"Fermer"});
+      if (confirmation === true) await enregistrerDemande();
     } catch (erreur) {
       if (erreur.sessionExpiree) { redirigerConnexionMembre("inactive"); return; }
       await retourPlanifier(erreur,"L'enregistrement de votre demande est impossible.",{
-        titre:"DUO ACTIF",lienInvitation:erreur.code === "DUO_HABILITATION"
+        titre:"DUO ACTIF",lienInvitation:erreur.code === "DUO_HABILITATION",onAffiche:options.onAffiche
       });
     } finally {
       ouvertureDuoActifEnCours = false;
@@ -1776,14 +1812,16 @@
     }
     await afficherDialogueInformationPlanifier({
       titre: "Abonnement",
-      message: "La commande est momentanément indisponible. Aucun abonnement n’a été commandé."
+      message: "La commande est momentanément indisponible. Aucun abonnement n’a été commandé.",
+      onAffiche: contexte.onAffiche
     });
   }
 
-  async function ouvrirDemandeAbonnementDepuisPlanning() {
-    // Dès la confirmation de la demande de DA : couvre le chargement du script, du
-    // contexte serveur, des fragments HTML et de leurs CSS.
-    const terminerAttenteDa = window.LCDP_ATTENTE_PLANIFIER.commencer("Préparation de votre demande de DA", {minimumMs: 0, bloquerInteractions: true});
+  async function ouvrirDemandeAbonnementDepuisPlanning(onAffiche = null) {
+    // Depuis une boîte de dialogue, celle-ci porte l'attente jusqu'au montage.
+    // Les autres portes d'entrée gardent leur attente habituelle.
+    const terminerAttenteDa = typeof onAffiche === "function" ? onAffiche :
+      window.LCDP_ATTENTE_PLANIFIER.commencer("Préparation de votre demande de DA", {minimumMs: 0, bloquerInteractions: true});
     try {
       if (typeof window.LCDP_ouvrirPremiereDaMembre !== "function") {
         await chargerScriptMembreUneFois("/ESPACE-MEMBRE/da-membre.js");
@@ -6418,20 +6456,16 @@
       filtresInvitesJour.hidden = false;
     }
     const contenuFiltreJour = enteteJour.querySelector(".lcdp-planifier-legende-autorisations .lcdp-box-legende__contenu");
-    // Reconstituer un filtre repliable sans dupliquer les écouteurs ni les
-    // identifiants générés par l'en-tête mensuel.
+    // Réinitialiser le véritable objet repliable cloné : le bouton et son
+    // panneau reprennent les états, l'accessibilité et le comportement communs.
     const filtreJour = enteteJour.querySelector(".lcdp-planifier-legende-autorisations");
     if (filtreJour && contenuFiltreJour && titreFiltreJour && filtresInvitesJour) {
-      const details = document.createElement("details");
-      details.className = "lcdp-planifier-jour-filtre";
-      const summary = document.createElement("summary");
-      summary.className = "lcdp-box-legende__titre";
-      summary.textContent = "FILTRE INVITÉS (ACCÈS PARC)";
-      details.append(summary, filtresInvitesJour);
-      contenuFiltreJour.replaceChildren(details);
-      details.open = false;
+      window.LCDP_rendreZoneRepliable(contenuFiltreJour, titreFiltreJour, {deployee:false, libelle:"les filtres"});
     }
     const ligneParcJour = enteteJour.querySelector(".lcdp-planifier-ligne-parc");
+    // Ce badge n'est plus une ligne de commandes : conserver son alignement
+    // de référence à gauche, sans hériter de l'alignement des boutons.
+    ligneParcJour?.classList.remove("lcdp-planifier-actions-filtres");
     const modesJour = enteteJour.querySelector(".lcdp-planifier-entete-identite");
     if (ligneParcJour && modesJour && filtreJour) {
       enteteJour.replaceChildren(ligneParcJour, modesJour);
@@ -7663,27 +7697,35 @@
   }
 
   async function ouvrirDialogueBoutonsSuperpose(options) {
+    const focusAvant = document.activeElement;
     const conteneur = document.createElement("div");
     hoteDialoguesPlanifier().appendChild(conteneur);
 
     let fragment;
-    try { fragment = await chargerFragmentObjet("/HTMLBASE/02-dialogue-bouton.html"); }
+    const question = options.question === true;
+    try { fragment = await chargerFragmentObjet(question ? "/HTMLBASE/02-dialogue-question-choix.html" : "/HTMLBASE/02-dialogue-bouton.html"); }
     catch (erreur) { conteneur.remove(); throw erreur; }
     conteneur.appendChild(fragment);
 
-    const dialogue = conteneur.querySelector("[data-lcdp-box-dialogue-bouton]");
-    const titre = conteneur.querySelector("[data-lcdp-dialogue-title]");
-    const texte = conteneur.querySelector("[data-lcdp-dialogue-text]");
-    const actions = conteneur.querySelector("[data-lcdp-dialogue-actions]");
+    const dialogue = conteneur.querySelector(question ? '[data-lcdp-dialogue-reference="choix"]' : "[data-lcdp-box-dialogue-bouton]");
+    const titre = conteneur.querySelector(question ? "[data-lcdp-dialogue-titre]" : "[data-lcdp-dialogue-title]");
+    const texte = conteneur.querySelector(question ? "[data-lcdp-dialogue-message]" : "[data-lcdp-dialogue-text]");
+    const actions = conteneur.querySelector(question ? ".lcdp-dialogue-ref__actions" : "[data-lcdp-dialogue-actions]");
     const boutonFermer = conteneur.querySelector("[data-lcdp-dialogue-close]");
+    const carte = dialogue?.querySelector(question ? ".lcdp-dialogue-ref__card" : ".lcdp-box-dialogue-bouton__card");
 
-    if (!dialogue || !titre || !texte || !actions || !boutonFermer || !dialogue.querySelector('.lcdp-box-dialogue-bouton__card')) {
+    if (!dialogue || !titre || !texte || !actions || (!question && !boutonFermer) || !carte) {
       conteneur.remove();
       throw new Error("Structure de dialogue bouton incomplète.");
     }
 
     if(options.classe)dialogue.classList.add(options.classe);
-    if(options.fermetureLibre===false)boutonFermer.hidden=true;
+    if(options.fermetureLibre===false && boutonFermer)boutonFermer.hidden=true;
+    if(question){
+      // La variante verticale existe déjà sur l'objet de référence.
+      actions.classList.remove("lcdp-dialogue-ref__actions--choix");
+      dialogue.dataset.lcdpDialogueContext = "conteneur";
+    }
     titre.textContent = options.titre || "";
     texte.textContent = options.texte || "";
     if (options.contenu) texte.replaceChildren(options.contenu);
@@ -7696,12 +7738,12 @@
 
     return new Promise((resolve) => {
       let resolu = false, traitementEnCours = false;
-      const carte = dialogue.querySelector('.lcdp-box-dialogue-bouton__card');
-
       function fermer(valeur) {
         if (resolu || traitementEnCours) return;
         resolu = true;
+        const encoreVisible = conteneur.isConnected;
         conteneur.remove();
+        if(question && encoreVisible && focusAvant?.isConnected) focusAvant.focus({preventScroll:true});
         resolve(valeur || null);
       }
 
@@ -7714,7 +7756,9 @@
           libelle.textContent = configuration.label || "Valider";
           bouton.dataset.date = configuration.valeur === "autre" ? "" : configuration.valeur;
         } else {
-          bouton.className = "lcdp-button " + (configuration.style || "lcdp-button-primary");
+          bouton.className = (question ? "lcdp-dialogue-ref__bouton lcdp-button--compact " : "lcdp-button ") +
+            (configuration.style || (question ? "lcdp-button--foret" : "lcdp-button-primary"));
+          if(question && configuration.style === "lcdp-button--neutre") bouton.classList.add("lcdp-dialogue-ref__bouton--secondaire");
           bouton.textContent = configuration.label || "Valider";
         }
         if (configuration.carteMembre) {
@@ -7750,6 +7794,29 @@
             }
             return;
           }
+          if (typeof configuration.ouvrir === "function") {
+            // Le relais conserve la boîte cliquée et son spinner officiel
+            // jusqu'au montage de la boîte suivante, sans masquer la page.
+            traitementEnCours = true;
+            bouton.disabled = true;
+            if (boutonFermer) boutonFermer.disabled = true;
+            carte.setAttribute("data-lcdp-attente-locale", "");
+            carte.setAttribute("aria-busy", "true");
+            dialogue.tabIndex = -1;
+            dialogue.focus({preventScroll:true});
+            const onAffiche = () => { if (conteneur.isConnected) conteneur.remove(); };
+            try {
+              await attendreRenduAttenteLocale();
+              await configuration.ouvrir(onAffiche);
+            } catch (erreur) {
+              await afficherAlerteSuperposee(erreur.message || "Impossible de poursuivre.", "orange", {onAffiche});
+            } finally {
+              onAffiche();
+              traitementEnCours = false;
+              fermer(configuration.valeur);
+            }
+            return;
+          }
           if (typeof configuration.executer !== "function") {
             fermer(configuration.valeur || configuration.label || true);
             return;
@@ -7757,7 +7824,7 @@
           // La même boîte reste montée : l'objet seul passe en attente.
           traitementEnCours = true;
           bouton.disabled = true;
-          boutonFermer.disabled = true;
+          if (boutonFermer) boutonFermer.disabled = true;
           carte.setAttribute("data-lcdp-attente-locale", "");
           carte.setAttribute("aria-busy", "true");
           dialogue.setAttribute("aria-label", "Enregistrement de votre accès");
@@ -7779,11 +7846,11 @@
           if (resultat.message) window.LCDP_notificationsCommande.rendreMessage(texte, resultat.message);
           const terminer = document.createElement("button");
           terminer.type = "button";
-          terminer.className = "lcdp-button lcdp-button-primary";
+          terminer.className = question ? "lcdp-dialogue-ref__bouton lcdp-button--compact lcdp-button--foret" : "lcdp-button lcdp-button-primary";
           terminer.textContent = resultat.libelle || "Fermer";
           terminer.addEventListener("click", () => fermer(resultat.valeur || "confirme"), {once:true});
           actions.replaceChildren(terminer);
-          boutonFermer.disabled = false;
+          if (boutonFermer) boutonFermer.disabled = false;
           dialogue.removeAttribute("aria-label");
           carte.removeAttribute("aria-busy");
           carte.removeAttribute("data-lcdp-attente-locale");
@@ -7795,12 +7862,20 @@
       });
 
       if (typeof options.preparer === "function") options.preparer({fermer,actions,dialogue});
-      boutonFermer.addEventListener("click", () => {
+      boutonFermer?.addEventListener("click", () => {
         if (options.fermetureLibre !== false) fermer(options.fermetureValeur || null);
       });
       dialogue.addEventListener("click", (event) => {
         if (event.target === dialogue && options.fermetureLibre!==false) fermer(null);
       });
+      if(question){
+        dialogue.addEventListener("keydown",event=>{
+          if(event.key==="Escape" && options.fermetureLibre!==false){
+            event.preventDefault();event.stopPropagation();fermer(null);
+          }
+        });
+        titre.tabIndex=-1;titre.focus({preventScroll:true});
+      }
     });
   }
 
