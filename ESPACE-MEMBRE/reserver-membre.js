@@ -263,6 +263,7 @@
     preparerPlanning: assurerPlanningGeneral,
     preparerRetourPlanning: () => Promise.all([assurerPlanningGeneral(), promesseBandeauCommande, promesseFooterCommande]),
     attendreBandeauCommande: () => promesseBandeauCommande,
+    statutMembreCommande: () => etatMembre.abonne === true ? "Membre abonné" : "Membre invité",
     allerMois: (cle, options) => etatPage.allerMoisAboReza?.(cle, options),
     actualiser: options => etatPage.actualiserPlanningPrincipal?.(options),
     fermerJour: () => fermerVueChoixPlagePlanifier(),
