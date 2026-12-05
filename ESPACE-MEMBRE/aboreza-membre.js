@@ -946,12 +946,12 @@
     const date = dateCourte
       ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(variante === 'panier' ? 0 : 2, 4)
       : dateLibelle(p.dateDebut);
-    if (variante === 'preparation') {
+    if (variante === 'preparation' || variante === 'suivi') {
       resume.replaceChildren(ligne);
       resume.classList.add('lcdp-aboreza-preparation__resume');
       itemNom.querySelector('.lcdp-box-card-abonnement__label').textContent = 'Abonnement';
-      itemDate.querySelector('.lcdp-box-card-abonnement__label').textContent = 'Date de début';
-      nom.textContent = nomFormule(p.formule);
+      itemDate.querySelector('.lcdp-box-card-abonnement__label').textContent = variante === 'suivi' ? 'Début prévu' : 'Date de début';
+      nom.textContent = variante === 'suivi' ? (formule.toUpperCase() === '12M' ? '1A' : formule.toUpperCase()) : nomFormule(p.formule);
       debut.textContent = date;
       return resume;
     }
@@ -1030,11 +1030,9 @@
     }
     const carte = creerCarteSuivi(courant);
     carte.classList.add('lcdp-aboreza-suivi--progression');
-    const resume = carte.querySelector('.lcdp-aboreza-suivi__details');
-    if (!resume) throw Error('Résumé abonnement indisponible.');
-    const abonnement = elem('section', 'lcdp-aboreza-suivi lcdp-aboreza-suivi--abonnement');
+    const abonnement = carte.querySelector('[data-lcdp-box-card-abonnement]');
+    if (!abonnement) throw Error('Carte abonnement de référence indisponible.');
     abonnement.setAttribute('aria-label', 'Abonnement');
-    abonnement.append(resume);
     // Le bon reste accessible après une erreur ou un retour depuis la commande.
     if (courant.complet && courant.statut === 'pret_paiement') {
       const commander = bouton('Commander', true);
