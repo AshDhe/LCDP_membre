@@ -4595,10 +4595,20 @@
   }
 
   async function informerParcProjet(onAffiche) {
-    await afficherDialogueInformationPlanifier({
+    const choix = await afficherDialogueInformationPlanifier({
       titre: "Information",
-      message: "Ouverture de ce parc prochainement.", onAffiche
+      message: "Ouverture de ce parc prochainement.", onAffiche,
+      actions: [
+        {label: "M’ALERTER", valeur: "alerter"},
+        {label: "FERMER", valeur: "fermer", secondaire: true}
+      ]
     });
+    if (choix === "alerter") {
+      await afficherDialogueInformationPlanifier({
+        titre: "Information",
+        message: "Le service de notification d’ouverture des parcs n’est pas encore disponible."
+      });
+    }
   }
 
   function remplirCardParc(card, parc, options = {}) {
@@ -7108,6 +7118,10 @@
             const bouton = fermer.cloneNode(false);
             bouton.removeAttribute("data-lcdp-dialogue-action");
             bouton.textContent = action.label;
+            if (action.secondaire) {
+              bouton.classList.remove("lcdp-dialogue-ref__bouton--principal", "lcdp-button--foret", "lcdp-button-accueil-green");
+              bouton.classList.add("lcdp-dialogue-ref__bouton--secondaire", "lcdp-button--neutre");
+            }
             bouton.addEventListener("click",()=>clore(action.valeur),{once:true});
             zone.appendChild(bouton);
           }
