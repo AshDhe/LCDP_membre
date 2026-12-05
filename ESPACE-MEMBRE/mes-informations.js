@@ -361,6 +361,34 @@
     }
   ];
 
+  // Position propre à cette entrée de l'historique, y compris sans cache de page.
+  const cleScrollCompte = "lcdpCompteScroll";
+  function lireScrollCompte() {
+    const main = document.querySelector(".lcdp-site-page > .lcdp-site-main");
+    return { x: window.scrollX, y: window.scrollY, main: main?.scrollTop || 0 };
+  }
+  function restaurerScrollCompte(position) {
+    if (!position) return;
+    const main = document.querySelector(".lcdp-site-page > .lcdp-site-main");
+    window.scrollTo(position.x, position.y);
+    if (main) main.scrollTop = position.main;
+  }
+  function memoriserScrollCompte() {
+    if (!document.body.classList.contains("lcdp-compte-pret")) return;
+    try {
+      history.replaceState({ ...history.state, [cleScrollCompte]: lireScrollCompte() }, "");
+    } catch (error) {
+      console.warn("Position Mon compte non mémorisée :", error);
+    }
+  }
+  window.addEventListener("pagehide", memoriserScrollCompte);
+  window.addEventListener("pageshow", event => {
+    if (event.persisted) {
+      const position = history.state?.[cleScrollCompte];
+      requestAnimationFrame(() => restaurerScrollCompte(position));
+    }
+  });
+
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", initialiserPage);
   } else {
@@ -384,6 +412,10 @@
       ]);
       if (!compte || redirectionCompteEnCours) return;
       chargerCompteMembre(compte);
+      if (performance.getEntriesByType("navigation")[0]?.type === "back_forward") {
+        const position = history.state?.[cleScrollCompte];
+        requestAnimationFrame(() => restaurerScrollCompte(position));
+      }
       performance.mark("lcdp-compte-pret");
       performance.measure("lcdp-compte-initialisation", "lcdp-compte-debut", "lcdp-compte-pret");
       const url = new URL(window.location.href);
@@ -837,7 +869,7 @@
     if(!main||main.querySelector("[data-lcdp-compte-parcours]"))return null;
     const retourFocus=document.activeElement;
     const anciens=Array.from(main.children).map(element=>({element,hidden:element.hidden}));
-    const ancienScroll=main.scrollTop;
+    const ancienScroll=lireScrollCompte();
     const section=document.createElement("section");
     section.className="lcdp-page-section";
     section.setAttribute("data-lcdp-compte-parcours","");
@@ -853,8 +885,8 @@
       if(ferme)return;
       ferme=true;section.remove();
       anciens.forEach(({element,hidden})=>{if(element.isConnected)element.hidden=hidden;});
-      main.scrollTop=ancienScroll;
-      if(retourFocus?.isConnected)retourFocus.focus();
+      if(retourFocus?.isConnected)retourFocus.focus({preventScroll:true});
+      restaurerScrollCompte(ancienScroll);
     }};
   }
 
