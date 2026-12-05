@@ -929,9 +929,9 @@
       if (reservationHorsAbonnementMembre(reservation)) {
         const rond = document.createElement("span");
         rond.className = "lcdp-acces-verso-pastille lcdp-acces-verso-pastille--invitation";
-        rond.title = reservation.origine_ig === true ? "Inscription garantie (IG)" : "Invitation reçue";
+        rond.setAttribute("data-lcdp-tooltip", reservation.origine_ig === true ? "Inscription garantie (IG)" : "Invitation reçue");
         rond.setAttribute("role", "img");
-        rond.setAttribute("aria-label", rond.title);
+        rond.setAttribute("aria-label", rond.getAttribute("data-lcdp-tooltip"));
         ligneAcces.appendChild(rond);
       }
       if (annulerVerso) {
@@ -942,7 +942,7 @@
         annulerVerso.setAttribute("aria-label","Annuler cet accès");
         const bloque = annulationAccesImpossibleParis(reservation);
         annulerVerso.setAttribute("aria-disabled", String(bloque));
-        annulerVerso.title = bloque ? "Annulation impossible après 14h" : "Annuler cet accès";
+        annulerVerso.setAttribute("data-lcdp-tooltip", bloque ? "Annulation impossible après 14h" : "Annuler cet accès");
       }
       if (accesVerso) {
         ligneAcces.appendChild(accesVerso);
@@ -1290,7 +1290,7 @@
     if (estInviteRecu) {
       bouton.replaceChildren(icone, document.createTextNode("Invités"));
       bouton.setAttribute("aria-label", "Consulter les invités");
-      bouton.title = "Consulter la liste des invités";
+      bouton.setAttribute("data-lcdp-tooltip", "Consulter la liste des invités");
     } else {
       const nombre = nombreInvitesEnvoyesPlanning(reservation);
       const compteur = document.createElement("span");
@@ -1299,7 +1299,7 @@
       bouton.replaceChildren(icone, document.createTextNode("Invités"), compteur);
       const retraitSeul = reservation.droitExercable === false || reservation.abonnementSuspendu === true;
       bouton.setAttribute("aria-label", (retraitSeul ? "Annuler des invitations (" : "Gérer ou ajouter des invités (") + nombre + " actifs)");
-      bouton.title = retraitSeul ? "Annulation des invitations uniquement" : "Gérer les invités";
+      bouton.setAttribute("data-lcdp-tooltip", retraitSeul ? "Annulation des invitations uniquement" : "Gérer les invités");
     }
   }
 
@@ -2091,13 +2091,12 @@
             reservation.datebookd
           )
       );
-      slot.title =
-        libelleStatut +
+      slot.setAttribute("data-lcdp-tooltip", libelleStatut +
         " " +
         (nomParcComplet
           ? nomParcComplet + " - "
           : "") +
-        libellePlage(plage);
+        libellePlage(plage));
     });
 
     // La journée est consultable si elle contient au moins une réservation.
@@ -2523,7 +2522,7 @@
         boutonInvitation.removeAttribute("disabled");
         boutonInvitation.disabled = false;
         boutonInvitation.classList.add("lcdp-button--consultable");
-        boutonInvitation.title = "Consulter les invités";
+        boutonInvitation.setAttribute("data-lcdp-tooltip", "Consulter les invités");
         if (options.contexte !== "liste") boutonInvitation.addEventListener("click", (event) => {
           event.preventDefault();
           event.stopPropagation();
@@ -2534,7 +2533,7 @@
       } else {
         boutonInvitation.textContent = "Invités";
         boutonInvitation.setAttribute("aria-disabled", "false");
-        boutonInvitation.removeAttribute("title");
+        boutonInvitation.removeAttribute("data-lcdp-tooltip");
       }
     }
 
@@ -2543,7 +2542,7 @@
       const estIg = reservation.origine_ig === true;
       badgeInvitation.textContent = estIg ? "IG" : "";
       badgeInvitation.hidden = !estIg;
-      badgeInvitation.title = estIg ? "Inscription garantie" : "";
+      badgeInvitation.setAttribute("data-lcdp-tooltip", estIg ? "Inscription garantie" : "");
       badgeInvitation.setAttribute("aria-hidden", estIg ? "false" : "true");
     }
 
@@ -2561,9 +2560,9 @@
       boutonAnnuler.setAttribute("aria-disabled", annulationInterdite ? "true" : "false");
 
       if (annulationInterdite) {
-        boutonAnnuler.title = "Annulation impossible après 14h";
+        boutonAnnuler.setAttribute("data-lcdp-tooltip", "Annulation impossible après 14h");
       } else {
-        boutonAnnuler.removeAttribute("title");
+        boutonAnnuler.removeAttribute("data-lcdp-tooltip");
       }
     }
 
@@ -3419,7 +3418,7 @@
         bouton.textContent = "Invités";
         bouton.classList.add("lcdp-box-card-reservation-membre__micro-action--invit-recu");
         bouton.setAttribute("aria-disabled", "false");
-        bouton.title = "Consulter les invités";
+        bouton.setAttribute("data-lcdp-tooltip", "Consulter les invités");
         return;
       }
 
@@ -3427,9 +3426,9 @@
         habillerBoutonInvitesVerso(bouton, reservation);
       } else {
         bouton.textContent = "Invités";
+        bouton.removeAttribute("data-lcdp-tooltip");
       }
       bouton.setAttribute("aria-disabled", "false");
-      bouton.removeAttribute("title");
     });
   }
 
@@ -3917,13 +3916,13 @@
           champ.value = identite(principal);
           champ.readOnly = true;
           effacer.innerHTML = corbeille;
-          effacer.title = "Supprimer cet invité";
+          effacer.setAttribute("data-lcdp-tooltip", "Supprimer cet invité");
           effacer.setAttribute("aria-label","Supprimer cet invité");
         } else {
           champ.readOnly = false;
           champ.value = adresseSaisie;
           effacer.innerHTML = croix;
-          effacer.title = "Effacer";
+          effacer.setAttribute("data-lcdp-tooltip", "Effacer");
           effacer.setAttribute("aria-label","Effacer l'adresse e-mail");
         }
         actifs.slice(1).forEach(personne => {
