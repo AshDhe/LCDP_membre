@@ -681,40 +681,6 @@
       nav.append(precedent, ancre, elem('span'));
       navigation.replaceChildren(nav);
     }
-    function presenterDemarrage(objet, selecteurTitre, selecteurIdentite) {
-      objet.classList.add('lcdp-aboreza-date-demarrage');
-      objet.querySelector(selecteurTitre).replaceChildren('Démarrage de votre', elem('br'), 'abonnement');
-      const identite = objet.querySelector(selecteurIdentite);
-      identite.classList.add('lcdp-aboreza-date-demarrage__identite');
-      identite.replaceChildren(
-        elem('span', 'lcdp-aboreza-date-demarrage__nom', 'Abonnement ' + nom + ' (' + code + ')'),
-        elem('span', 'lcdp-aboreza-date-demarrage__duree', duree)
-      );
-    }
-    if (offre.formule === '1J') {
-      return modalComposant('dialogue', titre, (objet, finir) => {
-        presenterDemarrage(objet, '[data-lcdp-dialogue-title]', '[data-lcdp-dialogue-text]');
-        ajouterRetourCatalogue(objet.querySelector('[data-lcdp-dialogue-title]'), finir);
-        const actions = objet.querySelector('[data-lcdp-dialogue-actions]');
-        const entree = elem('input');
-        entree.type = 'date'; entree.min = offre.dateMin; entree.max = offre.dateMax;
-        entree.value = datePreselectionnee && datePreselectionnee >= offre.dateMin && datePreselectionnee <= offre.dateMax ? datePreselectionnee : offre.dateMin;
-        entree.required = true;
-        const champ = champDialogueCentre('Date de démarrage choisie', entree);
-        champ.classList.add('lcdp-aboreza-date-demarrage__champ');
-        actions.append(champ);
-        const continuer = bouton('Confirmer', true);
-        continuer.addEventListener('click', async () => {
-          if (!entree.validity.valid) { continuer.disabled=true;try{await bridge()?.informer?.('Choisissez une date de début comprise entre le '+dateLibelle(offre.dateMin)+' et le '+dateLibelle(offre.dateMax)+'.',{libelleBouton:'Fermer'});}finally{continuer.disabled=false;entree.focus();}return; }
-          afficherAttenteFormules('Vérification de la date de démarrage…');
-          finir(entree.value);
-        });
-        actions.append(continuer);
-        const retour = bouton('Retour aux abonnements');
-        retour.addEventListener('click', () => finir(null));
-        actions.append(retour);
-      });
-    }
     return modalComposant('calendrier', titre, (objet, finir) => {
       const workflow = objet.closest('[data-lcdp-box-workflow-commande]');
       workflow?.classList.add('lcdp-aboreza-demarrage');
@@ -729,8 +695,51 @@
         throw Error('Le choix de la date de début est momentanément indisponible.');
       }
 
-      presenterDemarrage(objet, '[data-lcdp-calendrier-an-title]', '[data-lcdp-calendrier-an-meta]');
-      ajouterRetourCatalogue(objet.querySelector('[data-lcdp-calendrier-an-title]'), finir);
+      objet.classList.add('lcdp-aboreza-date-demarrage');
+      const titrePage = objet.querySelector('[data-lcdp-calendrier-an-title]');
+      titrePage.replaceChildren('Démarrage de votre', elem('br'), 'abonnement');
+      meta.classList.add('lcdp-aboreza-date-demarrage__identite');
+      meta.replaceChildren(
+        elem('span', 'lcdp-aboreza-date-demarrage__nom', 'Abonnement ' + nom + ' (' + code + ')'),
+        elem('span', 'lcdp-aboreza-date-demarrage__duree', duree)
+      );
+      ajouterRetourCatalogue(titrePage, finir);
+      precedent.textContent = 'Retour';
+      suivant.textContent = 'Confirmer';
+      precedent.addEventListener('click', () => finir(null));
+      let lireDate = () => null;
+      let validerDate = async () => true;
+      suivant.addEventListener('click', async () => {
+        if (suivant.disabled) return;
+        suivant.disabled = true;
+        if (!await validerDate()) { suivant.disabled = false; return; }
+        const date = lireDate();
+        if (!date) { suivant.disabled = false; return; }
+        afficherAttenteFormules('Vérification de la date de démarrage…');
+        finir(date);
+      });
+
+      // Un seul écran : seul le contenu de la zone de choix de date dépend de la formule.
+      if (offre.formule === '1J') {
+        const entree = elem('input');
+        entree.type = 'date'; entree.min = offre.dateMin; entree.max = offre.dateMax;
+        entree.value = datePreselectionnee && datePreselectionnee >= offre.dateMin && datePreselectionnee <= offre.dateMax ? datePreselectionnee : offre.dateMin;
+        entree.required = true;
+        const champ = champDialogueCentre('Date de démarrage choisie', entree);
+        champ.classList.add('lcdp-aboreza-date-demarrage__champ');
+        annees.append(champ);
+        lireDate = () => entree.value;
+        validerDate = async () => {
+          if (entree.validity.valid) return true;
+          try {
+            await bridge()?.informer?.('Choisissez une date de début comprise entre le '+dateLibelle(offre.dateMin)+' et le '+dateLibelle(offre.dateMax)+'.',{libelleBouton:'Fermer'});
+          } finally { entree.focus(); }
+          return false;
+        };
+        suivant.disabled = false;
+        return;
+      }
+
       const dates = Array.isArray(offre.debuts) ? offre.debuts : [];
       const parAnnee = new Map();
       for (const date of dates) {
@@ -796,14 +805,7 @@
         message.hidden = false;
         suivant.disabled = true;
       }
-      precedent.textContent = 'Retour';
-      suivant.textContent = 'Confirmer';
-      precedent.addEventListener('click', () => finir(null));
-      suivant.addEventListener('click', () => {
-        if (!selection) return;
-        afficherAttenteFormules('Vérification de la date de démarrage…');
-        finir(selection);
-      });
+      lireDate = () => selection;
     });
   }
   async function presenterCompatibilite(verification) {
