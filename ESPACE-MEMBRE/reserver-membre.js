@@ -4970,13 +4970,9 @@
       await afficherAlerteDetailParcOuPage("Parc introuvable.", {onAffiche});
       return false;
     }
-    etatMembre = await chargerEtatMembre();
-    if (normaliserStatudaReservation(etatMembre.statuda) !== "oui") {
-      const message = etatMembre.statuda === "encours"
-        ? "Votre demande de DA est en cours. Un DA valide est nécessaire pour planifier."
-        : "Un DA valide est nécessaire pour planifier.";
-      await afficherDialogueInformationPlanifier({titre:"Information",message,onAffiche}); return false;
-    }
+    // Cette entrée ouvre le planning ou délègue le clic horaire.
+    // Les droits de commande (DA et abonnement) sont vérifiés par
+    // traiterChoixReservationDepuisFicheParc, jamais par la consultation.
     return true;
   }
 
