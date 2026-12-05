@@ -724,6 +724,8 @@
         corps.setAttribute('aria-label','Calendrier de choix de la date de démarrage');
         const precedentMois = corps.querySelector('[data-lcdp-calendrier-mois-prev]');
         const prochainMois = corps.querySelector('[data-lcdp-calendrier-mois-next]');
+        dessinerChevronCommande(precedentMois,'prev');
+        dessinerChevronCommande(prochainMois,'next');
         const titreMois = corps.querySelector('[data-lcdp-calendrier-mois-current]');
         const grille = corps.querySelector('[data-lcdp-calendrier-mois-grid]');
         const formatDate = new Intl.DateTimeFormat('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
