@@ -898,6 +898,13 @@
     } catch(error) {enveloppe.remove(); throw error;}
   }
 
+  function libelleCatalogueParcs() {
+    const nom = String(etatPage.nomDepartement || "").trim();
+    const code = String(etatPage.departement || "").trim();
+    if (code === "41") return "Parcs du Loir-et-Cher";
+    return nom || code ? "Parcs — " + (nom || code) : "Parcs du département";
+  }
+
   function libelleDepartementListeParcs() {
     const code = String(etatPage.departement || "").trim();
     const nom = String(etatPage.nomDepartement || "").trim();
@@ -1009,6 +1016,18 @@
       dialogue.classList.add("lcdp-boite-dialogue--montage");
       // Un seul titre, mis à jour lors du changement de département.
       titre.textContent = libelleDepartementListeParcs();
+      if (catalogueParcsLight()) {
+        carte.classList.add("lcdp-planifier-catalogue-light");
+        titre.className = "lcdp-boxtext__title lcdp-boxtext__title--center lcdp-planifier-titre-page";
+        titre.textContent = "PLANIFIER";
+        const entete = titre.parentElement;
+        entete.classList.add("lcdp-planifier-catalogue-entete");
+        entete.appendChild(close);
+        const sousTitre = document.createElement("p");
+        sousTitre.className = "lcdp-planifier-catalogue-departement";
+        sousTitre.textContent = libelleCatalogueParcs();
+        entete.appendChild(sousTitre);
+      }
       form.querySelector("[data-lcdp-dialogue-champ-actions]")?.remove();
       close.hidden=false;close.classList.add("lcdp-box-dialogue-bouton__close");
       content.append(barre,liste);
@@ -2821,6 +2840,22 @@
     navigation.zoneCarte.hidden = navigation.mode !== "carte";
     const boutonCarte = document.getElementById("bouton-voir-carte");
     const retourEnListe = Boolean(resultatsExpressActifs || navigation.light);
+    const barre = document.querySelector("#lcdp-commande-bar-reserver-slot [data-lcdp-box-commande-bar]");
+    const boutonDepartement = document.getElementById("bouton-changer-departement");
+    if (barre) {
+      barre.classList.toggle("lcdp-box-commande-bar--encadree", !navigation.light);
+      barre.classList.toggle("lcdp-commande-parcs-modes", !navigation.light);
+      barre.classList.toggle("lcdp-commande-parcs-labels", navigation.light);
+    }
+    for (const [bouton, variante, classe] of [[boutonCarte, "lcdp-ui-badge--amber", "lcdp-button-orange"], [boutonDepartement, "lcdp-ui-badge--green", "lcdp-button-primary"]]) {
+      if (!bouton) continue;
+      bouton.classList.toggle("lcdp-button", !navigation.light);
+      bouton.classList.toggle(classe, !navigation.light);
+      bouton.classList.toggle("lcdp-ui-badge", navigation.light);
+      bouton.classList.toggle(variante, navigation.light);
+    }
+    if (boutonDepartement) ajouterPictoCommandeBar(boutonDepartement, "/IMAG/PICTO/picto-changer-donnees.svg", navigation.light ? "FRANCE" : "CHANGER");
+    navigation.liste.querySelector("[data-lcdp-box-liste-card]")?.classList.toggle("lcdp-box-liste-card--encadree", !navigation.light);
     if (boutonCarte) ajouterPictoCommandeBar(boutonCarte,
       navigation.mode === "carte" ? "/IMAG/PICTO/picto-galerie-cadre.svg" : "/IMAG/PICTO/picto-localiser.svg",
       navigation.mode === "carte" ? (retourEnListe ? "LISTE" : "DIAPORAMA") : "CARTE");
@@ -4497,7 +4532,9 @@
 
   function actualiserTitreParcsDepartement() {
     const titreDiaporama = document.querySelector("#lcdp-planifier-parcs-vue [data-lcdp-dialogue-champ-title]");
-    if (titreDiaporama) titreDiaporama.textContent = libelleDepartementListeParcs();
+    const sousTitre = document.querySelector("#lcdp-planifier-parcs-vue .lcdp-planifier-catalogue-departement");
+    if (sousTitre) sousTitre.textContent = libelleCatalogueParcs();
+    else if (titreDiaporama) titreDiaporama.textContent = libelleDepartementListeParcs();
     const titre = document.getElementById("titre-parcs-departement");
     if (!titre) return;
     titre.replaceChildren(document.createTextNode("Parcs près de chez vous"));
