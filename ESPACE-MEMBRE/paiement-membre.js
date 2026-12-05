@@ -115,9 +115,7 @@
     });
     const donnees = await reponse.json().catch(() => null);
     if (!reponse.ok || !donnees?.ok) {
-      if (donnees?.code === 'RETENUE_EXPIREE')
-        throw new Error('Votre panier de commande a expiré.');
-      throw new Error(donnees?.message || 'Le service Paiement est indisponible.');
+      throw window.LCDP_notificationsCommande.erreurServeur(reponse,donnees,donnees?.code === 'RETENUE_EXPIREE' ? 'Votre panier de commande a expiré.' : donnees?.message || 'Le service Paiement est indisponible.');
     }
     return donnees;
   }
@@ -133,7 +131,7 @@
     });
     const retour = await reponse.json().catch(() => null);
     if (!reponse.ok || retour?.ok !== true) {
-      throw new Error(retour?.message || 'Impossible de relire le panier Aboresa.');
+      throw window.LCDP_notificationsCommande.erreurServeur(reponse,retour,retour?.message || 'Impossible de relire le panier Aboresa.');
     }
     const panier = retour.panier;
     if (!panier || panier.idpanier !== idpanier) {
@@ -145,10 +143,10 @@
     if (!['pret_paiement', 'transmis_paiement'].includes(panier.statut) ||
         panier.complet !== true ||
         Number(panier.nbSelectionnes) < Number(panier.nbAccesRequis)) {
-      throw new Error('Le panier doit être complété avant la synthèse.');
+      throw window.LCDP_notificationsCommande.information('Complétez les accès requis avant de consulter le bon de commande.');
     }
     if (panier.expirationCommande && Date.parse(panier.expirationCommande) <= Date.now()) {
-      throw new Error('Les retenues ont expiré. Reprenez le panier Aboresa.');
+      throw window.LCDP_notificationsCommande.information('Votre panier de commande a expiré.');
     }
     return panier;
   }
@@ -508,17 +506,12 @@
           throw new Error('Adresse de paiement sécurisée indisponible.');
         window.location.assign(window.LCDP_origineCommande.transmettre(retour.paymentPageUrl || retour.checkoutUrl));
       } catch(erreur) {
-        // Afficher la raison de l'échec à proximité immédiate du paiement.
-        let alerte = recap.querySelector('.lcdp-paiement-refonte__erreur-paiement');
-        if (!alerte) {
-          alerte = document.createElement('p');
-          alerte.className = 'lcdp-paiement-refonte__erreur-paiement';
-          alerte.setAttribute('role', 'alert');
-          boutonPayer.closest('.lcdp-paiement-refonte__pied, .lcdp-box-card-recaporder__actions')
-            ?.before(alerte);
-        }
-        alerte.textContent = erreur?.message || 'Paiement indisponible.';
-        alerte.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        const message=erreur?.message||'Paiement indisponible.';
+        try{
+          const bridge=window.LCDP_PLANIFIER_ABOREZA;
+          if(erreur?.profil==='information')await bridge.informer(message,{libelleBouton:'Fermer'});
+          else await bridge.alerter(message,{libelleBouton:'Fermer'});
+        }catch(e){afficherMessage(recap,message);}
         boutonPayer.disabled = false;
         boutonPayer.textContent = precedent;
       }
@@ -589,7 +582,7 @@
       return 'paye';
     }
     if (etat.commande?.statut === 'annule') {
-      throw new Error('Cette commande est annulée. Revenez au parcours abonnement pour recommencer.');
+      throw window.LCDP_notificationsCommande.information('Cette commande est annulée. Revenez au parcours abonnement pour recommencer.');
     }
     const retour = await apiPaiement('/valider', {
       method: 'POST',
@@ -794,7 +787,8 @@
               throw new Error('Paiement non repris.');
             }
           } catch (e) {
-            texte.textContent = e.message;
+            const bridge=window.LCDP_PLANIFIER_ABOREZA;
+            try{if(e?.profil==='information')await bridge.informer(e.message,{libelleBouton:'Fermer'});else await bridge.alerter(e.message,{libelleBouton:'Fermer'});}catch{texte.textContent=e.message;}
             bouton.disabled = false;
             bouton.textContent = 'Reprendre le paiement';
           }

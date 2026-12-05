@@ -4724,11 +4724,6 @@ function afficherResumePointsPassion(compte) {
 
       let soumissionEnCours = false;
       async function informerSaisieChamp(message) {
-        if(options.contexteCommande){
-          if(slotParcours){erreur.textContent=message;erreur.hidden=false;}
-          else await afficherAlerteSuperposee(message);
-          return;
-        }
         soumissionEnCours=true;
         try{await afficherAlerteSuperposee(message,{profil:"information"});}
         finally{soumissionEnCours=false;}
@@ -4812,8 +4807,9 @@ function afficherResumePointsPassion(compte) {
             if (!await options.onSubmit(data)) return;
           } catch (e) {
             if (typeof options.creerAttente === "function") {
-              erreur.textContent = e.message || "La modification n’a pas pu être confirmée.";
-              erreur.hidden = false;
+              attente?.remove();
+              zoneContent.inert = inertInitial;
+              await afficherAlerteSuperposee(e.message || "La modification n’a pas pu être confirmée.",{profil:e?.information===true||e?.profil==="information"?"information":"erreur",superposition:true});
               return;
             }
             await afficherAlerteSuperposee("La réponse n’a pas pu être confirmée. Fermez ce dialogue puis vérifiez l’état avant de réessayer.");

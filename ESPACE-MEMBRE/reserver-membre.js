@@ -288,12 +288,12 @@
       lignes: options.lignes
     }),
     ouvrirEtatCivilCommande: async (compte, enregistrer, creerAttente) => {
-      await chargerScriptMembreUneFois("/ESPACE-MEMBRE/mes-informations.js?v=20261204-commande-dialogue-v2");
+      await chargerScriptMembreUneFois("/ESPACE-MEMBRE/mes-informations.js?v=20261205-information-commande-v1");
       if (typeof window.LCDP_ouvrirDialogueEtatCivilCommande !== "function") throw Error("Dialogue état civil indisponible.");
       return window.LCDP_ouvrirDialogueEtatCivilCommande(compte, enregistrer, creerAttente);
     },
     ouvrirAdresseFacturation: async (compte, creerAttente) => {
-      await chargerScriptMembreUneFois("/ESPACE-MEMBRE/mes-informations.js?v=20261204-commande-dialogue-v2");
+      await chargerScriptMembreUneFois("/ESPACE-MEMBRE/mes-informations.js?v=20261205-information-commande-v1");
       if (typeof window.LCDP_ouvrirDialogueAdresseFacturationMembre !== "function") throw Error("Dialogue adresse de facturation indisponible.");
       return window.LCDP_ouvrirDialogueAdresseFacturationMembre(compte, creerAttente);
     },
@@ -642,7 +642,8 @@
     } catch (erreur) {
       console.error("Erreur ouverture du planning général :", erreur);
       if (entreeAboReza) {
-        await afficherAlerteSuperposee(erreur.message || "Impossible d’ouvrir les abonnements.", "orange", {onAffiche:revelerEntree});
+        if(erreur?.profil==="information")await window.LCDP_PLANIFIER_ABOREZA.informer(erreur.message,{onAffiche:revelerEntree});
+        else await afficherAlerteSuperposee(erreur.message || "Impossible d’ouvrir les abonnements.", "orange", {onAffiche:revelerEntree});
         if (retourBoutiqueAboReza) {
           quitterEntreeAboReza(destinationRetourBoutiqueAboReza(retourBoutiqueAboReza));
           return;

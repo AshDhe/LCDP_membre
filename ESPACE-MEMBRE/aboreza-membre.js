@@ -55,6 +55,12 @@
   const periodeBienfaiteur = offre => 'du '+dateNumeriqueBienfaiteur(offre.dateDebut)+' au '+dateNumeriqueBienfaiteur(offre.dateFin);
   const nomFormule = f => ({ '1J': '1 jour', '1M': '1 mois', '3M': '3 mois', '5M': '5 mois', '10M': '10 mois', '11M': '11 mois', '12M': '1 an' }[f] || f);
 
+  const notifications=()=>window.LCDP_notificationsCommande;
+  async function retourCommande(erreur,defaut,options={}){
+    const message=erreur?.message||defaut;
+    if(erreur?.profil==='information')return bridge()?.informer?.(message,{...options,titre:options.titre||'Information'});
+    return bridge()?.alerter?.(message,options);
+  }
   async function api(path, method = 'GET', body) {
     const res = await fetch(ENDPOINT + path, {
       method, credentials: 'include', cache: 'no-store', signal: AbortSignal.timeout(15000),
@@ -62,7 +68,7 @@
       body: body === undefined ? undefined : JSON.stringify(body)
     });
     const result = await res.json().catch(() => null);
-    if (!res.ok || result?.ok !== true) throw new Error(result?.message || 'Le service ABO-RÉZA est indisponible.');
+    if (!res.ok || result?.ok !== true) throw notifications().erreurServeur(res,result,result?.message || 'Le service ABO-RÉZA est indisponible.');
     return result;
   }
   // Contrôle serveur avant la confirmation d'une NOUVELLE souscription.
@@ -76,7 +82,7 @@
     });
     const donnees = await reponse.json().catch(() => null);
     if (!reponse.ok || donnees?.ok !== true)
-      throw new Error(donnees?.message || 'Impossible de vérifier les horaires de commande.');
+      throw notifications().erreurServeur(reponse,donnees,donnees?.message || 'Impossible de vérifier les horaires de commande.');
     if (donnees.ouverte !== true) {
       await bridge()?.informer?.(
         donnees.message || 'Les commandes sont enregistrées entre 8 h et 22 h, heure de Paris.',
@@ -358,7 +364,7 @@
       const reponse = await api('/privileges?formule=' + encodeURIComponent(formule));
       const p = reponse.privileges;
       if (!p) {
-        lignes = ['Les privilèges de cet abonnement ne sont pas encore configurés.'];
+        throw Error('Les privilèges de cet abonnement ne sont pas encore configurés.');
       } else {
         const code = String(p.typeabo || formule);
         const nom = String(p.nomabo || '').trim();
@@ -385,7 +391,7 @@
         }
       }
     } catch (erreur) {
-      lignes = [erreur?.message || 'Impossible de consulter les privilèges de cet abonnement.'];
+      await retourCommande(erreur,'Impossible de consulter les privilèges de cet abonnement.'); return;
     }
     await bridge()?.informer?.('', {
       titre: bienfaiteur ? 'Détail de votre abonnement' : titre, libelleBouton: 'Fermer', classe: 'lcdp-aboreza-privileges-information',
@@ -430,9 +436,7 @@
           titre: 'Information', libelleBouton: 'Fermer'
         });
       } catch (erreur) {
-        await bridge()?.informer?.(erreur.message || 'Impossible de préparer les privilèges.', {
-          titre: 'Information', libelleBouton: 'Fermer'
-        });
+        await retourCommande(erreur,'Impossible de préparer les privilèges.');
       } finally {
         delete lien.dataset.occupe;
       }
@@ -702,9 +706,7 @@
   async function presenterCompatibilite(verification) {
     const { compatible, inclusions = [], dateDebut, dateFin, message } = verification;
     if (!compatible) {
-      await modal('Date non compatible', message || 'Ce début ne permet pas d’inclure les abonnements actuels.', [
-        { texte: 'Fermer', valeur: true, primaire: true }
-      ]);
+      await bridge()?.informer?.(message || 'Choisissez une date de début permettant d’inclure les abonnements actuels.',{titre:'Date de démarrage',libelleBouton:'Fermer'});
       return false;
     }
     if (!inclusions.length) return true;
@@ -1056,7 +1058,7 @@
         enveloppe=elem('div');
         enveloppe.append(dialogue);hote.append(enveloppe);croix.focus();
       });
-    }catch(e){pret();await bridge()?.informer?.(e.message||'Détail indisponible.',{titre:'Détail de votre abonnement',libelleBouton:'Fermer'});}
+    }catch(e){pret();await retourCommande(e,'Détail de votre abonnement indisponible.');}
     finally{dialogue?.remove();enveloppe?.remove();if(workflow)workflow.inert=inertInitial;}
   }
   // Branche bienfaiteur : deux étapes, commande et règlement unique.
@@ -1141,7 +1143,8 @@
     const endpoint=String(cfg.workerPaiementUrl||cfg.WORKER_PAIEMENT_URL||(typeof cfg.apiUrl==='function'?cfg.apiUrl('paiement-api'):'https://paiement-api.lacleduparc.fr')).replace(/\/+$/,'');
     const r=await fetch(endpoint+'/bienfaiteur/valider',{method:'POST',credentials:'include',cache:'no-store',signal:AbortSignal.timeout(60000),headers:{Accept:'application/json','Content-Type':'application/json'},body:JSON.stringify({demandeId,options,totalCentimes,engagement})});
     const v=await r.json().catch(()=>null);
-    if(!r.ok||v?.ok!==true||v.commande?.idpanier!==demandeId)throw Error(v?.message||'Impossible de préparer le paiement bienfaiteur.');
+    if(!r.ok||v?.ok!==true)throw notifications().erreurServeur(r,v,v?.message||'Impossible de préparer le paiement bienfaiteur.');
+    if(v.commande?.idpanier!==demandeId)throw Error('Référence de commande non confirmée.');
     if(v.termine&&v.commande?.statut==='paye'){
       if(!window.LCDP_origineCommande.quitter())window.location.assign(window.LCDP_urlMembre('/ESPACE-MEMBRE/accueil-membre.html'));return null;
     }
@@ -1187,8 +1190,7 @@
       } catch (erreur) {
         console.error('Confirmation de sortie indisponible :', erreur);
         try {
-          await bridge()?.informer?.('La confirmation de sortie est indisponible. Vous restez dans la commande.',
-            {titre:'Information',libelleBouton:'Fermer',fermetureLibre:false});
+          await bridge()?.alerter?.('La confirmation de sortie est indisponible. Vous restez dans la commande.',{libelleBouton:'Fermer'});
         } catch (erreurDialogue) {
           console.error('Information de sortie indisponible :', erreurDialogue);
         }
@@ -1356,7 +1358,7 @@
           await surPaiement();
           return 'navigation_paiement';
         }catch(e){
-          await bridge()?.informer?.(e.message||'Impossible de préparer le paiement. Reprenez la même commande.',{titre:'Information',libelleBouton:'Fermer',onAffiche:masquerAttenteFormules});
+          await retourCommande(e,'Impossible de préparer le paiement. Reprenez la même commande.',{onAffiche:masquerAttenteFormules});
           continue;
         }
       }
@@ -1429,7 +1431,7 @@
         const inertInitial=workflow?.inert;
         if(workflow)workflow.inert=true;
         try{await action();}
-        catch(e){statut(e.message||'La modification n’a pas pu être enregistrée.');}
+        catch(e){await retourCommande(e,'La modification n’a pas pu être enregistrée.');}
         finally{
           if(workflow)workflow.inert=inertInitial;
           modificationEnCours=false;actualiser();
@@ -1633,7 +1635,7 @@
           mentionCgv(fields);
           const indication=elem('p','lcdp-box-formulaire__note lcdp-commande-indication');
           indication.setAttribute('role','status');
-          const texteIndication=elem('span','lcdp-legal-lightbox__status--error');
+          const texteIndication=elem('span','lcdp-box-formulaire__note');
           indication.append(texteIndication);actions.after(indication);
           const actualiser=()=>{
             const messages=[];
@@ -1659,7 +1661,7 @@
               offre.codeSouscription=null;figerIdentite(b);bonCommande=b;
               finir('confirmer');
             }catch(e){
-              await bridge()?.informer?.(e.message||'Impossible de préparer le bon de commande.',{titre:'Information',libelleBouton:'Fermer'});
+              await retourCommande(e,'Impossible de préparer le bon de commande.');
             }finally{preparationEnCours=false;actualiser();}
           });
           actions.replaceChildren(annuler,commander);actualiser();
@@ -1669,7 +1671,7 @@
           const annuler=actions.querySelector('[data-lcdp-dialogue-action="annuler"]');
           if(!payer||!annuler)throw Error('Actions de commande indisponibles.');
           const indication=elem('p','lcdp-box-formulaire__note lcdp-commande-indication');
-          const texteIndication=elem('span','lcdp-legal-lightbox__status--error');
+          const texteIndication=elem('span','lcdp-box-formulaire__note');
           indication.append(texteIndication);indication.setAttribute('role','status');
           actions.after(indication);
           if(!bonCommande||!/^(?:C-)?LCDP-\d{6}-[A-F0-9]{12}-[1-9]\d*$/.test(bonCommande.numeroCommande||''))throw Error('Bon de commande non numéroté.');
@@ -1702,7 +1704,7 @@
             try{
               await api('/annuler','POST',{idpanier:reference});
               finir('annule_bon');
-            }catch(e){await bridge()?.informer?.(e.message||'Annulation non confirmée.',{titre:'Information',libelleBouton:'Fermer'});}
+            }catch(e){await retourCommande(e,'Annulation non confirmée.');}
             finally{annulationEnCours=false;actualiser();}
           });
           actions.replaceChildren(annuler,payer);
@@ -1750,7 +1752,7 @@
       return await parcourirEtapesCommande({
         modeleChoix,modeleCarrousel,contexteCommande,etapes,depart:offre.reprise?2:1,
         surPaiement:async()=>{
-          if(!adresseValide()||!accepte)throw Error('Complétez les informations obligatoires avant de payer.');
+          if(!adresseValide()||!accepte)throw notifications().information('Complétez les informations obligatoires avant de payer.');
           if(!bonCommande)throw Error('Bon de commande indisponible.');
           const bon=await enregistrerBienfaiteur(reference,[],total,engagement);
           if(bon){
@@ -1760,7 +1762,7 @@
         }
       });
     }catch(e){
-      await bridge()?.informer?.(e.message||'Le parcours membre bienfaiteur est indisponible.',{titre:'Information',libelleBouton:'Fermer',onAffiche:masquerAttenteFormules});
+      await retourCommande(e,'Le parcours membre bienfaiteur est indisponible.',{onAffiche:masquerAttenteFormules});
     }finally{
       if(portraitUrl)URL.revokeObjectURL(portraitUrl);
     }
@@ -1806,7 +1808,7 @@
     if(await bridge()?.confirmerAnnulationPanier?.(options)!==true)return {suite:'stop'};
     afficherAttenteFormules('Annulation de la commande en cours');
     await api('/annuler','POST',{idpanier:enCours.idpanier});
-    if((await api('/panier')).panier)throw Error('Une commande reste en cours. Impossible de commencer une nouvelle commande.');
+    if((await api('/panier')).panier)throw notifications().information('Une commande reste en cours. Reprenez-la ou annulez-la avant d’en commencer une autre.');
     return {suite:'nouvelle'};
   }
 
@@ -1825,7 +1827,7 @@
           offre.codeSouscription=code;
         }catch(e){
           masquerAttenteFormules();
-          await bridge()?.informer?.(e.message||'Le contrôle du code de souscription est indisponible.',{titre:'Information',libelleBouton:'Fermer'});
+          await retourCommande(e,'Le contrôle du code de souscription est indisponible.');
           return {suite:'stop'};
         }
       }
@@ -1872,7 +1874,7 @@
       }
     }catch(e){
       masquerAttenteFormules();
-      await bridge()?.alerter?.(e.message||'Erreur ABO-RÉZA.');
+      await retourCommande(e,'Le service de commande est momentanément indisponible.');
     }finally{
       occupe=false;
       if(resultat!=='navigation_paiement'&&resultat!=='navigation_sortie'&&!courant){
@@ -1902,9 +1904,7 @@
               navigationPaiementEnCours = resultat === 'checkout' || resultat === 'paye';
             }catch(erreur){
               masquerAttenteFormules();
-              await modal('Paiement à vérifier',
-                erreur.message||'Le paiement ne peut pas être repris pour le moment. Votre commande est conservée.',
-                [{texte:'Fermer',valeur:'fermer',primaire:true}]);
+              await retourCommande(erreur,'Le paiement ne peut pas être repris pour le moment. Votre commande est conservée.');
             }finally{if (!navigationPaiementEnCours) masquerAttenteFormules();}
           }
           return navigationPaiementEnCours ? 'navigation_paiement' : undefined;
@@ -1971,7 +1971,7 @@
       // L'alerte doit être visible et cliquable avant son attente :
       // sinon le masque de chargement la recouvre et bloque le tunnel.
       masquerAttenteFormules();
-      await bridge()?.alerter?.(e.message||'Erreur ABO-RÉZA.');
+      await retourCommande(e,'Le service de commande est momentanément indisponible.');
     }
     finally{if (!navigationPaiementEnCours) masquerAttenteFormules();}
   }
@@ -2016,12 +2016,15 @@
         await miseAJour;
         await dialogue;
       }
+    }catch(e){
+      masquerAttenteFormules();
+      await retourCommande(e,'L’enregistrement de votre accès n’est pas confirmé.');
     }finally{masquerAttenteFormules();occupe=false;}
   }
   async function afficherRecap(p) {
     fermerVueEtapes();
     if (typeof window.LCDP_PAIEMENT?.ouvrirBonCommande !== 'function') {
-      await bridge()?.informer?.('Le bon de commande n’est pas disponible. Votre panier reste récupérable.', { titre: 'Information', libelleBouton: 'Fermer' });
+      await bridge()?.alerter?.('Le bon de commande n’est pas disponible. Votre panier reste récupérable.', { libelleBouton: 'Fermer' });
       return;
     }
     afficherAttenteFormules('Préparation du bon de commande…');
@@ -2030,7 +2033,7 @@
       await window.LCDP_PAIEMENT.ouvrirBonCommande(p.idpanier, masquerAttenteFormules);
     } catch (e) {
       masquerAttenteFormules();
-      await bridge()?.informer?.(e.message || 'Bon de commande indisponible.', { titre: 'Information', libelleBouton: 'Fermer' });
+      await retourCommande(e,'Bon de commande indisponible.');
     } finally {
       masquerAttenteFormules();
     }

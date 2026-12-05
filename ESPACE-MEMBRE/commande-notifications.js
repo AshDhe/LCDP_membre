@@ -1,0 +1,38 @@
+/* Notifications de commande : une incohérence financière peut aussi renvoyer HTTP 409. */
+(() => {
+  'use strict';
+  const codesInformation=new Set(['DATE_INCOMPATIBLE','INCLUSION_REQUISE','MOIS_GUIDE','SOUSCRIPTION_FERMEE','DATE_J1','RESERVATION_J_PLUS_UN','PAIEMENT_DEJA_EN_COURS','PANIER_DEJA_OUVERT','ABONNEMENT_IMPAYE','COMPTE_NON_AUTORISE','DA_INVALIDE','ABONNEMENT_INACTIF','FORMULE_NON_AUTORISEE','RETENUE_EXPIREE','COMMANDE_EXPIREE','PANIER_NON_PRET']);
+  const messagesInformation=new Set(['Ce panier n’accepte plus de nouveaux accès.','Cette plage a déjà commencé.','Cette plage est fermée dans ce parc.','Les accès requis pour ce mois sont déjà sélectionnés.','Un accès est déjà prévu sur cette plage.','Ce panier ne peut plus être modifié.','Ce panier ne peut plus être annulé.','Commande clôturée.','Paiement échelonné indisponible.','Échéancier non choisi.','Les quatre confirmations et les informations du bénéficiaire sont requises.']);
+  const codesBancaires=new Set(['card_declined','expired_card','incorrect_cvc','incorrect_number','invalid_cvc','invalid_number','invalid_expiry_month','invalid_expiry_year','incorrect_zip','insufficient_funds','authentication_required','payment_intent_authentication_failure','invalid_email','email_invalid']);
+  function profilServeur(reponse,data){
+    if(!data||![400,401,403,404,409,410,422,429].includes(reponse?.status))return 'erreur';
+    if(reponse.status===401||reponse.status===429)return 'information';
+    return codesInformation.has(data.code)||messagesInformation.has(String(data.message||'').trim())?'information':'erreur';
+  }
+  function erreurServeur(reponse,data,message){return Object.assign(new Error(message||data?.message||'Le service est momentanément indisponible.'),{profil:profilServeur(reponse,data),code:data?.code});}
+  function information(message){return Object.assign(new Error(message),{profil:'information'});}
+  function profilStripe(erreur){return ['card_error','validation_error'].includes(erreur?.type)||codesBancaires.has(erreur?.code)?'information':'erreur';}
+  async function notifier(message,profil='erreur',secours=null){
+    const avant=document.activeElement,cfg=window.SITE_CONFIG||{};
+    const chemin='/HTMLBASE/02-dialogue-reference-'+profil+'.html';
+    const url=typeof window.LCDP_urlObjet==='function'?window.LCDP_urlObjet(chemin):typeof cfg.objetUrl==='function'?cfg.objetUrl(chemin):'https://lacleduparc.fr/OBJET'+chemin;
+    let hote,etats=[];
+    try{
+      const rep=await fetch(url,{cache:'no-cache',credentials:'omit'});
+      if(!rep.ok)throw Error('Dialogue indisponible');
+      const template=document.createElement('template');template.innerHTML=(await rep.text()).trim();
+      const dialogue=template.content.querySelector('[data-lcdp-dialogue-reference="'+profil+'"]');
+      const titre=dialogue?.querySelector('[data-lcdp-dialogue-titre]'),texte=dialogue?.querySelector('[data-lcdp-dialogue-message]');
+      const bouton=dialogue?.querySelector('[data-lcdp-dialogue-action="'+(profil==='information'?'compris':'fermer')+'"]');
+      if(!titre||!texte||!bouton)throw Error('Structure du dialogue indisponible');
+      titre.textContent=profil==='information'?'Information':'Erreur';texte.textContent=message;bouton.textContent='Fermer';
+      dialogue.classList.add('lcdp-boite-dialogue--superposee');
+      hote=document.createElement('div');hote.append(dialogue);
+      etats=Array.from(document.body.children).filter(e=>!['SCRIPT','STYLE','LINK'].includes(e.tagName)).map(e=>[e,e.inert]);
+      etats.forEach(([e])=>{e.inert=true;});document.body.append(hote);
+      await new Promise(resolve=>{bouton.addEventListener('click',resolve,{once:true});bouton.focus();});
+    }catch(e){if(typeof secours==='function')secours(message,profil);else window.alert(message);}
+    finally{hote?.remove();etats.forEach(([e,inert])=>{e.inert=inert;});if(avant?.isConnected&&!avant.disabled)avant.focus();}
+  }
+  window.LCDP_notificationsCommande=Object.freeze({profilServeur,erreurServeur,information,profilStripe,notifier});
+})();
