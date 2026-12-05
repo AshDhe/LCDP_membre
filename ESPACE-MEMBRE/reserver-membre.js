@@ -7753,11 +7753,22 @@
   }
 
   function commencerAttenteBoutonDate(bouton) {
-    bouton.classList.add("lcdp-action-attente");
-    bouton.setAttribute("aria-busy","true");
+    // Même SVG réel que le pictogramme de la Card Parc, sans pseudo-élément.
+    const libelle = bouton.querySelector("[data-lcdp-card-jour-label]");
+    if (!libelle) throw new Error("Libellé de la Card Jour introuvable.");
+    const spinner = creerSpinnerPlanifier("Chargement du planning");
+    spinner.querySelector(".lcdp-loading-spinner").classList.add("lcdp-picto--attente-32");
+    const busy = bouton.getAttribute("aria-busy");
+    // traitementEnCours bloque déjà les clics ; ne pas estomper le bouton.
+    bouton.setAttribute("aria-busy", "true");
+    libelle.replaceWith(spinner);
+    let restaure = false;
     return () => {
-      bouton.classList.remove("lcdp-action-attente");
-      bouton.removeAttribute("aria-busy");
+      if (restaure) return;
+      restaure = true;
+      spinner.replaceWith(libelle);
+      if (busy === null) bouton.removeAttribute("aria-busy");
+      else bouton.setAttribute("aria-busy", busy);
     };
   }
 
@@ -7867,8 +7878,9 @@
             // jusqu'au montage de la boîte suivante, sans masquer la page.
             traitementEnCours = true;
             if (boutonFermer) boutonFermer.disabled = true;
+            let terminerAttenteBouton = () => {};
             if (configuration.attenteBouton) {
-              commencerAttenteBoutonDate(bouton);
+              terminerAttenteBouton = commencerAttenteBoutonDate(bouton);
             } else {
               bouton.disabled = true;
               carte.setAttribute("data-lcdp-attente-locale", "");
@@ -7876,7 +7888,10 @@
             }
             dialogue.tabIndex = -1;
             dialogue.focus({preventScroll:true});
-            const onAffiche = () => { if (conteneur.isConnected) conteneur.remove(); };
+            const onAffiche = () => {
+              if (conteneur.isConnected) conteneur.remove();
+              terminerAttenteBouton();
+            };
             try {
               await attendreRenduAttenteLocale();
               await configuration.ouvrir(onAffiche);
