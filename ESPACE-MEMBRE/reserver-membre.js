@@ -1677,7 +1677,7 @@
             etatPage.droitsPlanningParcActifs.statuda = normaliserStatudaReservation(etatMembre.statuda);
           }
           // Un DA valide modifie l'orientation, sans réinitialiser le calendrier.
-          chargerDroitsRezabo().then(droits => {
+          return chargerDroitsRezabo().then(droits => {
             etatPage.droitsPlanningParcActifs = droits;
           }).catch(error => console.warn("Actualisation des droits DA :", error));
         }
