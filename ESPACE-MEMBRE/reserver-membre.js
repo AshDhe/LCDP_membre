@@ -351,6 +351,22 @@
     }));
   }
 
+  // Positionner le calendrier, et non son en-tête photographique, dans le
+  // véritable conteneur défilant du wrapper. Même résultat quelle que soit l'entrée.
+  function centrerPlanningParc(calendrier) {
+    const scroller = calendrier?.closest(".lcdp-site-main");
+    const zone = calendrier?.querySelector(".lcdp-box-calendrier-mois__body");
+    if (!scroller || !zone || !zone.getClientRects().length ||
+        scroller.clientHeight <= 0 || !zone.getBoundingClientRect().height) return;
+    const cadre = scroller.getBoundingClientRect();
+    const contenu = zone.getBoundingClientRect();
+    const hauteurVisible = scroller.clientHeight;
+    // Si tout le planning ne tient pas à l'écran, garder sa navigation visible.
+    const marge = Math.max(0, (hauteurVisible - contenu.height) / 2);
+    const cible = scroller.scrollTop + contenu.top - cadre.top - scroller.clientTop - marge;
+    scroller.scrollTop = Math.max(0, Math.min(cible, scroller.scrollHeight - hauteurVisible));
+  }
+
   function masquerListePlanningVisuel() {
     const vue = document.getElementById("lcdp-planifier-parcs-vue");
     if (vue) vue.hidden = true;
@@ -2358,6 +2374,9 @@
         etatPage.calendrierMoisActif = { ...demande, modePlanning: "lecture", planning: donnees };
         afficher();
         enregistrerContextePlanning();
+        // Une sélection réussie doit centrer le nouveau planning, pas restaurer
+        // l'ancre de l'ancien bouton Changer. L'annulation garde son comportement.
+        ancreChangementParc = null;
         // La liste/carte est un filtre en superposition, jamais une autre page.
         if (navigationParcs?.changementParc) {
           navigationParcs.fermer?.();
@@ -2376,6 +2395,17 @@
           navigationParcs?.fermer?.();
         }
         fermerShiftDetailParc();
+        // L'affichage mensuel est désormais visible. Ne pas déplacer la liste
+        // lors d'un accès direct aux horaires (Express ou choix rapide).
+        if (!options.jourDirect && !ouvertureExpressEnCours) {
+          await attendreRenduAttenteLocale();
+          if (generationSelection === generationPlanning &&
+              !document.body.classList.contains("lcdp-planifier-vue-parcs-active") &&
+              !document.body.classList.contains("lcdp-planifier-vue-jour-active") &&
+              !document.body.classList.contains("lcdp-planifier-vue-fiche-active")) {
+            centrerPlanningParc(calendrier);
+          }
+        }
         return true;
       } finally {
         terminerAttente();
