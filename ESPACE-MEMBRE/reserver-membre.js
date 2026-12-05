@@ -1706,14 +1706,17 @@
   }
 
   // Réemploi des commandes compactes du carrousel, sans son moteur de défilement.
-  function habillerNavigationPlanning(navigation) {
-    if (!navigation) return;
+  function habillerNavigationPlanning(navigation, ancre) {
+    if (!navigation || !ancre) return;
+    const libelle = navigation.querySelector("[data-lcdp-calendrier-mois-current]");
+    if (libelle) navigation.before(libelle);
     const cadre = document.createElement("div");
     cadre.className = "lcdp-box-carousel lcdp-box-carousel--progression lcdp-planifier-navigation-carrousel";
     cadre.setAttribute("data-lcdp-box-carousel", "");
     cadre.setAttribute("data-lcdp-carousel-initialise", "true");
-    navigation.before(cadre);
+    ancre.after(cadre);
     cadre.appendChild(navigation);
+    navigation.classList.remove("lcdp-box-calendrier-mois__navigation");
     navigation.classList.add("lcdp-box-carousel__navigation");
     const boutons = navigation.querySelectorAll("button");
     boutons.forEach((bouton, index) => {
@@ -2048,7 +2051,7 @@
     window.LCDP_rendreZoneRepliable(contenuLegende, titreFiltres, { libelle: "les filtres" });
     enteteFiltres.prepend(legende);
     enteteFiltres.appendChild(ligneParc);
-    habillerNavigationPlanning(precedent.parentElement);
+    habillerNavigationPlanning(precedent.parentElement, grille);
     const informationCoach = document.createElement("p");
     informationCoach.dataset.lcdpInformationCoach = "true";
     informationCoach.textContent = "Les présences des coachs seront affichées ici dès que les réservations Coach seront disponibles.";
@@ -6634,13 +6637,12 @@
     meta.appendChild(date);
     // Même navigation que la grille mensuelle, sans nouvel objet calendrier.
     {
-      const modeleNavigation = document.querySelector("#lcdp-planifier-calendrier-slot .lcdp-box-calendrier-mois__navigation");
+      const modeleNavigation = document.querySelector("#lcdp-planifier-calendrier-slot .lcdp-planifier-navigation-carrousel .lcdp-box-carousel__navigation");
       if (!modeleNavigation) throw new Error("Navigation calendrier indisponible.");
       const navigation = modeleNavigation.cloneNode(true);
       const precedent = navigation.querySelector("[data-lcdp-calendrier-mois-prev]");
       const suivant = navigation.querySelector("[data-lcdp-calendrier-mois-next]");
-      const libelle = navigation.querySelector("[data-lcdp-calendrier-mois-current]");
-      if (!precedent || !suivant || !libelle) throw new Error("Commandes de navigation indisponibles.");
+      if (!precedent || !suivant) throw new Error("Commandes de navigation indisponibles.");
       precedent.removeAttribute("data-lcdp-calendrier-mois-prev");
       suivant.removeAttribute("data-lcdp-calendrier-mois-next");
       precedent.setAttribute("aria-label", "Jour précédent");
@@ -6648,10 +6650,9 @@
       date.textContent = formaterDateFr(contexte.dateIso);
       date.setAttribute("aria-live", "polite");
       date.setAttribute("aria-label", formaterDateFr(contexte.dateIso));
-      libelle.replaceWith(date);
+      meta.after(date);
       meta.hidden = true;
-      meta.after(navigation);
-      habillerNavigationPlanning(navigation);
+      habillerNavigationPlanning(navigation, listeHoraires);
       let changementEnCours = false;
       const motifJour = cible => {
         const droits = etatPage.droitsPlanningParcActifs;
