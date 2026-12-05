@@ -5810,108 +5810,11 @@
   }
 
   async function ouvrirDialoguePartageEmails() {
-    const conteneur = document.createElement("div");
-    hoteDialoguesPlanifier().appendChild(conteneur);
-
-    const fragment = await chargerFragmentObjet("/HTMLBASE/04-listemails.html");
-    conteneur.appendChild(fragment);
-
-    const box = conteneur.querySelector("[data-lcdp-box-card-listemails]");
-    const titre = conteneur.querySelector("[data-lcdp-listemails-title]");
-    const message = conteneur.querySelector("[data-lcdp-listemails-message]");
-    const liste = conteneur.querySelector("[data-lcdp-listemails-list]");
-    const actions = conteneur.querySelector("[data-lcdp-listemails-actions]");
-    const boutonFermer = conteneur.querySelector("[data-lcdp-listemails-close]");
-
-    if (!box || !titre || !message || !liste || !actions) {
-      conteneur.remove();
-      throw new Error("Structure liste e-mails incomplète.");
-    }
-
-    titre.textContent = "Partager la page";
-    message.hidden = true;
-    message.textContent = "";
-
-    const ajouterChamp = (valeur = "") => {
-      const item = document.createElement("li");
-      item.className = "lcdp-box-card-listemails__item";
-
-      const input = document.createElement("input");
-      input.type = "email";
-      input.value = valeur;
-      input.placeholder = "Adresse e-mail";
-      input.autocomplete = "email";
-      input.className = "lcdp-box-card-listemails__input";
-
-      item.appendChild(input);
-      liste.appendChild(item);
-      input.focus();
-    };
-
-    ajouterChamp();
-
-    actions.innerHTML = "";
-    actions.appendChild(creerBoutonPartage("Ajouter un e-mail", "lcdp-button-secondary", () => ajouterChamp()));
-
-    return new Promise((resolve) => {
-      let resolu = false;
-
-      function fermer(valeur) {
-        if (resolu) return;
-        resolu = true;
-        conteneur.remove();
-        resolve(valeur);
-      }
-
-      actions.appendChild(creerBoutonPartage("Envoyer", "lcdp-button-primary", () => {
-        const emailsSaisis = Array.from(liste.querySelectorAll("input[type='email']"))
-          .map((input) => nettoyerEmail(input.value))
-          .filter(Boolean);
-
-        const emailsInvalides = emailsSaisis.filter((email) => !emailValide(email));
-
-        if (!emailsSaisis.length) {
-          message.hidden = false;
-          message.textContent = "Renseignez au moins une adresse e-mail.";
-          return;
-        }
-
-        if (emailsInvalides.length) {
-          message.hidden = false;
-          message.textContent = "Une adresse e-mail est invalide.";
-          return;
-        }
-
-        const emails = emailsSaisis.filter((email, index, array) => array.indexOf(email) === index);
-
-        if (emails.length > 10) {
-          message.hidden = false;
-          message.textContent = "Le partage est limité à 10 adresses e-mail.";
-          return;
-        }
-
-        fermer(emails);
-      }));
-
-      actions.appendChild(creerBoutonPartage("Annuler", "lcdp-button-secondary", () => fermer(null)));
-
-      if (boutonFermer) {
-        boutonFermer.addEventListener("click", () => fermer(null));
-      }
-
-      box.addEventListener("click", (event) => {
-        if (event.target === box) fermer(null);
-      });
+    const constructeur = await chargerConstructeurFicheParc();
+    return constructeur.ouvrirDialoguePartageEmails({
+      hote: hoteDialoguesPlanifier(),
+      chargerObjet: chargerFragmentObjet
     });
-  }
-
-  function creerBoutonPartage(label, style, action) {
-    const bouton = document.createElement("button");
-    bouton.type = "button";
-    bouton.className = "lcdp-button " + (style || "lcdp-button-primary");
-    bouton.textContent = label;
-    bouton.addEventListener("click", action);
-    return bouton;
   }
 
   async function envoyerPartagePlanningParc(parc, emails, typepartage) {
@@ -8444,7 +8347,7 @@
     const constructeur = window.LCDP_FicheParc;
     return constructeur && [
       "chargerFicheParc", "monterDansConteneur", "rendreDansConteneur",
-      "rendrePlanningDansConteneur", "rendreCarteDansConteneur"
+      "rendrePlanningDansConteneur", "rendreCarteDansConteneur", "ouvrirDialoguePartageEmails"
     ].every(nom => typeof constructeur[nom] === "function");
   }
 
