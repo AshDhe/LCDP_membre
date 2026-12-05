@@ -5380,14 +5380,13 @@
           if (choix === "choisir") await ouvrirFiltreParcPlanifier();
           return;
         }
-        // La lecture du jour ne déclenche ni une commande ni la reprise d'un panier.
+        const dateIso = String(jourCalendrier.dataset.date || "");
+        const parc = etatPage.calendrierMoisActif.parc;
+        // La sélection d'une journée constitue désormais l'entrée contrôlée
+        // du parcours de réservation. La lecture mensuelle reste libre.
+        if (!await verifierEntreeJourReservation({parc, dateIso, onAffiche:masquerAttente})) return;
         // Le circuit distinct des inscriptions garanties conserve ses conditions.
         if (modeCoachPlanifierActif && !window.LCDP_ABOREZA?.actif() && !preparationAbonnementPlanifier) {
-          if (membreSansDaValidee() || !jourCouvertParAbonnementPayePlanifier(String(jourCalendrier.dataset.date || ""))) {
-            await afficherDialogueAbonnementPlanning("jour", etatPage.droitsPlanningParcActifs,
-              {dateIso:String(jourCalendrier.dataset.date || ""), onAffiche:masquerAttente});
-            return;
-          }
           await masquerAttente();
           await igChoisirJour(String(jourCalendrier.dataset.date || ""));
           return;
@@ -6742,6 +6741,39 @@
     };
   }
 
+  async function verifierHorairesReservation(onAffiche) {
+    if (typeof window.LCDP_ABOREZA?.lireOuvertureCommande !== "function") {
+      throw new Error("Le contrôle des horaires de commande est indisponible.");
+    }
+    const ouverture = await window.LCDP_ABOREZA.lireOuvertureCommande();
+    if (ouverture.ouverte === true) return true;
+    await afficherDialogueInformationPlanifier({
+      titre:"Information",
+      message:ouverture.message || "Les commandes sont enregistrées entre 8 h et 22 h, heure de Paris.",
+      libelleAction:"Fermer", onAffiche
+    });
+    return false;
+  }
+
+  // Contrôles communs au clic sur une journée, avant la vue des horaires.
+  async function verifierEntreeJourReservation({parc, dateIso, onAffiche}) {
+    if (await verifierComptePourCommande(onAffiche) !== "autorise") return false;
+    const droits = await chargerDroitsPlanningParcMembre(parc);
+    etatPage.droitsPlanningParcActifs = droits;
+    const motif = motifRefusDatePlanningVisuel(dateIso, droits);
+    if (motif) {
+      await afficherDialogueInformationPlanifier({titre:"Information", message:motif, onAffiche});
+      return false;
+    }
+    if (!await verifierHorairesReservation(onAffiche)) return false;
+    if (!window.LCDP_ABOREZA?.actif() &&
+        (statutDaPourPlanning(droits) !== "oui" || !jourCouvertParAbonnementPayePlanifier(dateIso, droits))) {
+      await afficherDialogueAbonnementPlanning("jour", droits, {parc,dateIso,onAffiche});
+      return false;
+    }
+    return true;
+  }
+
   async function ouvrirCalendrierJourDepuisCard(cardJour,onAffiche) {
     const dateIso = String(cardJour.dataset.date || "").trim();
     const etatCalendrier = etatPage.calendrierMoisActif;
@@ -7753,6 +7785,9 @@
         return false;
       }
     }
+    // Une journée peut rester ouverte jusqu'après la fermeture des commandes.
+    // Recontrôler l'horaire avant de présenter la confirmation de réservation.
+    if (!await verifierHorairesReservation(choix.onAffiche)) return false;
     const contenu = document.createElement('div');
     contenu.className = 'lcdp-aboreza-confirmation-acces__recap';
     const date = new Intl.DateTimeFormat('fr-FR', {timeZone:'UTC', weekday:'long',day:'numeric',month:'long',year:'numeric'})
