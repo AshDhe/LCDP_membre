@@ -412,7 +412,7 @@
   }
 
   let chargementControleDa = null;
-  async function verifierOuvertureDa(options = {}) {
+  async function verifierOuvertureDa(options = {}, verificationComplementaire) {
     if (!window.LCDP_controleCommande?.verifierOuverture) {
       if (!chargementControleDa) {
         chargementControleDa = chargerScriptObjetUneFois("/JSBASE/04-controle-statut.js")
@@ -422,7 +422,7 @@
     }
     const controle = window.LCDP_controleCommande;
     if (!controle?.verifierOuverture) throw Error("Contrôle du compte indisponible.");
-    return (await controle.verifierOuverture({origine:options.origine || "mon-compte", onAffiche:options.onAffiche})) === "autorise";
+    return (await controle.verifierOuverture({origine:options.origine || "mon-compte", onAffiche:options.onAffiche, attente:!options.onAffiche, verificationComplementaire})) === "autorise";
   }
 
   // Une seule autorisation d'ouverture, à partir de la réponse fraîche du Worker.
@@ -445,8 +445,8 @@
 
   async function ouvrirPremiereDaMembre(options = {}) {
     try {
-      if (!await verifierOuvertureDa(options)) return;
-      const data = await chargerContexteDa();
+      let data;
+      if (!await verifierOuvertureDa(options,async()=>{data=await chargerContexteDa();return null;})) return;
       const situation = situationOuvertureDa(data);
       if (situation === "inconnu") {
         throw new Error("Votre droit d’abonnement ne peut pas être vérifié. Veuillez réessayer.");

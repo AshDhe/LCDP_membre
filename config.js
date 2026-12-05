@@ -865,6 +865,23 @@
 
 })();
 
+// Chargement à la demande du seul contrôleur d’ouverture des commandes.
+(() => {
+  "use strict";
+  let chargement;
+  window.LCDP_chargerControleCommande=()=>{
+    if(window.LCDP_controleCommande?.ouvrirDestination)return Promise.resolve(window.LCDP_controleCommande);
+    if(!chargement)chargement=new Promise((resolve,reject)=>{
+      const script=document.createElement("script");
+      script.src=window.SITE_CONFIG.objetUrl("/JSBASE/04-controle-statut.js");
+      script.onload=()=>window.LCDP_controleCommande?.ouvrirDestination?resolve(window.LCDP_controleCommande):(script.remove(),reject(Error("Contrôle du compte indisponible.")));
+      script.onerror=()=>{script.remove();reject(Error("Contrôle du compte indisponible."));};
+      document.head.append(script);
+    }).catch(error=>{chargement=null;throw error;});
+    return chargement;
+  };
+})();
+
 /* Le chargeur CSS canonique réside dans OBJET/JSBASE, commun aux espaces.
    Les points d'entrée restent disponibles immédiatement et attendent sa résolution. */
 (function () {

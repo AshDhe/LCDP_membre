@@ -55,9 +55,10 @@
       const data=await response.json().catch(()=>null);
       if(!response.ok||data?.ok!==true)throw new Error(data?.message||"Vérification des alertes indisponible.");
       // Le contrôle côté Worker reste obligatoire : cette vérification UX ne le remplace pas.
-      const maximum=options.permanent===true?2:1;
-      if((data.alertes||[]).length>=maximum){
-        await afficherInformationLimite("Le quota de recherches enregistrées est atteint. Modifiez-les depuis MON COMPTE.",options.onFermer);
+      const controle=await window.LCDP_chargerControleCommande();
+      const refus=controle.refusQuotaRecherche(data.alertes,options.permanent===true);
+      if(refus){
+        await afficherInformationLimite(refus.message,options.onFermer);
         return;
       }
     }
