@@ -7759,16 +7759,14 @@
     const spinner = creerSpinnerPlanifier("Chargement du planning");
     spinner.querySelector(".lcdp-loading-spinner").classList.add("lcdp-picto--attente-32");
     const busy = bouton.getAttribute("aria-busy");
-    const etaitDesactive = bouton.disabled;
+    // traitementEnCours bloque déjà les clics ; ne pas estomper le bouton.
     bouton.setAttribute("aria-busy", "true");
-    bouton.disabled = true;
     libelle.replaceWith(spinner);
     let restaure = false;
     return () => {
       if (restaure) return;
       restaure = true;
       spinner.replaceWith(libelle);
-      bouton.disabled = etaitDesactive;
       if (busy === null) bouton.removeAttribute("aria-busy");
       else bouton.setAttribute("aria-busy", busy);
     };
