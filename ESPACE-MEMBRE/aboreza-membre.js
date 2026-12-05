@@ -124,9 +124,11 @@
         lireObjet('/HTMLBASE/03-champ-formulaire.html', '[data-lcdp-box-champ-formulaire]'),
         lireObjet('/HTMLBASE/04-card-abonnement.html', '[data-lcdp-box-card-abonnement]'),
         lireObjet('/HTMLBASE/04-card-suivi.html', '[data-lcdp-card-suivi]'),
-        lireObjet('/HTMLBASE/04-catalogue-abonnements.html', '[data-lcdp-catalogue-abonnements]')
-      ]).then(([workflow, dialogue, calendrier, champ, carte, suivi, catalogue]) => {
-        composants = { workflow, dialogue, calendrier, champ, carte, suivi, catalogue };
+        lireObjet('/HTMLBASE/04-wrapper-panier.html', '[data-lcdp-wrapper-panier]'),
+        lireObjet('/HTMLBASE/04-card-abonnement-panier.html', '[data-lcdp-card-abonnement-panier]'),
+        lireObjet('/HTMLBASE/04-liste-card.html', '[data-lcdp-box-liste-card]')
+      ]).then(([workflow, dialogue, calendrier, champ, carte, suivi, panier, cardAbonnementPanier, listeCard]) => {
+        composants = { workflow, dialogue, calendrier, champ, carte, suivi, panier, cardAbonnementPanier, listeCard };
         return composants;
       }).catch(erreur => { composants = null; throw erreur; });
     }
@@ -228,11 +230,11 @@
       workflow.classList.add('lcdp-aboreza-workflow-interne');
       workflow.setAttribute('role', 'region');
       workflow.removeAttribute('aria-modal');
-      const titreElement = personnalise ? null : objet.querySelector(type === 'calendrier'
+      const titreElement = type === 'panier' ? objet.querySelector('[data-lcdp-panier-title]') : personnalise ? null : objet.querySelector(type === 'calendrier'
         ? '[data-lcdp-calendrier-an-title]' : '[data-lcdp-dialogue-title]');
-      const fermeture = personnalise ? null : objet.querySelector(type === 'calendrier'
+      const fermeture = type === 'panier' ? objet.querySelector('[data-lcdp-panier-close]') : personnalise ? null : objet.querySelector(type === 'calendrier'
         ? '[data-lcdp-calendrier-an-close]' : '[data-lcdp-dialogue-close]');
-      if (!personnalise && (!titreElement || !fermeture)) {
+      if ((!personnalise || type === 'panier') && (!titreElement || !fermeture)) {
         reject(new Error('La commande est momentanément indisponible.'));
         return;
       }
@@ -464,42 +466,21 @@
     }
   }
   async function choisirFormuleCatalogue(offres, formuleSouhaitee = null, identites) {
-    return modalComposant('dialogue', 'Nouvel abonnement', (objet, finir) => {
-      const workflow = objet.closest('[data-lcdp-box-workflow-commande]');
-      workflow?.classList.add('lcdp-aboreza-catalogue');
-      objet.classList.add('lcdp-aboreza-catalogue__dialogue');
-
-      const titre = objet.querySelector('[data-lcdp-dialogue-title]');
-      const texte = objet.querySelector('[data-lcdp-dialogue-text]');
-      const actions = objet.querySelector('[data-lcdp-dialogue-actions]');
-      if (!titre || !texte || !actions) throw Error('Le choix de l’abonnement est momentanément indisponible.');
+    return modalComposant('panier', 'Nouvel abonnement', (objet, finir, workflow) => {
+      const contenuPanier = objet.querySelector('[data-lcdp-panier-content]');
+      if (!contenuPanier) throw Error('Le panier est momentanément indisponible.');
+      const continuer = bouton('Suivant', true);
+      const texte = elem('p', 'lcdp-text-muted lcdp-wrapper-panier__introduction');
       texte.textContent = offres.some(offre => offre.disponible === false)
         ? 'Certains abonnements sont incompatibles avec votre planning actuel.'
         : 'Tous les abonnements sont compatibles avec votre planning actuel.';
-      actions.replaceChildren();
-      actions.classList.add('lcdp-aboreza-catalogue__actions');
-
-      const zoneDefilement = composants.catalogue.cloneNode(true);
-      const zoneValidation = zoneDefilement.querySelector('[data-lcdp-catalogue-validation]');
-      const modeleSection = zoneDefilement.querySelector('[data-lcdp-catalogue-section]');
-      if (!zoneValidation || !modeleSection?.content.firstElementChild) throw Error('Catalogue incomplet.');
-      zoneValidation.remove();
-      modeleSection.remove();
-      const continuer = bouton('Suivant', true);
-      continuer.classList.add('lcdp-aboreza-catalogue__continuer');
-      const continuerHaut = bouton('Suivant', true);
-      continuerHaut.classList.add('lcdp-aboreza-catalogue__continuer');
-      const validationHaut = zoneValidation.cloneNode(false);
-      validationHaut.removeAttribute('data-lcdp-catalogue-validation');
-      validationHaut.classList.add('lcdp-aboreza-catalogue__validation--haut');
-      validationHaut.append(continuerHaut);
-      titre.after(validationHaut);
-      const boutonsSuivant = [continuerHaut, continuer];
+      const zoneOffres = elem('div', 'lcdp-wrapper-panier__offres');
+      contenuPanier.append(continuer, texte, zoneOffres);
       let selection = null;
       let actionCatalogueEnCours = false;
       let validationEnCours = false;
       const actualiserSuivant = () => {
-        boutonsSuivant.forEach(b => { b.disabled = !selection || actionCatalogueEnCours || validationEnCours; });
+        continuer.disabled = !selection || actionCatalogueEnCours || validationEnCours;
       };
       actualiserSuivant();
       async function executerActionCatalogue(declencheur, action) {
@@ -533,31 +514,43 @@
       }
 
       function section(libelle, classe) {
-        const groupe = modeleSection.content.firstElementChild.cloneNode(true);
-        groupe.classList.add(classe);
-        groupe.querySelector('.lcdp-aboreza-catalogue__section-titre').textContent = libelle;
-        const liste = groupe.querySelector('.lcdp-aboreza-catalogue__options');
-        zoneDefilement.append(groupe);
+        const groupe = composants.listeCard.cloneNode(true);
+        groupe.classList.add('lcdp-aboreza-catalogue__section', classe);
+        const titre = groupe.querySelector('[data-lcdp-liste-card-title]');
+        titre.classList.add('lcdp-aboreza-catalogue__section-titre');
+        titre.textContent = libelle;
+        groupe.querySelector('[data-lcdp-liste-card-commande]').remove();
+        const liste = groupe.querySelector('[data-lcdp-liste-card-list]');
+        zoneOffres.append(groupe);
         return liste;
+      }
+      function creerCardAbonnementPanier(offre) {
+        const card = composants.cardAbonnementPanier.cloneNode(true);
+        const nom = identites.get(offre.formule).libelle;
+        card.querySelector('[data-lcdp-card-abonnement-panier-nom]').textContent = nom;
+        const radio = card.querySelector('[data-lcdp-card-abonnement-panier-radio]');
+        const ligne = card.querySelector('[data-lcdp-card-abonnement-panier-ligne]');
+        const description = card.querySelector('[data-lcdp-card-abonnement-panier-description]');
+        const liens = card.querySelector('[data-lcdp-card-abonnement-panier-liens]');
+        if (offre.disponible === false) {
+          card.classList.add('lcdp-aboreza-catalogue__option--indisponible');
+          radio.remove();
+          liens.remove();
+          card.querySelector('[data-lcdp-card-abonnement-panier-indicateur]').remove();
+        } else {
+          radio.value = offre.formule;
+          radio.setAttribute('aria-label', nom);
+        }
+        return {card, radio, ligne, description, liens};
       }
 
       if (disponibles.length) {
         const listeDisponibles = section('Abonnement compatible', 'lcdp-aboreza-catalogue__section--disponibles');
-        const nomRadio = 'lcdp-aboreza-catalogue-formule';
         disponibles.forEach((offre, index) => {
-          const option = elem('div', 'lcdp-aboreza-catalogue__option');
-          const radio = elem('input', 'lcdp-aboreza-catalogue__radio');
-          radio.type = 'radio';
-          radio.name = nomRadio;
-          radio.value = offre.formule;
+          const {card: option, radio, ligne, description, liens: liensPrivileges} = creerCardAbonnementPanier(offre);
           radio.checked = formuleSouhaitee ? offre.formule === formuleSouhaitee : index === 0;
-          const contenu = elem('span', 'lcdp-aboreza-catalogue__option-contenu');
-          const ligne = elem('span', 'lcdp-aboreza-catalogue__option-ligne');
-          ligne.append(elem('strong', 'lcdp-aboreza-catalogue__nom', identites.get(offre.formule).libelle));
           ligne.append(elem('span', 'lcdp-aboreza-catalogue__statut lcdp-aboreza-catalogue__statut--disponible', 'Compatible'));
-          contenu.append(ligne);
-          contenu.append(elem('span', 'lcdp-aboreza-catalogue__description', 'Abonnement compatible avec votre planning.'));
-          const liensPrivileges = elem('span', 'lcdp-aboreza-catalogue__liens-privileges');
+          description.append(elem('span', 'lcdp-aboreza-catalogue__description', 'Abonnement compatible avec votre planning.'));
           const ajouter = async () => {
             try { await ajouterPrivilegesAbonnement(offre.formule); }
             finally { actualiserLienAjoutPrivileges(lienAjout, offre.formule); }
@@ -573,10 +566,6 @@
             });
           });
           liensPrivileges.append(lienDetail, lienAjout);
-          contenu.append(liensPrivileges);
-          const indicateur = elem('span', 'lcdp-aboreza-catalogue__indicateur');
-          indicateur.setAttribute('aria-hidden', 'true');
-          option.append(radio, contenu, indicateur);
           radio.addEventListener('change', () => {
             if (!radio.checked) return;
             selection = offre.formule;
@@ -593,7 +582,7 @@
         actualiserSuivant();
       }
 
-      // Les deux commandes valident la même sélection, une seule fois.
+      // Une seule commande valide la sélection.
       const validerSelection = () => {
         if (!selection || actionCatalogueEnCours || validationEnCours) return;
         validationEnCours = true;
@@ -601,15 +590,12 @@
         afficherAttenteFormules('Préparation de l’étape suivante…');
         finir(selection);
       };
-      boutonsSuivant.forEach(b => b.addEventListener('click', validerSelection));
-      zoneValidation.append(continuer);
+      continuer.addEventListener('click', validerSelection);
 
       if (indisponibles.length) {
         const listeIndisponibles = section('Abonnement incompatible', 'lcdp-aboreza-catalogue__section--indisponibles');
         for (const offre of indisponibles) {
-          const option = elem('div', 'lcdp-aboreza-catalogue__option lcdp-aboreza-catalogue__option--indisponible');
-          const ligne = elem('div', 'lcdp-aboreza-catalogue__option-ligne');
-          ligne.append(elem('strong', 'lcdp-aboreza-catalogue__nom', identites.get(offre.formule).libelle));
+          const {card: option, ligne, description} = creerCardAbonnementPanier(offre);
           // Les motifs proviennent exclusivement des codes calculés par ABO-RÉZA.
           // "Hors date" ne doit pas être confondu avec un horizon non prolongé.
           const motifs = {
@@ -642,23 +628,20 @@
               ligne.append(elem('span', 'lcdp-aboreza-catalogue__statut', libelle));
             }
           }
-          option.append(ligne);
           if (!causes.length) {
-            option.append(elem('p', 'lcdp-aboreza-catalogue__description', 'Cet abonnement est indisponible.'));
+            description.append(elem('p', 'lcdp-aboreza-catalogue__description', 'Cet abonnement est indisponible.'));
           } else {
             for (const libelle of causes) {
               const motif = Object.values(motifs).find(item => item.etiquette === libelle);
-              option.append(elem('p', 'lcdp-aboreza-catalogue__description', motif.explication));
+              description.append(elem('p', 'lcdp-aboreza-catalogue__description', motif.explication));
             }
           }
           listeIndisponibles.append(option);
         }
       }
 
-      if (!offres.length) zoneDefilement.append(elem('p', 'lcdp-aboreza-catalogue__vide', 'Aucun abonnement disponible.'));
-      zoneDefilement.append(zoneValidation);
-      actions.append(zoneDefilement);
-    });
+      if (!offres.length) zoneOffres.append(elem('p', 'lcdp-text-muted', 'Aucun abonnement disponible.'));
+    }, composants.panier);
   }
   async function choisirDateDemarrage(offre, identite, datePreselectionnee = null) {
     const {code, nom, duree} = identite;
