@@ -3146,7 +3146,6 @@
 
   // La carte light est un objet autonome ; la carte historique reste distincte.
   function libelleCardParcLight(parc) {
-    const nom = String(parc?.nom || parc?.nomparc || "Parc").trim() || "Parc";
     return nomParcAvecDepartementPlanifier(parc);
   }
 
@@ -5512,14 +5511,14 @@
       racine = shift;
 
       racine.querySelector("[data-lcdp-shift-detail-parc-close]")
-        ?.addEventListener("click", fermerShiftDetailParc);
+        ?.addEventListener("click", fermerVueShiftDetailParc);
       racine.addEventListener("click", (event) => {
-        if (event.target === racine) fermerShiftDetailParc();
+        if (event.target === racine) fermerVueShiftDetailParc();
       });
       const gererEscape = (event) => {
         if (document.querySelector("#lcdp-planifier-dialogues-slot [data-lcdp-dialogue-reference], #lcdp-lightbox-slot [data-lcdp-dialogue-reference], [data-lcdp-box-dialogue-champ][aria-modal='true']")) return;
         if (event.key === "Escape" && document.body.contains(racine)) {
-          fermerShiftDetailParc();
+          fermerVueShiftDetailParc();
         }
       };
       racine._lcdpShiftDetailParcEscape = gererEscape;
@@ -5543,6 +5542,27 @@
       contenu: racine.querySelector("[data-lcdp-shift-detail-parc-content]"),
       alerteSlot: racine.querySelector("[data-lcdp-shift-detail-parc-alerte-slot]")
     };
+  }
+
+  // La carte est une sous-vue de la fiche, et non une fermeture du parcours.
+  let retourCarteFicheEnCours = null;
+  async function fermerVueShiftDetailParc() {
+    const detail = etatPage.shiftDetailParc;
+    if (retourCarteFicheEnCours && retourCarteFicheEnCours === detail?.controleur) return;
+    if (detail?.vue !== "carte") {
+      fermerShiftDetailParc();
+      return;
+    }
+    const controleur = detail.controleur;
+    if (typeof controleur?.afficherFiche !== "function") return;
+    retourCarteFicheEnCours = controleur;
+    try {
+      await controleur.afficherFiche(detail.parc);
+    } catch (erreur) {
+      await afficherAlerteDetailParcOuPage(erreur?.message || "Impossible de revenir à la fiche du parc.");
+    } finally {
+      if (retourCarteFicheEnCours === controleur) retourCarteFicheEnCours = null;
+    }
   }
 
   function fermerShiftDetailParc() {
