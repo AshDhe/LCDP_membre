@@ -544,23 +544,14 @@
         const formuleDemandee = urlOuverture.searchParams.get("formule");
         const formuleSouhaitee = entreeTabloabo && ["1J","1M","3M","5M","1A","12M"].includes(formuleDemandee)
           ? (formuleDemandee === "1A" ? "12M" : formuleDemandee) : null;
-        const daValidee = etatMembre.statudaConnue === true &&
-          normaliserStatudaReservation(etatMembre.statuda) === "oui";
+        const refusAbonnement=window.LCDP_controleCommande.refusFonctionnalite(etatMembre,"abonnement");
         const bienfaiteur = retourExterne && vueRetour === "dfa";
         const compteActif = situationComptePourCommande(etatMembre) === "actif";
         if (!compteActif) {
           const resultat = await ouvrirAbonnementDepuisPlanning({ origine: bienfaiteur ? "bienfaiteur" : "sans_abonnement", ...(formuleSouhaitee ? {formuleSouhaitee} : {}) }, etatMembre);
           if (resultat === "navigation_paiement" || resultat === "navigation_sortie") return;
-        } else if (!bienfaiteur && !etatMembre.statudaConnue) {
-          await afficherDialogueInformationPlanifier({
-            titre: "Abonnement",
-            message: "Impossible de vérifier le statut de votre DA."
-          });
-        } else if (!bienfaiteur && !daValidee) {
-          await afficherDialogueInformationPlanifier({
-            titre: "Abonnement",
-            message: "Un DA valide est nécessaire pour souscrire un abonnement."
-          });
+        } else if (!bienfaiteur && refusAbonnement) {
+          await afficherDialogueInformationPlanifier(refusAbonnement);
         } else {
           const resultat = await ouvrirAbonnementDepuisPlanning({ origine: bienfaiteur ? "bienfaiteur" : "sans_abonnement", ...(formuleSouhaitee ? {formuleSouhaitee} : {}) }, etatMembre);
           if (resultat === "navigation_paiement" || resultat === "navigation_sortie") return;
@@ -676,13 +667,12 @@
     const section = document.querySelector("[data-lcdp-workflow-planning]");
     if(section)section.hidden=true;
     const idalerte = url.searchParams.get("idalerte");
-    if(idalerte===null && (!etat.abonne || etat.abonnementSuspendu === true)) {
-      await afficherDialogueInformationPlanifier({titre:"Recherche enregistrée",
-        message: !etat.abonne ? "Un abonnement est nécessaire." : "Votre abonnement ne permet pas cette fonctionnalité.",
-        onAffiche:reveler});
+    const refusRecherche=idalerte===null ? window.LCDP_controleCommande.refusFonctionnalite(etat,"recherche-nouvelle") : null;
+    if(refusRecherche) {
+      await afficherDialogueInformationPlanifier({...refusRecherche,onAffiche:reveler});
       quitter();return;
     }
-    const permanent = ["1A","11M","10M"].includes(String(etat.typeabo || "").trim().toUpperCase());
+    const permanent=window.LCDP_controleCommande.estPermanent(etat);
     let alerte=null;
     if(idalerte!==null){
       const cfg=window.SITE_CONFIG||{};

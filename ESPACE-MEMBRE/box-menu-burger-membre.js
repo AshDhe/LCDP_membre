@@ -680,7 +680,7 @@
     return attente;
   }
 
-  function naviguerAvecSpinnerBurger(destination) {
+  async function naviguerAvecSpinnerBurger(destination) {
     if (!destination) return;
     let url;
     try {
@@ -694,6 +694,13 @@
       return;
     }
     if (url.href === window.location.href) return;
+    if(/\/(?:reserver-membre|planning-membre)\.html$/.test(url.pathname)){
+      try{
+        const controle=await window.LCDP_chargerControleCommande();
+        await controle.ouvrirDestination(url.href,{origine:"menu",fonctionnalite:url.searchParams.get("mode")==="aboreza"&&url.searchParams.get("vue")!=="dfa"?"abonnement":undefined});
+      }catch(error){await afficherAlerteBurger(error.message||"Contrôle indisponible.");}
+      return;
+    }
 
     afficherAttenteNavigationBurger();
     // Laisser au navigateur une occasion de peindre le spinner avant la navigation.
