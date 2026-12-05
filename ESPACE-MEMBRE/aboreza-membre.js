@@ -2413,8 +2413,43 @@
         carte.querySelector('[data-lcdp-card-abonnement-type]').textContent=(bon?nomCommercialAbonnement(bon.nomabo,panier.formule,offre.code).toLocaleUpperCase('fr-FR'):offre.nom)+' ('+offre.code+')';
         carte.querySelector('[data-lcdp-card-abonnement-periode]').textContent=periodeBienfaiteur(panier);
         const detail=carte.querySelector('[data-lcdp-card-abonnement-detail]');
-        if(detail){detail.hidden=!editable;if(editable)detail.addEventListener('click',()=>afficherPrivilegesAbonnement(panier.formule));}
-        abonnement.groupe.append(carte);prix(abonnement.groupe,devis.prixAbonnementTtc??devis.prixTtc);
+        if(detail)detail.hidden=true;
+        abonnement.groupe.append(carte);
+        if(editable){
+          const lienDetail=elem('a','lcdp-aboreza-catalogue__privileges','Voir le détail');
+          lienDetail.href='#';
+          lienDetail.addEventListener('click',async evenement=>{
+            evenement.preventDefault();
+            if(operation)return;
+            operation=true;surModification();
+            const workflow=lienDetail.closest('[data-lcdp-box-workflow-commande]');
+            const inertInitial=workflow?.inert;
+            if(workflow)workflow.inert=true;
+            afficherAttenteFormules('Chargement du détail de l’abonnement');
+            try{
+              const [o,reponse]=await Promise.all([
+                lireOffreDetailAbonnement(offre.code),
+                api('/privileges?formule='+encodeURIComponent(panier.formule))
+              ]);
+              if(!reponse.privileges)throw Error('Les privilèges de cet abonnement ne sont pas encore configurés.');
+              const ech=Number(reponse.privileges.ech);
+              await ouvrirCardDetailAbonnement(o,lienDetail,{
+                code:offre.code,duree:panier.formule==='12M'?'12 mois':nomFormule(panier.formule),
+                debut:periodeBienfaiteur(panier),
+                detail:Number.isInteger(ech)&&ech>0?'Payable en '+ech+(ech===1?' échéance':' échéances'):'Échéances non renseignées',
+                avecSouscription:false
+              },{pret:masquerAttenteFormules,formuleAjout:null});
+            }catch(e){masquerAttenteFormules();await retourCommande(e,'Détail de votre abonnement indisponible.');}
+            finally{
+              masquerAttenteFormules();
+              if(workflow)workflow.inert=inertInitial;
+              operation=false;surModification();
+              if(lienDetail.isConnected)lienDetail.focus({preventScroll:true});
+            }
+          });
+          abonnement.groupe.append(lienDetail);
+        }
+        prix(abonnement.groupe,devis.prixAbonnementTtc??devis.prixTtc);
         const cases=editable?[confirmation(abonnement.groupe,'Je confirme passer commande.')]:[];
         const garantie=rubrique(fields,'GARANTIE D’ACCÈS À LA COMMANDE');
         const listeAcces=elem('div','lcdp-paiement-refonte__acces');
