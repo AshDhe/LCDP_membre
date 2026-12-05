@@ -5338,7 +5338,7 @@
   // w-planning-parc ne fournit plus les décisions de navigation à cette page.
   async function chargerDroitsRezabo() {
     if (!ENDPOINT_REZABO) {
-      throw new Error("Le service Rézabo n’est pas configuré.");
+      throw new Error("La réservation est momentanément indisponible.");
     }
     const reponse = await fetch(ENDPOINT_REZABO + "/droits", {
       signal: AbortSignal.timeout(12000),
@@ -7325,7 +7325,7 @@
     return afficherErreurPlanifier(message,{superposition:true,libelleBouton:"Fermer",...options});
   }
   async function enregistrerReservation(payload) {
-    if (!ENDPOINT_REZABO) throw new Error("Le service Rézabo n'est pas configuré.");
+    if (!ENDPOINT_REZABO) throw new Error("La réservation est momentanément indisponible.");
     const reponse = await fetch(ENDPOINT_REZABO + "/reserver", {
       method: "POST", credentials: "include", cache: "no-store",
       headers: {"Accept":"application/json", "Content-Type":"application/json"},
