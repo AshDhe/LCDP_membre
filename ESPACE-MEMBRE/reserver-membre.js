@@ -263,6 +263,7 @@
     preparerPlanning: assurerPlanningGeneral,
     preparerRetourPlanning: () => Promise.all([assurerPlanningGeneral(), promesseBandeauCommande, promesseFooterCommande]),
     attendreBandeauCommande: () => promesseBandeauCommande,
+    statutMembreCommande: () => etatMembre.abonne === true ? "Membre abonné" : "Membre invité",
     allerMois: (cle, options) => etatPage.allerMoisAboReza?.(cle, options),
     actualiser: options => etatPage.actualiserPlanningPrincipal?.(options),
     fermerJour: () => fermerVueChoixPlagePlanifier(),
@@ -7453,7 +7454,6 @@
       ligne.textContent = texte;
       contenu.append(ligne);
     }
-    let suiteCommande = null;
     const executer = async () => {
       const droitsActualises = await chargerDroitsPlanningParcMembre(choix.parc);
       const refus = motifRefusAccpDl(choix.dateIso, droitsActualises);
@@ -7471,7 +7471,6 @@
           if(alerte)return alerte;
           throw erreur;
         }
-        suiteCommande = resultat.apres || null;
         return resultat;
       }
       const reservation = await enregistrerReservation({
@@ -7495,7 +7494,6 @@
       boutons: [{label:'Confirmer', valeur:'confirmer',style:'lcdp-button-primary',executer},
         {label:'Annuler', valeur:'annuler',style:'lcdp-button--neutre'}]
     });
-    if (reponse === "commander" && suiteCommande) await suiteCommande();
     if (reponse === "annuler_panier") await annulerPanierGarantie();
     return false;
     } finally {libererConfirmation?.();choixPlanningEnCours=false;}
@@ -8019,12 +8017,20 @@
           try {
             await attendreRenduAttenteLocale();
             resultat = await configuration.executer();
-            if (!resultat?.titre) throw new Error("L’enregistrement de votre accès n’est pas confirmé.");
+            if (!resultat?.titre && typeof resultat?.transfertCommande !== "function") throw new Error("L’enregistrement de votre accès n’est pas confirmé.");
           } catch (erreur) {
             resultat = {titre:erreur?.profil === "information" ? "Information" : "Erreur",
               message:erreur?.message || "L’enregistrement de votre accès n’est pas confirmé.",
               profilDialogue:erreur?.profil === "information" ? "information" : "erreur",
               libelle:"Fermer",valeur:"erreur"};
+          }
+          // La garantie complète transmet la main à ABO-RÉZA, sans construire de résultat final dans PLANIFIER.
+          if (typeof resultat.transfertCommande === "function") {
+            const relayer = () => { traitementEnCours = false; fermer("transfert"); };
+            try { await resultat.transfertCommande(relayer); }
+            catch (erreur) { await afficherAlerteSuperposee(erreur.message || "Impossible d’ouvrir la commande.", "orange", {onAffiche:relayer}); }
+            finally { relayer(); }
+            return;
           }
           // Une confirmation, un refus ou une erreur utilise sa propre référence.
           // L'ancien dialogue de choix n'est jamais recyclé comme boîte de résultat.

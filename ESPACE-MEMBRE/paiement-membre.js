@@ -598,6 +598,49 @@
     return 'checkout';
   }
 
+  // Services de commande consommés par ABO-RÉZA, sans montage d'écran.
+  function verifierCoherenceCommande(panier,devis) {
+    if (!devis || devis.idpanier !== panier.idpanier) throw Error('Devis du panier indisponible.');
+    // Une divergence entre les options du panier et le devis interdit le paiement.
+    const optionsPanier = Array.isArray(panier.options) ? panier.options : [];
+    const optionsDevis = Array.isArray(devis.options) ? devis.options : [];
+    const totalOptions = optionsPanier.reduce((n,o)=>n+Math.round(Number(o.totalTtc)*100),0);
+    if (optionsPanier.length !== optionsDevis.length ||
+        totalOptions !== Math.round(Number(devis.optionsTtc || 0)*100) ||
+        optionsPanier.some(o => !optionsDevis.some(d =>
+          d.code === o.code && Math.round(Number(d.totalTtc)*100) === Math.round(Number(o.totalTtc)*100)))) {
+      throw new Error('Le devis ne reprend pas exactement les privilèges du panier. Paiement bloqué.');
+    }
+
+  }
+  async function lireCommande(idpanier) {
+    const [panier,devis] = await Promise.all([lirePanier(idpanier),lireDevis(idpanier)]);
+    verifierCoherenceCommande(panier,devis);
+    return {panier,devis};
+  }
+  async function attribuerNumeroCommande(idpanier) {
+    const attribution = await apiPaiement('/numero-commande', {
+      method:'POST', body:JSON.stringify({idpanier})
+    });
+    if (!/^(?:C-)?LCDP-\d{6}-[A-F0-9]{12}-[1-9]\d*$/.test(attribution.numeroCommande || ''))
+      throw new Error('Le numéro de commande ne peut pas être attribué.');
+
+    return attribution.numeroCommande;
+  }
+  async function reglerCommande(idpanier,echeancier) {
+    if (!['comptant','echeances'].includes(echeancier)) throw Error('Échéancier non choisi.');
+    const retour = await apiPaiement('/valider',{method:'POST',
+      body:JSON.stringify({idpanier,echeancier})});
+    if (retour.termine && retour.commande?.statut === 'paye') {
+      if(!window.LCDP_origineCommande.quitter())window.location.assign(urlMembre('/ESPACE-MEMBRE/accueil-membre.html'));
+      return 'paye';
+    }
+    const url=retour.paymentPageUrl || retour.checkoutUrl;
+    if (!/^https:\/\//.test(url || '')) throw Error('Adresse de paiement sécurisée indisponible.');
+    window.location.assign(window.LCDP_origineCommande.transmettre(url));
+    return 'checkout';
+  }
+
   async function ouvrirBonCommande(idpanier, surOuverture) {
     if (ouverture) {
       if (typeof surOuverture === 'function') surOuverture();
@@ -608,23 +651,10 @@
       const [[modeleWorkflow, modeleRecap], [panier, devis]] = await Promise.all([
         obtenirComposants(), Promise.all([lirePanier(idpanier), lireDevis(idpanier)])
       ]);
-      // Une divergence entre les options du panier et le devis interdit le paiement.
-      const optionsPanier = Array.isArray(panier.options) ? panier.options : [];
-      const optionsDevis = Array.isArray(devis.options) ? devis.options : [];
-      const totalOptions = optionsPanier.reduce((n,o)=>n+Math.round(Number(o.totalTtc)*100),0);
-      if (optionsPanier.length !== optionsDevis.length ||
-          totalOptions !== Math.round(Number(devis.optionsTtc || 0)*100) ||
-          optionsPanier.some(o => !optionsDevis.some(d =>
-            d.code === o.code && Math.round(Number(d.totalTtc)*100) === Math.round(Number(o.totalTtc)*100)))) {
-        throw new Error('Le devis ne reprend pas exactement les privilèges du panier. Paiement bloqué.');
-      }
-      const attribution = await apiPaiement('/numero-commande', {
-        method:'POST', body:JSON.stringify({idpanier})
-      });
-      if (!/^(?:C-)?LCDP-\d{6}-[A-F0-9]{12}-[1-9]\d*$/.test(attribution.numeroCommande || ''))
-        throw new Error('Le numéro de commande ne peut pas être attribué.');
+      verifierCoherenceCommande(panier,devis);
+      const numeroCommande = await attribuerNumeroCommande(idpanier);
       const paiement = { termine:false };
-      const bonPrepare = monterBon(modeleWorkflow, modeleRecap, panier, devis, paiement, attribution.numeroCommande);
+      const bonPrepare = monterBon(modeleWorkflow, modeleRecap, panier, devis, paiement, numeroCommande);
       // Le bon rejoint la vue COMMANDE, sœur de PLANNING dans le main commun.
       const slot = document.getElementById('lcdp-aboreza-workflow-slot');
       const conteneur = slot?.parentElement?.matches('.lcdp-site-main') ? slot.parentElement : null;
@@ -807,5 +837,5 @@
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',traiterRetourStripe);
   else traiterRetourStripe();
-  window.LCDP_PAIEMENT = Object.freeze({ ouvrirBonCommande, reprendrePaiementTransmis });
+  window.LCDP_PAIEMENT = Object.freeze({ ouvrirBonCommande, reprendrePaiementTransmis, lireCommande, attribuerNumeroCommande, reglerCommande });
 })();

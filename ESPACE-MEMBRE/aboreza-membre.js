@@ -19,6 +19,7 @@
   let relaisAttenteEntree = null;
   let tunnelOuvert = false;
   let vueEtapes = null;
+  let confirmationGarantieEnCours = false;
 
   // Spinner HTML commun à PLANIFIER : aucun fichier GIF/SVG d'attente externe.
   function creerSpinnerAboReza() {
@@ -1299,7 +1300,7 @@
     return {commande:v.commande,url:url.href};
   }
   // Formulaire propriétaire en page, sans boîte de dialogue imbriquée.
-  async function lireIdentiteBienfaiteur(){
+  async function lireIdentiteCommande(){
     const base=String(cfg.workerMonCompteMembreUrl||cfg.WORKER_MON_COMPTE_MEMBRE_URL||
       (typeof cfg.apiUrl==='function'?cfg.apiUrl('mon-compte-membre-api'):'')).replace(/\/+$/,'');
     if(!base)throw Error('Le service du compte membre est indisponible.');
@@ -1364,7 +1365,8 @@
   }
   // Même coque et même montage que les étapes ABO-RÉZA, sans formulaire enveloppant.
   // Le bienfaiteur ne fournit que le contenu de l'étape au moteur ABO-RÉZA.
-  function ecranCommande(modeleChoix,modeleCarrousel,contexteCommande,etape,etapeMax,nombreEtapes,titre,installer,actionPrincipale,confirmee,surMontage){
+  function ecranCommande(modeleChoix,modeleCarrousel,contexteCommande,etape,etapeMax,nombreEtapes,titre,installer,actionPrincipale,confirmee,surMontage,presentationDeuxEtapes=false){
+    const referenceCommande = presentationDeuxEtapes || contexteCommande==='Membre bienfaiteur';
     return modalComposant('recapitulatif','Commande — '+contexteCommande,(recap,finir,workflow)=>{
       workflow.classList.add('lcdp-aboreza-recapitulatif');
       recap.classList.add('lcdp-workflow-commande-box--recapitulatif','lcdp-paiement-refonte');
@@ -1376,8 +1378,8 @@
       const centre=navigation.querySelector('[data-lcdp-carousel-dots]');
       if(!actions||!centre||!precedent||!suivant)throw Error('Composants de commande incomplets.');
       const titreElement=elem('h2','lcdp-boxtext__title lcdp-boxtext__title--center','COMMANDE');
-      const recapBienfaiteur=contexteCommande==='Membre bienfaiteur'&&(actionPrincipale==='bon'||etape===nombreEtapes&&titre==='Bon de commande');
-      const enteteCompact=contexteCommande==='Membre bienfaiteur'&&(etape>1||actionPrincipale==='bon');
+      const recapBienfaiteur=referenceCommande&&(actionPrincipale==='bon'||etape===nombreEtapes&&titre==='Bon de commande');
+      const enteteCompact=referenceCommande&&(etape>1||actionPrincipale==='bon');
       const etiquette=elem('span',enteteCompact?'lcdp-etiquette-statut-membre lcdp-etiquette-statut-membre--compacte':'lcdp-etiquette-statut-membre',contexteCommande.toUpperCase());
       if(actionPrincipale==='bon'&&enteteCompact)titreElement.className='lcdp-box-formulaire__title';
       else if(enteteCompact)titreElement.classList.add('lcdp-boxtext__title--compact');
@@ -1402,9 +1404,9 @@
       navigation.setAttribute('data-lcdp-carousel-initialise','true');
       precedent.setAttribute('aria-label','Étape précédente');
       suivant.setAttribute('aria-label','Étape suivante déjà ouverte');
-      precedent.disabled=contexteCommande==='Membre bienfaiteur'||etape<=1;
-      suivant.disabled=contexteCommande==='Membre bienfaiteur'||etape>=etapeMax||etape>=nombreEtapes;
-      const progression=elem('span','lcdp-step-progress__badge','Étape '+etape+(contexteCommande==='Membre bienfaiteur'?'':' / '+nombreEtapes));
+      precedent.disabled=referenceCommande||etape<=1;
+      suivant.disabled=referenceCommande||etape>=etapeMax||etape>=nombreEtapes;
+      const progression=elem('span','lcdp-step-progress__badge','Étape '+etape+(referenceCommande?'':' / '+nombreEtapes));
       progression.setAttribute('aria-live','polite');
       centre.replaceChildren(progression);
       centre.setAttribute('aria-label','Progression de la commande');
@@ -1413,7 +1415,7 @@
       navigation.replaceChildren(nav);
       const statut=elem('div','lcdp-actions-centrees');
       statut.append(etiquette);
-      if(contexteCommande==='Membre bienfaiteur'&&actionPrincipale!=='bon'){
+      if(referenceCommande&&actionPrincipale!=='bon'){
         const identification=elem('div','lcdp-paiement-refonte__identification');
         identification.append(titreElement,statut);
         navigation.classList.add('lcdp-box-carousel--progression');
@@ -1424,7 +1426,7 @@
         if(actionPrincipale!=='bon')entete.append(navigation);else titreElement.textContent='BON DE COMMANDE';
       }
       const contenu=elem('div','lcdp-paiement-refonte__contenu');
-      if(contexteCommande==='Membre bienfaiteur'){
+      if(referenceCommande){
         recap.classList.add('lcdp-paiement-refonte--bienfaiteur','lcdp-formulaire-unifie');
         contenu.classList.add('lcdp-box-formulaire--lecture','lcdp-box-formulaire--lecture-compacte','lcdp-box-formulaire--lecture-dense');
         if(!recapBienfaiteur)sousTitre.classList.add('lcdp-box-card-consultation__titre-rubrique');
@@ -1434,7 +1436,7 @@
       // Le composant CHOIX possède deux colonnes de largeur identique.
       if(recapBienfaiteur){
         titreElement.textContent='BON DE COMMANDE N°';
-      }else if(contexteCommande!=='Membre bienfaiteur')contenu.append(sousTitre);
+      }else if(!referenceCommande)contenu.append(sousTitre);
       pied.append(actions);
       const mentions=[];
       if(contexteCommande==='Membre bienfaiteur'&&nombreEtapes>2&&actionPrincipale!=='bon'&&(etape===2||etape===3)){
@@ -1447,7 +1449,7 @@
         mention.append(cgv,' applicables ('+objet+')');
         mentions.push(mention);
       }
-      recap.replaceChildren(...(contexteCommande==='Membre bienfaiteur'?[bandeauCommandeMembre()]:[]),entete,contenu,...mentions,pied);
+      recap.replaceChildren(...(referenceCommande?[bandeauCommandeMembre()]:[]),entete,contenu,...mentions,pied);
       precedent.addEventListener('click',()=>{if(etape>1&&!precedent.disabled)finir('retour');});
       suivant.addEventListener('click',()=>{if(etape<etapeMax&&etape<nombreEtapes&&!suivant.disabled)finir('avance');});
       const sortir=sortieEtapeConfirmee(workflow,finir);
@@ -1458,8 +1460,8 @@
       if(actionPrincipale==='confirmer'||actionPrincipale==='suivant'){
         const principal=actions.querySelector('[data-lcdp-dialogue-action="confirmer"]');
         if(!principal)throw Error('Action principale de commande indisponible.');
-        principal.textContent=contexteCommande==='Membre bienfaiteur'&&etape===1?'Commander':actionPrincipale==='confirmer'?'Confirmer':'Suivant';
-        if(contexteCommande==='Membre bienfaiteur'&&actionPrincipale==='confirmer'){
+        principal.textContent=referenceCommande&&etape===1?'Commander':actionPrincipale==='confirmer'?'Confirmer':'Suivant';
+        if(referenceCommande&&actionPrincipale==='confirmer'){
           principal.classList.remove('lcdp-dialogue-ref__bouton--principal','lcdp-button--foret','lcdp-button-accueil-blue');
           principal.classList.add(etape===1?'lcdp-button-accueil-green':'lcdp-button-accueil-blue');
         }
@@ -1482,7 +1484,7 @@
     return {etape,etapeMax};
   }
   // Un parcours simple fournit ses étapes, pas un deuxième moteur.
-  async function parcourirEtapesCommande({modeleChoix,modeleCarrousel,contexteCommande,etapes,depart=1,surPaiement}){
+  async function parcourirEtapesCommande({modeleChoix,modeleCarrousel,contexteCommande,etapes,depart=1,surPaiement,presentationDeuxEtapes=false}){
     const nombreEtapes=etapes.length;
     if(!Number.isInteger(depart)||depart<1||depart>nombreEtapes)throw Error('Étape de départ invalide.');
     let etape=depart,etapeMax=depart;
@@ -1493,10 +1495,10 @@
       const suite=typeof definition.ouvrir==='function'
         ? await definition.ouvrir(navigation)
         : await ecranCommande(modeleChoix,modeleCarrousel,contexteCommande,
-          etape,etapeMax,nombreEtapes,definition.titre,definition.installer,definition.actionPrincipale,navigation.confirmee,definition.surMontage);
+          etape,etapeMax,nombreEtapes,definition.titre,definition.installer,definition.actionPrincipale,navigation.confirmee,definition.surMontage,presentationDeuxEtapes);
       if(suite==='confirmation_finale'&&definition.actionPrincipale==='confirmer')return 'confirme';
       if(suite==='horaires_fermes')return suite;
-      if(suite==='annule_bon')return;
+      if(suite==='annule_bon')return suite;
       if(suite==='paiement'&&etape===nombreEtapes&&typeof surPaiement==='function'){
         afficherAttenteFormules('Enregistrement de la commande et préparation du paiement');
         try{
@@ -1513,6 +1515,31 @@
       }else if(suite==='suivant'&&definition.actionPrincipale!=='suivant')continue;
       ({etape,etapeMax}=transitionEtapeCommande(etape,etapeMax,suite,nombreEtapes));
     }
+  }
+  function rendreCartePrixCommande(modelePrix,parent,lignes,variant){
+    const bloc=modelePrix.cloneNode(true);
+    if(variant==='total')bloc.classList.add('lcdp-box-card-prix--total');
+    ['ttc','tva','ht'].forEach((cle,i)=>{
+      const [nom,valeur]=lignes[i];
+      bloc.querySelector('[data-lcdp-card-prix-'+cle+'-label]').textContent=nom;
+      const cible=bloc.querySelector('[data-lcdp-card-prix-'+cle+']');
+      if(i===0&&variant==='total')cible.replaceChildren(elem('strong','',valeur));
+      else cible.textContent=valeur;
+    });
+    parent.append(bloc);
+  }
+  function ajouterRubriqueCommande(parent,titre){
+    const section=elem('section','lcdp-box-formulaire--lecture-compacte lcdp-paiement-refonte__section lcdp-commande-confirmation-rubrique');
+    const heading=elem('h3','lcdp-box-card-consultation__titre-rubrique',titre);
+    const groupe=elem('div','lcdp-box-formulaire__fields');
+    section.append(heading,groupe);parent.append(section);
+    return {section,groupe,heading};
+  }
+  function caseConfirmationCommande(parent,texte){
+    const label=elem('label','lcdp-box-champ-formulaire__checkbox-line');
+    const check=elem('input');check.type='checkbox';check.checked=true;check.required=true;
+    label.append(elem('span','',texte),check);parent.append(label);
+    return check;
   }
   // Le serveur crée et notifie la commande avant d'ouvrir Stripe.
   async function demarrerBienfaiteur(offre,identite){
@@ -1682,18 +1709,7 @@
           statut("Mise à jour enregistrée.");
         },actualiser,statut)));
       };
-      const prix=(parent,lignes,variant)=>{
-        const bloc=modelePrix.cloneNode(true);
-        if(variant==='total')bloc.classList.add('lcdp-box-card-prix--total');
-        ['ttc','tva','ht'].forEach((cle,i)=>{
-          const [nom,valeur]=lignes[i];
-          bloc.querySelector('[data-lcdp-card-prix-'+cle+'-label]').textContent=nom;
-          const cible=bloc.querySelector('[data-lcdp-card-prix-'+cle+']');
-          if(i===0&&variant==='total')cible.replaceChildren(elem('strong','',valeur));
-          else cible.textContent=valeur;
-        });
-        parent.append(bloc);
-      };
+      const prix=(parent,lignes,variant)=>rendreCartePrixCommande(modelePrix,parent,lignes,variant);
       // Mêmes cartes produits en confirmation et en récapitulatif.
       const carteAbonnement=(parent,miseEnAvant=false,avecDetail=false)=>{
         const carte=modeleAbonnement.cloneNode(true);
@@ -1735,13 +1751,7 @@
         }));
         parent.append(carte);
       };
-      const ajouterRubrique=(parent,titre)=>{
-        const section=elem('section','lcdp-box-formulaire--lecture-compacte lcdp-paiement-refonte__section lcdp-commande-confirmation-rubrique');
-        const heading=elem('h3','lcdp-box-card-consultation__titre-rubrique',titre);
-        const groupe=elem('div','lcdp-box-formulaire__fields');
-        section.append(heading,groupe);parent.append(section);
-        return {section,groupe,heading};
-      };
+      const ajouterRubrique=ajouterRubriqueCommande;
       const mentionCgv=parent=>{
         const mention=elem('p','lcdp-box-formulaire__note lcdp-commande-confirmation-cgv');
         const lien=elem('a','','Conditions générales de vente');
@@ -1750,12 +1760,7 @@
         mention.append(lien,' applicables');
         parent.append(mention);
       };
-      const confirmation=(parent,texte)=>{
-        const label=elem('label','lcdp-box-champ-formulaire__checkbox-line');
-        const check=elem('input');check.type='checkbox';check.checked=true;check.required=true;
-        label.append(elem('span','',texte),check);parent.append(label);
-        return check;
-      };
+      const confirmation=caseConfirmationCommande;
       const etapes=[
         {titre:'BÉNÉFICIAIRE',actionPrincipale:'confirmer',installer:(fields,actions,finir)=>{
           fields.classList.add('lcdp-commande-confirmations');
@@ -1937,7 +1942,7 @@
   async function chargerEligibilite(contexte,preparation){
     afficherAttenteFormules('Vérification de votre éligibilité');
     if(contexte.origine==='bienfaiteur'){
-      const [offre,identite]=await Promise.all([lireOffreBienfaiteur(),lireIdentiteBienfaiteur()]);
+      const [offre,identite]=await Promise.all([lireOffreBienfaiteur(),lireIdentiteCommande()]);
       if(offre.reprise&&!(preparation.suite==='reprendre'&&String(preparation.panier?.idpanier)===String(offre.reprise.idpanier)))throw notifications().information('Une commande en cours doit être vérifiée. Veuillez rouvrir votre commande.');
       if(preparation.suite==='reprendre'&&!offre.reprise)throw notifications().information('Votre commande a changé. Veuillez rouvrir votre commande.');
       if(offre.codeRequis){
@@ -2016,8 +2021,7 @@
   async function reprendrePanierAbonnement(p){
     afficherAttenteFormules('Préparation de votre panier');
     if(p.complet && p.statut==='pret_paiement'){
-      await afficherRecap(p);
-      return;
+      return afficherRecap(p);
     }
     const suivant=await informerContrainte(p);
     if(suivant===true)await entrerDansCalendrier(p);
@@ -2044,8 +2048,9 @@
           }
           return navigationPaiementEnCours ? 'navigation_paiement' : undefined;
         }
-        await reprendrePanierAbonnement(enCours);
-        return;
+        const reprise=await reprendrePanierAbonnement(enCours);
+        navigationPaiementEnCours=reprise==='navigation_paiement';
+        return reprise;
       }
       const offres=catalogue.offres;
       const tarifs = offres.length ? await lireOffresTarifairesAbonnement() : [];
@@ -2095,6 +2100,12 @@
         ...(contexte.origine==='jour_hors_couverture'?{dateCible:contexte.date}:{}),
         ...(contexte.origine==='horizon'?{moisCible:contexte.moisCible}:{}),
       })).panier;
+      if(nouveau.complet===true){
+        courant=nouveau;
+        const suite=await terminerGarantieAcces(nouveau.idpanier);
+        navigationPaiementEnCours=suite==='navigation_paiement';
+        return suite;
+      }
       const suivant=await informerContrainte(nouveau);
       if(!suivant)return; // Le panier reste récupérable.
       await entrerDansCalendrier(nouveau);
@@ -2128,16 +2139,7 @@
       bridge()?.fermerJour?.();
       if(courant.complet){
         const idpanier=courant.idpanier;
-        return {titre:'Garantie d’accès planifiée',
-          message:'Tous vos accès de la garantie d’accès sont planifiés.',
-          profilDialogue:'information',
-          libelle:'Fermer',valeur:'commander',
-          apres:async()=>{
-            if(courant?.idpanier!==idpanier||!courant.complet||occupe)return;
-            occupe=true;
-            try{await afficherRecap(courant);}
-            finally{occupe=false;}
-          }};
+        return {transfertCommande:onAffiche=>terminerGarantieAcces(idpanier,onAffiche)};
       }
       const moisTermine=courant.moisActif!==avant;
       const restants=Number(courant.restantsMois)||0;
@@ -2151,24 +2153,305 @@
         libelle:moisTermine?'Planifier':'Fermer',valeur:'confirme'};
     }finally{occupe=false;}
   }
+  // La confirmation de garantie est une boîte ABO-RÉZA, non un résultat PLANIFIER.
+  async function afficherGarantiePlanifiee(onAffiche) {
+    const dialogue=await lireObjet('/HTMLBASE/02-dialogue-reference-information.html','[data-lcdp-dialogue-reference="information"]');
+    const titre=dialogue.querySelector('[data-lcdp-dialogue-titre]');
+    const message=dialogue.querySelector('[data-lcdp-dialogue-message]');
+    const fermer=dialogue.querySelector('[data-lcdp-dialogue-action="compris"]');
+    const hote=document.getElementById('lcdp-planifier-dialogues-slot');
+    if(!titre||!message||!fermer||!hote)throw Error('Confirmation de garantie indisponible.');
+    titre.textContent='Garantie d’accès planifiée';
+    message.textContent='Tous vos accès de la garantie d’accès sont planifiés.';
+    fermer.textContent='Fermer';
+    dialogue.dataset.lcdpDialogueContext='conteneur';
+    hote.append(dialogue);
+    onAffiche?.();
+    masquerAttenteFormules();
+    titre.tabIndex=-1;titre.focus({preventScroll:true});
+    await new Promise(resolve=>fermer.addEventListener('click',()=>{
+      afficherAttenteFormules('Préparation de votre commande');
+      dialogue.remove();resolve();
+    },{once:true}));
+  }
+  async function terminerGarantieAcces(idpanier,onAffiche) {
+    if(courant?.idpanier!==idpanier||courant.complet!==true)throw Error('Garantie d’accès non confirmée.');
+    if(confirmationGarantieEnCours)return;
+    const verrouInitial=occupe;
+    confirmationGarantieEnCours=true;occupe=true;
+    let suite;
+    try{
+      await afficherGarantiePlanifiee(onAffiche);
+      suite=await afficherRecap(courant);
+      return suite;
+    }catch(e){
+      await retourCommande(e,'Impossible d’ouvrir votre commande.',{onAffiche:()=>{onAffiche?.();masquerAttenteFormules();}});
+    }finally{
+      confirmationGarantieEnCours=false;occupe=verrouInitial;
+      if(suite!=='navigation_paiement')masquerAttenteFormules();
+    }
+  }
+
+  // Commande normale : les deux écrans emploient le moteur et les cartes du bienfaiteur.
+  // Les prix, options, numéros et retenues sont toujours issus des services existants.
   async function afficherRecap(p) {
-    afficherAttenteFormules('Préparation du bon de commande…');
-    fermerVueEtapes();
-    if (typeof window.LCDP_PAIEMENT?.ouvrirBonCommande !== 'function') {
-      masquerAttenteFormules();
-      await bridge()?.alerter?.('Le bon de commande n’est pas disponible. Votre panier reste récupérable.', { libelleBouton: 'Fermer' });
-      return;
-    }
-    afficherAttenteFormules('Préparation du bon de commande…');
-    try {
-      // Le picto disparaît lorsque le bon de commande est affiché, pas lorsqu'il est fermé.
-      await window.LCDP_PAIEMENT.ouvrirBonCommande(p.idpanier, masquerAttenteFormules);
-    } catch (e) {
-      masquerAttenteFormules();
-      await retourCommande(e,'Bon de commande indisponible.');
-    } finally {
-      masquerAttenteFormules();
-    }
+    afficherAttenteFormules('Préparation de votre commande');
+    let navigationPaiement=false;
+    try{
+      const paiement=window.LCDP_PAIEMENT;
+      if(!paiement?.lireCommande||!paiement?.attribuerNumeroCommande||!paiement?.reglerCommande)throw Error('Le service de commande est indisponible.');
+      const idpanier=p.idpanier;
+      const [[modeleChamp,modeleChoix,modeleCarrousel,modeleAbonnement,,modelePrix,modelePaiement,modeleMembre,modeleMail],initial,identite,tarifs]=await Promise.all([
+        chargerTemplatesBienfaiteur(),paiement.lireCommande(idpanier),lireIdentiteCommande(),lireOffresTarifairesAbonnement(),bridge()?.attendreBandeauCommande?.()
+      ]);
+      let {panier,devis}=initial;
+      if(panier.complet!==true||panier.statut!=='pret_paiement')throw notifications().information('Votre panier ne permet pas de préparer une nouvelle commande.');
+      courant=panier;
+      const offre=identiteAbonnement(panier.formule,tarifs);
+      const clesAdresse=['adresse1','adresse2','adresse3'];
+      const libellesAdresse=['Numéro et voie','Code postal et ville','Complément (facultatif)'];
+      const adresseValide=()=>clesAdresse.slice(0,2).every(k=>Boolean(identite[k]?.trim()));
+      const centimesCommande=montant=>{
+        if(montant==null||montant==='')throw Error('Montant du devis indisponible.');
+        return centimesBienfaiteur(montant);
+      };
+      const formatEuro=montant=>euroBienfaiteur(centimesCommande(montant));
+      centimesCommande(devis.prixTtc);centimesCommande(devis.totalTtc);
+      if(devis.echelonnePossible===true){
+        if(!Array.isArray(devis.echeances)||devis.echeances.length<2||!Array.isArray(devis.datesEcheances)||devis.datesEcheances.length!==devis.echeances.length||
+          devis.echeances.reduce((sum,m)=>sum+centimesCommande(m),0)!==centimesCommande(devis.totalEchelonneTtc))throw Error('Échéancier du devis incomplet.');
+      }
+      let echeancier='comptant',bon=null,operation=false;
+      const extensionsRetirees=new Set();
+      const retraitCentimes=()=> (panier.options||[]).filter(o=>extensionsRetirees.has(o.code)).reduce((n,o)=>n+centimesCommande(o.totalTtc),0);
+      const statutMembre=bridge()?.statutMembreCommande?.();
+      if(!['Membre invité','Membre abonné'].includes(statutMembre))throw Error('Statut membre indisponible.');
+      // Réutiliser les identifiants de composants et les gabarits de rubrique de référence.
+      const rubrique=ajouterRubriqueCommande;
+      const prix=(parent,montant,variant,remiseHt=null)=>{
+        const ttc=centimesCommande(montant);
+        const taux=Number(devis.tauxTva);
+        if(devis.tauxTva==null||!Number.isFinite(taux)||taux<0||taux>100)throw Error('TVA du devis indisponible.');
+        const ht=Math.round(ttc*100/(100+taux)),tva=ttc-ht;
+        rendreCartePrixCommande(modelePrix,parent,[[variant==='total'?'Total TTC à payer':'Montant TTC',euroBienfaiteur(ttc)],['TVA '+taux+' %',euroBienfaiteur(tva)],['Montant HT',euroBienfaiteur(ht)]],variant);
+        if(remiseHt!==null){
+          const carte=parent.lastElementChild;
+          const ligne=carte.querySelector('[data-lcdp-card-prix-ht]').closest('.lcdp-box-card-prix__row').cloneNode(true);
+          const label=ligne.querySelector('[data-lcdp-card-prix-ht-label]'),valeur=ligne.querySelector('[data-lcdp-card-prix-ht]');
+          label.removeAttribute('data-lcdp-card-prix-ht-label');valeur.removeAttribute('data-lcdp-card-prix-ht');
+          label.textContent='Remise HT paiement 1x';valeur.textContent='− '+euroBienfaiteur(remiseHt);
+          carte.querySelector('.lcdp-box-card-prix__list').append(ligne);
+        }
+      };
+      const confirmation=caseConfirmationCommande;
+      const afficherIdentite=(parent,editable,actualiser)=>{
+        const beneficiaire=rubrique(parent,'BÉNÉFICIAIRE');
+        const membre=modeleMembre.cloneNode(true);
+        membre.classList.add('lcdp-box-card-membre--identite');
+        membre.querySelector('[data-lcdp-card-membre-nom]').textContent=identite.nom.toLocaleUpperCase('fr-FR');
+        membre.querySelector('[data-lcdp-card-membre-prenom]').textContent=identite.prenom;
+        const liste=elem('ul','lcdp-box-card-membre__liste-identite');liste.append(membre);
+        const mail=modeleMail.cloneNode(true);mail.querySelector('[data-lcdp-card-mail-valeur]').textContent=identite.email;
+        beneficiaire.groupe.append(liste,mail);
+        const c1=editable?confirmation(beneficiaire.groupe,'Je confirme l’exactitude de ces informations.'):null;
+        const adresse=rubrique(parent,'ADRESSE DE FACTURATION');
+        const groupe=elem('div','lcdp-box-card-adresse-groupe lcdp-box-formulaire__fields');adresse.groupe.append(groupe);
+        const rendreAdresse=()=>{
+          groupe.replaceChildren(...clesAdresse.map((cle,i)=>{
+            const carte=modeleChamp.cloneNode(true);carte.classList.add('lcdp-box-card-adresse','lcdp-box-champ-formulaire--lecture','lcdp-box-champ-formulaire--lecture-seule-info');
+            carte.querySelector('[data-lcdp-champ-label-zone]')?.remove();
+            const lecture=elem('output','lcdp-box-champ-formulaire__lecture',identite[cle]||libellesAdresse[i]);
+            lecture.setAttribute('aria-label',libellesAdresse[i]);lecture.classList.toggle('lcdp-text-muted',!identite[cle]);
+            carte.querySelector('[data-lcdp-champ-control]').append(lecture);return carte;
+          }));
+        };
+        rendreAdresse();
+        if(editable){
+          const edit=elem('button','lcdp-box-champ-formulaire__action-edit lcdp-box-card-membre__action');
+          edit.type='button';edit.setAttribute('aria-label','Modifier l’adresse de facturation');edit.setAttribute('data-lcdp-tooltip','Modifier l’adresse de facturation');
+          edit.innerHTML='<svg class="lcdp-box-champ-formulaire__action-edit-icon" aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path d="M4 16.8V20h3.2L17.9 9.3l-3.2-3.2L4 16.8Z"></path><path d="M19.2 8 16 4.8l1.1-1.1a1.7 1.7 0 0 1 2.4 0l.8.8a1.7 1.7 0 0 1 0 2.4L19.2 8Z"></path></svg>';
+          adresse.heading.append(edit);
+          edit.addEventListener('click',async()=>{
+            if(operation)return;operation=true;actualiser();
+            try{
+              const compte=await bridge()?.ouvrirAdresseFacturation(identite,creerSpinnerAboReza);
+              if(compte){clesAdresse.forEach(k=>identite[k]=String(compte[k]||'').trim());rendreAdresse();}
+            }catch(e){await retourCommande(e,'Adresse de facturation non enregistrée.');}
+            finally{operation=false;actualiser();edit.focus({preventScroll:true});}
+          });
+        }
+        const c2=editable?confirmation(adresse.groupe,'Je confirme l’exactitude de ces informations.'):null;
+        return [c1,c2].filter(Boolean);
+      };
+      const afficherProduits=(fields,editable,surModification=()=>{})=>{
+        const abonnement=rubrique(fields,'ABONNEMENT');
+        const carte=modeleAbonnement.cloneNode(true);
+        carte.querySelector('[data-lcdp-card-abonnement-type]').textContent=offre.nom+' ('+offre.code+')';
+        carte.querySelector('[data-lcdp-card-abonnement-periode]').textContent=periodeBienfaiteur(panier);
+        const detail=carte.querySelector('[data-lcdp-card-abonnement-detail]');
+        if(detail){detail.hidden=!editable;if(editable)detail.addEventListener('click',()=>afficherPrivilegesAbonnement(panier.formule));}
+        abonnement.groupe.append(carte);prix(abonnement.groupe,devis.prixAbonnementTtc??devis.prixTtc);
+        const cases=editable?[confirmation(abonnement.groupe,'Je confirme passer commande.')]:[];
+        const garantie=rubrique(fields,'GARANTIE D’ACCÈS À LA COMMANDE');
+        const listeAcces=elem('div','lcdp-paiement-refonte__acces');
+        for(const acces of panier.acces||[]){
+          const ligne=elem('div','lcdp-paiement-refonte__acces-ligne');
+          const nomParc=String(acces.nomparc||acces.idparc||'non renseigné').trim();
+          ligne.append(
+            elem('strong','lcdp-paiement-refonte__date',dateLibelle(acces.dateacces)),
+            elem('span','lcdp-paiement-refonte__acces-heure',({'plage1':'6 h – 10 h','plage2':'10 h – 13 h','plage3':'13 h – 17 h','plage4':'17 h – 21 h','plage5':'21 h – 2 h'}[acces.plagebookd]||acces.plagebookd)),
+            elem('span','lcdp-paiement-refonte__acces-parc',/^(parc\s+d(?:e|u|es)?\s+)/i.test(nomParc)?nomParc:'Parc de '+nomParc)
+          );
+          listeAcces.append(ligne);
+        }
+        garantie.groupe.append(listeAcces);
+        if(editable)cases.push(confirmation(garantie.groupe,'Je confirme les accès planifiés.'));
+        const extensions=(panier.options||[]).filter(o=>editable||!extensionsRetirees.has(o.code));
+        if(extensions.length){
+          const options=rubrique(fields,'EXTENSION'+(extensions.length>1?'S':''));
+          const libelles={'+5 DUOMAX':'+5 invités DUO différents','+5 DUO+':'+5 invités DUO+ par mois','+2 FAMILLE':'+2 invités FAMILLE'};
+          for(const option of extensions){
+            const produit=modeleAbonnement.cloneNode(true);
+            produit.querySelector('[data-lcdp-card-abonnement-type]').textContent=libelles[option.code]||option.code;
+            const periode=produit.querySelector('[data-lcdp-card-abonnement-periode]');
+            periode.textContent=periodeBienfaiteur(panier);
+            options.groupe.append(produit);prix(options.groupe,option.totalTtc);
+            if(editable){
+              const garder=confirmation(options.groupe,'Conserver cette extension');
+              garder.required=false;garder.checked=!extensionsRetirees.has(option.code);
+              garder.addEventListener('change',()=>{
+                if(garder.checked)extensionsRetirees.delete(option.code);else extensionsRetirees.add(option.code);
+                surModification();
+              });
+            }
+          }
+          if(editable)cases.push(confirmation(options.groupe,'Je confirme les extensions sélectionnées.'));
+        }
+        if(panier.detailsAbonnementsInclus?.length){
+          const inclus=rubrique(fields,'ABONNEMENTS INCLUS');
+          for(const abo of panier.detailsAbonnementsInclus)inclus.groupe.append(elem('p','lcdp-box-formulaire__note',abo.typeAbonnement+' · '+dateLibelle(abo.debut)+' – '+dateLibelle(abo.fin)));
+          inclus.groupe.append(elem('p','lcdp-box-formulaire__note','Crédit : '+formatEuro(devis.creditAbonnementsInclus)));
+        }
+        return cases;
+      };
+      const total=()=> (centimesCommande(echeancier==='echeances'?devis.totalEchelonneTtc:devis.totalTtc)-retraitCentimes())/100;
+      const remiseHt=()=>echeancier==='comptant'?Math.round(centimesCommande(devis.remiseComptantTtc??0)*100/(100+Number(devis.tauxTva))):null;
+      const afficherTotal=parent=>prix(parent,total(),'total',remiseHt());
+      const afficherPaiement=(parent)=>{
+        const carte=modelePaiement.cloneNode(true),liste=carte.querySelector('[data-lcdp-card-paiement-echeances]'),modele=liste?.querySelector('[data-lcdp-card-paiement-echeance]');
+        if(!liste||!modele)throw Error('Carte de paiement indisponible.');
+        const lignes=echeancier==='echeances'?devis.echeances.map((m,i)=>(i===0?'À la commande':dateLibelle(devis.datesEcheances[i]))+' : '+formatEuro((centimesCommande(m)-(i===0?retraitCentimes():0))/100)):['Paiement 1x à la commande : '+formatEuro(total())];
+        liste.replaceChildren(...lignes.map(texte=>{const ligne=modele.cloneNode(true);ligne.textContent=texte;return ligne;}));parent.append(carte);
+      };
+      const mentionCgv=parent=>{
+        const mention=elem('p','lcdp-box-formulaire__note');
+        const lien=elem('a','','CGV');lien.href=window.LCDP_urlMembre('/ESPACE-MEMBRE/cgv-lcdp.html');lien.target='_blank';lien.rel='noopener noreferrer';
+        mention.append(lien,' applicables');parent.append(mention);
+      };
+      const empreinte=({panier:p,devis:d})=>JSON.stringify({
+        id:p.idpanier,formule:p.formule,debut:p.dateDebut,fin:p.dateFin,
+        options:(p.options||[]).map(o=>[o.code,o.idprixabo,o.totalTtc]).sort(),
+        acces:(p.acces||[]).map(a=>[a.idflux||a.idacces,a.idparc,a.dateacces,a.plagebookd]).sort(),
+        inclus:(p.abonnementsInclus||[]).slice().sort(),
+        prix:d.prixTtc,total:d.totalTtc,totalEchelonne:d.totalEchelonneTtc,credit:d.creditAbonnementsInclus,remise:d.remiseComptantTtc,
+        tva:d.tauxTva,echeances:d.echeances,dates:d.datesEcheances
+      });
+      const annuler=async(finir,apresCommande)=>{
+        if(operation)return;
+        operation=true;
+        try{
+          const accord=await bridge()?.confirmerAnnulationPanier({
+            titre:apresCommande?'Annuler la commande ?':'Annuler le panier ?',
+            message:apresCommande?'Cette action annule votre commande et libère les accès provisoires associés.':'Cette action annule votre panier et libère les accès provisoires associés.',
+            conserver:'Conserver',supprimer:'Annuler'
+          });
+          if(accord!==true)return;
+          await api('/annuler','POST',{idpanier});
+          const restant=(await api('/panier')).panier;
+          if(restant?.idpanier===idpanier)throw Error('Annulation non confirmée.');
+          window.dispatchEvent(new CustomEvent('lcdp:panier-annule',{detail:{idpanier}}));
+          finir('annule_bon');
+        }catch(e){await retourCommande(e,'Annulation non confirmée.');}
+        finally{operation=false;}
+      };
+      const etapes=[
+        {titre:'BÉNÉFICIAIRE',actionPrincipale:'confirmer',installer:(fields,actions,finir)=>{
+          fields.classList.add('lcdp-commande-confirmations');
+          const commander=actions.querySelector('[data-lcdp-dialogue-action="confirmer"]'),annulation=actions.querySelector('[data-lcdp-dialogue-action="annuler"]');
+          const expiration=new Date(panier.expirationCommande||NaN);
+          const libelleCommande=Number.isFinite(expiration.getTime())?'Commande en cours, valable jusqu’au '+new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}).format(expiration)+'.':'Commande en cours';
+          fields.append(elem('p','lcdp-box-card-recaporder__message lcdp-paiement-refonte__message',libelleCommande));
+          const cases=afficherIdentite(fields,true,()=>actualiser());
+          cases.push(...afficherProduits(fields,true,()=>{choisir();actualiser();}));
+          const choixReglement=rubrique(fields,'PAIEMENT');
+          const montantReglement=elem('div','lcdp-box-formulaire__fields');choixReglement.groupe.append(montantReglement);
+          const choix1x=devis.echelonnePossible===true&&[2,3].includes(devis.echeances?.length)?confirmation(choixReglement.groupe,'Paiement 1x'):null;
+          if(choix1x)choix1x.required=false;
+          const montant=rubrique(fields,'TOTAL TTC');
+          montant.heading.classList.add('lcdp-commande-total-titre');
+          const choisir=()=>{
+            montant.groupe.replaceChildren();afficherTotal(montant.groupe);
+            montantReglement.replaceChildren();afficherPaiement(montantReglement);
+          };
+          if(choix1x){
+            choix1x.checked=echeancier==='comptant';
+            choix1x.addEventListener('change',()=>{echeancier=choix1x.checked?'comptant':'echeances';choisir();actualiser();});
+          }
+          choisir();mentionCgv(fields);
+          const indication=elem('p','lcdp-box-formulaire__note lcdp-commande-indication');indication.setAttribute('role','status');actions.after(indication);
+          const actualiser=()=>{
+            const messages=[];if(!adresseValide())messages.push('Vous devez renseigner votre adresse de facturation.');if(!cases.every(c=>c.checked))messages.push('Vous devez accepter toutes les confirmations.');
+            if(extensionsRetirees.size)messages.push('Le total tient compte des extensions décochées. Leur retrait doit être enregistré par le service de commande avant validation.');
+            commander.disabled=operation||messages.length>0;annulation.disabled=operation;indication.textContent=messages.join(' ');indication.hidden=!messages.length;
+          };
+          cases.forEach(c=>c.addEventListener('change',actualiser));
+          annulation.textContent='Annuler';annulation.addEventListener('click',async()=>{if(!annulation.disabled){await annuler(finir,false);actualiser();}});
+          commander.addEventListener('click',async()=>{
+            if(commander.disabled||extensionsRetirees.size)return;operation=true;actualiser();
+            afficherAttenteFormules('Préparation du bon de commande');
+            try{
+              const actualise=await paiement.lireCommande(idpanier);
+              if(empreinte(actualise)!==empreinte({panier,devis}))throw notifications().information('Le contenu ou le prix de votre panier a changé. Annulez-le ou reprenez votre commande.');
+              const numeroCommande=await paiement.attribuerNumeroCommande(idpanier);
+              bon={numeroCommande,empreinte:empreinte(actualise),identite:JSON.stringify(identite),echeancier};
+              finir('confirmer');
+            }catch(e){masquerAttenteFormules();await retourCommande(e,'Impossible de préparer le bon de commande.');}
+            finally{operation=false;actualiser();}
+          });
+          actions.replaceChildren(annulation,commander);actualiser();
+        }},
+        {titre:'Bon de commande',actionPrincipale:'payer',installer:(fields,actions,finir)=>{
+          if(!bon)throw Error('Bon de commande non numéroté.');
+          const titre=fields.parentElement.querySelector('header .lcdp-paiement-refonte__identification > h2');
+          if(!titre)throw Error('Titre du bon de commande indisponible.');
+          titre.after(elem('p','lcdp-commande-numero-bon',bon.numeroCommande));
+          fields.classList.add('lcdp-commande-confirmations');
+          afficherIdentite(fields,false);afficherProduits(fields,false);
+          const paiementRubrique=rubrique(fields,'PAIEMENT');afficherPaiement(paiementRubrique.groupe);
+          const montant=rubrique(fields,'TOTAL TTC');montant.heading.classList.add('lcdp-commande-total-titre');afficherTotal(montant.groupe);mentionCgv(fields);
+          const payer=actions.querySelector('[data-lcdp-dialogue-action="confirmer"]'),annulation=actions.querySelector('[data-lcdp-dialogue-action="annuler"]');
+          payer.textContent=centimesBienfaiteur(total())===0?'Valider la commande':'Payer';
+          payer.classList.remove('lcdp-button-accueil-blue','lcdp-button-accueil-green','lcdp-button--foret','lcdp-dialogue-ref__bouton--principal');payer.classList.add('lcdp-button-accueil-orange');
+          annulation.textContent='Annuler';
+          payer.addEventListener('click',()=>{if(!operation)finir('paiement');});
+          annulation.addEventListener('click',async()=>{if(!operation){payer.disabled=true;annulation.disabled=true;await annuler(finir,true);payer.disabled=false;annulation.disabled=false;}});
+          actions.replaceChildren(annulation,payer);
+        }}
+      ];
+      bridge()?.changerMode?.(false);
+      const suite=await parcourirEtapesCommande({modeleChoix,modeleCarrousel,contexteCommande:statutMembre,presentationDeuxEtapes:true,etapes,
+        surPaiement:async()=>{
+          const [actualise,identiteActuelle]=await Promise.all([paiement.lireCommande(idpanier),lireIdentiteCommande()]);
+          if(!bon||empreinte(actualise)!==bon.empreinte||JSON.stringify(identiteActuelle)!==bon.identite)throw notifications().information('La commande a changé depuis l’édition du bon. Le paiement est bloqué.');
+          await paiement.reglerCommande(idpanier,bon.echeancier);
+        }
+      });
+      if(suite==='annule_bon'){return await quitterTunnel();}
+      navigationPaiement=suite==='navigation_paiement';
+      return suite;
+    }catch(e){
+      masquerAttenteFormules();await retourCommande(e,'Votre commande est indisponible. Votre panier reste récupérable.');
+    }finally{if(!navigationPaiement)masquerAttenteFormules();}
   }
   function datePossible(d){return Boolean(courant && d.slice(0,7)===courant.moisActif && d>=courant.dateDebut&&d<=courant.dateFin);}
   function accesDejaChoisi(date,plage){return courant?.acces?.some(a=>a.dateacces===date&&a.plagebookd===plage);}
