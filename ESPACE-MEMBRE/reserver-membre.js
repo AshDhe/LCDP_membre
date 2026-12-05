@@ -1235,9 +1235,9 @@
     // ses actions verticales et l'attente de l'objet jusqu'à la vue suivante.
     if (jour) {
       const ouvrirAbonnement = onAffiche => ouvrirAbonnementDepuisPlanning({
-        origine: jourHorsCouverture ? "jour_hors_couverture" : "sans_abonnement",
-        formule: null, dureeMinimumMois: null, date: dateIso || null,
-        moisCible: null, idparc: String(parc?.idparc || parc?.id || "") || null,
+        origine: depassement ? "horizon" : jourHorsCouverture ? "jour_hors_couverture" : "sans_abonnement",
+        formule: null, dureeMinimumMois: depassement ? 3 : null, date: dateIso || null,
+        moisCible: contexte.moisCible || null, idparc: String(parc?.idparc || parc?.id || "") || null,
         onAffiche
       });
       const boutonsJour = [
@@ -1357,39 +1357,34 @@
       if(resultatOuverture!=="autorise"||!parc)return resultatOuverture;
       const choix=await promesseChoix;
       if (!mois.includes(choix)) return;
+      // Un seul traitement final, quelle que soit la porte d'entrée.
+      const enregistrerDemande = async onAffiche => {
+        try {
+          const etatFinal = await verifierOuvertureDuoActif();
+          if (!etatFinal.moisAutorises.includes(choix)) throw new Error("Ce mois n’est plus autorisé pour une demande DUO ACTIF.");
+          const resultat = await requeteDuoActif("POST",{idparc,mois:choix});
+          if (resultat.demande?.mois_cible !== choix+"-01") throw new Error("Enregistrement du mois non confirmé. Consultez Mon compte avant de réessayer.");
+          await afficherDialogueInformationPlanifier({titre:"DUO ACTIF",message:"Votre demande est enregistrée. Retrouvez-la depuis Mon compte ou Mes accès.",libelleAction:"Fermer",onAffiche});
+        } catch (erreur) {
+          if (erreur.sessionExpiree) { redirigerConnexionMembre("inactive"); return; }
+          await retourPlanifier(erreur,"L'enregistrement de votre demande est impossible.",{titre:"DUO ACTIF",lienInvitation:erreur.code === "DUO_HABILITATION",onAffiche});
+        }
+      };
+      const messageConfirmation = "Faire une demande DUO ACTIF sur ce parc pour le mois de "+nomMois(choix)+" ?";
       if (options.attenteLocale) {
         await ouvrirDialogueBoutonsSuperpose({
-          question:true,titre:"DUO ACTIF",
-          texte:"Faire une demande DUO ACTIF sur ce parc pour le mois de "+nomMois(choix)+" ?",
+          question:true,titre:"DUO ACTIF",texte:messageConfirmation,
           boutons:[
-            {label:"Oui",valeur:"oui",style:"lcdp-button-accueil-green",ouvrir:async onAffiche=>{
-              try {
-                const etatFinal = await verifierOuvertureDuoActif();
-                if (!etatFinal.moisAutorises.includes(choix)) throw new Error("Ce mois n’est plus autorisé pour une demande DUO ACTIF.");
-                const resultat = await requeteDuoActif("POST",{idparc,mois:choix});
-                if (resultat.demande?.mois_cible !== choix+"-01") throw new Error("Enregistrement du mois non confirmé. Consultez Mon compte avant de réessayer.");
-                await afficherDialogueInformationPlanifier({titre:"DUO ACTIF",message:"Votre demande est enregistrée. Retrouvez-la depuis Mon compte ou Mes accès.",libelleAction:"Fermer",onAffiche});
-              } catch (erreur) {
-                if (erreur.sessionExpiree) { redirigerConnexionMembre("inactive"); return; }
-                await retourPlanifier(erreur,"L'enregistrement de votre demande est impossible.",{titre:"DUO ACTIF",lienInvitation:erreur.code === "DUO_HABILITATION",onAffiche});
-              }
-            }},
+            {label:"Oui",valeur:"oui",style:"lcdp-button-accueil-green",ouvrir:enregistrerDemande},
             {label:"Non",valeur:"non",style:"lcdp-button--neutre"}
           ]
         });
         return;
       }
-      const confirmation = await afficherChoixPlanifier(
-        "Faire une demande DUO ACTIF sur ce parc pour le mois de "+nomMois(choix)+" ?",
+      const confirmation = await afficherChoixPlanifier(messageConfirmation,
         {titre:"DUO ACTIF",libelleAnnuler:"Non",libelleConfirmer:"Oui",annulable:true}
       );
-      if (confirmation !== true) return;
-      // L’éligibilité peut changer pendant le choix. Le Worker et la base gardent le contrôle final.
-      const etatFinal = await verifierOuvertureDuoActif();
-      if (!etatFinal.moisAutorises.includes(choix)) throw new Error("Ce mois n’est plus autorisé pour une demande DUO ACTIF.");
-      const resultat = await requeteDuoActif("POST",{idparc,mois:choix});
-      if (resultat.demande?.mois_cible !== choix+"-01") throw new Error("Enregistrement du mois non confirmé. Consultez Mon compte avant de réessayer.");
-      await afficherDialogueInformationPlanifier({titre:"DUO ACTIF",message:"Votre demande est enregistrée. Retrouvez-la depuis Mon compte ou Mes accès.",libelleAction:"Fermer"});
+      if (confirmation === true) await enregistrerDemande();
     } catch (erreur) {
       if (erreur.sessionExpiree) { redirigerConnexionMembre("inactive"); return; }
       await retourPlanifier(erreur,"L'enregistrement de votre demande est impossible.",{
@@ -7696,6 +7691,7 @@
   }
 
   async function ouvrirDialogueBoutonsSuperpose(options) {
+    const focusAvant = document.activeElement;
     const conteneur = document.createElement("div");
     hoteDialoguesPlanifier().appendChild(conteneur);
 
@@ -7739,7 +7735,9 @@
       function fermer(valeur) {
         if (resolu || traitementEnCours) return;
         resolu = true;
+        const encoreVisible = conteneur.isConnected;
         conteneur.remove();
+        if(question && encoreVisible && focusAvant?.isConnected) focusAvant.focus({preventScroll:true});
         resolve(valeur || null);
       }
 
