@@ -628,7 +628,7 @@
       // Le bon rejoint la vue COMMANDE, sœur de PLANNING dans le main commun.
       const slot = document.getElementById('lcdp-aboreza-workflow-slot');
       const conteneur = slot?.parentElement?.matches('.lcdp-site-main') ? slot.parentElement : null;
-      if (!slot || !conteneur) throw new Error('Wrapper de commande ABO-RÉZA introuvable.');
+      if (!slot || !conteneur) throw new Error('La page de paiement est momentanément indisponible.');
       const workflow = bonPrepare;
       workflow.classList.add('lcdp-aboreza-workflow-interne', 'lcdp-aboreza-recapitulatif');
       workflow.setAttribute('role', 'region');
