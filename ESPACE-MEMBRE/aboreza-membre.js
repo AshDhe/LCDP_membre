@@ -655,6 +655,10 @@
   async function choisirDateDemarrage(offre, identite, datePreselectionnee = null) {
     const {code, nom, duree} = identite;
     const titre = 'Démarrage de votre abonnement';
+    const modelesJour = offre.formule === '1J' ? await Promise.all([
+      lireObjet('/HTMLBASE/04-calendrier-mois.html','[data-lcdp-box-calendrier-mois]'),
+      lireObjet('/HTMLBASE/04-card-jour-in-calendrier-mois.html','[data-lcdp-card-jour-mois]')
+    ]).then(([calendrier,jour])=>({calendrier,jour})) : null;
     return modalComposant('panier', titre, (objet, finir) => {
       const contenu = objet.querySelector('[data-lcdp-panier-content]');
       const selecteur = composants.selecteurDatePanier.cloneNode(true);
@@ -689,21 +693,89 @@
 
       // Un seul écran : seul le contenu de la zone de choix de date dépend de la formule.
       if (offre.formule === '1J') {
-        const entree = elem('input');
-        entree.type = 'date'; entree.min = offre.dateMin; entree.max = offre.dateMax;
-        entree.value = datePreselectionnee && datePreselectionnee >= offre.dateMin && datePreselectionnee <= offre.dateMax ? datePreselectionnee : offre.dateMin;
-        entree.required = true;
-        const champ = champGenerique('Date de démarrage choisie', entree);
-        annees.append(champ);
-        lireDate = () => entree.value;
-        validerDate = async () => {
-          if (entree.validity.valid) return true;
-          try {
-            await bridge()?.informer?.('Choisissez une date de début comprise entre le '+dateLibelle(offre.dateMin)+' et le '+dateLibelle(offre.dateMax)+'.',{libelleBouton:'Fermer'});
-          } finally { entree.focus(); }
-          return false;
+        const dateValide = date => /^\d{4}-\d{2}-\d{2}$/.test(String(date || '')) &&
+          Number.isFinite(Date.parse(date + 'T12:00:00Z')) &&
+          new Date(date + 'T12:00:00Z').toISOString().slice(0,10) === date;
+        const min = offre.dateMin, max = offre.dateMax;
+        const autorisee = date => dateValide(date) && date >= min && date <= max;
+        if (!dateValide(min) || !dateValide(max) || min > max) {
+          message.textContent = 'Aucune date de démarrage disponible.';
+          message.hidden = false;
+          suivant.disabled = true;
+          return;
+        }
+        let selection = autorisee(datePreselectionnee) ? datePreselectionnee : min;
+        let temporaire = selection;
+        let mois = selection.slice(0,7);
+        const modele = selecteur.querySelector('[data-lcdp-date-jour-modele]');
+        if (!modele?.content?.firstElementChild) throw Error('Sélecteur de journée indisponible.');
+        const champ = modele.content.firstElementChild.cloneNode(true);
+        const ouvrir = champ.querySelector('[data-lcdp-date-jour-ouvrir]');
+        const valeur = champ.querySelector('[data-lcdp-date-jour-valeur]');
+        const calendrier = champ.querySelector('[data-lcdp-date-jour-calendrier]');
+        const grilleHote = champ.querySelector('[data-lcdp-date-jour-grille]');
+        const apercu = champ.querySelector('[data-lcdp-date-jour-apercu]');
+        const valider = champ.querySelector('[data-lcdp-date-jour-valider]');
+        const corps = modelesJour.calendrier.querySelector('.lcdp-box-calendrier-mois__body').cloneNode(true);
+        corps.setAttribute('aria-label','Calendrier de choix de la date de démarrage');
+        const precedentMois = corps.querySelector('[data-lcdp-calendrier-mois-prev]');
+        const prochainMois = corps.querySelector('[data-lcdp-calendrier-mois-next]');
+        const titreMois = corps.querySelector('[data-lcdp-calendrier-mois-current]');
+        const grille = corps.querySelector('[data-lcdp-calendrier-mois-grid]');
+        const formatDate = new Intl.DateTimeFormat('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+        const formatMois = new Intl.DateTimeFormat('fr-FR',{month:'long',year:'numeric',timeZone:'UTC'});
+        const libelle = date => { const t = formatDate.format(new Date(date+'T12:00:00Z')); return t.charAt(0).toUpperCase()+t.slice(1); };
+        const decaler = (cle,delta) => {const [an,m] = cle.split('-').map(Number);return new Date(Date.UTC(an,m-1+delta,1,12)).toISOString().slice(0,7);};
+        const actualiserSelection = () => {
+          apercu.textContent = libelle(temporaire);
+          for (const b of grille.querySelectorAll('[data-lcdp-date-jour-iso]')) b.setAttribute('aria-pressed',String(b.dataset.lcdpDateJourIso===temporaire));
+          valider.disabled = !autorisee(temporaire);
         };
-        suivant.disabled = false;
+        function afficherMois() {
+          const debut = new Date(mois+'-01T12:00:00Z');
+          const offset = (debut.getUTCDay()+6)%7;
+          const nb = new Date(Date.UTC(debut.getUTCFullYear(),debut.getUTCMonth()+1,0,12)).getUTCDate();
+          titreMois.textContent = formatMois.format(debut);
+          precedentMois.disabled = mois <= min.slice(0,7);
+          prochainMois.disabled = mois >= max.slice(0,7);
+          grille.replaceChildren();
+          for(let i=0;i<offset;i++){const vide=elem('span');vide.setAttribute('aria-hidden','true');grille.append(vide);}
+          for(let jour=1;jour<=nb;jour++){
+            const date = mois+'-'+String(jour).padStart(2,'0');
+            const b = modelesJour.jour.cloneNode(true);
+            b.querySelector('[data-lcdp-card-jour-mois-number]').textContent=String(jour);
+            b.querySelector('.lcdp-box-card-jour-in-calendrier-mois__slots')?.remove();
+            b.dataset.lcdpDateJourIso=date;
+            b.setAttribute('aria-label',libelle(date));
+            b.disabled=!autorisee(date);
+            b.addEventListener('click',()=>{if(!autorisee(date))return;temporaire=date;actualiserSelection();});
+            grille.append(b);
+          }
+          actualiserSelection();
+        }
+        function fermerCalendrier() {
+          calendrier.hidden=true;
+          ouvrir.setAttribute('aria-expanded','false');
+          suivant.disabled=!autorisee(selection);
+          ouvrir.focus();
+        }
+        precedentMois.addEventListener('click',()=>{if(mois>min.slice(0,7)){mois=decaler(mois,-1);afficherMois();}});
+        prochainMois.addEventListener('click',()=>{if(mois<max.slice(0,7)){mois=decaler(mois,1);afficherMois();}});
+        ouvrir.addEventListener('click',()=>{
+          if(!calendrier.hidden){fermerCalendrier();return;}
+          temporaire=selection;mois=selection.slice(0,7);afficherMois();
+          calendrier.hidden=false;ouvrir.setAttribute('aria-expanded','true');suivant.disabled=true;
+        });
+        valider.addEventListener('click',()=>{
+          if(!autorisee(temporaire))return;
+          selection=temporaire;valeur.textContent=libelle(selection);fermerCalendrier();
+        });
+        valeur.textContent=libelle(selection);
+        grilleHote.append(corps);
+        annees.append(champ);
+        lireDate=()=>selection;
+        validerDate=async()=>autorisee(selection)&&calendrier.hidden;
+        suivant.disabled=false;
         return;
       }
 
