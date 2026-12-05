@@ -2122,12 +2122,7 @@
     contenuLegende.appendChild(titreFiltres);
     const ligneLegende = document.createElement("div");
     ligneLegende.className = "lcdp-box-legende__ligne";
-    for (const [type, libelle, picto] of [
-      ["duo", "DUO SEUL", "🧑‍🤝‍🧑"],
-      ["famille", "+ FAMILLE", "🏠"],
-      ["coach", "+ COACH", "🏋️"],
-      ["famille-coach", "TOUS", "🌟"]
-    ]) {
+    for (const [type, libelle] of definitionsAutorisationsPlanifier()) {
       const duoPermanent = type === "duo";
       const item = document.createElement(duoPermanent ? "span" : "label");
       item.className = "lcdp-box-legende__item lcdp-planifier-filtre-categorie";
@@ -2148,10 +2143,7 @@
       const texte = document.createElement("span");
       texte.className = "lcdp-box-legende__libelle";
       texte.textContent = libelle;
-      const icone = document.createElement("span");
-      icone.className = "lcdp-planifier-filtre-categorie__picto";
-      icone.textContent = picto;
-      icone.setAttribute("aria-hidden", "true");
+      const icone = creerPictoAutorisationPlanifier(type);
       input.addEventListener("change", () => {
         if (input.checked) filtresAccesPlanifier.add(type);
         else filtresAccesPlanifier.delete(type);
@@ -7271,12 +7263,7 @@
     detail.className = "lcdp-planifier-choix-plage__detail";
     detail.textContent = card.dataset.indisponible ? sousLibelle : "Autorisé";
     if (!card.dataset.indisponible) {
-      const types = ["duo", ...(autorisation === "famille" || autorisation === "famille-coach" ? ["famille"] : []), ...(autorisation === "coach" || autorisation === "famille-coach" ? ["coach"] : [])];
-      for (const type of types) {
-        const input = document.querySelector('#lcdp-planifier-calendrier-slot .lcdp-planifier-filtre-categorie__input[value="' + type + '"]');
-        const picto = input?.closest(".lcdp-planifier-filtre-categorie")?.querySelector(".lcdp-planifier-filtre-categorie__picto");
-        if (picto) detail.append(" ", picto.cloneNode(true));
-      }
+      ajouterPictosAutorisationsPlanifier(detail, autorisation);
     }
     card.appendChild(detail);
     card.setAttribute("aria-label", "Plage " + periode + " : " + sousLibelle);
@@ -7318,7 +7305,7 @@
         }
         await traiterChoixReservationDepuisFicheParc({
           parc:contexte.parc,dateIso:contexte.dateIso,
-          heure:plage.debut,heureFin:plage.fin,plagebookd:plage.nom,source:"calendrier-jour",onAffiche:terminer
+          heure:plage.debut,heureFin:plage.fin,plagebookd:plage.nom,autorisation:plage.autorisation,source:"calendrier-jour",onAffiche:terminer
         });
       } catch (error) {
         await afficherAlerteSuperposee(error.message || "Impossible de sélectionner cette plage.", "orange", {onAffiche:terminer});
@@ -7843,7 +7830,7 @@
     const lignes = [
       [date.charAt(0).toUpperCase() + date.slice(1), 'date'],
       [nomParcAvecDepartementPlanifier(choix.parc), 'parc'],
-      ['Horaire : ' + formaterHeureAffichee(choix.heure) + '–' + formaterHeureAffichee(choix.heureFin), 'horaire']
+      [formaterHeureAffichee(choix.heure) + ' – ' + formaterHeureAffichee(choix.heureFin), 'horaire']
     ];
     for (const [texte, classe] of lignes) {
       const ligne = document.createElement('p');
@@ -7851,6 +7838,27 @@
       ligne.textContent = texte;
       contenu.append(ligne);
     }
+    // La fiche parc historique utilise la même source mensuelle que le planning journalier.
+    let autorisation = choix.source === "calendrier-jour" ? choix.autorisation : null;
+    if (!autorisation) {
+      try {
+        const [annee, mois] = choix.dateIso.split("-").map(Number);
+        const planning = await chargerPlanningParcMoisLecture({parc: choix.parc, annee, mois});
+        const plage = planning.find(jour => String(jour.date || "") === choix.dateIso)?.plages?.[choix.plagebookd];
+        if (plage?.ouverte === true) autorisation = determinerAutorisationPlage(plage);
+      } catch (erreur) {
+        console.warn("Autorisations de la plage indisponibles :", erreur);
+      }
+    }
+    const autorisations = document.createElement("p");
+    autorisations.className = "lcdp-aboreza-confirmation-acces__autorisations";
+    if (autorisation) {
+      autorisations.textContent = "Autorisé :";
+      ajouterPictosAutorisationsPlanifier(autorisations, autorisation);
+    } else {
+      autorisations.textContent = "Autorisations indisponibles";
+    }
+    contenu.append(autorisations);
     const executer = async () => {
       const droitsActualises = await chargerDroitsPlanningParcMembre(choix.parc);
       const refus = motifRefusAccpDl(choix.dateIso, droitsActualises);
@@ -9283,6 +9291,39 @@
     return libelleDate + (ouvert ? " disponible" : " indisponible");
   }
 
+
+  // Référentiel visuel unique pour le filtre, les créneaux et la confirmation.
+  function definitionsAutorisationsPlanifier() {
+    return [
+      ["duo", "DUO SEUL", "🧑‍🤝‍🧑"],
+      ["famille", "+ FAMILLE", "🏠"],
+      ["coach", "+ COACH", "🏋️"],
+      ["famille-coach", "TOUS", "🌟"]
+    ];
+  }
+
+  function creerPictoAutorisationPlanifier(type) {
+    const definition = definitionsAutorisationsPlanifier().find(item => item[0] === type);
+    if (!definition) return null;
+    const icone = document.createElement("span");
+    icone.className = "lcdp-planifier-filtre-categorie__picto";
+    icone.textContent = definition[2];
+    icone.setAttribute("aria-hidden", "true");
+    return icone;
+  }
+
+  function ajouterPictosAutorisationsPlanifier(conteneur, autorisation) {
+    const types = ["duo",
+      ...(autorisation === "famille" || autorisation === "famille-coach" ? ["famille"] : []),
+      ...(autorisation === "coach" || autorisation === "famille-coach" ? ["coach"] : [])];
+    for (const type of types) {
+      const picto = creerPictoAutorisationPlanifier(type);
+      picto.removeAttribute("aria-hidden");
+      picto.setAttribute("role", "img");
+      picto.setAttribute("aria-label", type === "duo" ? "Duo" : type === "famille" ? "Famille" : "Coach");
+      conteneur.append(" ", picto);
+    }
+  }
 
   function determinerAutorisationPlage(plage) {
     // La présence de DUO n'affecte pas la couleur : seul compte le droit
