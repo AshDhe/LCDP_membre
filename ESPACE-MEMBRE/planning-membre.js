@@ -713,7 +713,7 @@
         boutonPlanifier.textContent = "PLANIFIER";
         boutonPlanifier.addEventListener("click",async()=>{
           try{const controle=await window.LCDP_chargerControleCommande();await controle.ouvrirDestination(construireUrlMembre("/ESPACE-MEMBRE/reserver-membre.html"),{origine:"mes-acces"});}
-          catch(error){console.error(error);window.alert(error.message||"Contrôle indisponible.");}
+          catch(error){console.error(error);await afficherAlerte(error.message||"Contrôle indisponible.");}
         });
         vide.appendChild(boutonPlanifier);
 
@@ -733,7 +733,7 @@
         boutonSouscrire.textContent = "SOUSCRIRE";
         boutonSouscrire.addEventListener("click",async()=>{
           try{const controle=await window.LCDP_chargerControleCommande();await controle.ouvrirDestination(construireUrlMembre("/ESPACE-MEMBRE/reserver-membre.html?mode=aboreza&origine=mes-acces"),{origine:"mes-acces",fonctionnalite:"abonnement"});}
-          catch(error){console.error(error);window.alert(error.message||"Contrôle indisponible.");}
+          catch(error){console.error(error);await afficherAlerte(error.message||"Contrôle indisponible.");}
         });
         blocSouscription.appendChild(boutonSouscrire);
         vide.appendChild(blocSouscription);
