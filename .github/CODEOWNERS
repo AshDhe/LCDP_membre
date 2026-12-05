@@ -1,0 +1,4 @@
+# Protection du dispositif de contrôle LCDP.
+# Les modifications ordinaires du code ne nécessitent pas de revue CODEOWNERS.
+/.github/ @AshDhe
+/TESTS/anti-versioning.mjs @AshDhe
