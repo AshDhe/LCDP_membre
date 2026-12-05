@@ -7118,12 +7118,13 @@
       const estInvitation = reservationPlage.invitation === true;
       card.dataset.indisponible = estInvitation ? "invitation" : "deja-reserve";
       card.classList.add(estInvitation ? "lcdp-planifier-heure--invitation" : "lcdp-planifier-heure--reservation");
-    } else if (plage.ouverte && normaliserLargeurJauge(plage.data?.jauge) === 100) {
-      // Jauge complète : même indisponibilité et même gris que la plage fermée.
-      card.dataset.indisponible = "fermee";
-      card.classList.add("lcdp-planifier-heure--fermee");
     } else if (heurePassee) {
       card.dataset.indisponible = "passee";
+    } else if (plage.ouverte) {
+      const largeurJauge = normaliserLargeurJauge(plage.data?.jauge);
+      if (largeurJauge > 0) card.classList.add("lcdp-planifier-jauge--" + largeurJauge);
+      // Une plage complète reste distincte d'une plage fermée.
+      if (largeurJauge === 100) card.dataset.indisponible = "complete";
     }
     // Libellé secondaire de chaque créneau, distinct de l'horaire principal.
     const sousLibellesAutorisation = {
@@ -7136,9 +7137,11 @@
       ? "Accès déjà planifié dans un parc"
       : card.dataset.indisponible === "invitation"
         ? "Invitation déjà planifiée dans un parc"
-        : card.dataset.indisponible === "fermee" || card.dataset.indisponible === "passee"
-          ? "Accès clos"
-          : sousLibellesAutorisation[autorisation] || "DUO SEUL";
+        : card.dataset.indisponible === "complete"
+          ? "Plage complète"
+          : card.dataset.indisponible === "fermee" || card.dataset.indisponible === "passee"
+            ? "Accès clos"
+            : sousLibellesAutorisation[autorisation] || "DUO SEUL";
     const detail = document.createElement("span");
     detail.className = "lcdp-planifier-choix-plage__detail";
     detail.textContent = card.dataset.indisponible ? sousLibelle : "Autorisé";
@@ -7169,6 +7172,7 @@
             })(),
             "deja-reserve": libelleAccesDejaPlanifie(reservationPlage),
             fermee:"Accès au parc clos",
+            complete:"Cette plage est complète.",
             passee:"Cette plage a déjà commencé."
           };
           if (card.dataset.indisponible === 'deja-reserve' ||
