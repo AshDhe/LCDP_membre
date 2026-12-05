@@ -261,6 +261,8 @@
     dialogue.dataset.lcdpDialogueContext = "conteneur";
     const retirerHote = monterHoteDa(conteneur);
     const gererClavier = event => {
+      const hoteActif=Array.from(conteneur.parentElement?.children||[]).filter(e=>e.classList.contains("lcdp-da-dialogue-hote")).at(-1);
+      if(hoteActif!==conteneur)return;
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();

@@ -878,6 +878,9 @@
       if(!navigator.mediaDevices?.getUserMedia)throw Error("La caméra n’est pas accessible. Utilisez un navigateur compatible en HTTPS.");
       return navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"user"},width:{ideal:720},height:{ideal:720}},audio:false});
     }
+    function informationCamera(e){
+      return ["NotAllowedError","PermissionDeniedError","NotFoundError","NotReadableError","OverconstrainedError","SecurityError"].includes(e?.name) || !navigator.mediaDevices?.getUserMedia;
+    }
     function messageErreurCamera(e){
       return e.name==="NotAllowedError"||e.name==="PermissionDeniedError"
         ?"Accès à la caméra refusé. Autorisez la caméra dans les paramètres de ce site (à gauche de la barre d’adresse), puis réessayez."
@@ -943,6 +946,7 @@
             if(actif&&d.dataset.etape==="permission-camera"){
               message.textContent=messageErreurCamera(e);
               valider.textContent="Réessayer";
+              await afficherAlerteSuperposee(message.textContent,{profil:informationCamera(e)?"information":"erreur",superposition:true});
             }
           }finally{
             verification=false;
@@ -1006,7 +1010,8 @@
         if(r.status===401){fermerParcours();redirigerConnexionMembre("inactive");return;}
         if(!r.ok||resultat?.ok!==true||typeof resultat.jeton!=="string"||!/^[a-f0-9]{64}$/.test(resultat.jeton)){
           bloque=r.status===429||resultat?.attemptsRemaining===0||resultat?.reason==="coda_absent";
-          message.textContent=resultat?.message||(r.status===404?"Le Worker MON COMPTE ne reconnaît pas la route selfie.":"La vérification CODA est indisponible.");
+          message.textContent=resultat?.message||"La vérification du CODA est momentanément indisponible.";
+          await afficherAlerteSuperposee(message.textContent,{profil:refusUtilisateurCompte(r,resultat)?"information":"erreur",superposition:true});
           return;
         }
         jeton=resultat.jeton;
@@ -1063,6 +1068,7 @@
             capture.textContent="Réessayer";
             capture.onclick=activerCamera;
             message.textContent=messageErreurCamera(e);
+            await afficherAlerteSuperposee(message.textContent,{profil:informationCamera(e)?"information":"erreur",superposition:true});
           }
         }finally{activationEnCours=false;if(actif&&d.dataset.etape==="capture")capture.disabled=false;}
       }
@@ -1090,7 +1096,7 @@
           const resultat=await r.json().catch(()=>null);
           if(!actif)return;
           if(r.status===401){fermerParcours();redirigerConnexionMembre("inactive");return;}
-          if(r.status===403){jeton=null;autorisationRefusee=true;message.textContent=resultat?.message||(config.coda?"Authentifiez-vous à nouveau avec votre CODA.":"Modification non autorisée.");return;}
+          if(r.status===403){jeton=null;autorisationRefusee=true;message.textContent=resultat?.message||(config.coda?"Authentifiez-vous à nouveau avec votre CODA.":"Modification non autorisée.");await afficherAlerteSuperposee(message.textContent,{profil:resultat?"information":"erreur",superposition:true});return;}
           if(!r.ok||resultat?.ok!==true)throw Error(resultat?.message||"La photo n’a pas pu être enregistrée.");
           arreter();fermerParcours();await chargerSelfie(type);
         }catch(e){if(actif)message.textContent=e.message||"Enregistrement impossible.";}
@@ -3076,7 +3082,7 @@
   }
 
   async function actualiserBurgerMembre(compte) {
-    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/box-menu-burger-membre.js?v=20261204-performance-v1");
+    await chargerScriptMembreUneFois("/ESPACE-MEMBRE/box-menu-burger-membre.js?v=20261205-information-compte-v2");
     if (typeof window.LCDP_initialiserMenuBurgerMembre === "function") {
       await window.LCDP_initialiserMenuBurgerMembre({
         chargementParallele: true,
@@ -3314,7 +3320,7 @@ async function ouvrirDemandeDaDepuisCompte() {
   ouvertureDaCompteEnCours = true;
   try {
     if (typeof window.LCDP_ouvrirPremiereDaMembre !== "function") {
-      await chargerScriptMembreUneFois("/ESPACE-MEMBRE/da-membre.js?v=20261205-information-compte-v1");
+      await chargerScriptMembreUneFois("/ESPACE-MEMBRE/da-membre.js?v=20261205-information-compte-v2");
     }
     if (typeof window.LCDP_ouvrirPremiereDaMembre !== "function") {
       throw new Error("Le formulaire de demande de DA est indisponible.");
@@ -4484,7 +4490,7 @@ function afficherResumePointsPassion(compte) {
     if (!promesseChargementDiginumCompte) {
       promesseChargementDiginumCompte = new Promise((resolve, reject) => {
         const script = document.createElement("script");
-        script.src = construireUrlObjet("/JSBASE/07-diginum.js?v=20261113-departement-transition-v2");
+        script.src = construireUrlObjet("/JSBASE/07-diginum.js?v=20261205-information-compte-v1");
         script.onload = () => {
           if (typeof window.LCDP_diginum?.ouvrir === "function") resolve(window.LCDP_diginum);
           else reject(new Error("Le pavé Diginum n'est pas disponible."));
@@ -4556,9 +4562,10 @@ function afficherResumePointsPassion(compte) {
         codesSpeciaux: ["2A", "2B"],
         autoValider: code => (code.length === 2 && code !== "97") || code.length === 3,
         bloquerFermeturePendantVerification: true,
+        notifierRefus: (message,profil) => afficherAlerteSuperposee(message,{profil,superposition:true}),
         verifier: async code => {
           if (!NOMS_DEPARTEMENTS_COMPTE[code]) {
-            return "Ce code ne correspond à aucun département.";
+            return "Ce code ne correspond à aucun département. Saisissez le numéro de votre département." ;
           }
           try {
             // Préparer la boîte INFORMATION avant l'envoi : aucun écran intermédiaire
@@ -4572,7 +4579,7 @@ function afficherResumePointsPassion(compte) {
             return null;
           } catch (error) {
             if (error.redirection === true) return "Session membre inactive.";
-            return error.message || "Erreur technique. Merci de réessayer.";
+            throw error;
           }
         }
       });
@@ -5059,7 +5066,7 @@ function afficherResumePointsPassion(compte) {
         }
         const resultat = await reponse.json().catch(() => null);
         if (!reponse.ok || resultat?.ok !== true || resultat.enregistree !== true) {
-          throw new Error(resultat?.message || "L’enregistrement de votre demande n’est pas confirmé.");
+          throw Object.assign(new Error(resultat?.message || "L’enregistrement de votre demande n’est pas confirmé."),{information:refusUtilisateurCompte(reponse,resultat)});
         }
         abonnement.resiliation = true;
         abonnement.resiliationDecision = resultat.decision;
@@ -5069,8 +5076,8 @@ function afficherResumePointsPassion(compte) {
         fermerParcours();
       } catch (erreur) {
         if (dialogue.parentNode === slot) {
-          information.textContent = erreur?.message || "L’enregistrement de votre demande n’est pas confirmé.";
-          information.hidden = false;
+          const messageRefus=erreur?.message || "L’enregistrement de votre demande n’est pas confirmé.";
+          await afficherAlerteSuperposee(messageRefus,{profil:erreur?.information===true?"information":"erreur",superposition:true});
         } else {
           fermerParcours();
         }
@@ -5095,7 +5102,7 @@ function afficherResumePointsPassion(compte) {
         document.removeEventListener("keydown", clavier);
         return;
       }
-      if (evenement.key === "Escape") {
+      if (evenement.key === "Escape" && !envoiEnCours) {
         evenement.preventDefault();
         retour();
       }
@@ -5128,6 +5135,7 @@ function afficherResumePointsPassion(compte) {
       if (!dialogue || !titre || !texte || !bouton) {
         throw new Error("Structure du dialogue superposé incomplète.");
       }
+      if(information || options.superposition)dialogue.classList.add("lcdp-boite-dialogue--superposee");
       titre.textContent = information ? "Information" : "Erreur";
       texte.textContent = message || "";
       bouton.textContent = "Fermer";
