@@ -6798,6 +6798,8 @@
     }
     const ligneParcJour = enteteJour.querySelector(".lcdp-planifier-ligne-parc");
     if (!ligneParcJour || !filtreJour) throw new Error("En-tête parc indisponible.");
+    // Le changement de parc reste une commande du planning mensuel.
+    ligneParcJour.querySelector(".lcdp-planifier-filtre--parc")?.remove();
     const badgeJour = ligneParcJour.querySelector(".lcdp-planifier-parc-en-tete");
     if (badgeJour) {
       badgeJour.textContent = libelleCardParcLight(contexte.parc);
@@ -6818,11 +6820,6 @@
     if (boutonAccesJour) {
       boutonAccesJour.addEventListener("click", revenirModeAccesPlanifier);
     }
-    // Le bouton journalier réutilise le sélecteur mensuel, sans seconde logique métier.
-    ligneParcJour.querySelector(".lcdp-planifier-filtre--parc")?.addEventListener("click", () => {
-      fermerVueChoixPlagePlanifier({versCalendrier: true});
-      ligneParcMois?.querySelector(".lcdp-planifier-filtre--parc")?.click();
-    });
 
     // Les copies des coches pilotent les contrôles originaux : un seul état
     // de filtre partagé entre la vue mensuelle et la vue des horaires.
@@ -6853,12 +6850,8 @@
     const header = calendrier.querySelector(".lcdp-box-calendrier-jour__header");
     titrePageJour.after(enteteJour);
     meta.replaceChildren();
-    const date = document.createElement("span");
-    date.className = "lcdp-planifier-heure-entete-date";
-    date.textContent = formaterDateFr(contexte.dateIso);
-    // La date est affichée sous les filtres, sans texte intermédiaire.
+    // La date reprend directement le libellé de navigation du mois.
     enteteJour.after(meta);
-    meta.appendChild(date);
     // Même navigation que la grille mensuelle, sans nouvel objet calendrier.
     {
       const modeleNavigation = document.querySelector("#lcdp-planifier-calendrier-slot .lcdp-planifier-navigation-carrousel .lcdp-box-carousel__navigation");
@@ -6872,10 +6865,17 @@
       suivant.removeAttribute("data-lcdp-calendrier-mois-next");
       precedent.setAttribute("aria-label", "Jour précédent");
       suivant.setAttribute("aria-label", "Jour suivant");
-      date.textContent = formaterDateFr(contexte.dateIso);
+      const date = libelle;
+      date.removeAttribute("data-lcdp-calendrier-mois-current");
+      date.setAttribute("data-lcdp-calendrier-jour-current", "");
+      const actualiserDate = dateIso => {
+        const texte = formaterDateFr(dateIso);
+        const libelleDate = texte.charAt(0).toLocaleUpperCase("fr-FR") + texte.slice(1);
+        date.textContent = libelleDate;
+        date.setAttribute("aria-label", libelleDate);
+      };
+      actualiserDate(contexte.dateIso);
       date.setAttribute("aria-live", "polite");
-      date.setAttribute("aria-label", formaterDateFr(contexte.dateIso));
-      libelle.replaceWith(date);
       meta.hidden = true;
       meta.after(navigation);
       habillerNavigationPlanning(navigation);
@@ -6914,8 +6914,7 @@
           const planningJour = planning.find(jour => String(jour.date || "") === cible);
           if (!planningJour) throw new Error("Planning indisponible pour cette date.");
           contexte = { ...contexte, dateIso: cible, planningJour };
-          date.textContent = formaterDateFr(cible);
-          date.setAttribute("aria-label", formaterDateFr(cible));
+          actualiserDate(cible);
           remplirGrilleHoraires(grille, message, contexte);
           actualiserFiltreHoraires();
         } catch (erreur) {
