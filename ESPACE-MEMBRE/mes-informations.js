@@ -1613,7 +1613,7 @@
       '<div class="lcdp-box-champ-formulaire" data-lcdp-box-champ-formulaire>' +
         '<div class="lcdp-box-formulaire__options lcdp-box-formulaire__options--lecture">' +
           '<span class="lcdp-box-champ-formulaire__label">Ma DFA</span>' +
-          '<a id="lcdp-compte-dfa-action" class="lcdp-ui-badge--action">Nouvelle DFA</a>' +
+          '<button type="button" id="lcdp-compte-dfa-action" class="lcdp-ui-badge--action">Nouvelle DFA</button>' +
         '</div>' +
         '<div class="lcdp-box-formulaire__options lcdp-box-formulaire__options--lecture">' +
           '<span class="lcdp-text-muted">DFA personnelle cette année</span>' +
@@ -1625,7 +1625,39 @@
         '<div id="lcdp-compte-dfa-liste" class="lcdp-box-formulaire__fields lcdp-box-formulaire__contenu-repliable" aria-live="polite"></div>' +
         '<span id="lcdp-compte-dfa-resume" class="lcdp-text-muted" hidden></span>' +
       '</div>';
-    section.querySelector("#lcdp-compte-dfa-action").href=construireUrlMembre("/ESPACE-MEMBRE/dfa-membre.html?origine=mon-compte&vue=versement");
+    const action = section.querySelector("#lcdp-compte-dfa-action");
+    let ouvertureEnCours = false;
+    action.addEventListener("click", async () => {
+      if (ouvertureEnCours) return;
+      ouvertureEnCours = true;
+      action.setAttribute("aria-busy", "true");
+      try {
+        await window.LCDP_compteRessources?.controle;
+        const controle = window.LCDP_controleCommande;
+        if (!controle?.verifierOuverture) throw Error("Contrôle du compte indisponible.");
+        if (await controle.verifierOuverture({origine:"mon-compte"}) !== "autorise") return;
+        const cfg = window.SITE_CONFIG || {};
+        const endpoint = String(cfg.workerDfaUrl || cfg.WORKER_DFA_URL || (typeof cfg.apiUrl === "function" ? cfg.apiUrl("dfa-api") : "")).replace(/\/+$/, "");
+        if (!endpoint) throw Error("Le service DFA n’est pas configuré.");
+        const r = await fetch(endpoint + "/contexte", {credentials:"include",cache:"no-store",signal:AbortSignal.timeout(15000),headers:{Accept:"application/json"}});
+        const d = await r.json().catch(() => null);
+        if (!r.ok || !d?.ok) {
+          const message = String(d?.message || "Impossible de vérifier l’accès à la DFA.").replace(/Une DA validée est nécessaire/gi,"Un DA valide est nécessaire");
+          if (["DFA_DA_INVALIDE","DFA_IDENTITE_INCOMPLETE","DA_INVALIDE"].includes(d?.code)) {
+            await afficherInformationMembre(message);
+            return;
+          }
+          throw Error(message);
+        }
+        location.assign(construireUrlMembre("/ESPACE-MEMBRE/dfa-membre.html?origine=mon-compte&vue=versement"));
+      } catch (error) {
+        await afficherAlerte(error?.message || "Impossible de vérifier l’accès à la DFA.");
+      } finally {
+        ouvertureEnCours = false;
+        action.removeAttribute("aria-busy");
+        if (action.isConnected) action.focus({preventScroll:true});
+      }
+    });
     if (adresse) fields.insertBefore(section, adresse);
     else {
       const club = fields.querySelector('[data-lcdp-compte-section="participation"]');
