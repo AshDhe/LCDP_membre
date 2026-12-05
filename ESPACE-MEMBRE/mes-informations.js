@@ -1200,8 +1200,7 @@
       await window.LCDP_compteRessources?.controle;
       const controle=window.LCDP_controleCommande;
       if(!controle?.verifierOuverture)throw Error("Contrôle du compte indisponible.");
-      const resultat=await controle.verifierOuverture({origine:"mon-compte",attente:true,...options});
-      if(resultat==="autorise")window.location.assign(destination);
+      await controle.ouvrirDestination(destination,{origine:"mon-compte",...options});
     }catch(error){await afficherAlerte(error?.message||"Impossible de vérifier les conditions d’ouverture.");}
     finally{ouvertureControleCompteEnCours=false;}
   }
@@ -1217,9 +1216,8 @@
         const data=await apiAlertesCompte("/alertes");
         if(!Array.isArray(data.alertes))throw Error("Vérification des recherches indisponible.");
         if(idalerte && !data.alertes.some(item=>String(item.idalerte)===String(idalerte)))return {titre:"Recherche enregistrée",message:"Recherche enregistrée introuvable."};
-        const permanent=["1A","11M","10M"].includes(String(etat.abonnementEnCours?.typeabo||etat.abonnementEnCours?.typeaboPrix||"").trim().toUpperCase());
-        if(!idalerte && data.alertes.length >= (permanent?2:1))return {titre:"Recherche enregistrée",message:"Le quota de recherches enregistrées est atteint. Modifiez-les depuis MON COMPTE."};
-        return null;
+        const controle=window.LCDP_controleCommande;
+        return idalerte?null:controle.refusQuotaRecherche(data.alertes,controle.estPermanent(etat));
       }
     });
   }
@@ -1660,23 +1658,22 @@
         await window.LCDP_compteRessources?.controle;
         const controle = window.LCDP_controleCommande;
         if (!controle?.verifierOuverture) throw Error("Contrôle du compte indisponible.");
-        if (await controle.verifierOuverture({origine:"mon-compte",attente:true}) !== "autorise") return;
-        const cfg = window.SITE_CONFIG || {};
-        const endpoint = String(cfg.workerDfaUrl || cfg.WORKER_DFA_URL || (typeof cfg.apiUrl === "function" ? cfg.apiUrl("dfa-api") : "")).replace(/\/+$/, "");
-        if (!endpoint) throw Error("Le service DFA n’est pas configuré.");
-        const {r,d}=await controle.pendantVerification(async()=>{
-          const r=await fetch(endpoint+"/contexte",{credentials:"include",cache:"no-store",signal:AbortSignal.timeout(15000),headers:{Accept:"application/json"}});
-          return {r,d:await r.json().catch(()=>null)};
-        });
-        if (!r.ok || !d?.ok) {
-          const message = String(d?.message || "Impossible de vérifier l’accès à la DFA.").replace(/Une DA validée est nécessaire/gi,"Un DA valide est nécessaire");
-          if (["DFA_DA_INVALIDE","DFA_IDENTITE_INCOMPLETE","DA_INVALIDE"].includes(d?.code)) {
-            await afficherInformationMembre(message);
-            return;
+        await controle.ouvrirDestination(construireUrlMembre("/ESPACE-MEMBRE/dfa-membre.html?origine=mon-compte&vue=versement"),{
+          origine:"mon-compte",
+          verificationComplementaire:async()=>{
+            const cfg=window.SITE_CONFIG||{};
+            const endpoint=String(cfg.workerDfaUrl||cfg.WORKER_DFA_URL||(typeof cfg.apiUrl==="function"?cfg.apiUrl("dfa-api"):"")).replace(/\/+$/,"");
+            if(!endpoint)throw Error("Le service DFA n’est pas configuré.");
+            const r=await fetch(endpoint+"/contexte",{credentials:"include",cache:"no-store",signal:AbortSignal.timeout(15000),headers:{Accept:"application/json"}});
+            const d=await r.json().catch(()=>null);
+            if(!r.ok||!d?.ok){
+              const message=String(d?.message||"Impossible de vérifier l’accès à la DFA.").replace(/Une DA validée est nécessaire/gi,"Un DA valide est nécessaire");
+              if(["DFA_DA_INVALIDE","DFA_IDENTITE_INCOMPLETE","DA_INVALIDE"].includes(d?.code))return {titre:"Information",message};
+              throw Error(message);
+            }
+            return null;
           }
-          throw Error(message);
-        }
-        location.assign(construireUrlMembre("/ESPACE-MEMBRE/dfa-membre.html?origine=mon-compte&vue=versement"));
+        });
       } catch (error) {
         await afficherAlerte(error?.message || "Impossible de vérifier l’accès à la DFA.");
       } finally {
