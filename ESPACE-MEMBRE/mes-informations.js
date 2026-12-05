@@ -1201,7 +1201,7 @@
     try{
       await window.LCDP_compteRessources?.controle;
       const controle=await window.LCDP_chargerControleOuverture();
-      await controle.ouvrirDestination(destination,{origine:"mon-compte",ouvrirDa:ouvrirDemandeDaDepuisCompte,...options});
+      await controle.ouvrirDestination(destination,{origine:"mon-compte",ouvrirDa:onAffiche=>ouvrirDemandeDaDepuisCompte(onAffiche),...options});
     }catch(error){await afficherAlerte(error?.message||"Impossible de vérifier les conditions d’ouverture.");}
     finally{ouvertureControleCompteEnCours=false;}
   }
@@ -3395,7 +3395,7 @@
 
 // Ouverture du parcours de demande de DA existant, avec ses contrôles serveur et sans duplication.
 let ouvertureDaCompteEnCours = false;
-async function ouvrirDemandeDaDepuisCompte() {
+async function ouvrirDemandeDaDepuisCompte(onAfficheSource) {
   if (ouvertureDaCompteEnCours || document.getElementById("lcdp-da-membre-overlay-slot")) return;
   ouvertureDaCompteEnCours = true;
   const terminerAttente = window.LCDP_ATTENTE_PLANIFIER.commencer("Chargement de la demande de DA", {minimumMs: 0, bloquerInteractions: true});
@@ -3407,7 +3407,7 @@ async function ouvrirDemandeDaDepuisCompte() {
       throw new Error("Le formulaire de demande de DA est indisponible.");
     }
     await window.LCDP_ouvrirPremiereDaMembre({
-      onAffiche: terminerAttente,
+      onAffiche: () => { terminerAttente(); if (typeof onAfficheSource === 'function') onAfficheSource(); },
       contexte: {...compteMembreActuel},
       onStatudaChange: donnees => {
         if (!compteMembreActuel) return;
@@ -3421,6 +3421,7 @@ async function ouvrirDemandeDaDepuisCompte() {
     });
   } catch (erreur) {
     terminerAttente();
+    if (typeof onAfficheSource === 'function') onAfficheSource();
     await afficherAlerte(erreur.message || "Le formulaire de demande de DA est indisponible.");
   } finally {
     terminerAttente();
