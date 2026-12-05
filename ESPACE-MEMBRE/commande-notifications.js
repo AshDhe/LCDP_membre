@@ -9,7 +9,11 @@
     if(reponse.status===401||reponse.status===429)return 'information';
     return codesInformation.has(data.code)||messagesInformation.has(String(data.message||'').trim())?'information':'erreur';
   }
-  function erreurServeur(reponse,data,message){return Object.assign(new Error(message||data?.message||'Le service est momentanément indisponible.'),{profil:profilServeur(reponse,data),code:data?.code});}
+  function erreurServeur(reponse,data,message){
+    const texte=String(message||data?.message||'Le service est momentanément indisponible.');
+    const libelle=texte.replace(/Une DA validée est nécessaire/gi,'Un DA valide est nécessaire');
+    return Object.assign(new Error(libelle),{profil:profilServeur(reponse,data),code:data?.code});
+  }
   function information(message){return Object.assign(new Error(message),{profil:'information'});}
   function profilStripe(erreur){return ['card_error','validation_error'].includes(erreur?.type)||codesBancaires.has(erreur?.code)?'information':'erreur';}
   async function notifier(message,profil='erreur',secours=null){
@@ -30,7 +34,13 @@
       hote=document.createElement('div');hote.append(dialogue);
       etats=Array.from(document.body.children).filter(e=>!['SCRIPT','STYLE','LINK'].includes(e.tagName)).map(e=>[e,e.inert]);
       etats.forEach(([e])=>{e.inert=true;});document.body.append(hote);
-      await new Promise(resolve=>{bouton.addEventListener('click',resolve,{once:true});bouton.focus();});
+      await new Promise(resolve=>{
+        const clavier=event=>{if(event.key==='Tab'){event.preventDefault();bouton.focus({preventScroll:true});}};
+        const fermer=()=>{document.removeEventListener('keydown',clavier,true);resolve();};
+        bouton.addEventListener('click',fermer,{once:true});
+        document.addEventListener('keydown',clavier,true);
+        titre.tabIndex=-1;titre.focus({preventScroll:true});
+      });
     }catch(e){if(typeof secours==='function')secours(message,profil);else window.alert(message);}
     finally{hote?.remove();etats.forEach(([e,inert])=>{e.inert=inert;});if(avant?.isConnected&&!avant.disabled)avant.focus();}
   }
