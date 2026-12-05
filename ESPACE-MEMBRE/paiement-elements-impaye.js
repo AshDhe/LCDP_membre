@@ -40,7 +40,9 @@
     if(!racine)throw Error("Gabarit bancaire indisponible.");
     const el=id=>racine.querySelector("#"+id);
     const bouton=el("bouton-payer"),erreur=el("paiement-erreur"),abandon=el("dfa-abandon"),email=el("email-paiement");
-    const afficherErreur=message=>{erreur.textContent=message||"Paiement indisponible.";erreur.hidden=false;};
+    const notifications=window.LCDP_notificationsCommande;
+    const afficherErreur=(message,profil="erreur")=>{erreur.textContent=message||"Paiement indisponible.";erreur.hidden=false;erreur.classList.toggle("lcdp-stripe__erreur",profil==="erreur");erreur.classList.toggle("lcdp-box-formulaire__note",profil==="information");erreur.setAttribute("role",profil==="information"?"status":"alert");};
+    const notifier=async(message,profil="erreur")=>notifications?notifications.notifier(message,profil,afficherErreur):afficherErreur(message,profil);
     el("numero-commande").textContent=String(options.orderid||"—");
     el("description-commande").textContent="Abonnement — Échéance "+String(options.echeance||"1");
     el("environnement-test").hidden=mode!=="test";
@@ -107,13 +109,13 @@
       elementPaiement.mount(el("stripe-payment-element"));
       const emailSession=()=>String(actions.getSession()?.email||"").trim();
       email.value=emailSession()||String(d.emailMembre||"").trim();
-      if(!email.validity.valid)throw Error("Adresse du compte membre invalide.");
+      if(!email.validity.valid)throw Object.assign(Error("Vérifiez l’adresse e-mail de votre compte membre avant de poursuivre."),{profil:"information"});
       let emailPret=Boolean(emailSession());
       const synchroniser=()=>{bouton.disabled=enCours||ferme||!emailPret||!actions.getSession()?.canConfirm;};
       checkout.on("change",synchroniser);
       if(!emailPret){
         const r=await actions.updateEmail(email.value.trim());
-        if(r.type==="error"&&!emailSession())throw Error(r.error?.message||"Adresse du compte indisponible.");
+        if(r.type==="error"&&!emailSession())throw Object.assign(Error(r.error?.message||"Adresse du compte indisponible."),{profil:notifications?.profilStripe(r.error)||"erreur"});
         emailPret=true;
       }
       synchroniser();
@@ -124,12 +126,12 @@
         bouton.classList.add("lcdp-action-attente");bouton.setAttribute("aria-busy","true");
         try {
           const resultat=await actions.confirm();
-          if(resultat.type==="error")afficherErreur(resultat.error?.message||"Le paiement est refusé.");
+          if(resultat.type==="error")await notifier(resultat.error?.message||"Le paiement n’est pas confirmé.",notifications?.profilStripe(resultat.error)||"erreur");
           else {options.confirmer?.();return;}
-        }catch(e){afficherErreur(e.message);}
+        }catch(e){await notifier(e.message,e?.profil||"erreur");}
         enCours=false;abandon.disabled=false;bouton.classList.remove("lcdp-action-attente");bouton.removeAttribute("aria-busy");synchroniser();
       });
-    }catch(e){if(!ferme){afficherErreur(e.message);bouton.disabled=true;}}
+    }catch(e){if(!ferme){bouton.disabled=true;await notifier(e.message,e?.profil||"erreur");}}
   }
   window.LCDP_monterElementsImpaye=monter;
 })();

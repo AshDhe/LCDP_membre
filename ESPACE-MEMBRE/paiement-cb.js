@@ -17,6 +17,26 @@
     return cible.href;
   }
 
+  // Chargement autonome également lorsque le module est ouvert depuis Mon compte.
+  let chargementNotifications;
+  function assurerNotificationsImpaye(){
+    if(window.LCDP_notificationsCommande)return Promise.resolve();
+    if(!chargementNotifications)chargementNotifications=new Promise((resolve,reject)=>{
+      const script=document.createElement("script");
+      script.src=window.LCDP_urlMembre("/ESPACE-MEMBRE/commande-notifications.js?v=20261205-v2");
+      script.onload=resolve;script.onerror=()=>{script.remove();chargementNotifications=null;reject(Error("Dialogue de paiement indisponible."));};
+      document.head.appendChild(script);
+    });
+    return chargementNotifications;
+  }
+  function profilRefusImpaye(reponse,data){
+    if(!data||![400,403,409,410,422,429].includes(reponse.status))return "erreur";
+    const m=String(data.message||"");
+    return reponse.status===429||["Cette échéance est déjà réglée.","Cette échéance future n’est pas encore payable pendant le délai de rétractation.","Le nombre maximum de tentatives de paiement est atteint pour cette échéance."].includes(m)||
+      data.delaiPaiementDepasse===true||data.abonnementAnnuleNonPaye===true||
+      /^(?:Le délai de (?:paiement|règlement) (?:est )?(?:dépassé|expiré)|Cette échéance n.est plus payable)/i.test(m)
+      ?"information":"erreur";
+  }
   function initialiserPaiementCB(racine, options = {}) {
   const CONFIG_PAGE = window.SITE_CONFIG || {};
 
@@ -147,18 +167,18 @@
       }
 
       if (!reponse.ok || !data || !reponseApiOk(data)) {
-        throw new Error(messageErreurApi(data, "Impossible de charger le paiement."));
+        throw Object.assign(new Error(messageErreurApi(data, "Impossible de charger le paiement.")),{profil:profilRefusImpaye(reponse,data)});
       }
 
-      afficherEtat(data.paiement || {});
+      await afficherEtat(data.paiement || {});
     } catch (error) {
       console.error("Erreur paiement CB :", error);
-      afficherMessage(error.message || "Erreur technique. Merci de réessayer.", "erreur");
+      await notifierRefus(error.message || "Erreur technique. Merci de réessayer.",error.profil||"erreur");
       afficherQuitter();
     }
   }
 
-  function afficherEtat(paiement) {
+  async function afficherEtat(paiement) {
     const details = racine.querySelector("[data-lcdp-paiement-cb-details]");
     const statustripe = String(paiement.statustripe || "attente").toLowerCase();
     const montant = formaterMontant(paiement.montant);
@@ -193,13 +213,13 @@
     }
 
     if (paiement.delaiPaiementDepasse === true || paiement.abonnementAnnuleNonPaye === true) {
-      afficherMessage(paiement.messageDelaiPaiement || "Le règlement de cette échéance est indisponible.", "erreur");
+      await notifierRefus(paiement.messageDelaiPaiement || "Le règlement de cette échéance n’est plus disponible.", "information");
       afficherQuitter();
       return;
     }
 
     if (statustripe === "impaye") {
-      afficherMessage("Votre paiement a échoué.", "erreur");
+      await notifierRefus("Votre paiement n’est pas confirmé."+(paiement.peutRecommencer?" Vous pouvez reprendre le règlement.":""), "information");
       if (paiement.peutRecommencer) afficherRecommencer();
       afficherQuitter();
       return;
@@ -253,7 +273,7 @@
       }
 
       if (!reponse.ok || !data || !reponseApiOk(data) || (!data.checkout?.url && !data.checkout?.clientSecret)) {
-        throw new Error(messageErreurApi(data, "Impossible de créer le paiement Stripe."));
+        throw Object.assign(new Error(messageErreurApi(data, "Impossible de créer le paiement Stripe.")),{profil:profilRefusImpaye(reponse,data)});
       }
 
       if (sourcePaiement === "suspension" && data.checkout?.clientSecret) {
@@ -263,7 +283,7 @@
         if(!window.LCDP_monterElementsImpaye){
           await new Promise((resolve,reject)=>{
             const script=document.createElement("script");
-            script.src=construireUrlMembre("/ESPACE-MEMBRE/paiement-elements-impaye.js?v=20261203-paiement-wrapper-v1");
+            script.src=construireUrlMembre("/ESPACE-MEMBRE/paiement-elements-impaye.js?v=20261205-information-interactions-v1");
             script.onload=resolve;
             script.onerror=()=>{script.remove();reject(Error("Formulaire bancaire indisponible."));};
             document.head.appendChild(script);
@@ -298,7 +318,7 @@
       window.location.href = data.checkout.url;
     } catch (error) {
       console.error("Erreur création Checkout Stripe :", error);
-      afficherMessage(error.message || "Impossible de créer le paiement Stripe.", "erreur");
+      await notifierRefus(error.message || "Impossible de créer le paiement Stripe.",error.profil||"erreur");
       restaurer();
       checkoutEnCours = false;
       if (quitter) quitter.disabled = false;
@@ -308,6 +328,11 @@
     }
   }
 
+  async function notifierRefus(message,profil){
+    // L’état persistant reste lisible après acquittement ; aucune relance du paiement.
+    afficherMessage(message,profil);
+    if(window.LCDP_notificationsCommande)await window.LCDP_notificationsCommande.notifier(message,profil,afficherMessage);
+  }
   function afficherMessage(message, type) {
     const element = racine.querySelector("[data-lcdp-paiement-cb-message]");
     if (!element) return;
@@ -438,6 +463,8 @@
   }
 
   async function monterPaiementCB(slot, options = {}) {
+    if (!slot?.isConnected) return;
+    await assurerNotificationsImpaye().catch(console.warn);
     if (!slot?.isConnected) return;
     if (slot.querySelector("[data-lcdp-paiement-cb-payer]")) return initialiserPaiementCB(slot,options);
     const cfg = window.SITE_CONFIG || {};
