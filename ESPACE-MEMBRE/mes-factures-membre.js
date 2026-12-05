@@ -443,7 +443,7 @@
       const html=await reponse.text();
       const parcours=ouvrirParcoursFinancier("lcdp-document-financier-contenu",type==="avoir"?"Avoir":"Facture");
       if(!parcours)throw Error("Parcours de consultation indisponible.");
-      try{await window.LCDP_DOCUMENT_FINANCIER.ouvrir({html,type,fragment,cards:{asso,destinataire,prix,champ,prestations,paiement},parcours,afficherErreur:afficherAlerte});}
+      try{await window.LCDP_DOCUMENT_FINANCIER.ouvrir({html,type,orderid:type==="facture"?id:null,fragment,cards:{asso,destinataire,prix,champ,prestations,paiement},parcours,afficherErreur:afficherAlerte});}
       catch(e){parcours.fermer();throw e;}
     }finally{
       if (attente) attente.hidden = true;
