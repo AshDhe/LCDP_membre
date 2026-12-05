@@ -1074,15 +1074,17 @@
         // Aucun abandon implicite au clic hors du dialogue :
         // l'utilisateur doit utiliser Annuler, Fermer ou Valider.
 
-        formulaire.addEventListener("submit", (event) => {
+        let informationEnCours=false;
+        formulaire.addEventListener("submit", async (event) => {
           event.preventDefault();
+          if(informationEnCours)return;
 
           const valeur = String(input.value || "").trim().replace(/\s+/g, " ");
 
           if (!valeur && options.required !== false) {
-            erreur.textContent = options.label + " est obligatoire.";
-            erreur.hidden = false;
-            input.focus();
+            informationEnCours=true;
+            try{await afficherAlerteDa("Renseignez "+options.label+".",{profil:"information"});}
+            finally{informationEnCours=false;if(input.isConnected)input.focus();}
             return;
           }
 
@@ -1218,7 +1220,7 @@
     const erreur = verifierPayloadDa(payload);
 
     if (erreur) {
-      await afficherAlerteDa(erreur);
+      await afficherAlerteDa(erreur,{profil:"information"});
       return;
     }
 
@@ -1254,7 +1256,7 @@ form.dataset.lcdpTransmissionDaEnCours =
       const data = await reponse.json().catch(() => null);
 
       if (!reponse.ok || !data || !(data.ok === true || data.success === true)) {
-        throw new Error(data?.message || "Impossible de transmettre votre demande de DA.");
+        throw Object.assign(new Error(data?.message || "Impossible de transmettre votre demande de DA."),{information:Boolean(data && [400,403,409,410,422,429].includes(reponse.status))});
       }
 
       majContexte(options, {
@@ -1308,7 +1310,7 @@ form.dataset.lcdpTransmissionDaEnCours =
           : error.message ||
             "Erreur technique. Merci de réessayer.";
 
-      await afficherAlerteDa(message);
+      await afficherAlerteDa(message,{profil:error?.information===true?"information":"erreur"});
     } finally {
       retirerAttenteDa();
       delete form.dataset.lcdpTransmissionDaEnCours;

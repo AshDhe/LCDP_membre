@@ -688,7 +688,7 @@
           if(r.status===401){redirigerConnexionMembre("inactive");return true;}
           if(!d)throw Error("Réponse non confirmée. Vérifiez l’état du témoin avant de réessayer.");
           await afficherAlerteSuperposee(d.message||"Modification non confirmée.",{
-            profil:r.ok && d.ok?"information":"erreur"});
+            profil:(r.ok && d.ok)||refusUtilisateurCompte(r,d)?"information":"erreur"});
           if(r.ok && d.ok)await chargerEquipementsPresence();
           return true;
         }
@@ -996,7 +996,7 @@
     form.addEventListener("submit",async e=>{
       e.preventDefault();if(occupe||bloque||!actif)return;
       const coda=cases.map(c=>c.value).join("");
-      if(!/^\d{4}$/.test(coda)){erreur.textContent="Saisissez les quatre chiffres de votre CODA.";erreur.hidden=false;return;}
+      if(!/^\d{4}$/.test(coda)){occupe=true;try{await afficherAlerteSuperposee("Saisissez les quatre chiffres de votre CODA.",{profil:"information"});}finally{occupe=false;}return;}
       occupe=true;valider.disabled=true;annuler.disabled=true;erreur.hidden=true;cases.forEach(c=>{c.disabled=true;});
       form.setAttribute("aria-busy","true");
       try{
@@ -1456,7 +1456,7 @@
         if(occupe||termine||bloque)return;
         const mots=cases.map(c=>c.value);
         if(mots.some(m=>! /^[A-Z]{4}$/.test(m))){
-          afficherErreur("Saisissez les quatre mots de quatre lettres du CODR.");return;
+          occupe=true;try{await afficherAlerteSuperposee("Saisissez les quatre mots de quatre lettres du CODR.",{profil:"information"});}finally{occupe=false;}return;
         }
         occupe=true;annuler.disabled=true;confirmer.disabled=true;afficher.disabled=true;cases.forEach(c=>c.disabled=true);
         try{
@@ -1471,10 +1471,10 @@
             bloque=resultat.attemptsRemaining===0||resultat.reason!=="codr_incorrect";
             if(bloque){
               consigne.textContent="Aucun essai restant.";
-              afficherErreur((resultat.message||"Le CODR n’est pas bon.").replace(/code\s+R\b/gi,"CODR"));
+              await afficherAlerteSuperposee((resultat.message||"Le CODR ne correspond pas.").replace(/code\s+R\b/gi,"CODR"),{profil:"information"});
             }else if(resultat.attemptsRemaining===1){
               consigne.textContent="Il vous reste un essai.";
-              afficherErreur("Le CODR n’est pas bon.");
+              await afficherAlerteSuperposee("Le CODR ne correspond pas. Il vous reste un essai.",{profil:"information"});
             }else{
               bloque=true;
               afficherErreur("Le contrôle des essais n’a pas pu être confirmé.");
@@ -1545,7 +1545,7 @@
       const attendu = rouvrir ? "actif" : "suspendu";
       if (!reponse.ok || resultat?.ok !== true ||
           lireEtatFermetureCompte(resultat) !== attendu) {
-        throw new Error(messageErreurApi(resultat, "La modification du compte n’a pas pu être confirmée."));
+        throw Object.assign(new Error(messageErreurApi(resultat, "La modification du compte n’a pas pu être confirmée.")),{information:refusUtilisateurCompte(reponse,resultat)});
       }
       // Le changement d'affichage repose exclusivement sur la réponse du serveur.
       compteMembreActuel.fermetureCompte = resultat.fermetureCompte;
@@ -1553,7 +1553,7 @@
       await afficherInformationMembre(rouvrir ? "Votre compte est rouvert."
         : "Votre compte est suspendu pour une période de 30 jours.", "Information", null, "OK", parcours.contenu);
     } catch (erreur) {
-      await afficherAlerte(erreur?.message || "La modification du compte n’a pas pu être confirmée.", parcours.contenu);
+      await afficherRetourCompte(erreur,erreur?.message || "La modification du compte n’a pas pu être confirmée.", parcours.contenu);
     } finally {
       fermetureCompteEnCours = false;
       afficherFermetureCompte(compteMembreActuel);
@@ -3314,7 +3314,7 @@ async function ouvrirDemandeDaDepuisCompte() {
   ouvertureDaCompteEnCours = true;
   try {
     if (typeof window.LCDP_ouvrirPremiereDaMembre !== "function") {
-      await chargerScriptMembreUneFois("/ESPACE-MEMBRE/da-membre.js?v=20261203-adresse-v2");
+      await chargerScriptMembreUneFois("/ESPACE-MEMBRE/da-membre.js?v=20261205-information-compte-v1");
     }
     if (typeof window.LCDP_ouvrirPremiereDaMembre !== "function") {
       throw new Error("Le formulaire de demande de DA est indisponible.");
@@ -3688,6 +3688,7 @@ function afficherResumePointsPassion(compte) {
 
   // Édition de l'état civil dans le brouillon de commande, sans transmettre de DA.
   window.LCDP_ouvrirDialogueEtatCivilCommande = async (compte, enregistrer, creerAttente) => ouvrirDialogueChamp({
+    contexteCommande:true,
     creerAttente,
     onSubmit: typeof enregistrer === "function" ? async data => { await enregistrer(data); return true; } : undefined,
     titre: "Modifier l'état civil",
@@ -3704,6 +3705,7 @@ function afficherResumePointsPassion(compte) {
     let compteEnregistre;
 
     const resultat = await ouvrirDialogueChamp({
+      contexteCommande:!depuisCompte,
       creerAttente: depuisCompte ? null : creerAttente,
       onSubmit: depuisCompte ? undefined : async data => {
         compteEnregistre = await envoyerModificationAdresseFacturation(data, false);
@@ -3744,7 +3746,7 @@ function afficherResumePointsPassion(compte) {
       .find(Boolean);
 
     if (messageValidation) {
-      await afficherAlerte(messageValidation);
+      await afficherInformationMembre(messageValidation);
       return;
     }
 
@@ -3808,7 +3810,7 @@ function afficherResumePointsPassion(compte) {
     } catch (error) {
       if (error.redirection === true) return;
       if (!depuisCompte) throw error;
-      await afficherAlerte(error.message || "Erreur technique. Merci de réessayer.");
+      await afficherRetourCompte(error,error.message || "Erreur technique. Merci de réessayer.");
     }
   }
 
@@ -3845,7 +3847,7 @@ function afficherResumePointsPassion(compte) {
     const messageValidation = messageValidationCoordonneeRemboursement(champAutorise, valeur);
 
     if (messageValidation) {
-      await afficherAlerte(messageValidation);
+      await afficherInformationMembre(messageValidation);
       return;
     }
 
@@ -3883,7 +3885,7 @@ function afficherResumePointsPassion(compte) {
       await afficherInformationMembre("Vos coordonnées de remboursement sont mises à jour.");
     } catch (error) {
       if (error.redirection === true) return;
-      await afficherAlerte(error.message || "Erreur technique. Merci de réessayer.");
+      await afficherRetourCompte(error,error.message || "Erreur technique. Merci de réessayer.");
     }
   }
 
@@ -4016,7 +4018,7 @@ function afficherResumePointsPassion(compte) {
       });
       if(reponse.status===401){parcours.fermer();redirigerConnexionMembre("inactive");return null;}
       const resultat=await reponse.json().catch(()=>null);
-      if(!reponse.ok||resultat?.ok!==true)throw Error(resultat?.message||"L’enregistrement de votre demande n’est pas confirmé.");
+      if(!reponse.ok||resultat?.ok!==true)throw Object.assign(Error(resultat?.message||"L’enregistrement de votre demande n’est pas confirmé."),{information:refusUtilisateurCompte(reponse,resultat)});
       return resultat;
     }
     const estDeclare=()=>["majeur","majeur_declare"].includes(compteMembreActuel.majorite);
@@ -4059,7 +4061,7 @@ function afficherResumePointsPassion(compte) {
         await afficherInformationMembre(resultat.simulation===true?"Votre demande est enregistrée.":(resultat.message||"Votre demande est enregistrée."),titre,null,"Fermer",slot);
       }
     } catch (e) {
-      if(slot.isConnected)await afficherAlerte(e?.message||"L’enregistrement de votre demande n’est pas confirmé.",slot);
+      if(slot.isConnected)await afficherRetourCompte(e,e?.message||"L’enregistrement de votre demande n’est pas confirmé.",slot);
     } finally { demandeMajoriteEnCours=false; parcours.fermer(); }
   }
 
@@ -4206,7 +4208,7 @@ function afficherResumePointsPassion(compte) {
         event.preventDefault();if(occupe||termine)return;
         const valeur=cases.map(champ=>champ.value).join(estCoda?"":"-");
         const message=estCoda?validerNouveauCodaDirect(valeur):(/^[A-Z]{4}(-[A-Z]{4}){3}$/.test(valeur)?"":"Saisissez les quatre mots de quatre lettres du CODR.");
-        if(message){erreur.textContent=message;erreur.hidden=false;return;}
+        if(message){occupe=true;try{await afficherAlerteSuperposee(message,{profil:"information"});}finally{occupe=false;}return;}
         if(!onSubmit){fermer(valeur);return;}
         occupe=true;annuler.disabled=true;valider.disabled=true;afficher.disabled=true;cases.forEach(champ=>{champ.disabled=true;});
         try{
@@ -4214,7 +4216,7 @@ function afficherResumePointsPassion(compte) {
           if(resultat?.reessayer){
             actualiserAvertissement(1);
             cases.forEach(champ=>{champ.value="";});
-            erreur.textContent=resultat.message;erreur.hidden=false;
+            await afficherAlerteSuperposee(resultat.message,{profil:"information"});
           }else fermer(true);
         }catch(e){termine=true;cases.forEach(champ=>{champ.value="";});contenu.replaceChildren();reject(e);}
         finally{
@@ -4261,7 +4263,7 @@ function afficherResumePointsPassion(compte) {
       if (reponse.status === 401) { parcours.fermer();redirigerConnexionMembre("inactive"); return; }
       if (!reponse.ok || !statut?.ok) { parcours.fermer();await afficherAlerte(statut?.message || "Le service de sécurité est indisponible."); return; }
       if(statut.coda_modification_active===false){parcours.fermer();afficherBlocageModificationCoda(true);await afficherInformationMembre("La modification du CODA est bloquée. Contactez l’administrateur.");return;}
-      if(typeof statut.coda_modification_essais_restants!=="number"){parcours.fermer();await afficherInformationMembre("Le contrôle de modification du CODA est indisponible.");return;}
+      if(typeof statut.coda_modification_essais_restants!=="number"){parcours.fermer();await afficherAlerte("Le contrôle de modification du CODA est indisponible.");return;}
       if (statut.desactive || statut.essais_restants===0) { parcours.fermer();await afficherInformationMembre("Le CODR est désactivé. Contactez l’administrateur."); return; }
       const premier=await ouvrirEcranCodeCompte(parcours.contenu,"coda");
       if(!premier)return;
@@ -4269,7 +4271,7 @@ function afficherResumePointsPassion(compte) {
       await ouvrirEcranCodeCompte(parcours.contenu,"codr",async codr=>{
         const mots=codr.split("-");
         let message="La modification n’a pas pu être confirmée.";
-        let succes=false, nouvelleTentative=false;
+        let succes=false, nouvelleTentative=false, information=false;
         try {
           const r=await fetch(ENDPOINT_MON_COMPTE_MEMBRE + "/coda-change",{
             method:"POST",credentials:"include",cache:"no-store",
@@ -4280,12 +4282,13 @@ function afficherResumePointsPassion(compte) {
           if(r.status===401){confirmation={sessionInactive:true};return;}
           message=d?.message || message;
           succes=r.ok && d?.success===true;
+          information=refusUtilisateurCompte(r,d);
           if(d?.reason==="coda_modification_disabled")afficherBlocageModificationCoda(true);
           nouvelleTentative=!succes && r.status!==429 && d?.reason==="codr_incorrect" && d?.desactive!==true && d?.attemptsRemaining!==0;
           if(!d)message="Réponse non confirmée. Vérifiez l’état du compte avant de réessayer.";
         }catch{message="Réponse non confirmée. Vérifiez l’état du compte avant de réessayer.";}
         if(nouvelleTentative)return {reessayer:true,message};
-        confirmation={succes,message};
+        confirmation={succes,message,information};
       },statut.coda_modification_essais_restants);
       parcours.fermer();
       if(confirmation?.sessionInactive){redirigerConnexionMembre("inactive");return;}
@@ -4293,7 +4296,7 @@ function afficherResumePointsPassion(compte) {
         if(confirmation.succes){
           await afficherInformationMembre(confirmation.message);
           redirigerConnexionMembre("coda_modifie");
-        }else await afficherAlerte(confirmation.message);
+        }else await afficherRetourCompte(confirmation,confirmation.message);
       }
     } catch {
       parcours?.fermer();
@@ -4351,7 +4354,7 @@ function afficherResumePointsPassion(compte) {
       await afficherInformationMembre(messageErreurApi(resultat, "Votre alias est mis à jour."), "Alias mis à jour");
     } catch (error) {
       if (error.redirection === true) return;
-      await afficherAlerte(error.message || "Erreur technique. Merci de réessayer.");
+      await afficherRetourCompte(error,error.message || "Erreur technique. Merci de réessayer.");
     }
   }
 
@@ -4383,17 +4386,17 @@ function afficherResumePointsPassion(compte) {
     const nouveauMail = nettoyerEmail(resultat.emailmembre);
 
     if (!emailValide(nouveauMail)) {
-      await afficherAlerte("L’adresse e-mail saisie est invalide.");
+      await afficherInformationMembre("L’adresse e-mail saisie est invalide.");
       return;
     }
 
     if (nouveauMail === emailMembreActuel) {
-      await afficherAlerte("Ce mail est déjà celui de votre compte.");
+      await afficherInformationMembre("Ce mail est déjà celui de votre compte.");
       return;
     }
 
     if (valeurBooleenneVraie(resultat.unikuser) !== true) {
-      await afficherAlerte("Vous devez confirmer être l'unique utilisateur.");
+      await afficherInformationMembre("Vous devez confirmer être l'unique utilisateur.");
       return;
     }
 
@@ -4421,7 +4424,7 @@ function afficherResumePointsPassion(compte) {
       await afficherInformationMembre(messageWorker, "Modification de l’e-mail");
     } catch (error) {
       if (error.redirection === true) return;
-      await afficherAlerte(error.message || "Erreur technique. Merci de réessayer.");
+      await afficherRetourCompte(error,error.message || "Erreur technique. Merci de réessayer.");
     }
   }
 
@@ -4445,7 +4448,7 @@ function afficherResumePointsPassion(compte) {
     const emailparrain = nettoyerEmail(resultat.emailparrain);
 
     if (emailparrain && !emailValide(emailparrain)) {
-      await afficherAlerte("L’adresse e-mail du parrain est invalide.");
+      await afficherInformationMembre("L’adresse e-mail du parrain est invalide.");
       return;
     }
 
@@ -4472,7 +4475,7 @@ function afficherResumePointsPassion(compte) {
       await afficherInformationMembre(messageErreurApi(resultat, "Votre changement de parrain est enregistré."));
     } catch (error) {
       if (error.redirection === true) return;
-      await afficherAlerte(error.message || "Erreur technique. Merci de réessayer.");
+      await afficherRetourCompte(error,error.message || "Erreur technique. Merci de réessayer.");
     }
   }
 
@@ -4537,7 +4540,7 @@ function afficherResumePointsPassion(compte) {
       );
     } catch (error) {
       if (error.redirection === true) return;
-      await afficherAlerte(error.message || "La modification du numéro de téléphone a échoué.");
+      await afficherRetourCompte(error,error.message || "La modification du numéro de téléphone a échoué.");
     }
   }
 
@@ -4606,6 +4609,16 @@ function afficherResumePointsPassion(compte) {
     return posterJson(ENDPOINT_MAJ_DEPARTEMENT_MEMBRE, { dptmtmembre });
   }
 
+  function refusUtilisateurCompte(reponse, resultat) {
+    return Boolean(resultat && [400, 403, 409, 410, 422, 429].includes(reponse?.status));
+  }
+
+  async function afficherRetourCompte(error, message, slotParcours = null) {
+    if (error?.redirection) return;
+    if (error?.information === true) return afficherInformationMembre(message, "Information", null, "Fermer", slotParcours);
+    return afficherAlerte(message, slotParcours);
+  }
+
   async function posterJson(endpoint, payload) {
     const reponse = await fetch(endpoint, {
       method: "POST",
@@ -4628,7 +4641,7 @@ function afficherResumePointsPassion(compte) {
     }
 
     if (!reponse.ok || !resultat || resultat.ok !== true) {
-      throw new Error(messageErreurApi(resultat, "Erreur technique. Merci de réessayer."));
+      throw Object.assign(new Error(messageErreurApi(resultat, "Erreur technique. Merci de réessayer.")), {information:refusUtilisateurCompte(reponse,resultat)});
     }
 
     return resultat;
@@ -4703,6 +4716,16 @@ function afficherResumePointsPassion(compte) {
       });
 
       let soumissionEnCours = false;
+      async function informerSaisieChamp(message) {
+        if(options.contexteCommande){
+          if(slotParcours){erreur.textContent=message;erreur.hidden=false;}
+          else await afficherAlerteSuperposee(message);
+          return;
+        }
+        soumissionEnCours=true;
+        try{await afficherAlerteSuperposee(message,{profil:"information"});}
+        finally{soumissionEnCours=false;}
+      }
       formulaire.addEventListener("submit", async (event) => {
         event.preventDefault();
         if (soumissionEnCours) return;
@@ -4752,15 +4775,13 @@ function afficherResumePointsPassion(compte) {
 
         if (checkboxRequiseManquante) {
           const message="Vous devez confirmer être l'unique utilisateur.";
-          if(slotParcours){erreur.textContent=message;erreur.hidden=false;}
-          else await afficherAlerteSuperposee(message);
+          await informerSaisieChamp(message);
           return;
         }
 
         if (champRequisManquant || messageValidation) {
           const message=messageValidation || "Merci de renseigner le champ demandé.";
-          if(slotParcours){erreur.textContent=message;erreur.hidden=false;}
-          else await afficherAlerteSuperposee(message);
+          await informerSaisieChamp(message);
           return;
         }
 

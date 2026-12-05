@@ -4672,7 +4672,8 @@
     } catch (error) {
       boutonAnnuler.disabled = false;
       boutonAnnuler.textContent = texteInitial;
-      await afficherAlerte(error.message || "Impossible d’annuler cette réservation.");
+      if(!estInvite && error.information===true) await afficherInformationPlanning(error.message,{superposition:Boolean(workflowReservation)});
+      else await afficherAlerte(error.message || "Impossible d’annuler cette réservation.");
     }
   }
 
@@ -4700,7 +4701,7 @@
     }
 
     if (!reponse.ok || !data || !reponseApiOk(data)) {
-      throw new Error(messageErreurApi(data, "Impossible d’annuler cette réservation."));
+      throw Object.assign(new Error(messageErreurApi(data, "Impossible d’annuler cette réservation.")),{information:Boolean(data && [400,403,409,410,422,429].includes(reponse.status))});
     }
 
     return data.reservation || null;
