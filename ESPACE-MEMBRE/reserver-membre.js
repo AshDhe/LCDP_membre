@@ -380,8 +380,7 @@
     const index = Math.round((date - new Date(aujourdHui + "T12:00:00Z")) / 86400000);
     if (index >= 0 && index < 3) return ["Aujourd’hui", "Demain", "Après-demain"][index];
     const format = new Intl.DateTimeFormat("fr-FR", {
-      timeZone: "Europe/Paris", weekday: "long",
-      ...(index >= 3 && index < 6 ? {} : { day: "numeric", month: "long" })
+      timeZone: "Europe/Paris", weekday: "long", day: "numeric", month: "long"
     });
     const libelle = format.format(date);
     return libelle.charAt(0).toUpperCase() + libelle.slice(1);
