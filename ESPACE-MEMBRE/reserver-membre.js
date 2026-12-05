@@ -3067,21 +3067,52 @@
 
   // Le menu historique PLANIFIER est ouvert depuis la commande Veille du catalogue.
   let veilleEnCours = false;
+  function commencerAttenteVeille(bouton) {
+    const picto = bouton?.querySelector(".lcdp-box-commande-bar__icone");
+    if (!picto) return () => {};
+    const spinner = creerSpinnerPlanifier("Chargement des outils de recherche")
+      .querySelector(".lcdp-loading-spinner");
+    spinner.classList.add("lcdp-box-commande-bar__icone");
+    const busy = bouton.getAttribute("aria-busy");
+    const etaitDesactive = bouton.disabled;
+    bouton.setAttribute("aria-busy", "true");
+    bouton.disabled = true;
+    picto.replaceWith(spinner);
+    let restaure = false;
+    return () => {
+      if (restaure) return;
+      restaure = true;
+      spinner.replaceWith(picto);
+      bouton.disabled = etaitDesactive;
+      if (busy === null) bouton.removeAttribute("aria-busy");
+      else bouton.setAttribute("aria-busy", busy);
+    };
+  }
+
   async function ouvrirMenuVeillePlanifier() {
     if (veilleEnCours || !navigationParcs?.light || estPlanningDansTunnelCommande()) return;
     veilleEnCours = true;
+    const terminer = commencerAttenteVeille(document.getElementById("bouton-veille"));
     try {
+      await attendreRenduAttenteLocale();
       const controle = await window.LCDP_chargerControleOuverture();
-      let choix = null, permanent = false;
+      let promesseChoix = null, permanent = false;
       const resultat = await controle.ouvrir({
         fonctionnalite: "planifier", origine: "planifier", retourSessionInactive: true,
-        afficher: async ({etat, signal, onAffiche}) => {
+        attenteLocale: true, onAffiche: terminer,
+        afficher: ({etat, signal, onAffiche}) => {
           permanent = etat.abonne === true && controle.estPermanent(etat) && !controle.refusFonctionnalite(etat, "planifier-ia");
-          choix = await ouvrirChoixVeille(permanent, onAffiche, signal);
+          // Le contrôle se termine à onAffiche, pas à la fermeture de la boîte.
+          // Conserver sa promesse de choix au-delà de cette notification.
+          promesseChoix = ouvrirChoixVeille(permanent, onAffiche, signal);
+          return promesseChoix;
         }
       });
+      terminer();
       if (resultat === "non_connecte") { redirigerConnexionMembre("inactive"); return; }
-      if (resultat !== "autorise" || !choix) return;
+      if (resultat !== "autorise" || !promesseChoix) return;
+      const choix = await promesseChoix;
+      if (!choix) return;
       if (choix === "parc") {
         if (navigationParcs?.mode === "carte") basculerVueParcs("liste");
         return;
@@ -3110,7 +3141,7 @@
     } catch (err) {
       if (err?.profil === "information") await afficherDialogueInformationPlanifier({titre:"Veille", message:err.message});
       else await afficherAlerteSuperposee(err?.message || "Recherche indisponible.");
-    } finally { veilleEnCours = false; }
+    } finally { terminer(); veilleEnCours = false; }
   }
 
   async function ouvrirChoixVeille(permanent,onAffiche,signal) {
