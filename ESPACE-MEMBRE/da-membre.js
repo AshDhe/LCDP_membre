@@ -445,7 +445,7 @@
   }
 
   async function ouvrirPremiereDaMembre(options = {}) {
-    const terminer = options.onAffiche || window.LCDP_ouvrirAttenteVue("Chargement de la demande de DA");
+    const terminer = options.onAffiche || window.LCDP_ATTENTE_PLANIFIER.commencer("Chargement de la demande de DA", {minimumMs: 0, bloquerInteractions: true});
     let affiche = false;
     options = { ...options, onAffiche: () => {
       if (affiche) return;
@@ -1175,30 +1175,8 @@
     else input.removeAttribute("aria-readonly");
   }
 
-  function creerRoueAttenteDa() {
-    const roue = document.createElement("div");
-    roue.className = "lcdp-loading-spinner";
-    roue.setAttribute("aria-hidden", "true");
-    roue.innerHTML = `<svg class="lcdp-loading-spinner__track" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"></circle></svg><svg class="lcdp-loading-spinner__arc" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="100" stroke-dashoffset="75"></circle></svg><span class="lcdp-loading-spinner__dot"></span>`;
-    return roue;
-  }
-
   function afficherAttenteTransmissionDa() {
-    const attente = document.createElement("div");
-    attente.className = "lcdp-attente-plein-ecran";
-    attente.setAttribute("role", "status");
-    attente.setAttribute("aria-label", "Transmission de votre demande de DA en cours");
-    const roue = creerRoueAttenteDa();
-    attente.appendChild(roue);
-    const wrapper = document.querySelector(".lcdp-site-page.lcdp-app-wrapper");
-    const inertInitial = wrapper?.inert;
-    if (wrapper) wrapper.inert = true;
-    document.body.appendChild(attente);
-    return () => {
-      if (!attente.isConnected) return;
-      attente.remove();
-      if (wrapper) wrapper.inert = inertInitial;
-    };
+    return window.LCDP_ATTENTE_PLANIFIER.commencer("Transmission de votre demande de DA en cours", {minimumMs: 0, bloquerInteractions: true});
   }
 
   async function transmettreDaDepuisFormulaire(form, options) {

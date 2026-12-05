@@ -7,8 +7,20 @@
   const operations = new Map();
   let masque = null;
   let numero = 0;
+  let verrou = null;
   const MINIMUM_MS = 500;
   function actualiser() {
+    const bloquer = [...operations.values()].some(operation => operation.bloquerInteractions);
+    if (bloquer && !verrou) {
+      const wrapper = document.querySelector(".lcdp-site-page.lcdp-app-wrapper");
+      if (wrapper) {
+        verrou = { wrapper, inert: wrapper.inert };
+        wrapper.inert = true;
+      }
+    } else if (!bloquer && verrou) {
+      verrou.wrapper.inert = verrou.inert;
+      verrou = null;
+    }
     if (!operations.size) { masque?.remove(); masque = null; return; }
     if (!masque) {
       masque = document.createElement('div');
@@ -24,21 +36,23 @@
     }
     masque.setAttribute('aria-label', [...operations.values()].at(-1).libelle);
   }
-  function commencer(libelle = 'Chargement en cours') {
+  function commencer(libelle = 'Chargement en cours', {minimumMs = MINIMUM_MS, bloquerInteractions = false} = {}) {
     const id = ++numero;
     const depart = performance.now();
-    operations.set(id, { libelle });
+    operations.set(id, { libelle, bloquerInteractions });
     actualiser();
     let fin = null;
     return function terminer() {
       if (fin) return fin;
       fin = new Promise(resolve => {
-        const delai = Math.max(0, MINIMUM_MS - (performance.now() - depart));
-        window.setTimeout(() => {
+        const delai = Math.max(0, minimumMs - (performance.now() - depart));
+        const retirer = () => {
           operations.delete(id);
           actualiser();
           resolve();
-        }, delai);
+        };
+        if (delai === 0) retirer();
+        else window.setTimeout(retirer, delai);
       });
       return fin;
     };

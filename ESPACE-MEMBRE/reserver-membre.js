@@ -1663,8 +1663,7 @@
   async function ouvrirDemandeAbonnementDepuisPlanning() {
     // Dès la confirmation de la demande de DA : couvre le chargement du script, du
     // contexte serveur, des fragments HTML et de leurs CSS.
-    const masqueDa = afficherMasqueAttenteSvgPlanifier("Préparation de votre demande de DA");
-    const terminerAttenteDa = () => masqueDa.remove();
+    const terminerAttenteDa = window.LCDP_ATTENTE_PLANIFIER.commencer("Préparation de votre demande de DA", {minimumMs: 0, bloquerInteractions: true});
     try {
       if (typeof window.LCDP_ouvrirPremiereDaMembre !== "function") {
         await chargerScriptMembreUneFois("/ESPACE-MEMBRE/da-membre.js");

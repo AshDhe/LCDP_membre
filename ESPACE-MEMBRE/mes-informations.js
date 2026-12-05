@@ -3420,7 +3420,7 @@ let ouvertureDaCompteEnCours = false;
 async function ouvrirDemandeDaDepuisCompte() {
   if (ouvertureDaCompteEnCours || document.getElementById("lcdp-da-membre-overlay-slot")) return;
   ouvertureDaCompteEnCours = true;
-  const terminerAttente = window.LCDP_ouvrirAttenteVue("Chargement de la demande de DA");
+  const terminerAttente = window.LCDP_ATTENTE_PLANIFIER.commencer("Chargement de la demande de DA", {minimumMs: 0, bloquerInteractions: true});
   try {
     if (typeof window.LCDP_ouvrirPremiereDaMembre !== "function") {
       await chargerScriptMembreUneFois("/ESPACE-MEMBRE/da-membre.js");
