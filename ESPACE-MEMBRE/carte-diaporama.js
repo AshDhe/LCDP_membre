@@ -173,16 +173,6 @@
       const tailleLibelle = Math.max(0.12, uniteEcran * (carteMobile ? 12.5 : 11));
       const decalageLibelle = Math.max(0.08, uniteEcran * (carteMobile ? 10 : 7));
 
-      coucheParcs
-        .querySelectorAll(".lcdp-carte-dynamique__marker")
-        .forEach((marker) => {
-          const estParcActif = marker.classList.contains("lcdp-carte-dynamique__marker--parc-actif");
-          if (options.carteNavigation) {
-            marker.style.setProperty("stroke", estParcActif ? "#254630" : "#234438", "important");
-            marker.style.setProperty("stroke-width", (uniteEcran * (estParcActif ? 2.5 : 1.2)) + "px", "important");
-          }
-        });
-
       // Taille et couleurs volontairement identiques sur la carte du diaporama
       // et sur la fiche parc, sans dépendre des règles CSS contextuelles.
       coucheLocalites
@@ -517,12 +507,18 @@
       if (carteDetruite || numero !== numeroCard || !card) return;
       if (options.carteNavigation) {
         const idSelectionne = nettoyerTexte(parcCarte.idparc || parcCarte.id);
+        let groupeSelectionne = null;
         coucheParcs.querySelectorAll(".lcdp-carte-dynamique__marker").forEach((marker) => {
           const estSelectionne = nettoyerTexte(marker.dataset.idparc) === idSelectionne;
           marker.classList.toggle("lcdp-carte-dynamique__marker--parc-actif", estSelectionne);
           marker.setAttribute("aria-pressed", String(estSelectionne));
+          if (estSelectionne) groupeSelectionne = marker.parentNode;
         });
-        actualiserTailleElementsCarte();
+        // Le contour actif reste visible même lorsque les disques se recouvrent.
+        // Les villes appartiennent à une couche supérieure, inchangée.
+        if (groupeSelectionne?.parentNode === coucheParcs) {
+          coucheParcs.appendChild(groupeSelectionne);
+        }
       }
       cardSlot.replaceChildren(card);
       cardSlot.hidden = false;
@@ -550,7 +546,7 @@
         longitude == null || latitude == null ||
         String(longitude).trim() === "" || String(latitude).trim() === ""
       )) return;
-      const rayonKm = Number(svg.dataset.lcdpCarteRayonZoneKm || 5);
+      const rayonKm = Number(svg.dataset.lcdpCarteRayonZoneKm || 20);
       const point = projeterCoordonnee(longitude, latitude, rayonKm);
 
       if (!point) return;
@@ -564,8 +560,6 @@
       marker.setAttribute("cy", String(point.y));
       marker.setAttribute("r", String(point.rayonZone));
       marker.setAttribute("class", "lcdp-carte-dynamique__marker");
-      marker.style.pointerEvents = "all";
-      marker.style.cursor = "pointer";
       marker.dataset.idparc = idparc;
       marker.dataset.statut = nettoyerTexte(parcCarte.statut).toLowerCase();
       marker.classList.toggle("is-validcarte", parcCarte.validcarte === true);
@@ -581,6 +575,7 @@
         marker.setAttribute("tabindex", "0");
         marker.removeAttribute("aria-hidden");
         marker.setAttribute("role", "button");
+        marker.setAttribute("aria-pressed", String(estParcActif));
         marker.setAttribute("aria-label", "Afficher " + (parcCarte.nom || parcCarte.nomparc || "le parc") + " — zone indicative de localisation");
         marker.addEventListener("keydown", (event) => {
           if (event.key !== "Enter" && event.key !== " ") return;
