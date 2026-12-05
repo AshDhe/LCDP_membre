@@ -430,9 +430,6 @@
     const confirmation = await bridge()?.confirmerPrivileges?.();
     if (confirmation !== 'ajouter') return;
     optionsChoisies.set(formule, resultat);
-    await bridge()?.informer?.('Les privilèges sont ajoutés.', {
-      titre: 'Information', libelleBouton: 'Fermer'
-    });
   }
   async function ouvrirDetailCatalogue(offre, declencheur) {
     afficherAttenteFormules('Chargement du détail de l’abonnement');
@@ -1130,8 +1127,14 @@
         };
         let lienAjout=null;
         if(formuleAjout){
-          lienAjout=lienAjouterPrivileges(formuleAjout,()=>clore('ajouter'));
-          ligne.querySelector('.lcdp-offre-abonnement__privileges').append(lienAjout);
+          const zonePrivileges=ligne.querySelector('.lcdp-offre-abonnement__privileges');
+          if(optionsChoisies.has(formuleAjout)){
+            const ajouts=optionsChoisies.get(formuleAjout);
+            zonePrivileges.append(elem('span','', 'Ajouter des privilèges : '+ajouts.join(' · ')));
+          }else{
+            lienAjout=lienAjouterPrivileges(formuleAjout,()=>clore('ajouter'));
+            zonePrivileges.append(lienAjout);
+          }
         }
         const clavier=e=>{
           if(e.key==='Escape'){e.preventDefault();e.stopPropagation();clore();}
