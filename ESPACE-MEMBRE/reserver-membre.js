@@ -390,12 +390,9 @@
         !iso.test(String(regle.premiereDatePlanifiable || "")) ||
         !Number.isInteger(regle.heureLimite) || regle.heureLimite < 0 || regle.heureLimite > 24 ||
         typeof regle.message !== "string" || !regle.message.trim()) {
-      return dateIso === dateAujourdhuiIso()
-        ? "Le contrôle de l’heure limite de planification est indisponible."
-        : "";
+      return "Le contrôle de l’heure limite de planification est indisponible.";
     }
-    return dateIso === regle.dateParis && dateIso < regle.premiereDatePlanifiable
-      ? regle.message : "";
+    return dateIso < regle.premiereDatePlanifiable ? regle.message : "";
   }
 
   function dateConsultablePlanningVisuel(dateIso, droits) {
@@ -2211,11 +2208,6 @@
         const dateVisuelle = options.dateVisuelle;
         if (dateVisuelle && !dateConsultablePlanningVisuel(dateVisuelle, droits)) {
           await afficherLimiteConsultationPlanning(droits, dateVisuelle.slice(0, 7), options.onAffiche);
-          return false;
-        }
-        const refusAccp = options.jourDirect && dateVisuelle ? motifRefusAccpDl(dateVisuelle, droits) : "";
-        if (refusAccp) {
-          await afficherDialogueInformationPlanifier({titre:"Information", message:refusAccp, libelleAction:"Fermer", onAffiche:options.onAffiche || terminerAttente});
           return false;
         }
         const demande = dateVisuelle
@@ -5515,12 +5507,11 @@
       const aujourdHui = droits.accpDl?.dateParis || dateAujourdhuiIso();
       const boutons = Array.from({ length: 6 }, (_, index) => {
         const dateIso = dateDecaleePlanningVisuel(aujourdHui, index);
-        const refusAccp = motifRefusAccpDl(dateIso, droits);
         return {
           label: libelleDatePlanningVisuel(dateIso, aujourdHui),
           valeur: dateIso,
-          motifRefus: refusAccp || motifRefusDatePlanningVisuel(dateIso, droits),
-          titreRefus: refusAccp ? "Information" : "Journée indisponible",
+          motifRefus: motifRefusDatePlanningVisuel(dateIso, droits),
+          titreRefus: "Journée indisponible",
           variante: index >= 1 && index <= 3 ? "lcdp-card-jour--proche" : ""
         };
       });
@@ -6610,7 +6601,7 @@
         if (motif && modeAboReza && window.LCDP_ABOREZA?.panier?.()?.formule === "1J") {
           return "Vous ne pouvez pas planifier d’accès à une autre date sur cet abonnement d’une journée.";
         }
-        return motif || motifRefusAccpDl(cible, droits);
+        return motif;
       };
       const actualiserFleches = () => {
         for (const [bouton, delta] of [[precedent,-1],[suivant,1]]) {
@@ -7334,14 +7325,17 @@
     }
     // Le contrôle concerne uniquement un nouvel accès, pas les accès déjà planifiés.
     const panierActif = Boolean(window.LCDP_ABOREZA?.actif());
-    let droits = etatPage.droitsPlanningParcActifs;
-    if (!panierActif) {
-      droits = await chargerDroitsPlanningParcMembre(choix.parc);
-      const motif = motifRefusDatePlanningVisuel(choix.dateIso, droits) || motifRefusAccpDl(choix.dateIso, droits);
-      if (motif) {
-        await afficherDialogueInformationPlanifier({titre:"Information", message:motif, libelleAction:"Fermer", onAffiche:choix.onAffiche});
-        return false;
-      }
+    const droits = await chargerDroitsPlanningParcMembre(choix.parc);
+    const refusDate = motifRefusDatePlanningVisuel(choix.dateIso, droits);
+    const refusAccp = motifRefusAccpDl(choix.dateIso, droits);
+    if (refusDate || refusAccp) {
+      const panier = panierActif ? window.LCDP_ABOREZA.panier() : null;
+      const impossible = panier?.formule === "1J" && refusAccp &&
+        choix.dateIso < droits.accpDl?.premiereDatePlanifiable;
+      await afficherDialogueInformationPlanifier({titre:"Information",
+        message:(refusDate || refusAccp) + (impossible ? "\nVous devez annuler ce panier : les accès obligatoires ne peuvent plus être planifiés." : ""),
+        libelleAction:"Fermer", onAffiche:choix.onAffiche});
+      return false;
     }
     // Une plage est indivisible, y compris si l'ancienne fiche parc envoie
     // encore une demi-heure sélectionnée. C'est le début canonique qui compte.
@@ -7380,6 +7374,9 @@
     }
     let suiteCommande = null;
     const executer = async () => {
+      const droitsActualises = await chargerDroitsPlanningParcMembre(choix.parc);
+      const refus = motifRefusAccpDl(choix.dateIso, droitsActualises);
+      if (refus) throw new Error(refus);
       if (panierActif) {
         const resultat = await window.LCDP_ABOREZA.selectionnerAcces(choix);
         suiteCommande = resultat.apres || null;
