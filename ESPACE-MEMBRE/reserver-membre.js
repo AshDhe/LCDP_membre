@@ -931,6 +931,11 @@
   async function ouvrirCatalogueParcsPlanifier(mois) {
     await assurerPlanningGeneral();
     if (navigationParcs) navigationParcs.fermer?.();
+    // Une nouvelle planification de garantie repart du département du compte,
+    // et non d’un ancien résultat d’alerte ou d’une recherche express.
+    resultatsAlerteActifs = null;
+    resultatsExpressActifs = null;
+    choixParcDuoActif = false;
     entreePlanningVisuel = true;
     await ouvrirFiltreParcPlanifier({departementCompte: true});
     if (mois) await etatPage.allerMoisAboReza?.(mois, {catalogue: true});
@@ -1076,6 +1081,10 @@
           await revelerDialogueParcs(dialogue, chargement);
         } catch(error) {parcInitialise = false; throw error;}
       } else {
+        if (navigationParcs.light) {
+          const changerDepartement = document.getElementById("bouton-changer-departement");
+          if (changerDepartement) changerDepartement.hidden = false;
+        }
         if (departementCompte) await chargerParcsDepartementMembre();
         else if (navigationParcs.light) publierListeParcs(construireListeParcsPreparee(etatPage.parcs, etatPage.departement));
         actualiserTitreParcsDepartement();
