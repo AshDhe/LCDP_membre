@@ -6497,12 +6497,11 @@
       window.LCDP_rendreZoneRepliable(contenuFiltreJour, titreFiltreJour, {deployee:false, libelle:"les filtres"});
     }
     const ligneParcJour = enteteJour.querySelector(".lcdp-planifier-ligne-parc");
-    // Ce badge n'est plus une ligne de commandes : conserver son alignement
-    // de référence à gauche, sans hériter de l'alignement des boutons.
+    // Dans la liste horaire, les modes précèdent le nom du parc.
     ligneParcJour?.classList.remove("lcdp-planifier-actions-filtres");
     const modesJour = enteteJour.querySelector(".lcdp-planifier-entete-identite");
     if (ligneParcJour && modesJour && filtreJour) {
-      enteteJour.replaceChildren(ligneParcJour, modesJour);
+      enteteJour.replaceChildren(modesJour, ligneParcJour);
       const emplacement = document.createElement("div");
       emplacement.dataset.lcdpJourSuivi = "";
       enteteJour.append(emplacement, filtreJour);
