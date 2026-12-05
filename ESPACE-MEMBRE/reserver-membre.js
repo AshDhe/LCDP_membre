@@ -4159,7 +4159,9 @@
     }
 
     let donneesDepartementVerifiees = null;
+    const catalogueVisible = navigationParcs && document.getElementById("lcdp-planifier-parcs-vue")?.hidden === false;
     const codeSaisi = await window.LCDP_diginum.ouvrir({
+      ...(catalogueVisible ? { hote: hoteDialoguesPlanifier() } : {}),
       titre: "Changer de département",
       placeholder: "exemple 08",
       longueurMax: 3,
