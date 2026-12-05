@@ -326,6 +326,12 @@
   let scrollListePlanningVisuel = 0;
   let entreePlanningVisuel = false;
 
+  function masquerListePlanningVisuel() {
+    const vue = document.getElementById("lcdp-planifier-parcs-vue");
+    if (vue) vue.hidden = true;
+    document.body.classList.remove("lcdp-planifier-vue-parcs-active");
+  }
+
   function restaurerListePlanningVisuel() {
     const vue = document.getElementById("lcdp-planifier-parcs-vue");
     if (!navigationParcs || !vue) return false;
@@ -934,8 +940,16 @@
 
   async function ouvrirFiltreParcPlanifier() {
     if (filtreParcOuvert) {
-      if (retourListePlanningVisuel && !window.LCDP_ABOREZA?.actif()) restaurerListePlanningVisuel();
-      return;
+      if (!retourListePlanningVisuel) return;
+      if (!window.LCDP_ABOREZA?.actif() && !choixParcDuoActif) {
+        restaurerListePlanningVisuel();
+        return;
+      }
+      // Un sous-tunnel métier doit retrouver son propre sélecteur de parc.
+      const choixDuo = choixParcDuoActif;
+      navigationParcs?.fermer?.();
+      choixParcDuoActif = choixDuo;
+      if (filtreParcOuvert) return;
     }
     filtreParcOuvert = true;
     const vueParcs = document.getElementById("lcdp-planifier-parcs-vue");
@@ -2055,9 +2069,9 @@
         } else if (options.conserverListe && navigationParcs) {
           retourListePlanningVisuel = true;
           scrollListePlanningVisuel = document.querySelector(".lcdp-planifier-wrapper .lcdp-site-main")?.scrollTop || 0;
-          const vue = document.getElementById("lcdp-planifier-parcs-vue");
-          if (vue) vue.hidden = true;
-          document.body.classList.remove("lcdp-planifier-vue-parcs-active");
+          // Pour un choix direct, conserver la liste visible pendant la préparation
+          // du jour ; ne jamais présenter le mois comme une étape intermédiaire.
+          if (!options.jourDirect) masquerListePlanningVisuel();
         } else {
           navigationParcs?.fermer?.();
         }
@@ -2683,14 +2697,14 @@
 
     commandeBar.classList.add("lcdp-box-commande-bar--encadree");
 
-    // Navigation limitée au diaporama et à la carte ; la liste n'est plus proposée.
+    // Parcours visuel : liste et carte ; autres parcours : modes historiques.
     actions.append(boutonCarte, boutonDepartement);
     commandeBar.classList.add("lcdp-commande-parcs-modes");
     boutonCarte.setAttribute("aria-controls", "lcdp-planifier-parcs-carte");
     boutonCarte.setAttribute("aria-expanded", "false");
     boutonCarte.addEventListener("click", () => {
       if (!navigationParcs) return;
-      if (navigationParcs.mode === "carte") basculerVueParcs(resultatsExpressActifs?"liste":"diaporama");
+      if (navigationParcs.mode === "carte") basculerVueParcs(resultatsExpressActifs || (entreePlanningVisuel && !resultatsAlerteActifs && !window.LCDP_ABOREZA?.actif()) ? "liste" : "diaporama");
       else basculerVueParcs("carte");
     });
 
@@ -2716,10 +2730,11 @@
     navigation.zoneDiaporama.hidden = navigation.mode !== "diaporama";
     navigation.zoneCarte.hidden = navigation.mode !== "carte";
     const boutonCarte = document.getElementById("bouton-voir-carte");
+    const retourEnListe = Boolean(resultatsExpressActifs || (entreePlanningVisuel && !resultatsAlerteActifs && !window.LCDP_ABOREZA?.actif()));
     if (boutonCarte) ajouterPictoCommandeBar(boutonCarte,
       navigation.mode === "carte" ? "/IMAG/PICTO/picto-galerie-cadre.svg" : "/IMAG/PICTO/picto-localiser.svg",
-      navigation.mode === "carte" ? (resultatsExpressActifs?"LISTE":"DIAPORAMA") : "CARTE");
-    if (boutonCarte) boutonCarte.setAttribute("aria-label", navigation.mode === "carte" ? (resultatsExpressActifs?"Voir la liste":"Voir le diaporama") : "Voir la carte");
+      navigation.mode === "carte" ? (retourEnListe ? "LISTE" : "DIAPORAMA") : "CARTE");
+    if (boutonCarte) boutonCarte.setAttribute("aria-label", navigation.mode === "carte" ? (retourEnListe ? "Voir la liste" : "Voir le diaporama") : "Voir la carte");
     if (navigation.mode === "diaporama") afficherDiaporamaParcs();
   }
 
@@ -4731,11 +4746,16 @@
         }
         // Après « Reprendre plus tard », reprendre le panier conservé au serveur.
         // S'il a expiré, ABO-RÉZA redémarre à sa première étape.
-        if (await window.LCDP_ABOREZA?.reprendrePanierAuClicJour?.()) return;
+        if (await window.LCDP_ABOREZA?.reprendrePanierAuClicJour?.()) {
+          if (jourDirectPlanningVisuel) masquerListePlanningVisuel();
+          return;
+        }
         if (!window.LCDP_ABOREZA?.actif() &&
             !preparationAbonnementPlanifier &&
             (membreSansDaValidee() ||
               !jourCouvertParAbonnementPayePlanifier(String(jourCalendrier.dataset.date || "")))) {
+          // Le dialogue métier et ABO-RÉZA conservent leur contexte mensuel.
+          if (jourDirectPlanningVisuel) masquerListePlanningVisuel();
           // L'attente disparaît uniquement une fois le dialogue effectivement monté.
           await afficherDialogueAbonnementPlanning("jour", etatPage.droitsPlanningParcActifs,
             {dateIso:String(jourCalendrier.dataset.date || ""), onAffiche: masquerAttente});
@@ -5219,7 +5239,9 @@
     choixDatePlanningVisuelEnCours = true;
     try {
       const aujourdHui = dateAujourdhuiIso();
-      const droits = await chargerDroitsPlanningParcMembre(parc);
+      // Les droits REZABO sont indépendants du parc et déjà chargés par PLANIFIER.
+      // La sélection vérifie de nouveau ces droits auprès du serveur.
+      const droits = etatPage.droitsPlanningParcActifs || await chargerDroitsPlanningParcMembre(parc);
       const formatJour = new Intl.DateTimeFormat("fr-FR", { weekday: "long", timeZone: "Europe/Paris" });
       const boutons = Array.from({ length: 6 }, (_, index) => {
         const dateIso = dateDecaleePlanningVisuel(aujourdHui, index);
@@ -5234,12 +5256,24 @@
       const choix = await ouvrirDialogueBoutonsSuperpose({
         titre: "Planning",
         texte: nomParcAvecDepartementPlanifier(parc),
-        boutons
+        boutons,
+        preparer: ({ fermer, actions, dialogue }) => {
+          dialogue.setAttribute("aria-label", "Planning du parc");
+          dialogue.addEventListener("keydown", event => {
+            if (event.key === "Escape") {
+              event.preventDefault();
+              event.stopPropagation();
+              fermer(null);
+            }
+          });
+          actions.querySelector("button:not(:disabled)")?.focus({ preventScroll: true });
+        }
       });
       if (!choix) return;
       const selection = await selectionnerParcPlanningPrincipal(parc, {
         dateVisuelle: choix === "autre" ? dateAujourdhuiIso() : choix,
-        conserverListe: true
+        conserverListe: true,
+        jourDirect: choix !== "autre"
       });
       if (!selection || choix === "autre") return;
       const card = [...document.querySelectorAll("#lcdp-planifier-calendrier-slot [data-lcdp-card-jour-mois]")]
@@ -5252,7 +5286,7 @@
       }
       await gererClicDocument({ target: card, preventDefault() {} });
       if (document.getElementById("lcdp-planifier-jour-overlay-slot")?.hidden &&
-          !window.LCDP_ABOREZA?.actif()) restaurerListePlanningVisuel();
+          !window.LCDP_ABOREZA?.actif() && !window.LCDP_ABOREZA?.tunnelActif()) restaurerListePlanningVisuel();
     } catch (error) {
       if (retourListePlanningVisuel && !window.LCDP_ABOREZA?.actif()) restaurerListePlanningVisuel();
       await afficherAlerteSuperposee(error.message || "Impossible d’afficher le planning du parc.");
@@ -6302,6 +6336,7 @@
     if (!libererCadreRezabo) libererCadreRezabo = window.LCDP_verrouTunnel.activer(document.querySelector(".lcdp-planifier-wrapper"));
     slot.hidden = false;
     document.body.classList.add("lcdp-planifier-vue-jour-active");
+    if (jourDirectPlanningVisuel) masquerListePlanningVisuel();
     // Revenir au haut de la nouvelle vue, sans faire défiler le calendrier conservé.
     document.querySelector(".lcdp-planifier-wrapper .lcdp-site-main")?.scrollTo?.(0, 0);
     boutonFermer.focus({ preventScroll: true });
