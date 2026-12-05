@@ -614,7 +614,16 @@
 
   }
   async function lireCommande(idpanier) {
-    const [panier,devis] = await Promise.all([lirePanier(idpanier),lireDevis(idpanier)]);
+    const panier=await lirePanier(idpanier);
+    // Un bon enregistré est la référence : ne pas relire les tarifs courants.
+    const bon=panier.commandeBon;
+    if(bon){
+      if(bon.idpanier!==idpanier||bon.panier?.idpanier!==idpanier||bon.devis?.idpanier!==idpanier)
+        throw Error('Bon de commande enregistré incohérent.');
+      verifierCoherenceCommande(bon.panier,bon.devis);
+      return {panier,devis:bon.devis};
+    }
+    const devis=await lireDevis(idpanier);
     verifierCoherenceCommande(panier,devis);
     return {panier,devis};
   }
