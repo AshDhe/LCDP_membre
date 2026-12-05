@@ -15,6 +15,8 @@
   let bandeau = null;
   let carteAbonnement = null;
   let attenteFormules = null;
+  // Relais de l'objet appelant jusqu'au montage du premier écran de commande.
+  let relaisAttenteEntree = null;
   let tunnelOuvert = false;
   let vueEtapes = null;
 
@@ -29,6 +31,7 @@
     return roue;
   }
   function afficherAttenteFormules(libelle = 'Chargement des abonnements') {
+    if (relaisAttenteEntree) return;
     // L'écran blanc initial reste unique jusqu'au montage de la première vue.
     const attenteInitiale=document.getElementById('lcdp-planifier-attente-initiale');
     if(attenteInitiale){
@@ -49,6 +52,9 @@
   function masquerAttenteFormules() {
     attenteFormules?.remove();
     attenteFormules = null;
+    const relais = relaisAttenteEntree;
+    relaisAttenteEntree = null;
+    relais?.();
   }
   const moisLibelle = cle => new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', month: 'long', year: 'numeric' }).format(new Date(cle + '-01T12:00:00Z'));
   const dateLibelle = iso => new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso + 'T12:00:00Z'));
@@ -1893,7 +1899,8 @@
     const controle=await window.LCDP_chargerControleOuverture();
     const bienfaiteur=contexte.origine==='bienfaiteur';
     const preparation=await controle.controlerPanierCommande({
-      bienfaiteur,intention:lireIntentionPanier(),onAffiche:masquerAttenteFormules
+      bienfaiteur,intention:lireIntentionPanier(),onAffiche:masquerAttenteFormules,
+      attenteLocale:typeof relaisAttenteEntree === 'function'
     });
     if(preparation.suite==='annule'){
       bridge()?.viderCache?.();
@@ -1941,6 +1948,7 @@
     }
     if(occupe||tunnelOuvert)return;
     occupe=true;
+    relaisAttenteEntree=typeof contexte.onAffiche==='function'?contexte.onAffiche:null;
     let resultat;
     try{
       afficherAttenteFormules('Vérification de votre compte');
@@ -1967,8 +1975,8 @@
         }else resultat=preparation.suite;
       }
     }catch(e){
-      masquerAttenteFormules();
-      await retourCommande(e,'Le service de commande est momentanément indisponible.');
+      if(!relaisAttenteEntree)masquerAttenteFormules();
+      await retourCommande(e,'Le service de commande est momentanément indisponible.',{onAffiche:masquerAttenteFormules});
     }finally{
       occupe=false;
       if(resultat!=='navigation_paiement'&&resultat!=='navigation_sortie'&&!courant&&tunnelOuvert){
