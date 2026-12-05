@@ -637,14 +637,32 @@
     });
   }
   async function choisirDateDemarrage(offre) {
+    // Même pivot tarifaire que le détail catalogue et le parcours bienfaiteur.
+    const code = offre.formule === '12M' ? '1A' : offre.formule;
+    const tarif = await lireOffreDetailAbonnement(code);
+    const nom = nomCommercialAbonnement(tarif.nomabo, offre.formule, code);
+    const duree = nomFormule(offre.formule);
+    const titre = 'Démarrage de votre abonnement';
+    function presenterDemarrage(objet, selecteurTitre, selecteurIdentite) {
+      objet.classList.add('lcdp-aboreza-date-demarrage');
+      objet.querySelector(selecteurTitre).replaceChildren('Démarrage de votre', elem('br'), 'abonnement');
+      const identite = objet.querySelector(selecteurIdentite);
+      identite.classList.add('lcdp-aboreza-date-demarrage__identite');
+      identite.replaceChildren(
+        elem('span', 'lcdp-aboreza-date-demarrage__nom', 'Abonnement ' + nom + ' (' + code + ')'),
+        elem('span', 'lcdp-aboreza-date-demarrage__duree', duree)
+      );
+    }
     if (offre.formule === '1J') {
-      return modalComposant('dialogue', 'Choisissez votre date de démarrage', (objet, finir) => {
-        objet.querySelector('[data-lcdp-dialogue-text]').textContent = 'Abonnement 1 jour';
+      return modalComposant('dialogue', titre, (objet, finir) => {
+        presenterDemarrage(objet, '[data-lcdp-dialogue-title]', '[data-lcdp-dialogue-text]');
         const actions = objet.querySelector('[data-lcdp-dialogue-actions]');
         const entree = elem('input');
         entree.type = 'date'; entree.min = offre.dateMin; entree.max = offre.dateMax; entree.value = offre.dateMin;
         entree.required = true;
-        actions.append(champDialogueCentre('Date de démarrage choisie', entree));
+        const champ = champDialogueCentre('Date de démarrage choisie', entree);
+        champ.classList.add('lcdp-aboreza-date-demarrage__champ');
+        actions.append(champ);
         const continuer = bouton('Confirmer', true);
         continuer.addEventListener('click', async () => {
           if (!entree.validity.valid) { continuer.disabled=true;try{await bridge()?.informer?.('Choisissez une date de début comprise entre le '+dateLibelle(offre.dateMin)+' et le '+dateLibelle(offre.dateMax)+'.',{libelleBouton:'Fermer'});}finally{continuer.disabled=false;entree.focus();}return; }
@@ -657,7 +675,7 @@
         actions.append(retour);
       });
     }
-    return modalComposant('calendrier', 'Début du nouvel abonnement', (objet, finir) => {
+    return modalComposant('calendrier', titre, (objet, finir) => {
       const workflow = objet.closest('[data-lcdp-box-workflow-commande]');
       workflow?.classList.add('lcdp-aboreza-demarrage');
       const carte = objet.querySelector('.lcdp-box-calendrier-an__card');
@@ -671,9 +689,7 @@
         throw Error('Le choix de la date de début est momentanément indisponible.');
       }
 
-      const badge = elem('span', 'lcdp-ui-badge lcdp-ui-badge--amber lcdp-ui-badge--demarrage lcdp-aboreza-demarrage__badge', 'Abonnement ' + nomFormule(offre.formule));
-      entete.prepend(badge);
-      meta.textContent = 'Choisissez le début de votre abonnement.';
+      presenterDemarrage(objet, '[data-lcdp-calendrier-an-title]', '[data-lcdp-calendrier-an-meta]');
       const dates = Array.isArray(offre.debuts) ? offre.debuts : [];
       const parAnnee = new Map();
       for (const date of dates) {
@@ -1135,6 +1151,21 @@
     ligne.append(elem('dt','',nom),elem('dd','',valeur));
     liste.append(ligne);
   }
+  // Le nom commercial et le code restent deux données distinctes du tarif.
+  function nomCommercialAbonnement(nomabo, ...codes) {
+    if (typeof nomabo !== 'string' || !nomabo.trim()) throw Error('Nom commercial de l’abonnement indisponible.');
+    let nom = nomabo.trim();
+    for (const code of new Set(codes.filter(Boolean))) {
+      for (const suffixe of [' (' + code + ')', ' ' + code]) {
+        if (nom.toUpperCase().endsWith(suffixe.toUpperCase())) {
+          nom = nom.slice(0, -suffixe.length).trim();
+          break;
+        }
+      }
+    }
+    if (!nom) throw Error('Nom commercial de l’abonnement indisponible.');
+    return nom;
+  }
   async function lireOffreBienfaiteur(){
     const reponse=await api('/bienfaiteur');
     const q=reponse.reprise||reponse.devis;
@@ -1143,9 +1174,7 @@
     const mois=Number(q.dateDebut.slice(5,7)),duree=13-mois;
     const formule=duree+'M',codeTarif=formule==='12M'?'1A':formule;
     if(q.formule!=null&&q.formule!==formule)throw Error('Formule bienfaiteur incohérente.');
-    if(typeof q.nomabo!=='string'||!q.nomabo.trim())throw Error('Nom commercial de l’abonnement indisponible.');
-    const nomTarif=q.nomabo.trim(),suffixe=' '+formule;
-    const nomCommercial=nomTarif.toUpperCase().endsWith(suffixe.toUpperCase())?nomTarif.slice(0,-suffixe.length).trim():nomTarif;
+    const nomCommercial=nomCommercialAbonnement(q.nomabo,formule);
     const prix=centimesBienfaiteur(q.prixAbonnementTtc);
     if(reponse.reprise&&(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(q.idpanier||'')||Number(q.totalCentimes)!==prix+15000||!/^(?:C-)?LCDP-\d{6}-[A-F0-9]{12}-[1-9]\d*$/.test(q.numeroCommande||'')))
       throw Error('La commande bienfaiteur est à vérifier.');
