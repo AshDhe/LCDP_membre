@@ -69,9 +69,9 @@
       chargerCssObjet("/CSSBASE/lcdp-admin-layout.css?v=20261205-proprietaires-fin-v1");
       chargerCssObjet("/CSSBASE/lcdp-ecrans-systeme.css?v=20261205-proprietaires-fin-v1");
       chargerCssObjet("/CSSBASE/lcdp-wrapper.css?v=20261205-proprietaires-fin-v1");
-      chargerCssObjet("/CSSBASE/lcdp-bouton-lien-picto.css");
+      chargerCssObjet("/CSSBASE/lcdp-bouton-lien-picto.css?v=20261204-proprietaires-dedup-v1");
       chargerCssObjet("/CSSBASE/lcdp-boite-dialogue.css?v=20261201-tunnel-autonome-v2");
-      chargerCssObjet("/CSSBASE/lcdp-formulaire.css?v=20261201-tunnel-autonome-v2");
+      chargerCssObjet("/CSSBASE/lcdp-formulaire.css?v=20261205-consigne-formulaire-v1");
       chargerCssObjet("/CSSBASE/lcdp-box-texte.css?v=20261203-progression-v1");
       chargerCssObjet("/CSSBASE/parc.css?v=20261205-proprietaires-fin-v1");
       chargerCssObjet("/CSSBASE/lcdp-liste-card.css?v=20261205-proprietaires-fin-v1");
@@ -84,7 +84,7 @@
   </script>
 </head>
 
-<body class="lcdp-app-page">
+<body class="lcdp-app-page lcdp-formulaire-unifie">
   <div class="lcdp-site-page lcdp-app-wrapper lcdp-app-wriper--sans">
 
     <main class="lcdp-site-main">
@@ -118,13 +118,14 @@
                     Mise à jour du mot de passe
                   </p>
 
-                  <div class="lcdp-box-formulaire__intro">
-                    <p>
-                      Renseignez votre mot de passe, puis validez avec le bouton La Clé du Parc.
-                      Vous pourrez ensuite vous connecter depuis "connexion espace membre".
-                    </p>
-                  </div>
                 </header>
+
+                <div class="lcdp-box-formulaire__intro lcdp-box-formulaire__intro--consigne">
+                  <p>
+                    Renseignez votre mot de passe, puis validez avec le bouton La Clé du Parc.
+                    Vous pourrez ensuite vous connecter depuis "connexion espace membre".
+                  </p>
+                </div>
 
                 <div class="lcdp-box-formulaire__fields">
                   <div class="lcdp-box-champ-formulaire" data-lcdp-box-champ-formulaire>
