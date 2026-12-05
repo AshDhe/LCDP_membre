@@ -208,13 +208,13 @@
 
           // Un bouton grisé reste cliquable pour afficher l'explication.
 
-          bouton.title = blocage;
+          bouton.setAttribute("data-lcdp-tooltip", blocage);
         } else {
           bouton.removeAttribute("aria-disabled");
 
 
 
-          bouton.title = categorie === "duo" ? "Ajouter un invité DUO / DUO+" : "Ajouter un invité FAMILLE";
+          bouton.setAttribute("data-lcdp-tooltip", categorie === "duo" ? "Ajouter un invité DUO / DUO+" : "Ajouter un invité FAMILLE");
         }
         note.textContent = "";
         note.hidden = true;

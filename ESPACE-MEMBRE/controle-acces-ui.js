@@ -150,7 +150,7 @@
                     if(confirme===true && casePresence.checked && !deja){
                       attestations.add(g.id);
                       caseMajeur.checked=true;
-                      caseMajeur.title="Attestation confirmée. Enregistrement lors de la validation de la liste.";
+                      caseMajeur.setAttribute("data-lcdp-tooltip", "Attestation confirmée. Enregistrement lors de la validation de la liste.");
                       caseMajeur.setAttribute("aria-label","Majorité attestée à enregistrer : "+g.name);
                     }
                   }catch(e){

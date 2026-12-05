@@ -873,7 +873,7 @@
     bouton.type = "button";
     bouton.className = "lcdp-box-champ-formulaire__action-edit";
     bouton.setAttribute("aria-label", "Modifier " + label.toLowerCase());
-    bouton.title = "Modifier " + label.toLowerCase();
+    bouton.setAttribute("data-lcdp-tooltip", "Modifier " + label.toLowerCase());
     bouton.innerHTML = `
       <svg class="lcdp-box-champ-formulaire__action-edit-icon" aria-hidden="true" viewBox="0 0 24 24" focusable="false">
         <path d="M4 16.8V20h3.2L17.9 9.3l-3.2-3.2L4 16.8Z"></path>
