@@ -1226,7 +1226,7 @@
       ? "Un nouvel abonnement est nécessaire pour planifier au-delà de cette date."
       : "Un nouvel abonnement est nécessaire pour planifier un nouvel accès à cette date.";
     const jour = typeClic === "jour";
-    const parc = etatPage.calendrierMoisActif?.parc;
+    const parc = contexte.parc || etatPage.calendrierMoisActif?.parc;
     const invitation = parc ? "Demandez à être invité(e) sur ce parc." : "Demandez à être invité(e) DUO ACTIF sur un parc.";
     const texte = (daValidee || sansDa) ? motif + (sansDa ? " Vous ne disposez pas encore d'un droit d'abonnement." : "") + (jour ? " " + invitation : "")
       : jour ? invitation : "Vous ne disposez pas actuellement d'un droit d'abonnement.";
@@ -1257,7 +1257,7 @@
       await ouvrirDemandeAbonnementDepuisPlanning();
     } else if (choix === "invitation") {
       // La demande Duo Actif porte sur le parc actuellement sélectionné.
-      await proposerDuoActif();
+      await proposerDuoActif(parc);
     } else if (daValidee && choix === "abonnement") {
       await ouvrirAbonnementDepuisPlanning({
         origine: depassement ? "horizon" : jourHorsCouverture ? "jour_hors_couverture" : "sans_abonnement",
@@ -1265,7 +1265,7 @@
         dureeMinimumMois: depassement ? 3 : null,
         date: dateIso || null,
         moisCible: contexte.moisCible || null,
-        idparc: String(etatPage.calendrierMoisActif?.parc?.idparc || etatPage.calendrierMoisActif?.parc?.id || "") || null
+        idparc: String(parc?.idparc || parc?.id || "") || null
       });
     }
     return true;
@@ -4921,13 +4921,8 @@
       clicJourPlanifierEnCours = true;
       const masquerAttente = afficherAttenteClicJourPlanifier();
       try {
-        // Sans parc, la demande DUO ACTIF ouvre le sélecteur existant.
+        // Sans parc, ouvrir le sélecteur avant toute décision de commande.
         if (!etatPage.calendrierMoisActif?.parc) {
-          if (!window.LCDP_ABOREZA?.actif() && !preparationAbonnementPlanifier &&
-              (membreSansDaValidee() || !jourCouvertParAbonnementPayePlanifier(String(jourCalendrier.dataset.date || "")))) {
-            await afficherDialogueAbonnementPlanning("jour",etatPage.droitsPlanningParcActifs,{dateIso:String(jourCalendrier.dataset.date || ""),onAffiche:masquerAttente});
-            return;
-          }
           const choix = await ouvrirDialogueBoutonsSuperpose({
             titre: "Choisir un parc",
             texte: "Vous n'avez pas de parc sélectionné.",
@@ -4937,25 +4932,14 @@
           if (choix === "choisir") await ouvrirFiltreParcPlanifier();
           return;
         }
-        // Après « Reprendre plus tard », reprendre le panier conservé au serveur.
-        // S'il a expiré, ABO-RÉZA redémarre à sa première étape.
-        if (await window.LCDP_ABOREZA?.reprendrePanierAuClicJour?.()) {
-          if (jourDirectPlanningVisuel) masquerListePlanningVisuel();
-          return;
-        }
-        if (!window.LCDP_ABOREZA?.actif() &&
-            !preparationAbonnementPlanifier &&
-            (membreSansDaValidee() ||
-              !jourCouvertParAbonnementPayePlanifier(String(jourCalendrier.dataset.date || "")))) {
-          // Le dialogue métier et ABO-RÉZA conservent leur contexte mensuel.
-          if (jourDirectPlanningVisuel) masquerListePlanningVisuel();
-          // L'attente disparaît uniquement une fois le dialogue effectivement monté.
-          await afficherDialogueAbonnementPlanning("jour", etatPage.droitsPlanningParcActifs,
-            {dateIso:String(jourCalendrier.dataset.date || ""), onAffiche: masquerAttente});
-          return;
-        }
-        // IG : les droits et la reprise ABO-RÉZA restent prioritaires.
+        // La lecture du jour ne déclenche ni une commande ni la reprise d'un panier.
+        // Le circuit distinct des inscriptions garanties conserve ses conditions.
         if (modeCoachPlanifierActif && !window.LCDP_ABOREZA?.actif() && !preparationAbonnementPlanifier) {
+          if (membreSansDaValidee() || !jourCouvertParAbonnementPayePlanifier(String(jourCalendrier.dataset.date || ""))) {
+            await afficherDialogueAbonnementPlanning("jour", etatPage.droitsPlanningParcActifs,
+              {dateIso:String(jourCalendrier.dataset.date || ""), onAffiche:masquerAttente});
+            return;
+          }
           await masquerAttente();
           await igChoisirJour(String(jourCalendrier.dataset.date || ""));
           return;
@@ -4986,13 +4970,9 @@
       await afficherAlerteDetailParcOuPage("Parc introuvable.", {onAffiche});
       return false;
     }
-    etatMembre = await chargerEtatMembre();
-    if (normaliserStatudaReservation(etatMembre.statuda) !== "oui") {
-      const message = etatMembre.statuda === "encours"
-        ? "Votre demande de DA est en cours. Un DA valide est nécessaire pour planifier."
-        : "Un DA valide est nécessaire pour planifier.";
-      await afficherDialogueInformationPlanifier({titre:"Information",message,onAffiche}); return false;
-    }
+    // Cette entrée ouvre le planning ou délègue le clic horaire.
+    // Les droits de commande (DA et abonnement) sont vérifiés par
+    // traiterChoixReservationDepuisFicheParc, jamais par la consultation.
     return true;
   }
 
@@ -6125,17 +6105,14 @@
 
     if (!ouvert) {
       card.classList.add("lcdp-box-card-jour-in-calendrier-mois--closed");
-      // Sans DA valide ou sans abonnement, une journée future ouvre le dialogue.
+      // En lecture, une journée future reste consultable même si le parc est fermé.
       // Pendant la préparation d'un abonnement, seules les journées ouvertes
-      // permettront ensuite de sélectionner un créneau provisoire.
+      // permettent de sélectionner un créneau provisoire.
       if (estPasse || preparationAbonnementPlanifier) card.disabled = true;
     }
 
     if (modeLecture && !card.disabled) {
-      card.setAttribute("data-lcdp-tooltip", !preparationAbonnementPlanifier &&
-        (membreSansDaValidee() || !jourCouvertParAbonnementPayePlanifier(dateIso))
-        ? "Conditions de réservation"
-        : "Afficher le détail horaire de la journée");
+      card.setAttribute("data-lcdp-tooltip", "Afficher le détail horaire de la journée");
       card.removeAttribute("aria-disabled");
     }
 
@@ -6179,8 +6156,8 @@
     );
   }
 
-  function jourCouvertParAbonnementPayePlanifier(dateIso) {
-    const abonnements = etatPage.droitsPlanningParcActifs?.abonnements;
+  function jourCouvertParAbonnementPayePlanifier(dateIso, droits = etatPage.droitsPlanningParcActifs) {
+    const abonnements = droits?.abonnements;
     return Array.isArray(abonnements) && abonnements.some(abo =>
       String(abo?.statutabo || "").toLowerCase() === "paye" &&
       String(abo?.debut || "").slice(0, 10) <= dateIso &&
@@ -6357,8 +6334,12 @@
   }
 
   async function ouvrirCalendrierJourParc(contexte) {
-    // Refuser une nouvelle planification avant de monter le tunnel RÉZABO.
-    if (await verifierComptePourCommande() !== "autorise") return;
+    // Une journée consultable n'est pas encore une commande.
+    const motifConsultation = motifRefusDatePlanningVisuel(contexte.dateIso, etatPage.droitsPlanningParcActifs);
+    if (motifConsultation) {
+      await afficherDialogueInformationPlanifier({titre:"Information",message:motifConsultation});
+      return;
+    }
     // Troisième vue du même wrapper ; le calendrier mensuel demeure monté et inchangé.
     const slot = document.getElementById("lcdp-planifier-jour-overlay-slot");
     if (!slot || !slot.closest(".lcdp-planifier-wrapper")) {
@@ -6546,13 +6527,7 @@
         changementEnCours = true;
         actualiserFleches();
         try {
-          // Les droits et le panier restent vérifiés comme au clic mensuel.
-          if (!modeAboReza && await window.LCDP_ABOREZA?.reprendrePanierAuClicJour?.()) return;
-          if (!modeAboReza && (membreSansDaValidee() || !jourCouvertParAbonnementPayePlanifier(cible))) {
-            await afficherDialogueAbonnementPlanning("jour", droits, { dateIso: cible });
-            return;
-          }
-          if (await verifierComptePourCommande() !== "autorise") return;
+          // La navigation journalière reste en lecture, dans l'horizon autorisé.
           const planning = await chargerPlanningParcMoisLecture({
             parc: contexte.parc, annee: Number(cible.slice(0, 4)), mois: Number(cible.slice(5, 7))
           });
@@ -7255,10 +7230,11 @@
       return false;
     }
     // Le contrôle concerne uniquement un nouvel accès, pas les accès déjà planifiés.
-    if (!window.LCDP_ABOREZA?.actif() &&
-        (choix.dateIso === dateAujourdhuiIso() || choix.dateIso === etatPage.droitsPlanningParcActifs?.accpDl?.dateParis)) {
-      const droits = await chargerDroitsPlanningParcMembre(choix.parc);
-      const motif = motifRefusAccpDl(choix.dateIso, droits);
+    const panierActif = Boolean(window.LCDP_ABOREZA?.actif());
+    let droits = etatPage.droitsPlanningParcActifs;
+    if (!panierActif) {
+      droits = await chargerDroitsPlanningParcMembre(choix.parc);
+      const motif = motifRefusDatePlanningVisuel(choix.dateIso, droits) || motifRefusAccpDl(choix.dateIso, droits);
       if (motif) {
         await afficherDialogueInformationPlanifier({titre:"Information", message:motif, libelleAction:"Fermer", onAffiche:choix.onAffiche});
         return false;
@@ -7273,6 +7249,16 @@
     const debut = construireDateBookd(choix.dateIso, choix.heure);
     if (!debut || Date.parse(debut) <= Date.now()) {
       await afficherDialogueInformationPlanifier({ titre: "Plage indisponible", message: "Cette plage a déjà commencé.", onAffiche: choix.onAffiche }); return false;
+    }
+    // Le clic sur un horaire disponible constitue le point d'entrée de la commande.
+    if (!panierActif) {
+      if (await window.LCDP_ABOREZA?.reprendrePanierAuClicJour?.()) return false;
+      if (statutDaPourPlanning(droits) !== "oui" || !jourCouvertParAbonnementPayePlanifier(choix.dateIso, droits)) {
+        await afficherDialogueAbonnementPlanning("jour", droits, {
+          dateIso:choix.dateIso, parc:choix.parc, onAffiche:choix.onAffiche
+        });
+        return false;
+      }
     }
     const contenu = document.createElement('div');
     contenu.className = 'lcdp-aboreza-confirmation-acces__recap';
@@ -7289,10 +7275,8 @@
       ligne.textContent = texte;
       contenu.append(ligne);
     }
-    const panierActif = Boolean(window.LCDP_ABOREZA?.actif());
-    const couvert = jourCouvertParAbonnementPayePlanifier(choix.dateIso);
     let suiteCommande = null;
-    const executer = panierActif || couvert ? async () => {
+    const executer = async () => {
       if (panierActif) {
         const resultat = await window.LCDP_ABOREZA.selectionnerAcces(choix);
         suiteCommande = resultat.apres || null;
@@ -7311,20 +7295,14 @@
       catch (erreur) { console.error("Actualisation du planning :", erreur); }
       fermerVueChoixPlagePlanifier();
       return {titre:"Votre accès est confirmé", message:"", libelle:"Fermer", valeur:"confirme"};
-    } : null;
+    };
     const reponse = await ouvrirDialogueBoutonsSuperpose({
       titre: 'Planifier votre accès ?', contenu,
       classe: 'lcdp-aboreza-confirmation-acces',
       onAffiche: choix.onAffiche,
       boutons: [{label:'Confirmer', valeur:'confirmer',style:'lcdp-button-primary',executer}]
     });
-    if (executer) {
-      if (reponse === "commander" && suiteCommande) await suiteCommande();
-      return false;
-    }
-    if (reponse !== "confirmer") return false;
-    await afficherDialogueAbonnementPlanning("jour", etatPage.droitsPlanningParcActifs,
-      {dateIso:choix.dateIso});
+    if (reponse === "commander" && suiteCommande) await suiteCommande();
     return false;
     } finally {libererConfirmation?.();choixPlanningEnCours=false;}
   }
