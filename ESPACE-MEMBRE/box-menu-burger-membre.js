@@ -973,7 +973,7 @@
       const data = await reponse.json().catch(() => null);
 
       if (data && data.redirectUrl) {
-        naviguerAvecSpinnerBurger(data.redirectUrl);
+        naviguerAvecSpinnerBurger(CONFIG_BURGER_MEMBRE.normaliserRedirectionCompte?.(data.redirectUrl) || data.redirectUrl);
         return;
       }
 

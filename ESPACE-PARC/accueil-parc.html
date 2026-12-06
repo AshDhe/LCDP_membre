@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="fr" data-lcdp-css="c085">
+<head>
+  <meta charset="utf-8">
+
+  <title>Accueil espace PARC - La Clé du Parc</title>
+
+  <link rel="icon" type="image/png" href="../favicon-32x32.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Accueil de votre espace PARC La Clé du Parc.">
+
+  <script src="../config.js"></script>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const config = window.SITE_CONFIG || {};
+
+      function nettoyerBaseUrl(value) {
+        return String(value || "").replace(/\/+$/, "");
+      }
+
+      function buildUrl(base, path) {
+        return nettoyerBaseUrl(base) + "/" + String(path || "").replace(/^\/+/, "");
+      }
+
+      const membreBase = nettoyerBaseUrl(
+        config.membreBaseUrl ||
+        config.MEMBRE_BASE ||
+        config.siteBase ||
+        ""
+      );
+
+      const publicBase = nettoyerBaseUrl(
+        config.publicBaseUrl ||
+        config.PUBLIC_BASE ||
+        ""
+      );
+
+      const objetBase = nettoyerBaseUrl(
+        config.objetBaseUrl ||
+        config.OBJET_BASE ||
+        buildUrl(publicBase, "/OBJET")
+      );
+
+      window.SITE_BASE = nettoyerBaseUrl(config.parcBaseUrl || config.PARC_BASE || config.siteBase || "");
+      window.LCDP_ESPACE_BASE = window.SITE_BASE;
+      window.LCDP_MEMBRE_BASE = membreBase;
+      window.LCDP_PUBLIC_BASE = publicBase;
+      window.LCDP_OBJET_BASE = objetBase;
+
+      window.LCDP_urlPublic = function LCDP_urlPublic(path) {
+        if (typeof config.publicUrl === "function") {
+          return config.publicUrl(path);
+        }
+
+        return buildUrl(publicBase, path);
+      };
+
+      window.LCDP_urlMembre = function LCDP_urlMembre(path) {
+        if (typeof config.membreUrl === "function") {
+          return config.membreUrl(path);
+        }
+
+        return buildUrl(membreBase, path);
+      };
+
+      window.LCDP_urlObjet = function LCDP_urlObjet(path) {
+        if (typeof config.objetUrl === "function") {
+          return config.objetUrl(path);
+        }
+
+        return buildUrl(objetBase, path);
+      };
+
+      const feuillesCssObjet = [
+        "/CSSBASE/cssbase.css",
+        "/CSSBASE/lcdp-central-mobile-first.css",
+        "/CSSBASE/lcdp-attente.css",
+      ];
+
+      feuillesCssObjet.forEach((chemin) => {
+        document.write(
+          '<link rel="stylesheet" href="' +
+          window.LCDP_urlObjet(chemin) +
+          '">'
+        );
+      });
+    })();
+  </script>
+  <style>
+    #lcdp-accueil-contenu[hidden], #lcdp-accueil-erreur[hidden] { display: none !important; }
+  </style>
+</head>
+
+<body class="lcdp-app-page lcdp-page-accueil-membre lcdp-page-accueil-parc">
+  <div id="lcdp-accueil-attente" role="status" aria-label="Chargement de votre espace PARC" style="display:flex">
+            <span class="lcdp-attente-indicateur" aria-hidden="true"></span>
+          </div>
+  <div class="lcdp-site-page lcdp-app-wrapper">
+
+    <div id="lcdp-bandeau-slot"></div>
+
+
+    <main class="lcdp-site-main">
+      <section class="lcdp-page-section">
+        <div class="lcdp-page-container">
+
+          <div id="lcdp-accueil-erreur" hidden role="alert">
+            <p>Impossible de charger votre espace PARC.</p>
+            <button type="button" class="lcdp-button lcdp-button-primary" onclick="window.location.reload()">Réessayer</button>
+          </div>
+          <noscript>Activez JavaScript pour accéder à votre espace PARC.</noscript>
+          <div id="lcdp-accueil-contenu" class="lcdp-page-content lcdp-stack-large" hidden aria-busy="true">
+
+            <div class="lcdp-accueil-intro">
+              <p class="lcdp-text-strong-lead lcdp-accueil-mention" id="message-accueil-parc" aria-live="polite">
+                Bonjour, c’est à vous.
+              </p>
+
+              <p class="lcdp-mention-connexion" id="mention-statut-parc" aria-live="polite">
+                
+              </p>
+            </div>
+
+            <div id="lcdp-menu-central-slot" class="lcdp-stack"></div>
+
+
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div id="lcdp-footer-slot"></div>
+    <div id="lcdp-lightbox-slot"></div>
+
+  </div>
+
+  <div id="lcdp-navigation-attente" class="lcdp-attente-plein-ecran" hidden role="status" aria-live="polite">
+    <span class="lcdp-attente-indicateur" aria-hidden="true"></span>
+  </div>
+
+  <script>
+    window.LCDP_echecAccueilParc = function () {
+      document.getElementById("lcdp-accueil-attente").style.display = "none";
+      document.getElementById("lcdp-accueil-contenu").hidden = true;
+      document.getElementById("lcdp-accueil-erreur").hidden = false;
+    };
+  </script>
+  <script src="./accueil-parc.js" onerror="window.LCDP_echecAccueilParc()"></script>
+</body>
+</html>
