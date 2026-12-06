@@ -349,7 +349,8 @@
         const commande=data?.commande;
         if(r.ok && data?.ok && commande?.idpanier===idpanier){
           if(commande.statut==='paye'){
-            afficher('Paiement enregistré','Votre paiement est enregistré. Merci. À bientôt dans les parcs.','Fermer');
+            afficher('Paiement enregistré','Votre paiement est enregistré. Merci.','Fermer');
+            message.append(document.createElement('br'),'À bientôt dans les parcs.');
             boutonLogoConfirmation(action);
             return;
           }
