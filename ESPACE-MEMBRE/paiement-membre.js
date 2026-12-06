@@ -789,7 +789,7 @@
         const reponse=await apiPaiement('/etat?idpanier='+encodeURIComponent(id));
         if(reponse.commande?.statut==='paye') {
           dialogue.titre.textContent='Paiement enregistré';
-          dialogue.texte.textContent='Votre paiement est enregistré. Merci. À bientôt dans les parcs.';
+          dialogue.texte.replaceChildren('Votre paiement est enregistré. Merci.',document.createElement('br'),'À bientôt dans les parcs.');
           boutonLogoConfirmation(dialogue.bouton);
           return;
         }
@@ -811,7 +811,8 @@
       const bouton = racine.querySelector('[data-lcdp-dialogue-action="compris"]');
       if (!titre || !texte || !bouton) throw new Error('Structure INFORMATION paiement incomplète.');
       titre.textContent = confirme ? 'Paiement enregistré' : (panierAReprendre ? 'Reprise du paiement' : 'Merci pour votre commande');
-      texte.textContent = message;
+      if (confirme) texte.replaceChildren('Votre paiement est enregistré. Merci.',document.createElement('br'),'À bientôt dans les parcs.');
+      else texte.textContent = message;
       const fermer = () => {
         racine.remove();
         if(!window.LCDP_origineCommande.quitter())window.location.replace(urlMembre('/ESPACE-MEMBRE/accueil-membre.html'));
