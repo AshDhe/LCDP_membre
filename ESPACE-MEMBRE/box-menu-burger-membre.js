@@ -987,8 +987,8 @@
 
   async function ouvrirDialogueChangerCompteBurger() {
     const confirmation = await ouvrirDialogueBoutonsBurger({
-      titre: "Espace connecté",
-      texte: "Choisissez votre espace",
+      titre: "Changer de compte",
+      texte: "Accéder à un autre compte",
       boutons: Object.entries(comptesPublicsBurgerMembre).map(([compte, configuration]) => ({
         label: configuration.label,
         valeur: compte,
@@ -1405,11 +1405,11 @@
         href: "/ESPACE-PUBLIC/membre-bienfaiteur.html?source=menu-burger-membre"
       },
       {
-        label: "Changer d'espace personnel",
+        label: "Changer de compte",
         action: "changer-compte"
       },
       {
-        label: "Déconnexion",
+        label: "Déconnexion du compte",
         action: "deconnexion"
       }
     );
