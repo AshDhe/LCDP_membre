@@ -15,21 +15,23 @@
     github: {
       publicBase: "https://" + githubOwner + ".github.io/LCDP_public",
       membreBase: "https://" + githubOwner + ".github.io/LCDP_membre",
-      parcBase: "https://" + githubOwner + ".github.io/LCDP_parc",
-      coachBase: "https://" + githubOwner + ".github.io/LCDP_coach",
+      parcBase: "https://" + githubOwner + ".github.io/LCDP_membre",
+      coachBase: "https://" + githubOwner + ".github.io/LCDP_membre",
       adminBase: "https://" + githubOwner + ".github.io/LCDP_admin"
     },
 
     production: {
       publicBase: "https://lacleduparc.fr",
       membreBase: "https://membre.lacleduparc.fr",
-      parcBase: "https://parc.lacleduparc.fr",
-      coachBase: "https://coach.lacleduparc.fr",
+      parcBase: "https://membre.lacleduparc.fr",
+      coachBase: "https://membre.lacleduparc.fr",
       adminBase: "https://admin.lacleduparc.fr"
     }
   };
 
   const active = isGithub ? CONFIG.github : CONFIG.production;
+  const espace = /(?:^|\/)ESPACE-COACH(?:\/|$)/.test(window.location.pathname) ? "coach"
+    : /(?:^|\/)ESPACE-PARC(?:\/|$)/.test(window.location.pathname) ? "parc" : "membre";
 
   const WORKERS = {
     mdptokenz: "https://mdptokenz-api.lacleduparc.fr",
@@ -73,6 +75,28 @@
   window.SITE_BASE = active.membreBase;
 
   window.SITE_CONFIG = {
+    espace,
+    workerConnexionCoachUrl: "https://connexion-coach-api.lacleduparc.fr",
+    WORKER_CONNEXION_COACH_URL: "https://connexion-coach-api.lacleduparc.fr",
+    workerConnexionParcUrl: "https://connexion-parc-api.lacleduparc.fr",
+    WORKER_CONNEXION_PARC_URL: "https://connexion-parc-api.lacleduparc.fr",
+    workerMdptokenzCoachUrl: "https://mdptokenz-coach-api.lacleduparc.fr",
+    WORKER_MDPTOKENZ_COACH_URL: "https://mdptokenz-coach-api.lacleduparc.fr",
+    workerMdptokenzParcUrl: "https://mdptokenz-parc-api.lacleduparc.fr",
+    WORKER_MDPTOKENZ_PARC_URL: "https://mdptokenz-parc-api.lacleduparc.fr",
+    workerContactCoachUrl: buildUrl(CONFIG.production.publicBase, "/api/contact-coach"),
+    WORKER_CONTACT_COACH_URL: buildUrl(CONFIG.production.publicBase, "/api/contact-coach"),
+    workerContactResparcUrl: buildUrl(CONFIG.production.publicBase, "/api/contact-resparc"),
+    WORKER_CONTACT_RESPARC_URL: buildUrl(CONFIG.production.publicBase, "/api/contact-resparc"),
+    siteUrl(path) { return buildUrl(active.membreBase, path); },
+    normaliserRedirectionCompte(value) {
+      try {
+        const u = new URL(value);
+        const p = u.pathname.replace(/^\/LCDP_(?:coach|parc)(?=\/)/, "");
+        if (/^\/ESPACE-(?:COACH|PARC)\//.test(p) && (["https://coach.lacleduparc.fr", "https://parc.lacleduparc.fr"].includes(u.origin) || (["https://ashdhe.github.io", "https://huguespavret.github.io"].includes(u.origin) && /^\/LCDP_(?:coach|parc)\//.test(u.pathname)))) return buildUrl(active.membreBase,p)+u.search+u.hash;
+      } catch {}
+      return value;
+    },
     publicBaseUrl: active.publicBase,
     membreBaseUrl: active.membreBase,
     parcBaseUrl: active.parcBase,
@@ -172,6 +196,12 @@
       return "https://" + workerSubdomain + ".lacleduparc.fr";
     }
   };
+
+  // Les comptes professionnels conservent leurs sessions serveur distinctes.
+  if (espace !== "membre") {
+    if (espace === "coach") document.documentElement.dataset.lcdpEspace = espace;
+    return;
+  }
 
   const COOKIE_RETOUR_MEMBRE = "retour_membre";
   const COOKIE_SESSION_MEMBRE_NEXT_REFRESH = "lcdp_session_membre_next_refresh";
@@ -868,6 +898,7 @@
 // Contrôleur d’ouverture commun, disponible avant les actions du membre.
 (() => {
   "use strict";
+  if (window.SITE_CONFIG.espace !== "membre") return;
   let chargement;
   window.LCDP_chargerControleOuverture=()=>{
     if(window.LCDP_controleOuverture?.ouvrirDestination)return Promise.resolve(window.LCDP_controleOuverture);
