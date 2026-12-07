@@ -92,6 +92,8 @@
       etatMembre = etat;
       afficherEtatMembre(etatMembre);
       initialiserMenuCentral(etatMembre);
+      const menuCentral = document.getElementById("lcdp-menu-central-slot");
+      if (menuCentral) appliquerRoutesSite(menuCentral);
       const contenu = document.getElementById("lcdp-accueil-contenu");
       if (contenu) {
         contenu.hidden = false;
