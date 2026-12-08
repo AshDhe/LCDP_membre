@@ -65,8 +65,8 @@
 }
 /* Couleurs des trois fonctions existantes conservées. */
 .lcdp-page-accueil-coach .lcdp-action-orange { background: #e89423; }
-.lcdp-page-accueil-coach .lcdp-action-green { background: #55733f; }
-.lcdp-page-accueil-coach .lcdp-action-coach { background: #8660c8; }
+.lcdp-page-accueil-coach .lcdp-action-green { background: var(--lcdp-color-espace-accent, var(--lcdp-color-logo-green)); }
+.lcdp-page-accueil-coach .lcdp-action-coach { background: var(--lcdp-color-coach); }
 .lcdp-page-accueil-coach .lcdp-accueil-picto:focus-visible {
   outline: 3px solid var(--lcdp-coach-ink); outline-offset: 3px;
 }
