@@ -197,9 +197,10 @@
     }
   };
 
+  // Identité graphique commune, indépendante des sessions serveur.
+  document.documentElement.dataset.lcdpEspace = espace;
   // Les comptes professionnels conservent leurs sessions serveur distinctes.
   if (espace !== "membre") {
-    if (espace === "coach") document.documentElement.dataset.lcdpEspace = espace;
     return;
   }
 
