@@ -100,7 +100,7 @@
   function masquerAttente() { attente.hidden = true; document.body.classList.remove("public-home--loading"); }
   function rediriger() {
     const destination=publicUrl("/ESPACE-PUBLIC/connexion-coach.html?source=accueil-coach&session=inactive");
-    window.location.replace(window.LCDP_NAVIGATION_RETOUR?.connexionAvecRetour(destination)||destination);
+    window.location.replace(window.LCDP_NAVIGATION_RETOUR?.connexionAvecRetour?.(destination)||destination);
   }
   async function fragment(url) {
     const r = await fetch(url, { credentials: "omit", cache: "no-cache" });
