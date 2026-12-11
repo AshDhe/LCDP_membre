@@ -40,7 +40,7 @@
         try{const res=await appel("/convention/signatures?id="+encodeURIComponent(versionsSelect.value));if(n!==sequence)return;const v=res.document;if(!v||!Array.isArray(v.blocs))throw Error("Version indisponible.");
           const bytes=Uint8Array.from(atob(v.pdf_base64),c=>c.charCodeAt(0));const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),x=>x.toString(16).padStart(2,"0")).join("");
           if(n!==sequence)return;if(hash!==v.empreinte_pdf)throw Error("Intégrité du PDF non confirmée.");
-          pdfUrl=URL.createObjectURL(new Blob([bytes],{type:"application/pdf"}));const lien=elem("a","Télécharger le PDF signé (document accepté)");lien.className="lcdp-link-secondary";lien.href=pdfUrl;lien.download="Convention-CG-"+v.idversion+".pdf";
+          pdfUrl=URL.createObjectURL(new Blob([bytes],{type:"application/pdf"}));const lien=elem("a","Télécharger le PDF accepté");lien.className="lcdp-link-secondary";lien.href=pdfUrl;lien.download="Convention-CG-"+v.idversion+".pdf";
           const accord=elem("div");detail.append(elem("p","Acceptation enregistrée le "+date(v.signe_le)),lien,accord);window.LCDP_FAQ.afficher(accord,v.blocs);status.textContent="";
         }catch(e){if(n===sequence)status.textContent=e.message||"Version indisponible.";}
       }
