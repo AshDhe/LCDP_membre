@@ -95,6 +95,13 @@
   function presenterCompte(d, parc) {
     const prenom = String(d.prenomresp || "").trim();
     document.getElementById("message-accueil-parc").textContent = prenom ? "Bonjour " + prenom : "Bonjour";
+    const boutonCompte = document.querySelector('[data-lcdp-parc-action="compte"]');
+    if (boutonCompte) {
+      const chevron = boutonCompte.querySelector('span[aria-hidden="true"]');
+      const libelle = window.LCDP_navigationParc.libelleCompte(d, parc?.idparc);
+      boutonCompte.replaceChildren(document.createTextNode(libelle + " "));
+      if (chevron) boutonCompte.append(chevron);
+    }
     // Supprimer également l'ancienne mention si le navigateur conserve le HTML précédent.
     document.getElementById("nom-parc-accueil")?.remove();
     const titre = parc ? "Accueil " + parc.nom : "Accueil";
