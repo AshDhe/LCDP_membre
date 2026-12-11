@@ -1,4 +1,160 @@
-<!doctype html><html lang="fr" data-lcdp-css="c085 c034 c033 c037 c041 c040 c036 c038"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mot de passe perdu parc - La Clé du Parc</title><script src="../config.js"></script><link rel="stylesheet" href="https://lacleduparc.fr/OBJET/CSSBASE/cssbase.css">
-<link rel="stylesheet" href="https://lacleduparc.fr/OBJET/CSSBASE/lcdp-wrapper.css">
-<link rel="stylesheet" href="https://lacleduparc.fr/OBJET/CSSBASE/lcdp-bouton-lien-picto.css">
-<link rel="stylesheet" href="https://lacleduparc.fr/OBJET/CSSBASE/lcdp-formulaire.css"></head><body class="lcdp-app-page"><div class="lcdp-site-page lcdp-app-wrapper lcdp-app-wriper--sans"><main class="lcdp-site-main"><section class="lcdp-page-section"><div class="lcdp-page-container"><div class="lcdp-box-formulaire-page lcdp-box-formulaire-page--compact"><div class="lcdp-box-formulaire-page__inner"><form class="lcdp-box-formulaire" id="mdp-perdu"><header class="lcdp-box-formulaire__header"><h1 class="lcdp-box-formulaire__title">Mot de passe perdu</h1><p class="lcdp-box-formulaire__subtitle">Renseignez l'e-mail de votre compte PARC La Clé du Parc.</p></header><div class="lcdp-box-formulaire__fields"><div class="lcdp-box-champ-formulaire"><div class="lcdp-box-champ-formulaire__control"><input type="email" name="email" id="email" placeholder="E-mail de votre compte PARC" autocomplete="email" required></div></div></div><div class="lcdp-box-formulaire__actions"><button class="lcdp-button lcdp-button-primary" type="submit" id="envoyer">Envoyer</button></div><p id="statut" class="lcdp-box-formulaire__note" role="status"></p></form></div></div></div></section></main></div><script src="./mdp-perdu-parc.js"></script></body></html>
+<!doctype html>
+<html lang="fr" data-lcdp-css="c085 c034 c033 c037 c041 c040 c036 c038 pfe5923668e95">
+<head>
+  <meta charset="utf-8">
+
+  <title>Mot de passe perdu parc - La Clé du Parc</title>
+
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Recevoir un lien pour réinitialiser le mot de passe de votre compte parc La Clé du Parc.">
+
+  <script src="../config.js"></script>
+
+  <script>
+    (() => {
+      "use strict";
+
+      function nettoyerBaseUrl(value) {
+        return String(value || "").replace(/\/+$/, "");
+      }
+
+      function joindreBaseEtChemin(baseUrl, chemin) {
+        const base = nettoyerBaseUrl(baseUrl);
+        const cheminNettoye = "/" + String(chemin || "").replace(/^\/+/, "");
+
+        if (!base) {
+          return cheminNettoye;
+        }
+
+        return base + cheminNettoye;
+      }
+
+      const parcBaseUrl = nettoyerBaseUrl(
+        window.SITE_CONFIG?.parcBaseUrl ||
+        window.SITE_CONFIG?.PARC_BASE ||
+        window.SITE_CONFIG?.siteBase ||
+        ""
+      );
+
+      const objetBaseUrl = nettoyerBaseUrl(
+        window.SITE_CONFIG?.objetBaseUrl ||
+        window.SITE_CONFIG?.OBJET_BASE ||
+        ""
+      );
+
+      window.SITE_BASE = parcBaseUrl;
+      window.LCDP_OBJET_BASE = objetBaseUrl;
+
+      function chargerCssObjet(chemin) {
+        const href = typeof window.SITE_CONFIG?.objetUrl === "function"
+          ? window.SITE_CONFIG.objetUrl(chemin)
+          : joindreBaseEtChemin(objetBaseUrl, chemin);
+
+        if (!href) {
+          return;
+        }
+
+        document.write('<link rel="stylesheet" href="' + href.replace(/"/g, "&quot;") + '">');
+      }
+
+      chargerCssObjet("/CSSBASE/cssbase.css");
+      chargerCssObjet("/CSSBASE/lcdp-bandeau-nav.css");
+      chargerCssObjet("/CSSBASE/lcdp-menu-burger.css");
+      chargerCssObjet("/CSSBASE/lcdp-footer.css");
+      chargerCssObjet("/CSSBASE/lcdp-accueil.css");
+      chargerCssObjet("/CSSBASE/lcdp-planifier-page.css");
+      chargerCssObjet("/CSSBASE/lcdp-admin-layout.css");
+      chargerCssObjet("/CSSBASE/lcdp-ecrans-systeme.css");
+      chargerCssObjet("/CSSBASE/lcdp-wrapper.css");
+      chargerCssObjet("/CSSBASE/lcdp-bouton-lien-picto.css");
+      chargerCssObjet("/CSSBASE/lcdp-boite-dialogue.css");
+      chargerCssObjet("/CSSBASE/lcdp-formulaire.css");
+      chargerCssObjet("/CSSBASE/lcdp-box-texte.css");
+      chargerCssObjet("/CSSBASE/parc.css");
+      chargerCssObjet("/CSSBASE/lcdp-liste-card.css");
+      chargerCssObjet("/CSSBASE/lcdp-card-parc.css");
+      chargerCssObjet("/CSSBASE/lcdp-card-jour.css");
+      chargerCssObjet("/CSSBASE/lcdp-objets-specifiques.css");
+      chargerCssObjet("/CSSBASE/lcdp-image.css");
+      chargerCssObjet("/CSSBASE/lcdp-attente.css");
+    })();
+  </script>
+</head>
+
+<body class="lcdp-app-page lcdp-formulaire-unifie lcdp-app-page--role lcdp-app-page--role-parc">
+  <div class="lcdp-site-page lcdp-app-wrapper lcdp-app-wriper--sans">
+
+    <main class="lcdp-site-main">
+      <section
+        class="lcdp-page-section"
+        aria-label="Mot de passe perdu parc"
+      >
+        <div class="lcdp-page-container">
+
+          <div class="lcdp-box-formulaire-page lcdp-box-formulaire-page--compact">
+            <div class="lcdp-box-formulaire-page__inner">
+
+              <form
+                id="mdp-perdu"
+                class="lcdp-box-formulaire"
+                novalidate
+              >
+                <header class="lcdp-box-formulaire__header">
+                  <h1 class="lcdp-box-formulaire__title">
+                    Mot de passe perdu
+                  </h1>
+
+                </header>
+
+                <div class="lcdp-box-formulaire__intro lcdp-box-formulaire__intro--consigne" id="consigne-mdp-perdu">
+                  <p>Renseignez l’adresse e-mail de votre compte parc La Clé du Parc pour recevoir un lien permettant de créer ou de réinitialiser votre mot de passe.</p>
+                </div>
+
+                <div class="lcdp-box-formulaire__fields">
+                  <div class="lcdp-box-champ-formulaire" data-lcdp-box-champ-formulaire>
+                    <div class="lcdp-box-champ-formulaire__label-zone" data-lcdp-champ-label-zone>
+                      <label class="lcdp-box-champ-formulaire__label" for="email">Adresse e-mail</label>
+                    </div>
+                    <div class="lcdp-box-champ-formulaire__control" data-lcdp-champ-control>
+                      <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        autocomplete="username"
+                        inputmode="email"
+                        aria-describedby="consigne-mdp-perdu"
+                        autocapitalize="none"
+                        spellcheck="false"
+                        required
+                      >
+                    </div>
+                  </div>
+                </div>
+
+                <div class="lcdp-box-formulaire__actions">
+                  <button
+                    type="submit"
+                    id="envoyer"
+                    class="lcdp-button lcdp-button-primary lcdp-button--haut-etroit"
+                  >
+                    Envoyer
+                  </button>
+                  <a id="lien-connexion" class="lcdp-button lcdp-button-secondary lcdp-button--haut-etroit" href="https://lacleduparc.fr/ESPACE-PUBLIC/connexion-parc.html">Retour à la connexion</a>
+                </div>
+              </form>
+
+            </div>
+          </div>
+
+        </div>
+      </section>
+    </main>
+
+    <div id="lcdp-lightbox-slot"></div>
+
+  </div>
+
+  <script src="../mdp-role.js"></script>
+  <script src="./mdp-perdu-parc.js"></script>
+</body>
+</html>

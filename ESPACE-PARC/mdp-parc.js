@@ -20,6 +20,8 @@
   const valide=["create","reset"].includes(mode)&&typeof token==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(token);
   const contact="mailto:contactparc@lacleduparc.fr?subject="+encodeURIComponent("Nouvelle invitation PARC");
   const titre=document.getElementById("titre-mode");
+  document.getElementById("lien-retour-connexion").href=connexion;
+  const dialogue=window.LCDP_MDP_ROLE.afficherMessage;
   function ajouterLien(zone,libelle,url){
     const lien=document.createElement("a");
     lien.className="lcdp-button lcdp-button-secondary";
@@ -56,6 +58,10 @@
   }
   async function terminerCreation(sessionAnnoncee){
     password.value="";nettoyerLien();
+    if(mode==="reset"){
+      await dialogue("Mot de passe enregistré","Votre mot de passe est enregistré. Vous pouvez maintenant vous connecter à votre compte parc.",{redirectUrl:connexion});
+      return;
+    }
     let destination=connexion;
     if(mode==="create"&&sessionAnnoncee===true){
       try{
@@ -88,7 +94,7 @@
   form.addEventListener("submit",async e=>{
     e.preventDefault();
     if(!valide||submit.disabled)return;
-    if(!password.value.trim()||password.value.length<10||password.value.length>256){status.textContent="Le mot de passe doit contenir de 10 à 256 caractères.";password.focus();return;}
+    if(!password.value.trim()||password.value.length<10||password.value.length>256){etatBouton(true);await dialogue("Information","Le mot de passe doit contenir de 10 à 256 caractères.");etatBouton(false);password.focus();return;}
     
     etatBouton(true);status.textContent="Enregistrement en cours…";
     let erreur="Opération impossible.";
@@ -97,7 +103,7 @@
       const d=await r.json().catch(()=>null);
       if(r.ok&&d?.success===true){await terminerCreation(d.session===true);return;}
       erreur=d?.message||erreur;
-      if(mode==="reset"&&r.status===400){afficherFin("reset");return;}
+      if(mode==="reset"&&r.status===400){afficherFin("reset");await dialogue("Lien indisponible",status.textContent);return;}
     }catch(ex){erreur="La réponse du service n’est pas confirmée.";}
     if(mode==="create"){
       const etat=await lireEtat();
@@ -106,6 +112,7 @@
     }
     status.textContent=erreur+" Si votre mot de passe est déjà enregistré, connectez-vous.";
     const lien=document.createElement("a");lien.href=connexion;lien.textContent="Me connecter";status.append(document.createElement("br"),lien);
+    await dialogue("Demande impossible",erreur,{type:"erreur"});
     etatBouton(false);
   });
   initialiser();
