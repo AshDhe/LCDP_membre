@@ -362,7 +362,7 @@
   }
 
   function afficherMentionAbonnementMembre(etat) {
-    const accueil = document.getElementById("message-accueil-membre");
+    const accueil = document.getElementById("lien-mon-compte-membre") || document.getElementById("mention-statut-membre");
     if (!accueil || !accueil.parentNode) return;
 
     let bloc = document.getElementById("mention-suspension-abonnement-membre");
