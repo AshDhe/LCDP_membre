@@ -18,7 +18,7 @@
     const compteMaitre = session?.success === true && session.maitre === true;
     const choix=[
       ...(parcs.length?parcs.map(p=>["Accueil "+p.nom,accueil+"?idparc="+encodeURIComponent(p.idparc),"accueil"]):[[session?.success===true&&Array.isArray(session.parcs)?"Accueil (Parc non défini)":"Accueil",accueil,"accueil"]]),
-      ...(compteMaitre?[["Mon compte",ctx.urlEspace("/ESPACE-PARC/mes-informations-parc.html")+(idparc?"?idparc="+encodeURIComponent(idparc):""),"compte"]]:[]),
+      ["Mon compte",null,"compte"],
       ["Convention",ctx.urlEspace("/ESPACE-PARC/convention-parc.html")+(new URLSearchParams(location.search).get("idparc")?"?idparc="+encodeURIComponent(new URLSearchParams(location.search).get("idparc")):"")],
       ...(compteMaitre?[["Ajouter un compte",null,"ajouter"]]:[]),
       ["Association",ctx.urlPublic("/ESPACE-PUBLIC/association.html")],
@@ -137,7 +137,7 @@
       }catch(e){await ctx.ouvrirAlerte(e?.message||"Ajout du compte non confirmé.");}
       finally{ajoutEnCours=false;retourFocus.focus();}
     }
-    for(const [libelle,lien,role]of choix){const el=document.createElement(lien?"a":"button");el.className=lien?"lcdp-box-menu-burger__link":"lcdp-box-menu-burger__button-link";el.textContent=libelle;if(role)el.dataset.lcdpMenuRole=role;if(lien)el.href=lien;else{el.type="button";el.addEventListener("click",async()=>{fermer();if(role==="ajouter"){await ajouterCompte();return;}if(libelle==="Changer de compte"){await changerEspace();return;}if(libelle==="Déconnexion du compte"){try{const r=await fetch(ctx.endpoint+"/logout",{method:"POST",credentials:"include",cache:"no-store"});const d=await r.json().catch(()=>null);if(!r.ok||d?.success!==true)throw Error();window.location.href=ctx.urlPublic("/ESPACE-PUBLIC/accueil-public.html");}catch{await ctx.ouvrirAlerte("La déconnexion n’a pas pu être confirmée.");}}});}liste.append(el);}
+    for(const [libelle,lien,role]of choix){const el=document.createElement(lien?"a":"button");el.className=lien?"lcdp-box-menu-burger__link":"lcdp-box-menu-burger__button-link";el.textContent=libelle;if(role)el.dataset.lcdpMenuRole=role;if(lien)el.href=lien;else{el.type="button";el.addEventListener("click",async()=>{fermer();if(role==="compte"){await ctx.ouvrirCompte(session,idparc);bouton.focus();return;}if(role==="ajouter"){await ajouterCompte();return;}if(libelle==="Changer de compte"){await changerEspace();return;}if(libelle==="Déconnexion du compte"){try{const r=await fetch(ctx.endpoint+"/logout",{method:"POST",credentials:"include",cache:"no-store"});const d=await r.json().catch(()=>null);if(!r.ok||d?.success!==true)throw Error();window.location.href=ctx.urlPublic("/ESPACE-PUBLIC/accueil-public.html");}catch{await ctx.ouvrirAlerte("La déconnexion n’a pas pu être confirmée.");}}});}liste.append(el);}
     const ajouterAssocie=document.getElementById("lcdp-compte-parc-ajouter-associe");
     if(ajouterAssocie&&session?.success===true&&session.maitre===true){
       ajouterAssocie.addEventListener("click",()=>ajouterCompte(ajouterAssocie));

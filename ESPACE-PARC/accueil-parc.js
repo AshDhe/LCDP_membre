@@ -93,32 +93,12 @@
 
   function masquerAttente() { attente.hidden = true; document.body.classList.remove("public-home--loading"); }
   function presenterCompte(d, parc) {
-    const prenom = String(d.prenomresp || "").trim();
+    const prenom = window.LCDP_navigationParc.prenomMaitre(d, parc?.idparc);
     document.getElementById("message-accueil-parc").textContent = prenom ? "Bonjour " + prenom : "Bonjour";
-    const boutonCompte = document.querySelector('[data-lcdp-parc-action="compte"]');
-    if (boutonCompte) {
-      const chevron = boutonCompte.querySelector('span[aria-hidden="true"]');
-      const libelle = window.LCDP_navigationParc.libelleCompte(d, parc?.idparc);
-      if (d.maitre === true) {
-        boutonCompte.replaceChildren(document.createTextNode(libelle + " "));
-        if (chevron) boutonCompte.append(chevron);
-      } else {
-        const mention = document.createElement("span");
-        mention.className = "lcdp-text-muted";
-        mention.textContent = libelle;
-        boutonCompte.replaceWith(mention);
-      }
-    }
     // Supprimer également l'ancienne mention si le navigateur conserve le HTML précédent.
     document.getElementById("nom-parc-accueil")?.remove();
     const titre = parc ? "Accueil " + parc.nom : "Accueil";
     document.title = titre + " - La Clé du Parc";
-  }
-  async function ouvrirCompteParc(session) {
-    if (session?.success !== true || session.maitre !== true) return;
-    const idparc = new URLSearchParams(location.search).get("idparc");
-    const destination = window.LCDP_navigationParc.espace("/ESPACE-PARC/mes-informations-parc.html");
-    location.href = destination + (idparc ? "?idparc=" + encodeURIComponent(idparc) : "");
   }
   function initialiserActionsParc(parc, session) {
     let enCours = false;
@@ -129,7 +109,7 @@
         if (action === "rdv") { ouvrirRdvCal("crm"); return; }
         enCours = true;
         try {
-          if (action === "compte") await ouvrirCompteParc(session);
+          if (action === "compte") await window.LCDP_navigationParc.ouvrirCompte(session, parc?.idparc);
           else if (Object.hasOwn(window.LCDP_navigationParc.rubriques, action)) {
             if (parc) location.href = window.LCDP_navigationParc.urlRubrique(action, parc.idparc);
             else await alerte("Parc non défini", { profil: "information", titre: bouton.textContent.trim() });
