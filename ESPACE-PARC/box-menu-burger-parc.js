@@ -15,13 +15,12 @@
     const parcs=session?.success===true&&Array.isArray(session.parcs)?session.parcs:[];
     const accueil=ctx.urlEspace("/ESPACE-PARC/accueil-parc.html");
     const idparc = new URLSearchParams(location.search).get("idparc");
-    const libelleCompte = ctx.libelleCompte || window.LCDP_navigationParc?.libelleCompte;
-    const titreCompte = typeof libelleCompte === "function" ? libelleCompte(session, idparc) : (session?.maitre === true ? "Mon compte" : "Compte délégué");
+    const compteMaitre = session?.success === true && session.maitre === true;
     const choix=[
       ...(parcs.length?parcs.map(p=>["Accueil "+p.nom,accueil+"?idparc="+encodeURIComponent(p.idparc),"accueil"]):[[session?.success===true&&Array.isArray(session.parcs)?"Accueil (Parc non défini)":"Accueil",accueil,"accueil"]]),
-      [titreCompte,ctx.urlEspace("/ESPACE-PARC/mes-informations-parc.html")+(new URLSearchParams(location.search).get("idparc")?"?idparc="+encodeURIComponent(new URLSearchParams(location.search).get("idparc")):""),"compte"],
+      ...(compteMaitre?[["Mon compte",ctx.urlEspace("/ESPACE-PARC/mes-informations-parc.html")+(idparc?"?idparc="+encodeURIComponent(idparc):""),"compte"]]:[]),
       ["Convention",ctx.urlEspace("/ESPACE-PARC/convention-parc.html")+(new URLSearchParams(location.search).get("idparc")?"?idparc="+encodeURIComponent(new URLSearchParams(location.search).get("idparc")):"")],
-      ...(session?.success===true&&session.maitre===true?[["Ajouter un compte",null,"ajouter"]]:[]),
+      ...(compteMaitre?[["Ajouter un compte",null,"ajouter"]]:[]),
       ["Association",ctx.urlPublic("/ESPACE-PUBLIC/association.html")],
       ["Le club",ctx.urlPublic("/ESPACE-PUBLIC/le-club.html")],
       ["FAQ",ctx.urlPublic("/ESPACE-PUBLIC/FAQ-public.html")],

@@ -318,6 +318,12 @@
     }
     const demande = new URLSearchParams(location.search).get("idparc");
     const parc = demande ? session.parcs.find(p => p.idparc === demande) : session.parcs[0];
+    // Réservé au titulaire maître : aucun affichage ni action pour un accès délégué.
+    if (session.maitre !== true) {
+      const destination = nav.espace("/ESPACE-PARC/accueil-parc.html");
+      location.replace(destination + (parc ? "?idparc=" + encodeURIComponent(parc.idparc) : ""));
+      return;
+    }
     if (demande && !parc) {
       const destination = nav.espace("/ESPACE-PARC/accueil-parc.html");
       location.replace(destination + (session.parcs[0] ? "?idparc=" + encodeURIComponent(session.parcs[0].idparc) : ""));
@@ -327,15 +333,6 @@
       nav.bandeau(session), nav.footer(),
       window.LCDP_compteRessources.styles, window.LCDP_compteRessources.formulaire
     ]);
-    const titreCompte = nav.libelleCompte(session, parc?.idparc);
-    const titrePage = document.querySelector(".lcdp-page-header > .lcdp-title-page-center");
-    if (titrePage) titrePage.textContent = titreCompte;
-    titrePage?.closest(".lcdp-page-section")?.setAttribute("aria-label", titreCompte);
-    document.title = titreCompte + " - La Clé du Parc";
-    if (session.maitre === false) {
-      document.getElementById("lcdp-compte-parc-titre-etat-civil").textContent = "Mes informations personnelles";
-      document.getElementById("lcdp-compte-parc-titre-securite").textContent = "Sécurité de mon accès";
-    }
     afficherIdentite(session);
     ajouterActionsCoordonnees(nav,session);
     afficherRubriquesParc(nav, session);
