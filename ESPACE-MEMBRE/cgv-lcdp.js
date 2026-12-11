@@ -12,11 +12,13 @@
 
   const status = document.getElementById('lcdp-cgv-status');
   const contenu = document.getElementById('lcdp-cgv-contenu');
-  const depuisFacture = document.body.hasAttribute('data-lcdp-cgv-facture');
+  const conditionsParc = document.body.hasAttribute('data-lcdp-conditions-parc');
+  const depuisFacture = !conditionsParc && document.body.hasAttribute('data-lcdp-cgv-facture');
 
   function sourceCgv() {
     // Le mode contractuel appartient à la vue de facture, jamais à la page
     // cgv-lcdp.html, même si une référence est ajoutée à son URL.
+    if (conditionsParc) return { url: API + '/parc/conditions-utilisation', orderid: null };
     if (!depuisFacture) return { url: API + '/membre/cgv', orderid: null };
     const orderid = String(new URLSearchParams(location.search).get('orderid') || '').trim();
     if (!orderid || orderid.length > 200) throw new Error('Référence de commande absente ou invalide.');
@@ -133,7 +135,10 @@
       const data = await res.json().catch(() => null);
 
       if (!res.ok || data?.success !== true) {
-        if (res.status === 401) {
+        if (conditionsParc) {
+          if (res.status === 401) window.LCDP_navigationParc.rediriger();
+          else message(res.status === 404 ? 'Les conditions d’utilisation ne sont pas publiées.' : 'Conditions d’utilisation indisponibles.');
+        } else if (res.status === 401) {
           message('Connectez-vous à votre compte membre pour consulter les CGV.');
           const a = document.createElement('a');
           a.href = urlPublic('/ESPACE-PUBLIC/connexion-membre.html');
@@ -154,8 +159,11 @@
         message('La référence contractuelle de cette facture ne peut pas être vérifiée.');
         return;
       }
+      if (conditionsParc && (data.code !== 'conditions-utilisation-parc' || !data.versionDocument)) {
+        message('Version applicable indisponible.'); return;
+      }
       if (!Array.isArray(data.blocs) || !data.blocs.length) {
-        message(depuisFacture ? 'Les CGV associées à cette facture sont indisponibles.' : 'CGV non publiées.');
+        message(conditionsParc ? 'Les conditions d’utilisation ne sont pas publiées.' : depuisFacture ? 'Les CGV associées à cette facture sont indisponibles.' : 'CGV non publiées.');
         return;
       }
 
@@ -221,21 +229,39 @@
         if (cible) requestAnimationFrame(() => cible.scrollIntoView({block:'start'}));
       }
 
-      if (!depuisFacture) {
+      if (!depuisFacture && !conditionsParc) {
         (window.LCDP_affichagesLegauxEnAttente ||= []).push('cgv');
         window.dispatchEvent(new Event('lcdp:affichage-legal'));
       }
 
     } catch (e) {
       console.error('Chargement des CGV :', e);
-      message(depuisFacture ? 'Impossible de charger les CGV associées à cette facture.' : 'Impossible de charger les CGV.');
+      message(conditionsParc ? 'Impossible de charger les conditions d’utilisation.' : depuisFacture ? 'Impossible de charger les CGV associées à cette facture.' : 'Impossible de charger les CGV.');
     } finally {
       window.LCDP_terminerAttentePageMembre?.();
     }
   }
 
   // Le chargement des éléments de navigation n'empêche pas la consultation des CGV.
+  if (conditionsParc) {
+    (async () => {
+      const nav = window.LCDP_navigationParc;
+      try {
+        if (!nav) throw new Error('Navigation Parc indisponible.');
+        const r = await fetch(nav.endpoint + '/session', {credentials:'include',cache:'no-store',headers:{Accept:'application/json'},signal:AbortSignal.timeout(15000)});
+        if (r.status === 401) { nav.rediriger(); return; }
+        const data = await r.json().catch(() => null);
+        if (!r.ok || data?.success !== true || !(data.id || data.idresp)) throw new Error('Session Parc indisponible.');
+        nav.bandeau().catch(console.warn);
+        nav.footer().catch(console.warn);
+        await chargerCGV();
+      } catch (e) {
+        console.error(e); message('Impossible de charger les conditions d’utilisation.');
+      } finally { window.LCDP_terminerAttentePageMembre?.(); }
+    })();
+  } else {
   initialiserBandeau().catch(error => console.warn('Bandeau membre :', error));
   initialiserFooter().catch(error => console.warn('Footer :', error));
   chargerCGV();
+  }
 })();
