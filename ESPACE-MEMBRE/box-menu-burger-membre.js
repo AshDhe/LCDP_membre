@@ -1027,7 +1027,7 @@
         throw new Error("La fermeture de la session membre n’a pas pu être confirmée. Merci de réessayer.");
       }
       window.LCDP_effacerEcheanceRenouvellementMembre?.();
-      window.location.replace(construireUrlPublic("/ESPACE-PUBLIC/accueil-public.html"));
+      window.location.replace(construireUrlPublic("/ESPACE-PUBLIC/accueil-public.html?deconnexion=membre"));
     } catch (erreur) {
       window.LCDP_reprendreRenouvellementApresEchecDeconnexion?.();
       throw erreur;
