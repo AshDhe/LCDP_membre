@@ -11,12 +11,8 @@
   const attente = document.getElementById("lcdp-accueil-attente");
   const contenu = document.getElementById("lcdp-accueil-contenu");
   const erreur = document.getElementById("lcdp-accueil-erreur");
-  const menu = document.getElementById("lcdp-menu-central-slot");
   const zoneAlerte = document.getElementById("lcdp-lightbox-slot");
-  const accueil = "Votre compte La Clé du Parc";
 
-  // Couleur PARC : utilise exclusivement les variables déjà déclarées dans cssbase.css.
-  document.body.style.setProperty("--lcdp-color-logo-green", "var(--lcdp-color-parc)");
 
 
   // Initialise Cal.com selon le chargeur officiel, avec espace de noms.
@@ -101,7 +97,7 @@
     ouvrirRdvCal("onboarding");
   }
 
-  function masquerAttente() { attente.hidden = true; attente.style.display = "none"; }
+  function masquerAttente() { attente.hidden = true; document.body.classList.remove("public-home--loading"); }
   function rediriger() { window.location.replace(publicUrl("/ESPACE-PUBLIC/connexion-parc.html?source=accueil-parc&session=inactive")); }
   async function fragment(url) {
     const r = await fetch(url, { credentials: "omit", cache: "no-cache" });
@@ -207,64 +203,43 @@
   }
   async function footer() {
     const slot = document.getElementById("lcdp-footer-slot");
-    slot.replaceChildren(await fragment(objet("/HTMLBASE/02-footer.html")));
+    slot.replaceChildren(await fragment(objet("/HTMLBASE/02-footer-parc.html")));
     appliquerRoutes(slot);
   }
   function presenterCompte(d) {
-    const el = document.getElementById("message-accueil-parc");
     const prenom = String(d.prenomresp || d.prenom || "").trim().slice(0, 60);
-    const span = document.createElement("span");
-    span.textContent = prenom ? "Bonjour " + prenom : "Bonjour";
-    span.style.fontWeight = "400"; // comportement identique à accueil-membre.js
-    el.replaceChildren(document.createTextNode(accueil), document.createElement("br"), span);
-    const mention = document.getElementById("mention-statut-parc");
-    mention.textContent = "ESPACE PARC";
+    document.getElementById("message-accueil-parc").textContent = prenom ? "Bonjour " + prenom : "Bonjour";
   }
-  async function afficherMenuEtParcs() {
-    // Un seul recto de Card Parc, à la place des boutons de l'accueil MEMBRE.
-    // Aucun titre de liste, aucun appel /parcs, aucune navigation ni retournement.
-    menu.replaceChildren();
-    const composant = await fragment(objet("/HTMLBASE/04-card-parc-diaporama.html"));
-    const carte = composant.querySelector("[data-lcdp-card-parc-diaporama]");
-    const recto = carte?.querySelector(".lcdp-box-card-parc-diaporama__face--recto");
-    const ouverture = carte?.querySelector("[data-lcdp-diaporama-retourner]");
-    if (!carte || !recto || !ouverture) throw new Error("Recto Card Parc indisponible.");
-
-    // Le composant est réutilisé tel quel, mais la face arrière et son bouton
-    // sont retirés : cette vitrine ne doit déclencher aucune action.
-    carte.querySelector("[data-lcdp-diaporama-dos]")?.remove();
-    const face = document.createElement("div");
-    face.className = ouverture.className;
-    const media = document.createElement("span");
-    media.className = "lcdp-box-card-parc__media";
-    const image = document.createElement("img");
-    image.className = "lcdp-box-card-parc__image";
-    image.src = "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=600&q=80";
-    image.alt = "Photographie illustrative d'un espace boisé";
-    image.loading = "eager";
-    media.append(image);
-    const nom = document.createElement("span");
-    nom.className = "lcdp-box-card-parc-diaporama__nom";
-    nom.textContent = "PARC";
-    face.append(media, nom);
-    ouverture.replaceWith(face);
-    carte.style.width = "176px";
-    carte.style.maxWidth = "100%";
-    menu.append(carte);
-    return true;
+  async function ouvrirCompteParc() {
+    await alerte("La page Mon compte de l’espace Parc n’est pas encore disponible.", { profil: "information", titre: "Mon compte" });
+  }
+  function initialiserActionsParc() {
+    let enCours = false;
+    contenu.querySelectorAll("[data-lcdp-parc-action]").forEach(bouton => {
+      bouton.addEventListener("click", async () => {
+        if (enCours) return;
+        const action = bouton.dataset.lcdpParcAction;
+        if (action === "rdv") { ouvrirRdvCal("crm"); return; }
+        enCours = true;
+        try {
+          if (action === "compte") await ouvrirCompteParc();
+          else await alerte("Cette rubrique n’est pas encore disponible.", { profil: "information", titre: bouton.textContent.trim() });
+        } finally { enCours = false; if (bouton.isConnected) bouton.focus(); }
+      });
+    });
   }
 
   async function demarrer() {
+    document.getElementById("lcdp-accueil-reessayer")?.addEventListener("click", () => window.location.reload());
     if (!endpoint) { window.LCDP_echecAccueilParc(); return; }
     try {
-      const r = await fetch(endpoint + "/session", { credentials: "include", cache: "no-store", headers: { Accept: "application/json" } });
+      const r = await fetch(endpoint + "/session", { credentials: "include", cache: "no-store", headers: { Accept: "application/json" }, signal: AbortSignal.timeout(15000) });
       if (r.status === 401) { rediriger(); return; }
       const session = await r.json().catch(() => null);
       if (!r.ok || session?.success !== true || !(session.idresp || session.id)) throw new Error("Session PARC indisponible.");
       presenterCompte(session);
       const composants = [bandeau().catch(e => console.warn("Bandeau PARC :", e)), footer().catch(e => console.warn("Footer PARC :", e))];
-      const listeChargee = await afficherMenuEtParcs();
-      if (!listeChargee) return;
+      initialiserActionsParc();
       await Promise.all(composants);
       contenu.hidden = false;
       contenu.setAttribute("aria-busy", "false");
