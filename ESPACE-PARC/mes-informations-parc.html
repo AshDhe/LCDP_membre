@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="fr" data-lcdp-attente-compte data-lcdp-css-proprietaires data-lcdp-compte-css-autonome data-lcdp-css="c085 c034 c037 c038 c033 c036 c035 c041 c040 c066 c047 c082">
+<head>
+  <meta charset="utf-8">
+
+  <title>Mon compte - La Clé du Parc</title>
+
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Voile initial fourni par le CSS propriétaire d’attente. -->
+  <link rel="stylesheet" href="https://lacleduparc.fr/OBJET/CSSBASE/lcdp-attente.css">
+  <meta name="description" content="Consulter votre compte dans l’espace Parc La Clé du Parc.">
+
+  <meta name="robots" content="noindex, nofollow">
+  <script src="../config.js"></script>
+  <script>
+    (() => {
+      "use strict";
+
+      const config = window.SITE_CONFIG || {};
+
+      function nettoyerBaseUrl(value) {
+        return String(value || "").replace(/\/+$/, "");
+      }
+
+      function buildUrl(base, path) {
+        return nettoyerBaseUrl(base) + "/" + String(path || "").replace(/^\/+/, "");
+      }
+
+      const membreBase = nettoyerBaseUrl(
+        config.membreBaseUrl ||
+        config.MEMBRE_BASE ||
+        config.siteBase ||
+        ""
+      );
+
+      const publicBase = nettoyerBaseUrl(
+        config.publicBaseUrl ||
+        config.PUBLIC_BASE ||
+        ""
+      );
+
+      const objetBase = nettoyerBaseUrl(
+        config.objetBaseUrl ||
+        config.OBJET_BASE ||
+        buildUrl(publicBase, "/OBJET")
+      );
+
+      const parcBase = nettoyerBaseUrl(config.parcBaseUrl || config.PARC_BASE || config.siteBase || "");
+      window.SITE_BASE = parcBase;
+      window.LCDP_ESPACE_BASE = parcBase;
+      window.LCDP_MEMBRE_BASE = membreBase;
+      window.LCDP_PUBLIC_BASE = publicBase;
+      window.LCDP_OBJET_BASE = objetBase;
+
+      window.LCDP_urlPublic = function LCDP_urlPublic(path) {
+        if (typeof config.publicUrl === "function") {
+          return config.publicUrl(path);
+        }
+
+        return buildUrl(publicBase, path);
+      };
+
+      window.LCDP_urlParc = function LCDP_urlParc(path) {
+        if (typeof config.parcUrl === "function") {
+          return config.parcUrl(path);
+        }
+
+        return buildUrl(parcBase, path);
+      };
+
+      window.LCDP_urlObjet = function LCDP_urlObjet(path) {
+        if (typeof config.objetUrl === "function") {
+          return config.objetUrl(path);
+        }
+
+        return buildUrl(objetBase, path);
+      };
+
+      // Coque commune : wrapper, bandeau, burger, footer et composants métier.
+      // Tous les parcours du compte utilisent exclusivement les feuilles propriétaires.
+      const feuillesCssObjet = [
+        "/CSSBASE/cssbase.css",
+        "/CSSBASE/lcdp-bandeau-nav.css",
+        "/CSSBASE/lcdp-menu-burger.css",
+        "/CSSBASE/lcdp-footer.css",
+        "/CSSBASE/lcdp-accueil.css",
+        "/CSSBASE/lcdp-planifier-page.css",
+        "/CSSBASE/lcdp-admin-layout.css",
+        "/CSSBASE/lcdp-ecrans-systeme.css",
+        "/CSSBASE/lcdp-wrapper.css",
+        "/CSSBASE/lcdp-paiement.css",
+        "/CSSBASE/lcdp-boite-dialogue.css",
+        "/CSSBASE/lcdp-formulaire.css",
+        "/CSSBASE/lcdp-box-texte.css",
+        "/CSSBASE/lcdp-image.css",
+        "/CSSBASE/parc.css",
+        "/CSSBASE/lcdp-liste-card.css",
+        "/CSSBASE/lcdp-card-parc.css",
+        "/CSSBASE/lcdp-card-jour.css",
+        "/CSSBASE/lcdp-objets-specifiques.css",
+        "/CSSBASE/lcdp-bouton-lien-picto.css",
+        "/CSSBASE/moncompte.css",
+      ];
+
+      // Découverte simultanée des ressources, sans scripts synchrones injectés.
+      function chargerRessource(tag, chemin) {
+        const promesse = new Promise((resolve, reject) => {
+          const element = document.createElement(tag);
+          if (tag === "link") {
+            element.rel = "stylesheet";
+            element.href = window.LCDP_urlObjet(chemin);
+          } else {
+            element.async = false;
+            element.src = window.LCDP_urlObjet(chemin);
+          }
+          element.onload = resolve;
+          element.onerror = () => reject(new Error("Ressource indisponible : " + chemin));
+          document.head.appendChild(element);
+        });
+        // Eviter un rejet non traité avant l'initialisation du script de page.
+        promesse.catch(() => {});
+        return promesse;
+      }
+      const styles = Promise.all(feuillesCssObjet.map(chemin =>
+        chargerRessource("link", chemin).catch(error => console.error(error))
+      ));
+      const formulaire = chargerRessource("script", "/JSBASE/03-formulaire.js");
+      window.LCDP_compteRessources = { styles, formulaire };
+    })();
+  </script>
+</head>
+
+<body data-lcdp-compte-parc class="lcdp-page-mon-compte lcdp-app-page lcdp-formulaire-unifie">
+  <div class="lcdp-attente-plein-ecran lcdp-attente-arrivee--masque-page" id="lcdp-mon-compte-attente-initiale" role="status" aria-label="Chargement de mon compte">
+    <div class="lcdp-loading-spinner" aria-hidden="true">
+      <svg class="lcdp-loading-spinner__track" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"></circle></svg>
+      <svg class="lcdp-loading-spinner__arc" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="100" stroke-dashoffset="75"></circle></svg>
+      <span class="lcdp-loading-spinner__dot"></span>
+    </div>
+  </div>
+  <div class="lcdp-site-page lcdp-app-wrapper" id="lcdp-compte-parc-page" hidden>
+
+    <div id="lcdp-bandeau-slot"></div>
+
+    <main class="lcdp-site-main">
+      <section class="lcdp-page-section" aria-label="Mon compte">
+        <div class="lcdp-page-container">
+          <div class="lcdp-page-content lcdp-page-content--avec-entete lcdp-stack-large">
+
+            <header class="lcdp-page-header">
+              <h1 class="lcdp-title-page-center">Mon compte</h1>
+            </header>
+
+            <!-- Maquette statique : aucun champ ni action métier raccordé. -->
+            <div id="lcdp-mes-informations-parc-slot" class="lcdp-box-formulaire-page">
+              <div class="lcdp-box-formulaire-page__inner lcdp-box-formulaire--lecture lcdp-box-formulaire--lecture-compacte">
+                <div class="lcdp-box-formulaire__fields" data-lcdp-formulaire-fields data-lcdp-compte-sections>
+                  <section class="lcdp-box-formulaire" data-lcdp-compte-section="etat-civil" data-lcdp-compte-parc-repli aria-labelledby="lcdp-compte-parc-titre-etat-civil">
+                    <h2 class="lcdp-boxtext__title" id="lcdp-compte-parc-titre-etat-civil">Mon compte</h2>
+                    <div class="lcdp-box-champ-formulaire" data-lcdp-box-champ-formulaire id="lcdp-compte-parc-slot-etat-civil-1">
+                      <div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">Nom</span></div>
+                      <div class="lcdp-box-champ-formulaire__control" data-lcdp-champ-control><span class="lcdp-box-champ-formulaire__lecture" aria-label="Champ à définir">—</span></div>
+                    </div>
+                    <div class="lcdp-box-champ-formulaire" data-lcdp-box-champ-formulaire id="lcdp-compte-parc-slot-etat-civil-2">
+                      <div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">Prénom</span></div>
+                      <div class="lcdp-box-champ-formulaire__control" data-lcdp-champ-control><span class="lcdp-box-champ-formulaire__lecture" aria-label="Champ à définir">—</span></div>
+                    </div>
+                    <div class="lcdp-box-champ-formulaire" data-lcdp-box-champ-formulaire id="lcdp-compte-parc-slot-etat-civil-3">
+                      <div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">Inscription</span></div>
+                      <div class="lcdp-box-champ-formulaire__control" data-lcdp-champ-control><span class="lcdp-box-champ-formulaire__lecture" aria-label="Champ à définir">—</span></div>
+                    </div>
+                    <div class="lcdp-box-champ-formulaire" data-lcdp-box-champ-formulaire id="lcdp-compte-parc-slot-etat-civil-4">
+                      <div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">Alias</span></div>
+                      <div class="lcdp-box-champ-formulaire__control" data-lcdp-champ-control><span class="lcdp-box-champ-formulaire__lecture" aria-label="Champ à définir">—</span></div>
+                    </div>
+                    <div class="lcdp-box-champ-formulaire" data-lcdp-box-champ-formulaire id="lcdp-compte-parc-slot-etat-civil-5">
+                      <div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">Majorité</span></div>
+                      <div class="lcdp-box-champ-formulaire__control" data-lcdp-champ-control><span class="lcdp-box-champ-formulaire__lecture" aria-label="Champ à définir">—</span></div>
+                    </div>
+                  </section>
+                  <section class="lcdp-box-formulaire lcdp-box-formulaire--securite" data-lcdp-compte-section="securite" data-lcdp-compte-parc-repli aria-labelledby="lcdp-compte-parc-titre-securite">
+                    <h2 class="lcdp-boxtext__title" id="lcdp-compte-parc-titre-securite">Sécurité du compte</h2>
+                    <div class="lcdp-box-champ-formulaire" data-lcdp-box-champ-formulaire id="lcdp-compte-parc-slot-securite-1">
+                      <div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">E-mail</span></div>
+                      <div class="lcdp-box-champ-formulaire__control" data-lcdp-champ-control><span class="lcdp-box-champ-formulaire__lecture" aria-label="Champ à définir">—</span></div>
+                    </div>
+                    <div class="lcdp-box-champ-formulaire" data-lcdp-box-champ-formulaire id="lcdp-compte-parc-slot-securite-2">
+                      <div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">CODA</span></div>
+                      <div class="lcdp-box-champ-formulaire__control" data-lcdp-champ-control><span class="lcdp-box-champ-formulaire__lecture" aria-label="Champ à définir">—</span></div>
+                    </div>
+                    <div class="lcdp-box-champ-formulaire" data-lcdp-box-champ-formulaire id="lcdp-compte-parc-slot-securite-3">
+                      <div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">CODR</span></div>
+                      <div class="lcdp-box-champ-formulaire__control" data-lcdp-champ-control><span class="lcdp-box-champ-formulaire__lecture" aria-label="Champ à définir">—</span></div>
+                    </div>
+                    <div class="lcdp-box-champ-formulaire" data-lcdp-box-champ-formulaire id="lcdp-compte-parc-slot-securite-4">
+                      <div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">Selfie</span></div>
+                      <div class="lcdp-box-champ-formulaire__control" data-lcdp-champ-control><span class="lcdp-box-champ-formulaire__lecture" aria-label="Champ à définir">—</span></div>
+                    </div>
+                    <div class="lcdp-box-champ-formulaire" data-lcdp-box-champ-formulaire id="lcdp-compte-parc-slot-securite-5">
+                      <div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">Géolocalisation</span></div>
+                      <div class="lcdp-box-champ-formulaire__control" data-lcdp-champ-control><span class="lcdp-box-champ-formulaire__lecture" aria-label="Champ à définir">—</span></div>
+                    </div>
+                    <div class="lcdp-box-champ-formulaire" data-lcdp-box-champ-formulaire id="lcdp-compte-parc-slot-securite-6">
+                      <div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">Numéro de téléphone</span></div>
+                      <div class="lcdp-box-champ-formulaire__control" data-lcdp-champ-control><span class="lcdp-box-champ-formulaire__lecture" aria-label="Champ à définir">—</span></div>
+                    </div>
+                    <div class="lcdp-box-champ-formulaire" data-lcdp-box-champ-formulaire id="lcdp-compte-parc-slot-securite-7">
+                      <div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">Équipement présence</span></div>
+                      <div class="lcdp-box-champ-formulaire__control" data-lcdp-champ-control><span class="lcdp-box-champ-formulaire__lecture" aria-label="Champ à définir">—</span></div>
+                    </div>
+                  </section>
+                  <section class="lcdp-box-formulaire" data-lcdp-compte-section="participation" aria-labelledby="lcdp-compte-parc-titre-participation">
+                    <h2 class="lcdp-boxtext__title" id="lcdp-compte-parc-titre-participation">Club</h2>
+                    <div class="lcdp-box-champ-formulaire" data-lcdp-box-champ-formulaire id="lcdp-compte-parc-slot-participation-1">
+                      <div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">Membre</span></div>
+                      <div class="lcdp-box-champ-formulaire__control" data-lcdp-champ-control><span class="lcdp-box-champ-formulaire__lecture" aria-label="Champ à définir">—</span></div>
+                    </div>
+                    <div class="lcdp-box-champ-formulaire" data-lcdp-box-champ-formulaire id="lcdp-compte-parc-slot-participation-2">
+                      <div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">Abonnement</span></div>
+                      <div class="lcdp-box-champ-formulaire__control" data-lcdp-champ-control><span class="lcdp-box-champ-formulaire__lecture" aria-label="Champ à définir">—</span></div>
+                    </div>
+                    <div class="lcdp-box-champ-formulaire" data-lcdp-box-champ-formulaire id="lcdp-compte-parc-slot-participation-3">
+                      <div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">Département</span></div>
+                      <div class="lcdp-box-champ-formulaire__control" data-lcdp-champ-control><span class="lcdp-box-champ-formulaire__lecture" aria-label="Champ à définir">—</span></div>
+                    </div>
+                    <div class="lcdp-box-champ-formulaire" data-lcdp-box-champ-formulaire id="lcdp-compte-parc-slot-participation-4">
+                      <div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">Droit d’abonnement (DA)</span></div>
+                      <div class="lcdp-box-champ-formulaire__control" data-lcdp-champ-control><span class="lcdp-box-champ-formulaire__lecture" aria-label="Champ à définir">—</span></div>
+                    </div>
+                    <div class="lcdp-box-champ-formulaire" data-lcdp-box-champ-formulaire id="lcdp-compte-parc-slot-participation-5">
+                      <div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">Demande DUO ACTIF</span></div>
+                      <div class="lcdp-box-champ-formulaire__control" data-lcdp-champ-control><span class="lcdp-box-champ-formulaire__lecture" aria-label="Champ à définir">—</span></div>
+                    </div>
+                    <div class="lcdp-box-champ-formulaire" data-lcdp-box-champ-formulaire id="lcdp-compte-parc-slot-participation-6">
+                      <div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">Recherches enregistrées</span></div>
+                      <div class="lcdp-box-champ-formulaire__control" data-lcdp-champ-control><span class="lcdp-box-champ-formulaire__lecture" aria-label="Champ à définir">—</span></div>
+                    </div>
+                    <div class="lcdp-box-champ-formulaire" data-lcdp-box-champ-formulaire id="lcdp-compte-parc-slot-participation-7">
+                      <div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">Relations et invitations</span></div>
+                      <div class="lcdp-box-champ-formulaire__control" data-lcdp-champ-control><span class="lcdp-box-champ-formulaire__lecture" aria-label="Champ à définir">—</span></div>
+                    </div>
+                    <div class="lcdp-box-champ-formulaire" data-lcdp-box-champ-formulaire id="lcdp-compte-parc-slot-participation-8">
+                      <div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">Règlement du club</span></div>
+                      <div class="lcdp-box-champ-formulaire__control" data-lcdp-champ-control><span class="lcdp-box-champ-formulaire__lecture" aria-label="Champ à définir">—</span></div>
+                    </div>
+                    <div class="lcdp-box-champ-formulaire" data-lcdp-box-champ-formulaire id="lcdp-compte-parc-slot-participation-9">
+                      <div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">Règlement de l’application</span></div>
+                      <div class="lcdp-box-champ-formulaire__control" data-lcdp-champ-control><span class="lcdp-box-champ-formulaire__lecture" aria-label="Champ à définir">—</span></div>
+                    </div>
+                  </section>
+                  <section class="lcdp-box-formulaire" data-lcdp-compte-section="dfa" aria-labelledby="lcdp-compte-parc-titre-dfa">
+                    <h2 class="lcdp-boxtext__title" id="lcdp-compte-parc-titre-dfa">DFA</h2>
+                    <div class="lcdp-box-champ-formulaire" data-lcdp-box-champ-formulaire id="lcdp-compte-parc-slot-dfa-1">
+                      <div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">Ma DFA</span></div>
+                      <div class="lcdp-box-champ-formulaire__control" data-lcdp-champ-control><span class="lcdp-box-champ-formulaire__lecture" aria-label="Champ à définir">—</span></div>
+                    </div>
+                  </section>
+                  <section class="lcdp-box-formulaire" data-lcdp-compte-section="facturation" data-lcdp-compte-parc-repli aria-labelledby="lcdp-compte-parc-titre-facturation">
+                    <h2 class="lcdp-boxtext__title" id="lcdp-compte-parc-titre-facturation">Adresse de facturation</h2>
+                    <div class="lcdp-box-champ-formulaire" data-lcdp-box-champ-formulaire id="lcdp-compte-parc-slot-facturation-1">
+                      <div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">Numéro et voie</span></div>
+                      <div class="lcdp-box-champ-formulaire__control" data-lcdp-champ-control><span class="lcdp-box-champ-formulaire__lecture" aria-label="Champ à définir">—</span></div>
+                    </div>
+                    <div class="lcdp-box-champ-formulaire" data-lcdp-box-champ-formulaire id="lcdp-compte-parc-slot-facturation-2">
+                      <div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">Code postal et ville</span></div>
+                      <div class="lcdp-box-champ-formulaire__control" data-lcdp-champ-control><span class="lcdp-box-champ-formulaire__lecture" aria-label="Champ à définir">—</span></div>
+                    </div>
+                    <div class="lcdp-box-champ-formulaire" data-lcdp-box-champ-formulaire id="lcdp-compte-parc-slot-facturation-3">
+                      <div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">Complément (facultatif)</span></div>
+                      <div class="lcdp-box-champ-formulaire__control" data-lcdp-champ-control><span class="lcdp-box-champ-formulaire__lecture" aria-label="Champ à définir">—</span></div>
+                    </div>
+                  </section>
+                  <section class="lcdp-box-formulaire" data-lcdp-compte-section="remboursement" data-lcdp-compte-parc-repli aria-labelledby="lcdp-compte-parc-titre-remboursement">
+                    <h2 class="lcdp-boxtext__title" id="lcdp-compte-parc-titre-remboursement">IBAN de remboursement</h2>
+                    <div class="lcdp-box-champ-formulaire" data-lcdp-box-champ-formulaire id="lcdp-compte-parc-slot-remboursement-1">
+                      <div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">Numéro IBAN</span></div>
+                      <div class="lcdp-box-champ-formulaire__control" data-lcdp-champ-control><span class="lcdp-box-champ-formulaire__lecture" aria-label="Champ à définir">—</span></div>
+                    </div>
+                    <div class="lcdp-box-champ-formulaire" data-lcdp-box-champ-formulaire id="lcdp-compte-parc-slot-remboursement-2">
+                      <div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">Code BIC / SWIFT</span></div>
+                      <div class="lcdp-box-champ-formulaire__control" data-lcdp-champ-control><span class="lcdp-box-champ-formulaire__lecture" aria-label="Champ à définir">—</span></div>
+                    </div>
+                    <div class="lcdp-box-champ-formulaire" data-lcdp-box-champ-formulaire id="lcdp-compte-parc-slot-remboursement-3">
+                      <div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">Titulaire du compte</span></div>
+                      <div class="lcdp-box-champ-formulaire__control" data-lcdp-champ-control><span class="lcdp-box-champ-formulaire__lecture" aria-label="Champ à définir">—</span></div>
+                    </div>
+                  </section>
+                  <section class="lcdp-box-formulaire" data-lcdp-compte-section="fermeture" aria-labelledby="lcdp-compte-parc-titre-fermeture">
+                    <h2 class="lcdp-boxtext__title" id="lcdp-compte-parc-titre-fermeture">Fermeture du compte</h2>
+
+                    <div class="lcdp-box-formulaire__actions"><button type="button" class="lcdp-dialogue-ref__bouton lcdp-dialogue-ref__bouton--suppression" disabled>Fermer</button></div>
+                  </section>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div id="lcdp-footer-slot"></div>
+    <div id="lcdp-lightbox-slot"></div>
+
+  </div>
+
+  <div id="lcdp-compte-parc-erreur" hidden role="alert">
+    <p>Impossible de charger votre compte Parc.</p>
+    <button type="button" class="lcdp-button lcdp-button-primary" id="lcdp-compte-parc-reessayer">Réessayer</button>
+  </div>
+  <noscript>Activez JavaScript pour accéder à votre espace Parc.</noscript>
+  <script>
+    window.LCDP_echecCompteParc = function () {
+      document.documentElement.classList.add("lcdp-compte-pret");
+      document.body.classList.add("lcdp-compte-pret");
+      document.getElementById("lcdp-mon-compte-attente-initiale")?.remove();
+      document.getElementById("lcdp-compte-parc-page").hidden = true;
+      document.getElementById("lcdp-compte-parc-erreur").hidden = false;
+    };
+    document.getElementById("lcdp-compte-parc-reessayer").addEventListener("click", () => location.reload());
+  </script>
+  <script src="./box-navigation-parc.js" onerror="window.LCDP_echecCompteParc()"></script>
+  <script src="./mes-informations-parc.js" onerror="window.LCDP_echecCompteParc()"></script>
+</body>
+</html>
