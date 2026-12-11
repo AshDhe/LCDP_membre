@@ -15,9 +15,7 @@
     submit.setAttribute("aria-label",enCours?"Validation en cours":"Valider avec La Clé du Parc");
   }
   const worker=cfg.workerMdptokenzCoachUrl||cfg.WORKER_MDPTOKENZ_COACH_URL||"https://mdptokenz-coach-api.lacleduparc.fr";
-  const sessionApi=String(cfg.workerConnexionCoachUrl||cfg.WORKER_CONNEXION_COACH_URL||"https://connexion-coach-api.lacleduparc.fr").replace(/\/+$/,"");
   const connexion=typeof cfg.publicUrl==="function"?cfg.publicUrl("/ESPACE-PUBLIC/connexion-coach.html"):"https://lacleduparc.fr/ESPACE-PUBLIC/connexion-coach.html";
-  const accueil=typeof cfg.coachUrl==="function"?cfg.coachUrl("/ESPACE-COACH/accueil-coach.html"):"https://membre.lacleduparc.fr/ESPACE-COACH/accueil-coach.html";
   const valide=["create","reset"].includes(mode)&&typeof token==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(token);
   const contact="mailto:contactcoach@lacleduparc.fr?subject="+encodeURIComponent("Nouvelle invitation COACH");
   const titre=document.getElementById("titre-mode");
@@ -55,19 +53,16 @@
       return r.ok&&d?.success===true&&["valide","cree","expire","remplace","invalide"].includes(d.etat)?d.etat:"indisponible";
     }catch{return "indisponible";}
   }
-  async function terminerCreation(sessionAnnoncee){
-    password.value="";nettoyerLien();
-    let destination=connexion;
-    if(mode==="create"&&sessionAnnoncee===true){
-      try{
-        const r=await fetch(sessionApi+"/session",{credentials:"include",cache:"no-store",headers:{Accept:"application/json"},signal:AbortSignal.timeout(10000)});
-        const d=await r.json().catch(()=>null);
-        if(r.ok&&d?.success===true&&(d.idcoach||d.id)&&d.connected!==false)destination=accueil;
-      }catch{}
+  function terminerCreation(data){
+    password.value="";
+    nettoyerLien();
+    if(mode==="create"){
+      const u=new URL(String(data?.nextUrl||""));
+      if(u.origin!=="https://lacleduparc.fr"||!/^\/ESPACE-PUBLIC\/(CODA|CODR|preparer-acces-parc)\.html$/.test(u.pathname)||u.searchParams.get("espace")!=="coach"||!u.hash)throw new Error("Suite du tunnel absente.");
+      location.replace(u.href);
+      return;
     }
-    afficherFin("cree");
-    status.textContent="Votre mot de passe est enregistré. Accédez à votre compte.";
-    location.replace(destination);
+    location.replace(connexion);
   }
   if(valide&&query.has("token")){
     query.delete("token");query.delete("mode");
@@ -75,6 +70,8 @@
     history.replaceState(null,"",location.pathname+(reste?"?"+reste:"")+"#"+new URLSearchParams({mode,token}).toString());
   }
   titre.textContent=mode==="reset"?"Mise à jour du mot de passe":"Créer votre mot de passe";
+  const introduction=form.querySelector(".lcdp-box-formulaire__intro p");
+  if(introduction&&mode==="create")introduction.textContent="Définissez votre mot de passe pour poursuivre la sécurisation de votre compte : Code A, Code R, puis géolocalisation.";
   document.getElementById("afficher").addEventListener("change",e=>password.type=e.target.checked?"text":"password");
   async function initialiser(){
     if(!valide){afficherFin(mode==="reset"?"reset":"invalide");return;}
@@ -96,13 +93,13 @@
     try{
       const r=await fetch(worker,{method:"POST",credentials:"include",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"write-mdp",token,mode,password:password.value,unikuser:true}),signal:AbortSignal.timeout(25000)});
       const d=await r.json().catch(()=>null);
-      if(r.ok&&d?.success===true){await terminerCreation(d.session===true);return;}
+      if(r.ok&&d?.success===true){terminerCreation(d);return;}
       erreur=d?.message||erreur;
       if(mode==="reset"&&r.status===400){afficherFin("reset");return;}
     }catch(ex){erreur="La réponse du service n’est pas confirmée.";}
     if(mode==="create"){
       const etat=await lireEtat();
-      if(etat==="cree"){await terminerCreation(false);return;}
+      if(etat==="cree"){nettoyerLien();location.replace(connexion);return;}
       if(["expire","remplace","invalide"].includes(etat)){afficherFin(etat);return;}
     }
     status.textContent=erreur+" Si votre mot de passe est déjà enregistré, connectez-vous.";
