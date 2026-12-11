@@ -8,6 +8,18 @@
   const publicUrl = path => typeof config.publicUrl === "function" ? config.publicUrl(path) : construireUrl(config.publicBaseUrl || config.PUBLIC_BASE, path);
   const objet = path => typeof config.objetUrl === "function" ? config.objetUrl(path) : construireUrl(config.objetBaseUrl || config.OBJET_BASE, path);
   const rubriques = Object.freeze({"parc":"Parc","publicite":"Publicité","dfa":"DFA","galerie":"Galerie","presentation":"Présentation","frequentation":"Fréquentation","planning":"Planning","convention":"Convention","reclamation":"Réclamation","sinistre":"Sinistre"});
+  // Libellé de contexte, à partir du compte et du périmètre fournis par la session.
+  function libelleCompte(session, idparc) {
+    if (session?.success !== true) return "Compte";
+    if (session.maitre === true) return "Mon compte";
+    if (session.maitre !== false) return "Compte";
+    const parcs = Array.isArray(session.parcs) ? session.parcs : [];
+    const parc = idparc ? parcs.find(p => p.idparc === idparc) : parcs[0];
+    const responsable = parc || session;
+    const nom = [responsable.responsable_prenom, responsable.responsable_nom]
+      .map(v => String(v ?? "").trim()).filter(Boolean).join(" ");
+    return nom ? "Compte de " + nom : "Compte délégué";
+  }
   function urlRubrique(type, idparc) {
     if (!Object.hasOwn(rubriques, type)) throw Error("Rubrique Parc inconnue.");
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(idparc || ""))) throw Error("Parc non défini");
@@ -118,12 +130,12 @@
     appliquerRoutes(slot);
     await scriptUnique(espace("/ESPACE-PARC/box-menu-burger-parc.js"));
     if (typeof window.LCDP_initialiserMenuBurgerParc !== "function") throw new Error("Burger PARC indisponible.");
-    await window.LCDP_initialiserMenuBurgerParc({ endpoint, urlEspace: espace, urlPublic: publicUrl, urlObjet: objet, ouvrirAlerte: alerte, redirection: rediriger, session });
+    await window.LCDP_initialiserMenuBurgerParc({ endpoint, urlEspace: espace, urlPublic: publicUrl, urlObjet: objet, ouvrirAlerte: alerte, redirection: rediriger, libelleCompte, session });
   }
   async function footer() {
     const slot = document.getElementById("lcdp-footer-slot");
     slot.replaceChildren(await fragment(objet("/HTMLBASE/02-footer-parc.html")));
     appliquerRoutes(slot);
   }
-  window.LCDP_navigationParc = Object.freeze({ endpoint, espace, publicUrl, objet, fragment, appliquerRoutes, alerte, bandeau, footer, rediriger, rubriques, urlRubrique });
+  window.LCDP_navigationParc = Object.freeze({ endpoint, espace, publicUrl, objet, fragment, appliquerRoutes, alerte, bandeau, footer, rediriger, rubriques, urlRubrique, libelleCompte });
 })();
