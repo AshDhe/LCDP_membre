@@ -132,9 +132,7 @@
       definirReseauMaCle(false);
       masquerAttenteInitiale();
       void initialiserGabaritMembre();
-      controleAccesTimer=window.setInterval(()=>{
-        if(document.visibilityState==="visible" && ["guest_pending","guest_waiting_control"].includes(controleAccesEtat?.screen)) chargerControleAcces().catch(console.error);
-      },5000);
+      // Les attentes invités utilisent le même suivi, sans deuxième requête concurrente.
     } catch (error) {
       if (estPanneReseauMaCle(error)) {
         // Une page encore chargée peut reprendre même si son premier appel échoue.
@@ -1034,7 +1032,7 @@
     }
 
     if (!reponse.ok || !resultat) {
-      throw creerErreurApi(resultat, "Erreur technique. Merci de réessayer.", reponse.status);
+      throw creerErreurApi(resultat, "Erreur technique. Merci de réessayer.", reponse.ok ? 503 : reponse.status);
     }
 
     return resultat;
@@ -1606,6 +1604,7 @@
         if(controleAccesEtat!==etat || captureControleEnCours)return;
         if(statut?.success!==true || statut.checkinActive!==true)throw creerErreurApi(statut,"État de présence indisponible.",503);
       }
+      if(navigator.onLine===false){definirReseauMaCle(true);return;}
       const reprise=reseauMaCleIndisponible;
       definirReseauMaCle(false);
       if(statut){
@@ -1634,7 +1633,8 @@
   function actualiserSuiviVideo(etat){
     window.clearInterval(suiviVideoTimer);suiviVideoTimer=null;
     if(!etatASuivreMaCle(etat))return;
-    suiviVideoTimer=window.setInterval(synchroniserMaCle,etat.screen==="processing"?2000:10000);
+    const delai=etat.screen==="processing"?2000:["guest_pending","guest_waiting_control"].includes(etat.screen)?5000:10000;
+    suiviVideoTimer=window.setInterval(synchroniserMaCle,delai);
   }
   window.addEventListener("offline",()=>{
     if(etatASuivreMaCle(controleAccesEtat) || repriseInitialeMaCle)definirReseauMaCle(true);
