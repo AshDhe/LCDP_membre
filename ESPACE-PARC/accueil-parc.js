@@ -92,9 +92,12 @@
   }
 
   function masquerAttente() { attente.hidden = true; document.body.classList.remove("public-home--loading"); }
-  function presenterCompte(d) {
-    const prenom = String(d.prenomresp || d.prenom || "").trim().slice(0, 60);
-    document.getElementById("message-accueil-parc").textContent = prenom ? "Bonjour " + prenom : "Bonjour";
+  function presenterCompte(d, parc) {
+    const nom = [d.responsable_prenom,d.responsable_nom].map(v=>String(v||"").trim()).filter(Boolean).join(" ");
+    document.getElementById("message-accueil-parc").textContent = nom ? "Bonjour " + nom : "Bonjour";
+    const titre=parc ? "Accueil "+parc.nom : "Accueil";
+    document.getElementById("nom-parc-accueil").textContent=titre;
+    document.title=titre+" - La Clé du Parc";
   }
   async function ouvrirCompteParc() {
     await alerte("La page Mon compte de l’espace Parc n’est pas encore disponible.", { profil: "information", titre: "Mon compte" });
@@ -123,8 +126,17 @@
       if (r.status === 401) { rediriger(); return; }
       const session = await r.json().catch(() => null);
       if (!r.ok || session?.success !== true || !(session.idresp || session.id)) throw new Error("Session PARC indisponible.");
-      presenterCompte(session);
-      const composants = [bandeau().catch(e => console.warn("Bandeau PARC :", e)), footer().catch(e => console.warn("Footer PARC :", e))];
+      if(!Array.isArray(session.parcs))throw Error("Périmètre PARC indisponible.");
+      const parcs=session.parcs;
+      const demande=new URLSearchParams(location.search).get("idparc");
+      const parc=demande?parcs.find(p=>p.idparc===demande):parcs[0];
+      if(demande&&!parc){
+        const destination=window.LCDP_navigationParc.espace("/ESPACE-PARC/accueil-parc.html");
+        window.location.replace(destination+(parcs[0]?"?idparc="+encodeURIComponent(parcs[0].idparc):""));
+        return;
+      }
+      presenterCompte(session,parc);
+      const composants = [bandeau(session).catch(e => console.warn("Bandeau PARC :", e)), footer().catch(e => console.warn("Footer PARC :", e))];
       initialiserActionsParc();
       await Promise.all(composants);
       contenu.hidden = false;
