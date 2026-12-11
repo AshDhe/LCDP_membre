@@ -55,6 +55,7 @@
     editingAdmin: "https://editing-admin-api.lacleduparc.fr",
 
     monCompteMembre: "https://mon-compte-membre-api.lacleduparc.fr",
+    monCompteParc: "https://mon-compte-parc-api.lacleduparc.fr",
     majEmailMembre: "https://maj-email-membre-api.lacleduparc.fr",
     majParrainMembre: "https://maj-parrain-membre-api.lacleduparc.fr",
     majDepartementMembre: "https://maj-dptmt-membre-api.lacleduparc.fr",
@@ -126,6 +127,7 @@
     workerEditingAdminUrl: WORKERS.editingAdmin,
 
     workerMonCompteMembreUrl: WORKERS.monCompteMembre,
+    workerMonCompteParcUrl: WORKERS.monCompteParc,
     workerMajEmailMembreUrl: WORKERS.majEmailMembre,
     workerMajParrainMembreUrl: WORKERS.majParrainMembre,
     workerMajDepartementMembreUrl: WORKERS.majDepartementMembre,
