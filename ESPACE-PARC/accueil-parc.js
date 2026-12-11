@@ -93,11 +93,12 @@
 
   function masquerAttente() { attente.hidden = true; document.body.classList.remove("public-home--loading"); }
   function presenterCompte(d, parc) {
-    const nom = [d.responsable_prenom,d.responsable_nom].map(v=>String(v||"").trim()).filter(Boolean).join(" ");
-    document.getElementById("message-accueil-parc").textContent = nom ? "Bonjour " + nom : "Bonjour";
-    const titre=parc ? "Accueil "+parc.nom : "Accueil";
-    document.getElementById("nom-parc-accueil").textContent=titre;
-    document.title=titre+" - La Clé du Parc";
+    const prenom = String(d.responsable_prenom || "").trim();
+    document.getElementById("message-accueil-parc").textContent = prenom ? "Bonjour " + prenom : "Bonjour";
+    // Supprimer également l'ancienne mention si le navigateur conserve le HTML précédent.
+    document.getElementById("nom-parc-accueil")?.remove();
+    const titre = parc ? "Accueil " + parc.nom : "Accueil";
+    document.title = titre + " - La Clé du Parc";
   }
   async function ouvrirCompteParc() {
     await alerte("La page Mon compte de l’espace Parc n’est pas encore disponible.", { profil: "information", titre: "Mon compte" });
