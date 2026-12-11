@@ -2,20 +2,22 @@
   "use strict";
   // Capturer puis effacer le secret avant le chargement de la configuration ou d'autres scripts.
   window.LCDP_PAGE_MEMBRE_SANS_SESSION=true;
-  const jeton=new URLSearchParams(location.hash.slice(1)).get("token")||"";
+  const parametres=new URLSearchParams(location.hash.slice(1));
+  const jeton=parametres.get("token")||"";
+  const parcoursArticles=parametres.get("mode")==="articles";
   if(location.hash)history.replaceState(null,"",location.pathname+location.search);
   const el=id=>document.getElementById("lcdp-signature-"+id);
   const statut=(message,erreur=false)=>{el("statut").textContent=message;el("statut").setAttribute("role",erreur?"alert":"status");};
   const date=v=>new Intl.DateTimeFormat("fr-FR",{dateStyle:"long",timeStyle:"short",timeZone:"Europe/Paris"}).format(new Date(v));
   let pdfUrl=null,chargement=false;
-  function demanderConnexion(e){nettoyerPDF();el("document").hidden=true;el("connexion").hidden=false;statut(e.message,true);}
-  async function reprendre(){if(chargement)return;chargement=true;el("continuer").disabled=true;try{await init();el("connexion").hidden=true;}catch(e){if(e.auth)demanderConnexion(e);else{nettoyerPDF();el("document").hidden=true;statut(e.message||"Signature indisponible.",true);}}finally{chargement=false;el("continuer").disabled=false;}}
+  function demanderConnexion(e){nettoyerPDF();el("document").hidden=true;el("articles").hidden=true;el("connexion").hidden=false;statut(e.message,true);}
+  async function reprendre(){if(chargement)return;chargement=true;el("continuer").disabled=true;try{await init();el("connexion").hidden=true;}catch(e){if(e.auth)demanderConnexion(e);else{nettoyerPDF();el("document").hidden=true;el("articles").hidden=true;statut(e.message||"Signature indisponible.",true);}}finally{chargement=false;el("continuer").disabled=false;}}
   function nettoyerPDF(){if(pdfUrl){URL.revokeObjectURL(pdfUrl);pdfUrl=null;}}
   async function appel(action,body){
     const c=window.SITE_CONFIG||{};
     const api=String(c.workerConnexionParcUrl||c.WORKER_CONNEXION_PARC_URL||"").replace(/\/+$/,"");
     if(!api)throw Error("Service de signature indisponible.");
-    const r=await fetch(api+"/signature/"+action,{method:"POST",credentials:"include",cache:"no-store",referrerPolicy:"no-referrer",headers:{Accept:"application/json","Content-Type":"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout(20000)});
+    const r=await fetch(api+(parcoursArticles?"/convention/validation":"/signature/"+action),{method:"POST",credentials:"include",cache:"no-store",referrerPolicy:"no-referrer",headers:{Accept:"application/json","Content-Type":"application/json"},body:JSON.stringify(parcoursArticles?{...body,action}:body),signal:AbortSignal.timeout(20000)});
     const d=await r.json().catch(()=>null);
     if(!r.ok||d?.success!==true){const e=Error(d?.message||"Service de signature indisponible.");e.auth=r.status===401||r.status===403&&d?.reason==="compte_incorrect";throw e;}
     return d;
@@ -38,6 +40,7 @@
   async function init(){
     if(!/^[0-9a-f]{64}$/.test(jeton)){statut("Lien de signature invalide. Ouvrez le lien personnel reçu par e-mail.",true);return;}
     const d=await appel("lire",{token:jeton});
+    if(parcoursArticles){await initialiserArticles(d);return;}
     if(d.statut==="signee"){signe(d);return;}
     const n=nature(d);
     el("titre").textContent="Signature — "+n.texte;
@@ -59,6 +62,111 @@
       catch(e){if(e.auth)demanderConnexion(e);else{statut(e.message||"Signature non confirmée. Vous pouvez réessayer.",true);bouton.disabled=false;}}
     };
     el("document").hidden=false;bouton.disabled=false;statut("Invitation valable jusqu’au "+date(d.expire_le)+".");
+  }
+
+  // Les accords sont enregistrés exclusivement lors de la confirmation du récapitulatif.
+  function signeArticles(d){
+    if(d.document_code!=="convention-parc-cg"||!d.valide_le)throw Error("Validation non confirmée.");
+    el("titre").textContent="Validation — Conditions générales";
+    el("articles").hidden=true;
+    statut("L’intégralité des conditions générales est acceptée le "+date(d.valide_le)+". Le PDF joint au mail correspond à cette révision documentaire.");
+  }
+  async function initialiserArticles(d){
+    if(d.statut==="signee"){signeArticles(d);return;}
+    function verifier(d){
+      if(d.document_code!=="convention-parc-cg"||!["envoyee","partielle"].includes(d.statut)||!Array.isArray(d.articles)||!d.articles.length||d.articles.length>80||!Number.isInteger(d.revision_reponse)||d.revision_reponse<0||!Number.isInteger(d.revision_document)||d.revision_document<1||!Array.isArray(d.articles_acceptes)||!Number.isFinite(Date.parse(d.expire_le)))throw Error("Proposition indisponible.");
+      const ids=new Set();
+      for(const a of d.articles){
+        if(!a||typeof a.id!=="string"||! /^[a-z0-9-]{1,64}$/.test(a.id)||ids.has(a.id)||!["ajout","modification","suppression","deplacement"].includes(a.nature))throw Error("Articles inexploitable.");
+        for(const x of [a.ancienne,a.nouvelle])if(x!==null&&(!x||x.id!==a.id||typeof x.titre!=="string"||typeof x.html!=="string"))throw Error("Contenu d’article indisponible.");
+        if(!a.ancienne&&!a.nouvelle||a.nature==="ajout"&&(!a.nouvelle||a.ancienne)||a.nature==="suppression"&&(!a.ancienne||a.nouvelle)||["modification","deplacement"].includes(a.nature)&&(!a.ancienne||!a.nouvelle))throw Error("Comparaison indisponible.");
+        ids.add(a.id);
+      }
+      if(new Set(d.articles_acceptes).size!==d.articles_acceptes.length||d.articles_acceptes.some(id=>!ids.has(id)))throw Error("Réponses inexploitable.");
+    }
+    verifier(d);
+    if(typeof window.LCDP_FAQ?.afficher!=="function")await chargerAccordeon();
+    const zone=el("articles");
+    el("document").hidden=true;zone.hidden=false;
+    const elem=(tag,texte,classe)=>{const n=document.createElement(tag);if(texte!==undefined)n.textContent=texte;if(classe)n.className=classe;return n;};
+    const bouton=(texte,action,primaire=false)=>{
+      const b=elem("button",texte,"lcdp-button "+(primaire?"lcdp-button-primary":"lcdp-button-secondary"));
+      b.type="button";b.addEventListener("click",action);return b;
+    };
+    const actions=()=>elem("div",undefined,"lcdp-box-formulaire__actions");
+    const titreArticle=a=>a.nouvelle?.titre||a.ancienne?.titre||"Article";
+    const libelles={ajout:"Nouvel article",modification:"Article modifié",suppression:"Suppression de l’article",deplacement:"Ordre de l’article modifié"};
+    let index=-1,acceptes=new Set(d.articles_acceptes),enCours=false;
+    function afficher(){
+      zone.replaceChildren();
+      const total=d.articles.length;
+      el("titre").textContent=index>=0&&index<total?titreArticle(d.articles[index]):"Validation — Conditions générales";
+      const compteur=elem("p",(d.parc?d.parc+" — ":"")+"Révision documentaire "+d.revision_document+" — "+acceptes.size+" / "+total+" article(s) accepté(s)");
+      zone.append(compteur);
+      if(index===-1){
+        zone.append(elem("p",d.revision_document===1?"Consultez et acceptez les articles des conditions générales.":"Seuls les articles modifiés depuis la dernière révision intégralement acceptée sont présentés."));
+        if(d.revision_reponse>0)zone.append(elem("p","Vos réponses précédemment enregistrées sont reprises."));
+        const a=actions();
+        a.append(bouton("Tout accepter",()=>{acceptes=new Set(d.articles.map(x=>x.id));index=total;afficher();},true),bouton("Valider article par article",()=>{index=0;afficher();}));
+        zone.append(a);return;
+      }
+      if(index<total){
+        const a=d.articles[index];
+        zone.append(elem("p","Article "+(index+1)+" / "+total+" — "+libelles[a.nature]));
+        const accord=elem("div");
+        zone.append(accord);
+        const versions=[
+          {id:"nouvelle",titre:a.nouvelle?"Nouvelle version — "+a.nouvelle.titre:"Nouvelle version",html:a.nouvelle?.html||"<p>Article supprimé dans la nouvelle version.</p>"},
+          {id:"ancienne",titre:a.ancienne?"Ancienne version — "+a.ancienne.titre:"Ancienne version",html:a.ancienne?.html||"<p>Aucune ancienne version pour cet article.</p>"}
+        ];
+        window.LCDP_FAQ.afficher(accord,versions,{ouvrirId:"nouvelle"});
+        const nav=actions();
+        const accep=bouton(acceptes.has(a.id)?"Accepté — annuler":"Accepter",()=>{
+          if(acceptes.has(a.id))acceptes.delete(a.id);
+          else{acceptes.add(a.id);index++;}
+          afficher();
+        },!acceptes.has(a.id));
+        accep.setAttribute("aria-pressed",String(acceptes.has(a.id)));
+        nav.append(bouton("← Précédent",()=>{index--;afficher();}),accep,bouton("Suivant →",()=>{index++;afficher();}));
+        zone.append(nav);
+        return;
+      }
+      zone.append(elem("h2","Récapitulatif des articles présentés","lcdp-boxtext__title"));
+      const decompte=elem("p");decompte.setAttribute("role","status");
+      const maj=()=>{compteur.textContent=(d.parc?d.parc+" — ":"")+"Révision documentaire "+d.revision_document+" — "+acceptes.size+" / "+total+" article(s) accepté(s)";decompte.textContent=acceptes.size+" / "+total+" articles acceptés. "+(acceptes.size===total?"La validation peut être intégrale.":"La validation reste partielle.");};
+      const liste=elem("ul");
+      for(const a of d.articles){
+        const li=elem("li"),label=elem("label"),c=elem("input");
+        c.type="checkbox";c.checked=acceptes.has(a.id);
+        const etat=elem("span"," — "+(c.checked?"Accepté":"Non accepté"));
+        c.addEventListener("change",()=>{if(c.checked)acceptes.add(a.id);else acceptes.delete(a.id);etat.textContent=" — "+(c.checked?"Accepté":"Non accepté");maj();});
+        label.append(c,document.createTextNode(" "+titreArticle(a)+" ("+libelles[a.nature]+")"),etat);
+        li.append(label);liste.append(li);
+      }
+      zone.append(liste,decompte);
+      maj();
+      const nav=actions();
+      const enregistrer=bouton("Enregistrer",async()=>{
+        if(enCours)return;
+        enCours=true;
+        const controles=[...zone.querySelectorAll("button,input")];controles.forEach(x=>x.disabled=true);
+        statut("Enregistrement de votre validation…");
+        try{
+          const r=await appel("enregistrer",{token:jeton,idversion:d.idversion,revision_reponse:d.revision_reponse,articles_acceptes:d.articles.filter(a=>acceptes.has(a.id)).map(a=>a.id)});
+          if(r.idversion!==d.idversion)throw Error("Révision de réponse non confirmée.");
+          if(r.statut==="signee"){signeArticles(r);return;}
+          verifier(r);
+          if(r.statut!=="partielle"||r.revision_reponse!==d.revision_reponse+1)throw Error("Enregistrement partiel non confirmé.");
+          d=r;acceptes=new Set(r.articles_acceptes);index=d.articles.length;afficher();
+          statut("Validation partielle enregistrée. Le lien reste valable jusqu’au "+date(d.expire_le)+".");
+        }catch(e){if(e.auth)demanderConnexion(e);else statut(e.message||"Enregistrement non confirmé.",true);}
+        finally{enCours=false;controles.forEach(x=>x.disabled=false);}
+      },true);
+      nav.append(bouton("← Précédent",()=>{index=total-1;afficher();}),enregistrer);
+      zone.append(nav);
+    }
+    afficher();
+    statut("Invitation valable jusqu’au "+date(d.expire_le)+".");
   }
   window.addEventListener("pagehide",e=>{if(!e.persisted)nettoyerPDF();});
   document.addEventListener("DOMContentLoaded",()=>{el("continuer").addEventListener("click",reprendre);window.addEventListener("focus",()=>{if(!el("connexion").hidden)reprendre();});reprendre();},{once:true});
