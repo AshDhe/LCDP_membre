@@ -101,7 +101,8 @@
       zone.replaceChildren();
       const total=d.articles.length;
       el("titre").textContent=index>=0&&index<total?titreArticle(d.articles[index]):"Validation — Conditions générales";
-      zone.append(elem("p",(d.parc?d.parc+" — ":"")+"Révision documentaire "+d.revision_document+" — "+acceptes.size+" / "+total+" article(s) accepté(s)"));
+      const compteur=elem("p",(d.parc?d.parc+" — ":"")+"Révision documentaire "+d.revision_document+" — "+acceptes.size+" / "+total+" article(s) accepté(s)");
+      zone.append(compteur);
       if(index===-1){
         zone.append(elem("p",d.revision_document===1?"Consultez et acceptez les articles des conditions générales.":"Seuls les articles modifiés depuis la dernière révision intégralement acceptée sont présentés."));
         if(d.revision_reponse>0)zone.append(elem("p","Vos réponses précédemment enregistrées sont reprises."));
@@ -132,7 +133,7 @@
       }
       zone.append(elem("h2","Récapitulatif des articles présentés","lcdp-boxtext__title"));
       const decompte=elem("p");decompte.setAttribute("role","status");
-      const maj=()=>{decompte.textContent=acceptes.size+" / "+total+" articles acceptés. "+(acceptes.size===total?"La validation peut être intégrale.":"La validation reste partielle.");};
+      const maj=()=>{compteur.textContent=(d.parc?d.parc+" — ":"")+"Révision documentaire "+d.revision_document+" — "+acceptes.size+" / "+total+" article(s) accepté(s)";decompte.textContent=acceptes.size+" / "+total+" articles acceptés. "+(acceptes.size===total?"La validation peut être intégrale.":"La validation reste partielle.");};
       const liste=elem("ul");
       for(const a of d.articles){
         const li=elem("li"),label=elem("label"),c=elem("input");
