@@ -970,3 +970,11 @@
   script.setAttribute("data-lcdp-favicon-espace", "");
   document.head.appendChild(script);
 })();
+
+// Retour contextuel : objet commun, URL canonique.
+(() => {
+  const script=document.createElement("script");
+  script.src=window.SITE_CONFIG.objetUrl("/JSBASE/lcdp-navigation-retour.js");
+  script.async=false;
+  document.head.appendChild(script);
+})();
