@@ -14,7 +14,9 @@
     const parc = ids.length === 1 ? session.parcs.find(p => p.idparc === ids[0]) : null;
     if (!parc) throw Error("Parc non défini ou non accessible.");
     document.getElementById("lcdp-rubrique-parc-nom").textContent = String(parc.nom || "").trim() || "Parc non défini";
-    document.getElementById("lcdp-rubrique-parc-retour").href = nav.urlRubrique("parc", parc.idparc);
+    const retour=document.getElementById("lcdp-rubrique-parc-retour");
+    retour.href=nav.urlRubrique("parc",parc.idparc);
+    retour.setAttribute("data-lcdp-retour","");
     document.title = nav.rubriques[type] + " – " + parc.nom + " - La Clé du Parc";
     document.getElementById("lcdp-rubrique-parc-contenu").hidden = false;
     statut.hidden = true;

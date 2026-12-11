@@ -260,10 +260,10 @@
       params.set("retour", retour);
     }
 
-    window.location.href = buildUrl(
+    window.location.replace(buildUrl(
       active.publicBase,
       "/ESPACE-PUBLIC/connexion-membre.html?" + params.toString()
-    );
+    ));
   };
 
   async function gererSessionRemplacee() {
@@ -560,10 +560,9 @@
           return;
         }
         if (!data.connected) {
-          const destination = data.reason === "security_setup_required"
-            ? buildUrl(active.publicBase,"/ESPACE-PUBLIC/hello.html")
-            : buildUrl(active.publicBase,"/ESPACE-PUBLIC/connexion-membre.html");
-          window.location.replace(destination);
+          if(data.reason==="security_setup_required"){
+            window.location.replace(buildUrl(active.publicBase,"/ESPACE-PUBLIC/hello.html"));
+          }else window.LCDP_redirigerConnexionMembre("espace-membre","inactive");
         }
       } catch (error) { console.error("Contrôle d'accès membre indisponible :", error); }
       finally { enCours=false; }
@@ -968,5 +967,13 @@
   const script = document.createElement("script");
   script.src = window.SITE_CONFIG.objetUrl("/JSBASE/lcdp-favicon-espace.js");
   script.setAttribute("data-lcdp-favicon-espace", "");
+  document.head.appendChild(script);
+})();
+
+// Retour contextuel : objet commun, URL canonique.
+(() => {
+  const script=document.createElement("script");
+  script.src=window.SITE_CONFIG.objetUrl("/JSBASE/lcdp-navigation-retour.js");
+  script.async=false;
   document.head.appendChild(script);
 })();

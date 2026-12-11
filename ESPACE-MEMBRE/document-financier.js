@@ -31,7 +31,7 @@
     imprimer.textContent="Enregistrer en PDF / imprimer";imprimer.disabled=true;
     const fermer=document.createElement("a");
     fermer.className="lcdp-button lcdp-button-secondary";
-    fermer.href="./mes-factures-membre.html";fermer.textContent="Fermer";
+    fermer.href="./mes-factures-membre.html";fermer.setAttribute("data-lcdp-retour","");fermer.textContent="Fermer";
     actions.append(imprimer,fermer);
     const noteCgv = type === "facture" ? document.createElement("p") : null;
     if (noteCgv) {

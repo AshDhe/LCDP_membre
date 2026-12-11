@@ -1139,7 +1139,7 @@
         window.addEventListener("pageshow", reinitialiserSortie, {once: true});
         delai = window.setTimeout(reinitialiserSortie, 20000);
         try {
-          window.location.assign(destination);
+          if(!window.LCDP_NAVIGATION_RETOUR?.retourner(destination))window.location.assign(destination);
         } catch (erreur) {
           reinitialiserSortie();
           console.error("Retour à l’accueil impossible :", erreur);
@@ -2681,7 +2681,7 @@
         }
         return;
       }
-      // La croix du planning général conserve son retour à l'accueil membre.
+      // La croix du planning général revient à la page précédente, avec accueil en repli.
       // Afficher l'attente AVANT de quitter PLANIFIER : aucun temps mort visuel.
       if (document.getElementById("lcdp-retour-accueil-attente")) return;
       const masque = document.createElement("div");
@@ -2704,7 +2704,8 @@
       const retournerAccueil = () => {
         if (navigationLancee) return;
         navigationLancee = true;
-        window.location.replace(construireUrlMembre("/ESPACE-MEMBRE/accueil-membre.html"));
+        const destination=construireUrlMembre("/ESPACE-MEMBRE/accueil-membre.html");
+        if(!window.LCDP_NAVIGATION_RETOUR?.retourner(destination))window.location.replace(destination);
       };
       window.setTimeout(retournerAccueil, 250);
       window.requestAnimationFrame(() => window.requestAnimationFrame(retournerAccueil));

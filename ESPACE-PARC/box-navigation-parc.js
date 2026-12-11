@@ -38,7 +38,8 @@
   }
   const zoneAlerte = document.getElementById("lcdp-lightbox-slot");
   function rediriger() {
-    window.location.replace(publicUrl("/ESPACE-PUBLIC/connexion-parc.html?source=espace-parc&session=inactive"));
+    const destination=publicUrl("/ESPACE-PUBLIC/connexion-parc.html?source=espace-parc&session=inactive");
+    window.location.replace(window.LCDP_NAVIGATION_RETOUR?.connexionAvecRetour?.(destination)||destination);
   }
   async function fragment(url) {
     const r = await fetch(url, { credentials: "omit", cache: "no-cache" });
