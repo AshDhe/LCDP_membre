@@ -93,7 +93,7 @@
 
   function masquerAttente() { attente.hidden = true; document.body.classList.remove("public-home--loading"); }
   function presenterCompte(d, parc) {
-    const prenom = String((parc ? parc.responsable_prenom : d.responsable_prenom) || "").trim();
+    const prenom = String(d.prenomresp || "").trim();
     document.getElementById("message-accueil-parc").textContent = prenom ? "Bonjour " + prenom : "Bonjour";
     // Supprimer également l'ancienne mention si le navigateur conserve le HTML précédent.
     document.getElementById("nom-parc-accueil")?.remove();
