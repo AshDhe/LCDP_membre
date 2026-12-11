@@ -119,7 +119,7 @@
         if(champ)champ.focus();else non.focus();
       });
     }
-    async function ajouterCompte(){
+    async function ajouterCompte(retourFocus=bouton){
       if(ajoutEnCours||session?.maitre!==true)return;
       ajoutEnCours=true;
       try{
@@ -133,9 +133,15 @@
         if(!r.ok||data?.success!==true)throw Error(data?.message||"Ajout non confirmé. Réessayez avec la même adresse.");
         await ctx.ouvrirAlerte(data.message||"Invitation envoyée.",{profil:"information",titre:"Compte ajouté"});
       }catch(e){await ctx.ouvrirAlerte(e?.message||"Ajout du compte non confirmé.");}
-      finally{ajoutEnCours=false;bouton.focus();}
+      finally{ajoutEnCours=false;retourFocus.focus();}
     }
     for(const [libelle,lien,role]of choix){const el=document.createElement(lien?"a":"button");el.className=lien?"lcdp-box-menu-burger__link":"lcdp-box-menu-burger__button-link";el.textContent=libelle;if(role)el.dataset.lcdpMenuRole=role;if(lien)el.href=lien;else{el.type="button";el.addEventListener("click",async()=>{fermer();if(role==="ajouter"){await ajouterCompte();return;}if(libelle==="Changer de compte"){await changerEspace();return;}if(libelle==="Déconnexion du compte"){try{const r=await fetch(ctx.endpoint+"/logout",{method:"POST",credentials:"include",cache:"no-store"});const d=await r.json().catch(()=>null);if(!r.ok||d?.success!==true)throw Error();window.location.href=ctx.urlPublic("/ESPACE-PUBLIC/accueil-public.html");}catch{await ctx.ouvrirAlerte("La déconnexion n’a pas pu être confirmée.");}}});}liste.append(el);}
+    const ajouterAssocie=document.getElementById("lcdp-compte-parc-ajouter-associe");
+    if(ajouterAssocie&&session?.success===true&&session.maitre===true){
+      ajouterAssocie.addEventListener("click",()=>ajouterCompte(ajouterAssocie));
+      ajouterAssocie.disabled=false;
+      ajouterAssocie.hidden=false;
+    }
     bouton.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();nav.hidden=!nav.hidden;bouton.setAttribute("aria-expanded",String(!nav.hidden));});
     nav.addEventListener("click",e=>e.stopPropagation());document.addEventListener("click",e=>{if(!slot.contains(e.target))fermer();});document.addEventListener("keydown",e=>{if(e.key==="Escape")fermer();});
   };
