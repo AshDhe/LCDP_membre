@@ -59,6 +59,53 @@
     }
   }
 
+  function afficherRubriquesParc(nav, session) {
+    const parcs = [...new Map(session.parcs.map(p => [p.idparc, p])).values()];
+    for (const bloc of document.querySelectorAll("[data-lcdp-compte-parc-rubrique]")) {
+      const type = bloc.dataset.lcdpCompteParcRubrique;
+      const liste = bloc.querySelector("[data-lcdp-compte-parc-liste]");
+      const etat = bloc.querySelector("[data-lcdp-compte-parc-etat]");
+      const resultat = document.createDocumentFragment();
+      for (const parc of parcs) {
+        const nom = String(parc.nom || "").trim() || "Parc non défini";
+        const href = nav.urlRubrique(type, parc.idparc);
+        const item = document.createElement("li");
+        if (type === "parc") {
+          item.className = "lcdp-box-card-membre lcdp-box-card-membre--identite";
+          const identite = document.createElement("div");
+          identite.className = "lcdp-box-card-membre__identite";
+          const texte = document.createElement("span");
+          texte.className = "lcdp-box-card-membre__nom";
+          texte.textContent = nom;
+          identite.append(texte);
+          const voir = document.createElement("a");
+          voir.className = "lcdp-ui-badge--action lcdp-ui-badge--red lcdp-ui-badge--compact";
+          voir.href = href;
+          voir.textContent = "Voir";
+          voir.setAttribute("aria-label", "Voir " + nom);
+          item.append(identite, voir);
+        } else {
+          const lien = document.createElement("a");
+          lien.className = "lcdp-box-card-membre lcdp-box-card-membre--identite";
+          lien.href = href;
+          lien.setAttribute("aria-label", nav.rubriques[type] + " : " + nom);
+          const identite = document.createElement("span");
+          identite.className = "lcdp-box-card-membre__identite";
+          const texte = document.createElement("span");
+          texte.className = "lcdp-box-card-membre__nom";
+          texte.textContent = nom;
+          identite.append(texte);
+          lien.append(identite);
+          item.append(lien);
+        }
+        resultat.append(item);
+      }
+      liste.replaceChildren(resultat);
+      etat.hidden = parcs.length > 0;
+      liste.hidden = parcs.length === 0;
+    }
+  }
+
   async function demarrer() {
     const nav = window.LCDP_navigationParc;
     if (!nav?.endpoint) throw Error("Connexion Parc indisponible.");
@@ -83,6 +130,7 @@
       window.LCDP_compteRessources.styles, window.LCDP_compteRessources.formulaire
     ]);
     afficherIdentite(session);
+    afficherRubriquesParc(nav, session);
     await afficherAssocies(nav, session);
     document.querySelectorAll("[data-lcdp-compte-parc-repli]").forEach(rubrique => {
       window.LCDP_rendreRubriqueRepliable(rubrique, { deployee: false });

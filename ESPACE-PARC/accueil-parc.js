@@ -105,7 +105,7 @@
     const destination = window.LCDP_navigationParc.espace("/ESPACE-PARC/mes-informations-parc.html");
     location.href = destination + (idparc ? "?idparc=" + encodeURIComponent(idparc) : "");
   }
-  function initialiserActionsParc() {
+  function initialiserActionsParc(parc) {
     let enCours = false;
     contenu.querySelectorAll("[data-lcdp-parc-action]").forEach(bouton => {
       bouton.addEventListener("click", async () => {
@@ -115,7 +115,10 @@
         enCours = true;
         try {
           if (action === "compte") await ouvrirCompteParc();
-          else await alerte("Cette rubrique n’est pas encore disponible.", { profil: "information", titre: bouton.textContent.trim() });
+          else if (Object.hasOwn(window.LCDP_navigationParc.rubriques, action)) {
+            if (parc) location.href = window.LCDP_navigationParc.urlRubrique(action, parc.idparc);
+            else await alerte("Parc non défini", { profil: "information", titre: bouton.textContent.trim() });
+          }
         } finally { enCours = false; if (bouton.isConnected) bouton.focus(); }
       });
     });
@@ -140,7 +143,7 @@
       }
       presenterCompte(session,parc);
       const composants = [bandeau(session).catch(e => console.warn("Bandeau PARC :", e)), footer().catch(e => console.warn("Footer PARC :", e))];
-      initialiserActionsParc();
+      initialiserActionsParc(parc);
       await Promise.all(composants);
       contenu.hidden = false;
       contenu.setAttribute("aria-busy", "false");
