@@ -868,86 +868,6 @@
     );
   }
 
-  async function ouvrirDialogueBoutonsBurger(options) {
-    const slot = obtenirLightboxSlotBurger();
-    slot.innerHTML = "";
-
-    const fragment = await chargerFragmentObjet("/HTMLBASE/02-dialogue-bouton.html");
-    slot.appendChild(fragment);
-
-    const dialogue = slot.querySelector("[data-lcdp-box-dialogue-bouton]");
-    const titre = slot.querySelector("[data-lcdp-dialogue-title]");
-    const texte = slot.querySelector("[data-lcdp-dialogue-text]");
-    const actions = slot.querySelector("[data-lcdp-dialogue-actions]");
-    const boutonFermer = slot.querySelector("[data-lcdp-dialogue-close]");
-
-    if (!dialogue || !titre || !texte || !actions || !boutonFermer) {
-      slot.innerHTML = "";
-      throw new Error("Structure de dialogue bouton incomplète.");
-    }
-
-    dialogue.setAttribute("data-lcdp-connexion", "");
-    titre.textContent = options.titre || "";
-    texte.textContent = options.texte || "";
-    actions.innerHTML = "";
-
-    return new Promise((resolve) => {
-      let resolu = false;
-
-      function fermer(valeur) {
-        if (resolu) return;
-        resolu = true;
-        slot.innerHTML = "";
-        resolve(valeur || null);
-      }
-
-      (options.boutons || []).forEach((configuration) => {
-        const bouton = document.createElement("button");
-        bouton.type = "button";
-        bouton.className = "lcdp-button " + (configuration.style || "lcdp-button-primary");
-        const icone = document.createElement("span");
-        icone.className = "lcdp-button-compte__icone";
-        icone.setAttribute("aria-hidden", "true");
-        icone.textContent = configuration.icone;
-
-        const details = document.createElement("span");
-        details.className = "lcdp-button-compte__details";
-        const libelle = document.createElement("strong");
-        libelle.className = "lcdp-button-compte__libelle";
-        libelle.textContent = configuration.label || "Valider";
-        details.append(libelle);
-        bouton.append(icone, details);
-
-        bouton.addEventListener("click", (event) => {
-          event.preventDefault();
-          event.stopPropagation();
-          fermer(configuration.valeur || configuration.label || true);
-        });
-
-        actions.appendChild(bouton);
-      });
-
-      boutonFermer.addEventListener("click", (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        fermer(null);
-      });
-
-      dialogue.addEventListener("click", (event) => {
-        event.stopPropagation();
-        if (event.target === dialogue) fermer(null);
-      });
-
-      document.addEventListener(
-        "keydown",
-        (event) => {
-          if (event.key === "Escape") fermer(null);
-        },
-        { once: true }
-      );
-    });
-  }
-
   async function redirigerCompteBurger(compte) {
     const workerUrl = obtenirWorkerUserRouteurUrlBurger();
 
@@ -986,20 +906,43 @@
   }
 
   async function ouvrirDialogueChangerCompteBurger() {
-    const confirmation = await ouvrirDialogueBoutonsBurger({
-      titre: "Changer de compte",
-      texte: "Accéder à un autre compte",
-      boutons: Object.entries(comptesPublicsBurgerMembre).map(([compte, configuration]) => ({
-        label: configuration.label,
-        valeur: compte,
-        icone: configuration.icone,
-        style: "lcdp-button-compte lcdp-button-compte--" + compte
-      }))
+    const slotDialogue = obtenirLightboxSlotBurger();
+    slotDialogue.replaceChildren(await chargerFragmentObjet("/HTMLBASE/02-dialogue-choix-compte.html"));
+    const focusInitial = document.activeElement;
+    const dialogue = slotDialogue.querySelector("[data-lcdp-box-dialogue-bouton][data-lcdp-connexion]");
+    const quitter = slotDialogue.querySelector("[data-lcdp-dialogue-close]");
+    const choix = [...slotDialogue.querySelectorAll("[data-lcdp-choix-compte]")];
+    const comptes = ["membre","parc","coach"];
+    if (!dialogue || !quitter || choix.length !== 3 || new Set(choix.map(b=>b.dataset.lcdpChoixCompte)).size !== 3 || choix.some(b=>!comptes.includes(b.dataset.lcdpChoixCompte))) {
+      slotDialogue.replaceChildren();
+      throw Error("Dialogue de changement de compte incomplet.");
+    }
+    const selection = await new Promise(resolve => {
+      let termine = false;
+      function fin(valeur) {
+        if (termine) return;
+        termine = true;
+        document.removeEventListener("keydown", clavier);
+        slotDialogue.replaceChildren();
+        if (focusInitial?.isConnected) focusInitial.focus({preventScroll:true});
+        resolve(valeur);
+      }
+      function clavier(e) {
+        if (e.key === "Escape") {e.preventDefault();fin(null);}
+        else if (e.key === "Tab") {
+          const boutons = [quitter,...choix];
+          const i = boutons.indexOf(document.activeElement);
+          if (e.shiftKey && i <= 0) {e.preventDefault();boutons.at(-1).focus();}
+          else if (!e.shiftKey && (i < 0 || i === boutons.length-1)) {e.preventDefault();boutons[0].focus();}
+        }
+      }
+      quitter.addEventListener("click",()=>fin(null));
+      dialogue.addEventListener("click",e=>{if(e.target===dialogue)fin(null);});
+      choix.forEach(b=>b.addEventListener("click",()=>fin(b.dataset.lcdpChoixCompte)));
+      document.addEventListener("keydown",clavier);
+      choix[0].focus({preventScroll:true});
     });
-
-    if (!confirmation) return;
-
-    await redirigerCompteBurger(confirmation);
+    if (selection) await redirigerCompteBurger(selection);
   }
 
   async function confirmerDeconnexionBurger() {
