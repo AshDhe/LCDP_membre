@@ -15,7 +15,7 @@
     const parcs=session?.success===true&&Array.isArray(session.parcs)?session.parcs:[];
     const accueil=ctx.urlEspace("/ESPACE-PARC/accueil-parc.html");
     const choix=[
-      ...(parcs.length?parcs.map(p=>["Accueil "+p.nom,accueil+"?idparc="+encodeURIComponent(p.idparc),"accueil"]):[["Accueil",accueil,"accueil"]]),
+      ...(parcs.length?parcs.map(p=>["Accueil "+p.nom,accueil+"?idparc="+encodeURIComponent(p.idparc),"accueil"]):[[session?.success===true&&Array.isArray(session.parcs)?"Accueil aucun parc":"Accueil",accueil,"accueil"]]),
       ["Mon compte",null,"compte"],
       ...(session?.success===true&&session.maitre===true?[["Ajouter un compte",null,"ajouter"]]:[]),
       ["Association",ctx.urlPublic("/ESPACE-PUBLIC/association.html")],
