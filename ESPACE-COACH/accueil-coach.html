@@ -1,17 +1,14 @@
-<!doctype html>
-<html lang="fr" data-lcdp-css="c085">
+<!DOCTYPE html>
+<html lang="fr" data-lcdp-css="c085 c029 c034 c037 c038 c033 c036">
 <head>
-  <meta charset="utf-8">
-
-  <title>Accueil espace COACH - La Clé du Parc</title>
-
-  <link rel="icon" type="image/png" href="../favicon-32x32.png">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Accueil de votre espace COACH La Clé du Parc.">
-
+  <title>La Clé du Parc - Accueil COACH</title>
+  <link rel="stylesheet" href="https://lacleduparc.fr/OBJET/CSSBASE/lcdp-attente.css">
   <script src="../config.js"></script>
-
   <script>
+
     (() => {
       "use strict";
 
@@ -44,7 +41,7 @@
         buildUrl(publicBase, "/OBJET")
       );
 
-      window.SITE_BASE = nettoyerBaseUrl(config.coachBaseUrl || config.COACH_BASE || config.siteBase || "");
+      window.SITE_BASE = nettoyerBaseUrl(config.coachBaseUrl || config.COACH_BASE || membreBase);
       window.LCDP_ESPACE_BASE = window.SITE_BASE;
       window.LCDP_MEMBRE_BASE = membreBase;
       window.LCDP_PUBLIC_BASE = publicBase;
@@ -74,140 +71,141 @@
         return buildUrl(objetBase, path);
       };
 
-      const feuillesCssObjet = [
-        "/CSSBASE/cssbase.css",
-        "/CSSBASE/lcdp-central-mobile-first.css",
-        "/CSSBASE/lcdp-attente.css",
-      ];
-
-      feuillesCssObjet.forEach((chemin) => {
-        document.write(
-          '<link rel="stylesheet" href="' +
-          window.LCDP_urlObjet(chemin) +
-          '">'
-        );
-      });
+    })();
+  
+  </script>
+  <!-- Même CSS central que l'accueil public, résolu sur le domaine OBJET configuré. -->
+  <script>
+    (() => {
+      const href = window.LCDP_urlObjet("/CSSBASE/lcdp-central-mobile-first.css");
+      document.write('<link rel="stylesheet" href="' + href.replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '">');
+      document.write('<script src="' + window.LCDP_urlObjet("/JSBASE/02-footer.js") + '" data-lcdp-footer-autonome defer><\/script>');
+      document.write('<script src="' + window.LCDP_urlObjet("/JSBASE/bandeau-image.js") + '" defer><\/script>');
     })();
   </script>
-
-  <!-- Règles existantes copiées sans modification depuis accueil-membre.html : attente et pictogrammes. -->
-  <style>
-    #lcdp-accueil-contenu[hidden], #lcdp-accueil-erreur[hidden] { display: none !important; }
-  </style>
-  <style id="lcdp-pictos-accueil-membre">
-    .lcdp-page-accueil-membre #lcdp-menu-central-slot,
-    .lcdp-page-accueil-membre #lcdp-menu-central-slot > *,
-    .lcdp-page-accueil-membre #lcdp-menu-central-slot .lcdp-accueil-actions {
-      width: 100%;
-      min-width: 0;
-    }
-
-    .lcdp-page-accueil-membre .lcdp-accueil-actions > button.lcdp-accueil-picto {
-      box-sizing: border-box;
-      width: 148.68px;
-      max-width: 100%;
-      flex-shrink: 0;
-      height: 112px;
-      min-height: 112px;
-      margin-inline: auto;
-      padding: 8px 16px;
-      flex-direction: column;
-      gap: 4px;
-      color: #ffffff;
-    }
-    .lcdp-accueil-picto > svg,
-    .lcdp-accueil-picto > img {
-      display: block;
-      max-width: none;
-      min-width: 71.68px;
-      width: 71.68px;
-      height: 71.68px;
-      flex: 0 0 71.68px;
-      object-fit: contain;
-    }
-    .lcdp-accueil-picto > img {
-      filter: brightness(0) invert(1);
-      transform: scale(1.15);
-    }
-    .lcdp-accueil-picto > span {
-      font-size: clamp(11.95488px, 3.6064vw, 16.4864px);
-      transform: scaleX(0.95);
-      line-height: 1.05;
-      white-space: nowrap;
-    }
-    @media (min-width: 768px) {
-      .lcdp-page-accueil-membre .lcdp-accueil-actions > button.lcdp-accueil-picto {
-        width: 194.88px;
-        height: 120px;
-        min-height: 120px;
-      }
-      .lcdp-accueil-picto > svg,
-      .lcdp-accueil-picto > img {
-        min-width: 76.16px;
-        width: 76.16px;
-        height: 76.16px;
-        flex-basis: 76.16px;
-      }
-      .lcdp-accueil-picto > span {
-        font-size: 15.088px;
-      }
-    }
-  </style>
+  <script>
+    (() => {
+      const href = window.LCDP_urlObjet("/CSSBASE/lcdp-objets-specifiques.css");
+      document.write('<link rel="stylesheet" href="' + href.replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '">');
+    })();
+  </script>
+  <script>
+    // Sources uniques partagées avec les autres espaces, cascade historique conservée.
+    [
+      "/CSSBASE/lcdp-alerte-planifier.css"
+    ].forEach(path => {
+      const href = window.LCDP_urlObjet(path);
+      document.write('<link rel="stylesheet" href="' + href.replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '">');
+    });
+  </script>
 </head>
+<body class="public-home public-home--loading lcdp-app-page lcdp-page-accueil-membre">
+  <!-- Ecran d'attente identique à l'accueil public. -->
+  <div aria-label="Chargement de votre espace COACH" aria-live="polite" class="public-home__loading lcdp-attente-plein-ecran" id="lcdp-accueil-attente" role="status">
+  <div class="public-home__loading-inner">
+  <div aria-hidden="true" class="lcdp-loading-spinner">
+  <svg class="lcdp-loading-spinner__track" viewbox="0 0 36 36"><circle cx="18" cy="18" fill="none" r="16" stroke="currentColor" stroke-linecap="round" stroke-width="3"></circle></svg>
+  <svg class="lcdp-loading-spinner__arc" viewbox="0 0 36 36"><circle cx="18" cy="18" fill="none" r="16" stroke="currentColor" stroke-dasharray="100" stroke-dashoffset="75" stroke-linecap="round" stroke-width="3"></circle></svg>
+  <span class="lcdp-loading-spinner__dot"></span>
+  </div>
+  </div>
+  </div>
+  <div class="public-home__app lcdp-app-wrapper">
+    <!-- Bandeau COACH : même emplacement que dans le gabarit MEMBRE. -->
+    <div id="lcdp-bandeau-slot" class="lcdp-page-accueil-coach"></div>
 
-<body class="lcdp-app-page lcdp-page-accueil-membre lcdp-page-accueil-coach">
-  <div id="lcdp-accueil-attente" role="status" aria-label="Chargement de votre espace COACH" style="display:flex">
-            <span class="lcdp-attente-indicateur" aria-hidden="true"></span>
-          </div>
-  <div class="lcdp-site-page lcdp-app-wrapper">
+    <main class="public-home__main" id="lcdp-accueil-contenu" hidden aria-busy="true">
+      <div class="public-home__bandeau-reserve">
+        <section class="lcdp-bandeau-image" data-lcdp-bandeau-image-public data-lcdp-bandeau-galerie aria-label="Images du réseau La Clé du Parc" hidden></section>
+      </div>
 
-    <div id="lcdp-bandeau-slot"></div>
+      <!-- Identité et statut COACH ; identifiants du gabarit conservés pour les sélecteurs communs. -->
+      <div aria-label="Votre compte COACH" class="public-home__intro lcdp-accueil-intro">
+      <p aria-live="polite" class="lcdp-accueil-mention lcdp-text-strong-lead" id="message-accueil-membre">Bonjour</p>
+      <p aria-live="polite" class="lcdp-mention-connexion lcdp-etiquette-statut-membre" id="mention-statut-membre"></p>
+      <a class="lcdp-link-personne" id="lien-mon-compte-coach" href="#">Mon compte <span aria-hidden="true">›</span></a>
+      </div>
 
-
-    <main class="lcdp-site-main">
-      <section class="lcdp-page-section">
-        <div class="lcdp-page-container">
-
-          <div id="lcdp-accueil-erreur" hidden role="alert">
-            <p>Impossible de charger votre espace COACH.</p>
-            <button type="button" class="lcdp-button lcdp-button-primary" onclick="window.location.reload()">Réessayer</button>
-          </div>
-          <noscript>Activez JavaScript pour accéder à votre espace COACH.</noscript>
-          <div id="lcdp-accueil-contenu" class="lcdp-page-content lcdp-stack-large" hidden aria-busy="true">
-
-            <div class="lcdp-accueil-intro">
-              <p class="lcdp-text-strong-lead lcdp-accueil-mention" id="message-accueil-coach" aria-live="polite">
-                Bonjour, c’est à vous.
-              </p>
-
-              <p class="lcdp-mention-connexion" id="mention-statut-membre" aria-live="polite">
-                
-              </p>
-            </div>
-
-            <div id="lcdp-menu-central-slot" class="lcdp-stack"></div>
-
-
-          </div>
-        </div>
-      </section>
+      <!-- Les trois cartes du gabarit MEMBRE ; seules les actions sont spécifiques au COACH. -->
+      <div class="public-home__actions" id="lcdp-menu-central-slot">
+      <button class="public-home__action public-home__action--plan" data-lcdp-coach-action="planifier" type="button">
+      <span class="public-home__action-icon">
+      <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+      <path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round"></path>
+      </svg>
+      </span>
+      <span class="public-home__action-label">Planifier</span>
+      </button>
+      <button class="public-home__action public-home__action--access" data-lcdp-coach-action="mes_acces" type="button">
+      <span class="public-home__action-icon">
+      <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" viewbox="0 0 24 24">
+      <path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" stroke-linecap="round" stroke-linejoin="round"></path>
+      </svg>
+      </span>
+      <span class="public-home__action-label">Mes accès</span>
+      </button>
+      <button class="public-home__action public-home__action--key" data-lcdp-coach-action="ma_cle" type="button">
+      <span class="public-home__brand-icon">
+      <img alt="" aria-hidden="true" height="36" src="https://lacleduparc.fr/OBJET/IMAG/LOGO/logo-bandeau-96.webp" data-site-src="/OBJET/IMAG/LOGO/logo-bandeau-96.webp" width="36"/>
+      </span>
+      <span class="public-home__action-label">Ma clé</span>
+      </button>
+      </div>
     </main>
 
-    <div id="lcdp-footer-slot"></div>
+    <!-- Erreur fonctionnelle : n'est visible qu'en cas d'échec de l'API COACH. -->
+    <div hidden="" id="lcdp-accueil-erreur" role="alert">
+    <p>Impossible de charger votre espace COACH.</p>
+    <button class="lcdp-button lcdp-button-primary" id="lcdp-accueil-reessayer" type="button">Réessayer</button>
+    </div>
+
+    <!-- Footer identique à l'accueil public, remplacé par le fragment commun si disponible. -->
+    <div id="lcdp-footer-slot">
+    <footer class="lcdp-box-footer" data-lcdp-box-footer="">
+    <div class="lcdp-box-footer__inner">
+    <a data-lcdp-footer-mentions-legales="" data-site-href="/ESPACE-PUBLIC/mentions-legales.html" href="/ESPACE-PUBLIC/mentions-legales.html">Mentions légales - Données</a>
+    <span aria-hidden="true" class="lcdp-box-footer__separator">•</span>
+    <button popovertarget="lcdp-footer-verification-info" type="button">Vérification</button>
+    </div>
+    <div aria-label="Vérification" class="public-home__verification-info" id="lcdp-footer-verification-info" popover="auto" role="dialog">
+    <button aria-label="Fermer" class="public-home__verification-close" popovertarget="lcdp-footer-verification-info" popovertargetaction="hide" type="button">×</button>
+    <div data-verification-slot="" data-verification-url="https://script.google.com/macros/s/AKfycbz4PBr97qQBPrXcBc8jGE5560b3LBhmEwGXBw5H3YIqiGvExilaUK-ORCLK3NV2hZu3xA/exec"></div>
+    </div>
+    </footer>
+    </div>
+    <!-- Les dialogues de l’accueil résident dans le wrapper applicatif. -->
     <div id="lcdp-lightbox-slot"></div>
-
   </div>
 
-  <div id="lcdp-navigation-attente" class="lcdp-attente-plein-ecran" hidden role="status" aria-live="polite">
-    <span class="lcdp-attente-indicateur" aria-hidden="true"></span>
+  <!-- Ces deux conteneurs sont pilotés exclusivement par accueil-coach.js -->
+  <div aria-label="Ouverture de la fonctionnalité" aria-live="polite" class="public-home__loading lcdp-attente-plein-ecran" hidden="" id="lcdp-navigation-attente" role="status">
+  <div class="public-home__loading-inner">
+  <div aria-hidden="true" class="lcdp-loading-spinner">
+  <svg class="lcdp-loading-spinner__track" viewbox="0 0 36 36"><circle cx="18" cy="18" fill="none" r="16" stroke="currentColor" stroke-linecap="round" stroke-width="3"></circle></svg>
+  <svg class="lcdp-loading-spinner__arc" viewbox="0 0 36 36"><circle cx="18" cy="18" fill="none" r="16" stroke="currentColor" stroke-dasharray="100" stroke-dashoffset="75" stroke-linecap="round" stroke-width="3"></circle></svg>
+  <span class="lcdp-loading-spinner__dot"></span>
   </div>
+  </div>
+  </div>
+  <noscript>Activez JavaScript pour accéder à votre espace COACH.</noscript>
 
   <script>
     window.LCDP_echecAccueilCoach = function () {
-      document.getElementById("lcdp-accueil-attente").style.display = "none";
+      const attente = document.getElementById("lcdp-accueil-attente");
+      if (attente) attente.hidden = true;
+      const attenteNavigation = document.getElementById("lcdp-navigation-attente");
+      if (attenteNavigation) attenteNavigation.hidden = true;
+      document.body.classList.remove("public-home--loading");
       document.getElementById("lcdp-accueil-contenu").hidden = true;
       document.getElementById("lcdp-accueil-erreur").hidden = false;
     };
+  </script>
+  <script>
+    // Le chargement du compte ne doit jamais laisser le mobile sur un spinner infini.
+    window.LCDP_delaiAccueilCoach = window.setTimeout(() => {
+      const contenu = document.getElementById("lcdp-accueil-contenu");
+      if (contenu?.hidden) window.LCDP_echecAccueilCoach?.();
+    }, 18000);
   </script>
   <script src="./accueil-coach.js" onerror="window.LCDP_echecAccueilCoach()"></script>
 </body>
