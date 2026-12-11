@@ -958,3 +958,13 @@
   script.addEventListener("error", () => { script.remove(); console.error("Contrôleur d’infobulles indisponible."); }, {once:true});
   document.head.appendChild(script);
 })();
+
+// Favicon commun des espaces professionnels (sans effet sur l'authentification).
+(() => {
+  "use strict";
+  if (document.querySelector("script[data-lcdp-favicon-espace]")) return;
+  const script = document.createElement("script");
+  script.src = window.SITE_CONFIG.objetUrl("/JSBASE/lcdp-favicon-espace.js");
+  script.setAttribute("data-lcdp-favicon-espace", "");
+  document.head.appendChild(script);
+})();
