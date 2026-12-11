@@ -27,53 +27,65 @@
       ["Changer de compte",null],
       ["Déconnexion du compte",null]
     ];
-    const configurations = [
-      { id: "membre", label: "Espace MEMBRE", chemin: "/ESPACE-PUBLIC/connexion-membre.html?source=menu-mon-compte" },
-      { id: "parc", label: "Espace PARC", chemin: "/ESPACE-PUBLIC/connexion-parc.html?source=menu-mon-compte" },
-      { id: "coach", label: "Espace COACH", chemin: "/ESPACE-PUBLIC/connexion-coach.html?source=menu-mon-compte" }
-    ];
     async function changerEspace(){
-      const slotDialogue = document.getElementById("lcdp-lightbox-slot");
-      const reponse = await fetch(ctx.urlObjet("/HTMLBASE/02-dialogue-bouton.html"), { credentials:"omit", cache:"no-cache" });
-      if (!reponse.ok) { await ctx.ouvrirAlerte("Dialogue indisponible."); return; }
-      const template = document.createElement("template");
-      template.innerHTML = (await reponse.text()).trim();
-      slotDialogue.replaceChildren(template.content.cloneNode(true));
-      const fond = slotDialogue.querySelector("[data-lcdp-box-dialogue-bouton]");
-      const titre = slotDialogue.querySelector("[data-lcdp-dialogue-title]");
-      const texte = slotDialogue.querySelector("[data-lcdp-dialogue-text]");
-      const actions = slotDialogue.querySelector("[data-lcdp-dialogue-actions]");
-      const quitter = slotDialogue.querySelector("[data-lcdp-dialogue-close]");
-      if (!fond || !titre || !texte || !actions || !quitter) { slotDialogue.replaceChildren(); return; }
-      titre.textContent = "Espace connecté";
-      texte.textContent = "Choisissez votre espace";
-      const choixCompte = await new Promise(resolve => {
-        let termine = false;
-        const fin = valeur => { if (termine) return; termine=true; slotDialogue.replaceChildren(); resolve(valeur); };
-        for (const compte of configurations) {
-          const action = document.createElement("button");
-          action.type = "button";
-          action.className = "lcdp-button lcdp-button-compte lcdp-button-compte--" + compte.id;
-          action.textContent = compte.label;
-          action.addEventListener("click", () => fin(compte));
-          actions.append(action);
-        }
-        quitter.addEventListener("click", () => fin(null));
-        fond.addEventListener("click", e => { if (e.target === fond) fin(null); });
-        document.addEventListener("keydown", e => { if (e.key === "Escape") fin(null); }, { once:true });
-      });
-      if (!choixCompte) return;
-      const cfg = window.SITE_CONFIG || {};
-      const routeur = String(cfg.workerUserRouteurUrl || cfg.WORKER_USER_ROUTEUR_URL || (typeof cfg.apiUrl === "function" ? cfg.apiUrl("user-routeur-api") : "")).replace(/\/+$/, "");
-      if (!routeur) { window.location.href = ctx.urlPublic(choixCompte.chemin); return; }
       try {
-        const r = await fetch(routeur, { method:"POST", credentials:"include", headers:{"Content-Type":"application/json"}, body:JSON.stringify({compte:choixCompte.id}) });
-        if (!r.ok) throw new Error("Routeur indisponible");
-        const data = await r.json().catch(() => null);
-        window.location.href = (data?.redirectUrl && (cfg.normaliserRedirectionCompte?.(data.redirectUrl) || data.redirectUrl)) || ctx.urlPublic(choixCompte.chemin);
+        const slotDialogue = document.getElementById("lcdp-lightbox-slot");
+        if (!slotDialogue) throw Error("Conteneur de dialogue indisponible.");
+        const r = await fetch(ctx.urlObjet("/HTMLBASE/02-dialogue-choix-compte.html"), {credentials:"omit",cache:"no-cache",signal:AbortSignal.timeout(10000)});
+        if (!r.ok) throw Error("Dialogue de changement de compte indisponible.");
+        const template = document.createElement("template");
+        template.innerHTML = (await r.text()).trim();
+        slotDialogue.replaceChildren(template.content.cloneNode(true));
+        const focusInitial = document.activeElement;
+        const dialogue = slotDialogue.querySelector("[data-lcdp-box-dialogue-bouton][data-lcdp-connexion]");
+        const quitter = slotDialogue.querySelector("[data-lcdp-dialogue-close]");
+        const choix = [...slotDialogue.querySelectorAll("[data-lcdp-choix-compte]")];
+        const comptes = ["membre","parc","coach"];
+        if (!dialogue || !quitter || choix.length !== 3 || new Set(choix.map(b=>b.dataset.lcdpChoixCompte)).size !== 3 || choix.some(b=>!comptes.includes(b.dataset.lcdpChoixCompte))) {
+          slotDialogue.replaceChildren();
+          throw Error("Dialogue de changement de compte incomplet.");
+        }
+        const selection = await new Promise(resolve => {
+          let termine = false;
+          function fin(valeur) {
+            if (termine) return;
+            termine = true;
+            document.removeEventListener("keydown", clavier);
+            slotDialogue.replaceChildren();
+            if (focusInitial?.isConnected) focusInitial.focus({preventScroll:true});
+            resolve(valeur);
+          }
+          function clavier(e) {
+            if (e.key === "Escape") {e.preventDefault();fin(null);}
+            else if (e.key === "Tab") {
+              const boutons = [quitter,...choix];
+              const i = boutons.indexOf(document.activeElement);
+              if (e.shiftKey && i <= 0) {e.preventDefault();boutons.at(-1).focus();}
+              else if (!e.shiftKey && (i < 0 || i === boutons.length-1)) {e.preventDefault();boutons[0].focus();}
+            }
+          }
+          quitter.addEventListener("click",()=>fin(null));
+          dialogue.addEventListener("click",e=>{if(e.target===dialogue)fin(null);});
+          choix.forEach(b=>b.addEventListener("click",()=>fin(b.dataset.lcdpChoixCompte)));
+          document.addEventListener("keydown",clavier);
+          choix[0].focus({preventScroll:true});
+        });
+        if (!selection) return;
+        const cfg = window.SITE_CONFIG || {};
+        const chemin = "/ESPACE-PUBLIC/connexion-" + selection + ".html?source=menu-mon-compte";
+        const routeur = String(cfg.workerUserRouteurUrl || cfg.WORKER_USER_ROUTEUR_URL || (typeof cfg.apiUrl === "function" ? cfg.apiUrl("user-routeur-api") : "")).replace(/[/]+$/, "");
+        if (!routeur) { window.location.href = ctx.urlPublic(chemin); return; }
+        try {
+          const r = await fetch(routeur, {method:"POST",credentials:"include",headers:{"Content-Type":"application/json"},body:JSON.stringify({compte:selection})});
+          if (!r.ok) throw Error("Routeur indisponible");
+          const data = await r.json().catch(()=>null);
+          window.location.href = (data?.redirectUrl && (cfg.normaliserRedirectionCompte?.(data.redirectUrl) || data.redirectUrl)) || ctx.urlPublic(chemin);
+        } catch(e) {
+          console.error("Changement de compte",e);
+          window.location.href = ctx.urlPublic(chemin);
+        }
       } catch(e) {
-        console.error("Changement d’espace connecté", e);
-        window.location.href = ctx.urlPublic(choixCompte.chemin);
+        await ctx.ouvrirAlerte(e.message || "Dialogue de changement de compte indisponible.");
       }
     }
     let ajoutEnCours=false;
