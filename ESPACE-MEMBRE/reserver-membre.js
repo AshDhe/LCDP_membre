@@ -1384,7 +1384,7 @@
       const controle=await window.LCDP_chargerControleOuverture();
       let mois,idparc,promesseChoix,nomMois;
       const resultatOuverture=await controle.ouvrir({
-        fonctionnalite:"duo-actif",origine:"planifier",onAffiche:options.onAffiche,attenteLocale:options.attenteLocale===true,
+        fonctionnalite:"duo-actif",origine:"planifier",onAffiche:options.onAffiche,attenteLocale:options.attenteLocale===true,retourSessionInactive:true,
         afficher:async({data,onAffiche,signal})=>{
           if(signal.aborted)return false;
           if(!parc){
@@ -1406,6 +1406,7 @@
           await promesseChoix;
         }
       });
+      if(resultatOuverture==="non_connecte"){redirigerConnexionMembre("inactive");return resultatOuverture;}
       if(resultatOuverture!=="autorise"||!parc)return resultatOuverture;
       const choix=await promesseChoix;
       if (!mois.includes(choix)) return;
@@ -1418,7 +1419,7 @@
           if (resultat.demande?.mois_cible !== choix+"-01") throw new Error("Enregistrement du mois non confirmé. Consultez Mon compte avant de réessayer.");
           await afficherDialogueInformationPlanifier({titre:"DUO ACTIF",message:"Votre demande est enregistrée. Retrouvez-la depuis Mon compte ou Mes accès.",libelleAction:"Fermer",onAffiche});
         } catch (erreur) {
-          if (erreur.sessionExpiree) { redirigerConnexionMembre("inactive"); return; }
+          if (erreur.sessionExpiree || erreur.code === "SESSION_INACTIVE") { redirigerConnexionMembre("inactive"); return; }
           await retourPlanifier(erreur,"L'enregistrement de votre demande est impossible.",{titre:"DUO ACTIF",lienInvitation:erreur.code === "DUO_HABILITATION",onAffiche});
         }
       };
@@ -1438,7 +1439,7 @@
       );
       if (confirmation === true) await enregistrerDemande();
     } catch (erreur) {
-      if (erreur.sessionExpiree) { redirigerConnexionMembre("inactive"); return; }
+      if (erreur.sessionExpiree || erreur.code === "SESSION_INACTIVE") { redirigerConnexionMembre("inactive"); return; }
       await retourPlanifier(erreur,"L'enregistrement de votre demande est impossible.",{
         titre:"DUO ACTIF",lienInvitation:erreur.code === "DUO_HABILITATION",onAffiche:options.onAffiche
       });
