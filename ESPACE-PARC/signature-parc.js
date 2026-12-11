@@ -106,6 +106,7 @@
       if(index===-1){
         zone.append(elem("p",d.revision_document===1?"Consultez et acceptez les articles des conditions générales.":"Seuls les articles modifiés depuis la dernière révision intégralement acceptée sont présentés."));
         if(d.revision_reponse>0)zone.append(elem("p","Vos réponses précédemment enregistrées sont reprises."));
+        if(Array.isArray(d.articles_repris)&&d.articles_repris.length)zone.append(elem("p","Les articles déjà acceptés dont le contenu reste identique sont présélectionnés. Vérifiez le récapitulatif avant d’enregistrer."));
         const a=actions();
         a.append(bouton("Tout accepter",()=>{acceptes=new Set(d.articles.map(x=>x.id));index=total;afficher();},true),bouton("Valider article par article",()=>{index=0;afficher();}));
         zone.append(a);return;
@@ -113,6 +114,7 @@
       if(index<total){
         const a=d.articles[index];
         zone.append(elem("p","Article "+(index+1)+" / "+total+" — "+libelles[a.nature]));
+        if(d.articles_repris?.includes(a.id)&&acceptes.has(a.id))zone.append(elem("p","Acceptation reportée de la proposition précédente."));
         const accord=elem("div");
         zone.append(accord);
         const versions=[
