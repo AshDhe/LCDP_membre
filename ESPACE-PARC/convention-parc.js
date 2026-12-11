@@ -4,8 +4,8 @@
   const el=id=>document.getElementById("lcdp-convention-"+id);
   const elem=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
   const date=v=>new Intl.DateTimeFormat("fr-FR",{dateStyle:"short",timeStyle:"short",timeZone:"Europe/Paris"}).format(new Date(v));
-  let pdfUrl=null,sequence=0;
-  function nettoyerPDF(){if(pdfUrl){URL.revokeObjectURL(pdfUrl);pdfUrl=null;}}
+  const pdfUrls=new Map(),sequences={cg:0,cp:0};
+  function nettoyerPDF(cle){for(const [k,url] of pdfUrls){if(cle&&k!==cle)continue;URL.revokeObjectURL(url);pdfUrls.delete(k);}}
   async function appel(path){
     const r=await fetch(nav.endpoint+path,{credentials:"include",cache:"no-store",headers:{Accept:"application/json"},signal:AbortSignal.timeout(15000)});
     if(r.status===401){nav.rediriger();throw Error("Session Parc nécessaire.");}
@@ -26,27 +26,28 @@
     const demande=new URLSearchParams(location.search).get("idparc");
     if(demande&&noms.has(demande))select.value=demande;
     el("parc-select").hidden=noms.size<=1;
-    async function afficherCG(){
-      const ticket=++sequence,zone=tabs.zones.cg;nettoyerPDF();zone.replaceChildren();
-      tabs.zones.cp.replaceChildren(elem("p","Aucune condition particulière disponible dans ce dispositif."));
-      tabs.zones.annexes.replaceChildren(elem("p","Aucune annexe disponible dans ce dispositif."));
-      const versions=d.historique.filter(h=>(h.idparc||"")===select.value);
-      if(!versions.length){zone.append(elem("p","Aucune condition générale signée pour ce parc."));return;}
-      const versionsSelect=elem("select");versionsSelect.setAttribute("aria-label","Versions signées des CG");
+    async function afficherConvention(cle){
+      const ticket=++sequences[cle],zone=tabs.zones[cle];nettoyerPDF(cle);zone.replaceChildren();
+      const code="convention-parc-"+cle,nom=cle==="cp"?"conditions particulières":"conditions générales";
+      const versions=d.historique.filter(h=>(h.idparc||"")===select.value&&(h.document_code||"convention-parc-cg")===code);
+      if(!versions.length){zone.append(elem("p","Aucune version des "+nom+" signée pour ce parc."));return;}
+      const versionsSelect=elem("select");versionsSelect.setAttribute("aria-label","Versions signées des "+nom);
       for(const h of versions){const o=elem("option",h.nom_version+" — signé le "+date(h.signe_le));o.value=h.id;versionsSelect.append(o);}
       const detail=elem("div"),status=elem("p");status.setAttribute("role","status");zone.append(versionsSelect,status,detail);
       async function charger(){
-        const n=++sequence;nettoyerPDF();detail.replaceChildren();status.textContent="Chargement de la version signée…";
-        try{const res=await appel("/convention/signatures?id="+encodeURIComponent(versionsSelect.value));if(n!==sequence)return;const v=res.document;if(!v||!Array.isArray(v.blocs))throw Error("Version indisponible.");
+        const n=++sequences[cle];nettoyerPDF(cle);detail.replaceChildren();status.textContent="Chargement de la version signée…";
+        try{const res=await appel("/convention/signatures?id="+encodeURIComponent(versionsSelect.value));if(n!==sequences[cle])return;const v=res.document;if(!v||!Array.isArray(v.blocs)||(v.document_code||"convention-parc-cg")!==code||v.id!==versionsSelect.value)throw Error("Version indisponible.");
           const bytes=Uint8Array.from(atob(v.pdf_base64),c=>c.charCodeAt(0));const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),x=>x.toString(16).padStart(2,"0")).join("");
-          if(n!==sequence)return;if(hash!==v.empreinte_pdf)throw Error("Intégrité du PDF non confirmée.");
-          pdfUrl=URL.createObjectURL(new Blob([bytes],{type:"application/pdf"}));const lien=elem("a","Télécharger le PDF accepté");lien.className="lcdp-link-secondary";lien.href=pdfUrl;lien.download="Convention-CG-"+v.idversion+".pdf";
+          if(n!==sequences[cle])return;if(hash!==v.empreinte_pdf||new TextDecoder().decode(bytes.slice(0,5))!=="%PDF-")throw Error("Intégrité du PDF non confirmée.");
+          const pdfUrl=URL.createObjectURL(new Blob([bytes],{type:"application/pdf"}));pdfUrls.set(cle,pdfUrl);const lien=elem("a","Télécharger le PDF accepté");lien.className="lcdp-link-secondary";lien.href=pdfUrl;lien.download="Convention-"+cle.toUpperCase()+"-"+v.idversion+".pdf";
           const accord=elem("div");detail.append(elem("p","Acceptation enregistrée le "+date(v.signe_le)),lien,accord);window.LCDP_FAQ.afficher(accord,v.blocs);status.textContent="";
-        }catch(e){if(n===sequence)status.textContent=e.message||"Version indisponible.";}
+        }catch(e){if(n===sequences[cle])status.textContent=e.message||"Version indisponible.";}
       }
-      versionsSelect.addEventListener("change",charger);if(ticket===sequence)await charger();
+      versionsSelect.addEventListener("change",charger);if(ticket===sequences[cle])await charger();
     }
-    select.addEventListener("change",afficherCG);await afficherCG();el("statut").hidden=true;
+    function afficherConventions(){return Promise.all([afficherConvention("cp"),afficherConvention("cg")]);}
+    tabs.zones.annexes.replaceChildren(elem("p","Aucune annexe disponible dans ce dispositif."));
+    select.addEventListener("change",afficherConventions);await afficherConventions();el("statut").hidden=true;
   }
   window.addEventListener("pagehide",e=>{if(!e.persisted)nettoyerPDF();});
   initialiser().catch(e=>{el("statut").textContent=e.message||"Convention indisponible.";}).finally(()=>window.LCDP_terminerAttentePageMembre?.());

@@ -25,14 +25,23 @@
     await new Promise((ok,ko)=>{const s=document.createElement("script");s.src=c.publicUrl("/ESPACE-PUBLIC/faq-accordeon.js");s.onload=ok;s.onerror=()=>ko(Error("Accordéon indisponible."));document.head.append(s);});
     if(typeof window.LCDP_FAQ?.afficher!=="function")throw Error("Accordéon indisponible.");
   }
+  function nature(d){
+    const code=d.document_code||"convention-parc-cg";
+    if(!["convention-parc-cg","convention-parc-cp"].includes(code))throw Error("Type de convention invalide.");
+    return code==="convention-parc-cp"?{texte:"conditions particulières",court:"CP"}:{texte:"conditions générales",court:"CG"};
+  }
   function signe(d){
+    const n=nature(d);
     nettoyerPDF();el("document").hidden=true;
-    statut("Votre acceptation des conditions générales est enregistrée le "+date(d.signe_le)+". Le PDF reçu par e-mail constitue votre exemplaire du document.");
+    statut("Votre acceptation des "+n.texte+" est enregistrée le "+date(d.signe_le)+". Le PDF reçu par e-mail constitue votre exemplaire du document.");
   }
   async function init(){
     if(!/^[0-9a-f]{64}$/.test(jeton)){statut("Lien de signature invalide. Ouvrez le lien personnel reçu par e-mail.",true);return;}
     const d=await appel("lire",{token:jeton});
     if(d.statut==="signee"){signe(d);return;}
+    const n=nature(d);
+    el("titre").textContent="Signature — "+n.texte;
+    el("consentement").textContent="J’accepte les "+n.texte+" ci-dessous dont j’ai reçu un exemplaire PDF par mail.";
     if(d.statut!=="envoyee"||!Array.isArray(d.blocs)||!d.blocs.length||typeof d.pdf_base64!=="string"||!d.pdf_base64.length)throw Error("Document indisponible.");
     const bytes=Uint8Array.from(atob(d.pdf_base64),c=>c.charCodeAt(0));
     const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),x=>x.toString(16).padStart(2,"0")).join("");
@@ -40,7 +49,7 @@
     if(typeof window.LCDP_FAQ?.afficher!=="function")await chargerAccordeon();
     nettoyerPDF();
     pdfUrl=URL.createObjectURL(new Blob([bytes],{type:"application/pdf"}));
-    el("pdf").href=pdfUrl;el("pdf").download="Convention-CG-"+d.idversion+".pdf";
+    el("pdf").href=pdfUrl;el("pdf").download="Convention-"+n.court+"-"+d.idversion+".pdf";
     el("reference").textContent=d.nom_version+" — "+d.idversion+(d.parc?" — "+d.parc:"");
     window.LCDP_FAQ.afficher(el("blocs"),d.blocs);
     const bouton=el("accepter");
