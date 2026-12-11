@@ -6,12 +6,13 @@
     const bouton=slot.querySelector("[data-lcdp-burger-button]"),nav=slot.querySelector("[data-lcdp-burger-nav]"),liste=slot.querySelector("[data-lcdp-burger-list]");
     if(!bouton||!nav||!liste)throw Error("Menu burger incomplet.");nav.hidden=true;const fermer=()=>{nav.hidden=true;bouton.setAttribute("aria-expanded","false");};
     const choix=[
-      ["Accueil",ctx.urlEspace("/ESPACE-PARC/accueil-parc.html")],
-      ["Déconnexion",null],
+      ["Accueil Espace parc",ctx.urlEspace("/ESPACE-PARC/accueil-parc.html")],
       ["Mon compte",null],
-      ["Actualité La Clé du Parc",ctx.urlPublic("/ESPACE-PUBLIC/actualite.html")],
-      ["RDV LCDP",null],
-      ["Changer d’espace connecté",null]
+      ["Association",ctx.urlPublic("/ESPACE-PUBLIC/association.html")],
+      ["Le club",ctx.urlPublic("/ESPACE-PUBLIC/le-club.html")],
+      ["FAQ",ctx.urlPublic("/ESPACE-PUBLIC/FAQ-public.html")],
+      ["Changer de compte",null],
+      ["Déconnexion du compte",null]
     ];
     const configurations = [
       { id: "membre", label: "Espace MEMBRE", chemin: "/ESPACE-PUBLIC/connexion-membre.html?source=menu-mon-compte" },
@@ -62,7 +63,7 @@
         window.location.href = ctx.urlPublic(choixCompte.chemin);
       }
     }
-    for(const [libelle,lien]of choix){const el=document.createElement(lien?"a":"button");el.className=lien?"lcdp-box-menu-burger__link":"lcdp-box-menu-burger__button-link";el.textContent=libelle;if(lien)el.href=lien;else{el.type="button";el.addEventListener("click",async()=>{fermer();if(libelle==="RDV LCDP"){window.LCDP_ouvrirRdvCal?.("crm");return;}if(libelle==="Changer d’espace connecté"){await changerEspace();return;}if(libelle==="Mon compte"){await ctx.ouvrirAlerte("La page Mon compte de l’espace PARC sera créée prochainement.", { profil: "information" });return;}if(libelle==="Déconnexion"){try{const r=await fetch(ctx.endpoint+"/logout",{method:"POST",credentials:"include",cache:"no-store"});const d=await r.json().catch(()=>null);if(!r.ok||d?.success!==true)throw Error();window.location.href=ctx.urlPublic("/ESPACE-PUBLIC/accueil-public.html");}catch{await ctx.ouvrirAlerte("La déconnexion n’a pas pu être confirmée.");}}});}liste.append(el);}
+    for(const [libelle,lien]of choix){const el=document.createElement(lien?"a":"button");el.className=lien?"lcdp-box-menu-burger__link":"lcdp-box-menu-burger__button-link";el.textContent=libelle;if(libelle==="Accueil Espace parc")el.dataset.lcdpMenuRole="accueil";if(libelle==="Mon compte")el.dataset.lcdpMenuRole="compte";if(lien)el.href=lien;else{el.type="button";el.addEventListener("click",async()=>{fermer();if(libelle==="Changer de compte"){await changerEspace();return;}if(libelle==="Mon compte"){await ctx.ouvrirAlerte("La page Mon compte de l’espace Parc n’est pas encore disponible.", { profil: "information" });return;}if(libelle==="Déconnexion du compte"){try{const r=await fetch(ctx.endpoint+"/logout",{method:"POST",credentials:"include",cache:"no-store"});const d=await r.json().catch(()=>null);if(!r.ok||d?.success!==true)throw Error();window.location.href=ctx.urlPublic("/ESPACE-PUBLIC/accueil-public.html");}catch{await ctx.ouvrirAlerte("La déconnexion n’a pas pu être confirmée.");}}});}liste.append(el);}
     bouton.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();nav.hidden=!nav.hidden;bouton.setAttribute("aria-expanded",String(!nav.hidden));});
     nav.addEventListener("click",e=>e.stopPropagation());document.addEventListener("click",e=>{if(!slot.contains(e.target))fermer();});document.addEventListener("keydown",e=>{if(e.key==="Escape")fermer();});
   };
