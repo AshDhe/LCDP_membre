@@ -40,6 +40,10 @@
   let contexteAvantAppel = null;
   let appelInvitesCharge = false;
   let checkoutCodaEnCours = false;
+  let reseauMaCleIndisponible = false;
+  let initialisationMaCleEnCours = false;
+  let repriseInitialeMaCle = false;
+  let geolocRetardReseau = false;
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", initialiserPage);
@@ -50,7 +54,13 @@
   async function initialiserPage() {
     lierActions();
     appliquerRoutesSite(document);
+    await ouvrirPageMaCle();
+  }
 
+  async function ouvrirPageMaCle() {
+    if (initialisationMaCleEnCours) return;
+    initialisationMaCleEnCours = true;
+    try {
     if (!ENDPOINT_LA_CLE_DU_PARC) {
       masquerAttenteInitiale();
       await initialiserGabaritMembre();
@@ -118,12 +128,23 @@
           obtenirGuideAcces: () => appelerApi("/access-guide", {method:"GET"})
         });
       }
+      repriseInitialeMaCle = false;
+      definirReseauMaCle(false);
       masquerAttenteInitiale();
       void initialiserGabaritMembre();
       controleAccesTimer=window.setInterval(()=>{
         if(document.visibilityState==="visible" && ["guest_pending","guest_waiting_control"].includes(controleAccesEtat?.screen)) chargerControleAcces().catch(console.error);
       },5000);
     } catch (error) {
+      if (estPanneReseauMaCle(error)) {
+        // Une page encore chargée peut reprendre même si son premier appel échoue.
+        repriseInitialeMaCle = true;
+        if (attenteInitiale && !controleAccesEtat) attenteInitiale.hidden = false;
+        definirReseauMaCle(true);
+        return;
+      }
+      repriseInitialeMaCle = false;
+      definirReseauMaCle(false);
       masquerAttenteInitiale();
 
       if (error?.reason === "key_in_use" || error?.sessionRemplaceeTraitee === true) return;
@@ -138,6 +159,9 @@
 
       await notifierCle(error,"Impossible d’ouvrir Ma clé.");
       redirigerAccueil();
+    }
+    } finally {
+      initialisationMaCleEnCours = false;
     }
   }
 
@@ -469,6 +493,8 @@
     
     afficherWorkflowCle();
     window.LCDP_ParcoursMaCle?.indiquerEtape(4);
+    if (controleAccesEtat?.screen !== "active") controleAccesEtat = {screen:"active",role:"abonne"};
+    actualiserSuiviVideo(controleAccesEtat);
   }
 
   function definirEtatPresence(overstayAt, presenceState) {
@@ -977,9 +1003,9 @@
       resultat = await reponse.json().catch(() => null);
     } catch (erreur) {
       if (erreur?.name === "AbortError") {
-        throw new Error("Le contrôle d’accès ne répond pas. Réessayez.");
+        throw Object.assign(new Error("Le contrôle d’accès ne répond pas. Réessayez."),{reseauMaCle:true});
       }
-      throw erreur;
+      throw Object.assign(new Error("Connexion au service Ma clé indisponible."),{reseauMaCle:true,cause:erreur});
     } finally {
       window.clearTimeout(delai);
     }
@@ -1004,7 +1030,7 @@
       }
 
       redirigerConnexion();
-      throw new Error("Votre session membre n'est plus active.");
+      throw Object.assign(new Error("Votre session membre n'est plus active."),{status:401,reason:"session_inactive"});
     }
 
     if (!reponse.ok || !resultat) {
@@ -1467,7 +1493,7 @@
         if(controleAccesEtat?.action==="checkout") afficherControleAcces({...controleAccesEtat,screen:"exit_confirmed"});
         else retourAppelInvites();
       },
-      onConfirmed:async()=>{if(controleAccesEtat.simulation){afficherControleAcces({...controleAccesEtat,screen:"confirmation_done"});return;}try{afficherControleAcces(await appelerApi("/presence",{method:"GET"}));}catch(e){afficherControleAcces({screen:"capture_error",message:e.message});}},
+      onConfirmed:async()=>{if(controleAccesEtat.simulation){afficherControleAcces({...controleAccesEtat,screen:"confirmation_done"});return;}try{afficherControleAcces(await appelerApi("/presence",{method:"GET"}));}catch(e){if(estPanneReseauMaCle(e))definirReseauMaCle(true);else if(!e.sessionRemplaceeTraitee && e.reason!=="key_in_use" && e.status!==401)afficherControleAcces({screen:"unavailable",message:e.message});}},
       onConfirmGuestMajority:confirmerMajoriteInvite,
       onGuestConfirm:async (guests,majeurs=[])=>{
         if(controleAccesEtat?.action==="checkout") {
@@ -1484,6 +1510,7 @@
       }
     });
     window.LCDP_ParcoursMaCle?.synchroniser(etat);
+    actualiserMessageReseauMaCle();
   }
 
   let geolocRequete=false,geolocProchainEssai=0;
@@ -1508,28 +1535,119 @@
       }
       const resultat=await appelerApi("/geolocation/check",{method:"POST",body:{geolocation}});
       geolocProchainEssai=Date.now()+(resultat.validated?10000:60000);
-    }catch(error){geolocProchainEssai=Date.now()+60000;}
+    }catch(error){
+      geolocProchainEssai=Date.now()+60000;
+      if(estPanneReseauMaCle(error)){geolocRetardReseau=true;definirReseauMaCle(true);}
+    }
     finally{geolocRequete=false;}
   }
   window.setInterval(verifierGeolocIntermediaire,15000);
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")verifierGeolocIntermediaire();});
   window.addEventListener("focus",verifierGeolocIntermediaire);
+  // Le dernier état confirmé reste affiché : une erreur de transport n'est pas
+  // un verdict vidéo ni une sortie du parc. Aucune écriture n'est rejouée.
   let suiviVideoTimer=null,suiviVideoRequete=false;
+  function estPanneReseauMaCle(error) {
+    return error?.reseauMaCle===true || Number(error?.status)>=500 || Number(error?.status)===429;
+  }
+  function etatASuivreMaCle(etat) {
+    return ["active","processing","presence","access_confirmed","expired","guest_pending","guest_waiting_control","guest_list","camera_ready","capture_error"].includes(etat?.screen)
+      && !(etat.screen==="access_confirmed" && !etat.presence);
+  }
+  function actualiserMessageReseauMaCle() {
+    const root=document.querySelector("[data-lcdp-control-access]");
+    const cible=repriseInitialeMaCle && !controleAccesEtat ? attenteInitiale
+      : root && !root.hidden ? root : cleActive ? ecranActif : null;
+    const ancien=document.querySelector("[data-lcdp-cle-reseau]");
+    if(!reseauMaCleIndisponible || !cible){
+      ancien?.remove();
+      return;
+    }
+    const etat=contexteAvantAppel?.etat || controleAccesEtat;
+    const presence=etat?.presence;
+    const echeances=[Date.parse(etat?.endAt || etat?.reservation?.endsAt || ""),Number(presence?.image?.nextChange)*1000]
+      .filter(x=>Number.isFinite(x) && x>0);
+    const perime=echeances.some(x=>Date.now()>=x);
+    const message=perime
+      ?"Connexion réseau indisponible. Dernier état connu : le témoin de présence a expiré. Reconnexion automatique en cours."
+      : "Connexion réseau indisponible. Dernier état connu, non actualisé. Reconnexion automatique en cours.";
+    // Ne jamais présenter comme actuel un témoin dont la rotation ou la
+    // réservation est échue. La prochaine réponse serveur recrée son visuel.
+    if(perime)root?.querySelector(".lcdp-presence-image")?.setAttribute("hidden","");
+    const note=ancien || document.createElement("p");
+    note.className="lcdp-acces-message";
+    note.setAttribute("data-lcdp-cle-reseau","");
+    note.setAttribute("role","status");
+    if(note.textContent!==message)note.textContent=message;
+    if(note.parentNode!==cible)cible.prepend(note);
+  }
+  function definirReseauMaCle(indisponible) {
+    reseauMaCleIndisponible=indisponible;
+    actualiserMessageReseauMaCle();
+  }
+  async function synchroniserMaCle() {
+    const etat=controleAccesEtat;
+    if(repriseInitialeMaCle && !initialisationMaCleEnCours){
+      if(navigator.onLine!==false)await ouvrirPageMaCle();
+      else actualiserMessageReseauMaCle();
+      return;
+    }
+    if(!etatASuivreMaCle(etat) || suiviVideoRequete || captureControleEnCours || document.visibilityState!=="visible")return;
+    if(navigator.onLine===false){definirReseauMaCle(true);return;}
+    suiviVideoRequete=true;
+    try{
+      const chemin=etat.screen==="active"?"/control-access":etat.screen==="presence"?"/presence":"/video/status"+(etat.attemptId?"?attempt="+encodeURIComponent(etat.attemptId):"");
+      const suite=await appelerApi(chemin,{method:"GET"});
+      if(controleAccesEtat!==etat || captureControleEnCours)return;
+      if(suite?.success!==true || typeof suite.screen!=="string")throw creerErreurApi(suite,"État de Ma clé indisponible.",503);
+      let statut=null;
+      if(etat.screen==="active" && suite.screen==="active" && suite.role==="abonne"){
+        statut=await appelerApi("/status",{method:"GET"});
+        if(controleAccesEtat!==etat || captureControleEnCours)return;
+        if(statut?.success!==true || statut.checkinActive!==true)throw creerErreurApi(statut,"État de présence indisponible.",503);
+      }
+      const reprise=reseauMaCleIndisponible;
+      definirReseauMaCle(false);
+      if(statut){
+        bluetoothActif=statut.bluetooth || null;
+        definirEtatPresence(statut.overstayAt || "",statut.presenceState || "active");
+      }else if(!(etat.screen==="guest_list" && suite.screen==="access_confirmed") &&
+          (reprise || suite.screen!==etat.screen || ["processing","presence","access_confirmed","expired"].includes(etat.screen))){
+        afficherControleAcces(suite);
+      }
+      if(geolocRetardReseau){geolocRetardReseau=false;geolocProchainEssai=0;}
+      if(reprise)void verifierGeolocIntermediaire();
+    }catch(error){
+      if(controleAccesEtat!==etat || captureControleEnCours)return;
+      if(estPanneReseauMaCle(error)){definirReseauMaCle(true);return;}
+      if(error?.sessionRemplaceeTraitee || error?.reason==="key_in_use" || error?.status===401){
+        // Ne pas conserver une preuve visuelle après un refus de session.
+        afficherControleAcces({screen:"unavailable",message:"Session Ma clé indisponible."});
+        definirReseauMaCle(false);
+        return;
+      }
+      // Un refus serveur réel n'est pas une panne et ne laisse aucun témoin actif.
+      definirReseauMaCle(false);
+      afficherControleAcces({screen:"unavailable",message:error.message});
+    }finally{suiviVideoRequete=false;}
+  }
   function actualiserSuiviVideo(etat){
     window.clearInterval(suiviVideoTimer);suiviVideoTimer=null;
-    if(!["processing","presence","access_confirmed","expired","guest_pending","guest_list","camera_ready","capture_error"].includes(etat.screen) || (etat.screen==="access_confirmed" && !etat.presence))return;
-    suiviVideoTimer=window.setInterval(async()=>{
-      if(suiviVideoRequete || document.visibilityState!=="visible")return;
-      suiviVideoRequete=true;
-      try{const chemin=etat.screen==="presence"?"/presence":"/video/status"+(etat.attemptId?"?attempt="+encodeURIComponent(etat.attemptId):"");
-        const suite=await appelerApi(chemin,{method:"GET"});
-        if(etat.screen==="guest_list" && suite.screen==="access_confirmed")return;
-        // Ne pas effacer des saisies ou redessiner le bouton pendant une capture.
-        if(!captureControleEnCours && (suite.screen!==etat.screen || ["processing","presence","access_confirmed","expired"].includes(etat.screen)))afficherControleAcces(suite);}
-      catch(error){if(error.reason!=="key_in_use")afficherControleAcces({screen:"capture_error",message:error.message});}
-      finally{suiviVideoRequete=false;}
-    },etat.screen==="processing"?2000:10000);
+    if(!etatASuivreMaCle(etat))return;
+    suiviVideoTimer=window.setInterval(synchroniserMaCle,etat.screen==="processing"?2000:10000);
   }
+  window.addEventListener("offline",()=>{
+    if(etatASuivreMaCle(controleAccesEtat) || repriseInitialeMaCle)definirReseauMaCle(true);
+  });
+  window.addEventListener("online",()=>{void synchroniserMaCle();});
+  window.addEventListener("focus",()=>{if(reseauMaCleIndisponible)void synchroniserMaCle();});
+  document.addEventListener("visibilitychange",()=>{
+    if(document.visibilityState==="visible")void synchroniserMaCle();
+  });
+  window.setInterval(()=>{
+    if(repriseInitialeMaCle && document.visibilityState==="visible")void synchroniserMaCle();
+    if(reseauMaCleIndisponible)actualiserMessageReseauMaCle();
+  },10000);
   let captureControleEnCours=false;
   let sessionSequencesVideo=null;
   async function televerserSequenceVideo(path,blob){
