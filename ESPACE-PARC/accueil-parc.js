@@ -131,7 +131,7 @@
       contenu.setAttribute("aria-busy", "false");
       erreur.hidden = true;
       masquerAttente();
-      afficherOnboardingInitial(session, "parc");
+      // Aucun rendez-vous automatique à l’arrivée sur l’espace.
     } catch (e) {
       console.error("Accueil PARC :", e);
       masquerAttente();

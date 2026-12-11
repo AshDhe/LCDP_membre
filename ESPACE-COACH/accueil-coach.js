@@ -269,7 +269,7 @@
       const r = await fetch(endpoint + "/session", { credentials: "include", cache: "no-store", headers: { Accept: "application/json" } });
       if (r.status === 401) { rediriger(); return; }
       const session = await r.json().catch(() => null);
-      if (!r.ok || session?.success !== true || !session.id) throw new Error("Session COACH indisponible.");
+      if (!r.ok || session?.success !== true || !(session.idcoach || session.id)) throw new Error("Session COACH indisponible.");
       presenterCompte(session);
       const composants = [bandeau().catch(e => console.warn("Bandeau COACH :", e)), footer().catch(e => console.warn("Footer COACH :", e))];
       await afficherMenuCoach();
@@ -278,7 +278,7 @@
       contenu.setAttribute("aria-busy", "false");
       erreur.hidden = true;
       masquerAttente();
-      afficherOnboardingInitial(session, "coach");
+      // Aucun rendez-vous automatique à l’arrivée sur l’espace.
     } catch (e) {
       console.error("Accueil COACH :", e);
       masquerAttente();
