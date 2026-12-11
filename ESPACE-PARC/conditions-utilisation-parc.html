@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="fr" data-lcdp-css="c085 c034 c038 c032 c083 c036 c037">
+<head>
+  <link rel="stylesheet" href="https://lacleduparc.fr/OBJET/CSSBASE/lcdp-attente.css">
+
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Conditions d’utilisation - La Clé du Parc</title>
+  <meta name="description" content="Conditions d’utilisation de l’espace Parc de La Clé du Parc.">
+  <meta name="robots" content="noindex, nofollow">
+
+  <script src="../config.js"></script>
+  <script>
+    (() => {
+      "use strict";
+      const cfg = window.SITE_CONFIG || {};
+      const objetBase = String(
+        cfg.objetBaseUrl ||
+        cfg.OBJET_BASE ||
+        (cfg.publicBaseUrl || cfg.PUBLIC_BASE || "https://lacleduparc.fr") + "/OBJET"
+      ).replace(/\/+$/, "");
+      const feuille = document.createElement("link");
+      feuille.rel = "stylesheet";
+      // Feuille commune générée depuis Tailwind, identique aux deux règlements.
+      feuille.href = typeof cfg.objetUrl === "function"
+        ? cfg.objetUrl("/CSSBASE/lcdp-central-mobile-first.css")
+        : objetBase + "/CSSBASE/lcdp-central-mobile-first.css";
+      document.head.appendChild(feuille);
+    })();
+  </script>
+</head>
+<body data-lcdp-conditions-parc
+      class="lcdp-page-document-legal lcdp-app-page">
+  <div id="lcdp-attente-page-membre" class="lcdp-attente-plein-ecran lcdp-attente-arrivee--simple" role="status" aria-label="Chargement de la page">
+    <div class="lcdp-loading-spinner" aria-hidden="true">
+      <svg class="lcdp-loading-spinner__track" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"></circle></svg>
+      <svg class="lcdp-loading-spinner__arc" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="100" stroke-dashoffset="75"></circle></svg>
+      <span class="lcdp-loading-spinner__dot"></span>
+    </div>
+  </div>
+  <script>
+    (() => {
+      const terminer = () => document.getElementById("lcdp-attente-page-membre")?.remove();
+      window.LCDP_terminerAttentePageMembre = terminer;
+      window.setTimeout(terminer, 15000);
+      window.addEventListener("pageshow", event => { if(event.persisted) terminer(); });
+    })();
+  </script>
+
+
+  <div class="lcdp-site-page lcdp-app-wrapper">
+    <div id="lcdp-bandeau-slot"></div>
+
+    <main class="lcdp-site-main" id="contenu-principal">
+      <section class="lcdp-page-section" aria-labelledby="lcdp-cgv-titre">
+        <div class="lcdp-page-container">
+          <div class="lcdp-page-content lcdp-stack-large lcdp-document-legal">
+
+            <header class="lcdp-editorial-page-heading">
+              <h1 id="lcdp-cgv-titre" class="lcdp-title-page-center lcdp-document-legal__title">Conditions d’utilisation</h1>
+            </header>
+
+            <p id="lcdp-cgv-status" role="status" aria-live="polite">Chargement des conditions d’utilisation…</p>
+            <div id="lcdp-cgv-contenu"
+                 class="lcdp-stack-large lcdp-document-legal__content"
+                 aria-busy="true"></div>
+
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div id="lcdp-footer-slot"></div>
+    <div id="lcdp-lightbox-slot"></div>
+  </div>
+  <script src="./box-navigation-parc.js"></script>
+  <script src="../ESPACE-MEMBRE/cgv-lcdp.js"></script>
+</body>
+</html>

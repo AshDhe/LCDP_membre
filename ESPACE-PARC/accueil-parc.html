@@ -89,48 +89,48 @@
       });
     })();
   </script>
-  <style>
-    #lcdp-accueil-contenu[hidden], #lcdp-accueil-erreur[hidden] { display: none !important; }
-  </style>
 </head>
 
-<body class="lcdp-app-page lcdp-page-accueil-membre lcdp-page-accueil-parc">
-  <div id="lcdp-accueil-attente" role="status" aria-label="Chargement de votre espace PARC" style="display:flex">
-            <span class="lcdp-attente-indicateur" aria-hidden="true"></span>
-          </div>
-  <div class="lcdp-site-page lcdp-app-wrapper">
+<body class="public-home public-home--loading lcdp-app-page lcdp-page-accueil-parc">
+  <div id="lcdp-accueil-attente" class="public-home__loading lcdp-attente-plein-ecran" role="status" aria-live="polite" aria-label="Chargement de votre espace PARC">
+    <div class="public-home__loading-inner">
+      <div class="lcdp-loading-spinner" aria-hidden="true">
+        <svg class="lcdp-loading-spinner__track" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3"></circle></svg>
+        <svg class="lcdp-loading-spinner__arc" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3" stroke-dasharray="100" stroke-dashoffset="75"></circle></svg>
+        <span class="lcdp-loading-spinner__dot"></span>
+      </div>
+    </div>
+  </div>
+  <div class="public-home__app lcdp-app-wrapper">
 
     <div id="lcdp-bandeau-slot"></div>
 
 
-    <main class="lcdp-site-main">
-      <section class="lcdp-page-section">
-        <div class="lcdp-page-container">
-
-          <div id="lcdp-accueil-erreur" hidden role="alert">
-            <p>Impossible de charger votre espace PARC.</p>
-            <button type="button" class="lcdp-button lcdp-button-primary" onclick="window.location.reload()">Réessayer</button>
-          </div>
-          <noscript>Activez JavaScript pour accéder à votre espace PARC.</noscript>
-          <div id="lcdp-accueil-contenu" class="lcdp-page-content lcdp-stack-large" hidden aria-busy="true">
-
-            <div class="lcdp-accueil-intro">
-              <p class="lcdp-text-strong-lead lcdp-accueil-mention" id="message-accueil-parc" aria-live="polite">
-                Bonjour, c’est à vous.
-              </p>
-
-              <p class="lcdp-mention-connexion" id="mention-statut-parc" aria-live="polite">
-                
-              </p>
-            </div>
-
-            <div id="lcdp-menu-central-slot" class="lcdp-stack"></div>
-
-
-          </div>
-        </div>
-      </section>
+    <main class="public-home__main" id="lcdp-accueil-contenu" hidden aria-busy="true">
+      <div class="public-home__intro lcdp-accueil-intro" aria-label="Votre compte Parc">
+        <p class="lcdp-accueil-mention lcdp-text-strong-lead" id="message-accueil-parc" aria-live="polite">Bonjour</p>
+        <button type="button" class="lcdp-link-personne" data-lcdp-parc-action="compte">Mon compte <span aria-hidden="true">›</span></button>
+      </div>
+      <div class="lcdp-accueil-parc-actions" role="group" aria-label="Gestion du parc">
+        <button type="button" class="lcdp-button lcdp-button-picto-ligne" data-lcdp-picto="frequentation" data-lcdp-parc-action="frequentation">FRÉQUENTATION</button>
+        <button type="button" class="lcdp-button lcdp-button-picto-ligne" data-lcdp-picto="planning" data-lcdp-parc-action="planning">PLANNING</button>
+        <button type="button" class="lcdp-button lcdp-button-picto-ligne" data-lcdp-picto="presentation" data-lcdp-parc-action="presentation">PRÉSENTATION</button>
+        <button type="button" class="lcdp-button lcdp-button-picto-ligne" data-lcdp-picto="galerie" data-lcdp-parc-action="galerie">GALERIE</button>
+        <button type="button" class="lcdp-button lcdp-button-picto-ligne" data-lcdp-picto="publicite" data-lcdp-parc-action="publicite">PUBLICITÉ</button>
+        <button type="button" class="lcdp-button lcdp-button-picto-ligne" data-lcdp-picto="dfa" data-lcdp-parc-action="dfa">DFA</button>
+      </div>
+      <div class="lcdp-accueil-parc-actions" role="group" aria-label="Relations avec l’association">
+        <button type="button" class="lcdp-button lcdp-button-picto-ligne" data-lcdp-picto="convention" data-lcdp-parc-action="convention">CONVENTION</button>
+        <button type="button" class="lcdp-button lcdp-button-picto-ligne" data-lcdp-picto="rdv" data-lcdp-parc-action="rdv">RDV</button>
+        <button type="button" class="lcdp-button lcdp-button-picto-ligne" data-lcdp-picto="reclamation" data-lcdp-parc-action="reclamation">RÉCLAMATION</button>
+        <button type="button" class="lcdp-button lcdp-button-picto-ligne" data-lcdp-picto="sinistre" data-lcdp-parc-action="sinistre">SINISTRE</button>
+      </div>
     </main>
+    <div id="lcdp-accueil-erreur" hidden role="alert">
+      <p>Impossible de charger votre espace PARC.</p>
+      <button type="button" class="lcdp-button lcdp-button-primary" id="lcdp-accueil-reessayer">Réessayer</button>
+    </div>
+    <noscript>Activez JavaScript pour accéder à votre espace PARC.</noscript>
 
     <div id="lcdp-footer-slot"></div>
     <div id="lcdp-lightbox-slot"></div>
@@ -143,11 +143,13 @@
 
   <script>
     window.LCDP_echecAccueilParc = function () {
-      document.getElementById("lcdp-accueil-attente").style.display = "none";
+      document.getElementById("lcdp-accueil-attente").hidden = true;
+      document.body.classList.remove("public-home--loading");
       document.getElementById("lcdp-accueil-contenu").hidden = true;
       document.getElementById("lcdp-accueil-erreur").hidden = false;
     };
   </script>
+  <script src="./box-navigation-parc.js" onerror="window.LCDP_echecAccueilParc()"></script>
   <script src="./accueil-parc.js" onerror="window.LCDP_echecAccueilParc()"></script>
 </body>
 </html>
