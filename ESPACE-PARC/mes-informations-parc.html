@@ -152,7 +152,7 @@
               <h1 class="lcdp-title-page-center">Mon compte</h1>
             </header>
 
-            <!-- Identité, sécurité et comptes associés en lecture ; autres rubriques provisoires. -->
+            <!-- Identité, sécurité, comptes associés et accès aux rubriques de chaque parc. -->
             <div id="lcdp-mes-informations-parc-slot" class="lcdp-box-formulaire-page">
               <div class="lcdp-box-formulaire-page__inner lcdp-box-formulaire--lecture lcdp-box-formulaire--lecture-compacte">
                 <div class="lcdp-box-formulaire__fields" data-lcdp-formulaire-fields data-lcdp-compte-sections>
@@ -187,51 +187,55 @@
                     <p class="lcdp-box-formulaire__note" id="lcdp-compte-parc-associes-etat" role="status" aria-live="polite"></p>
                     <ul class="lcdp-box-card-membre__liste-identite lcdp-box-formulaire__fields" id="lcdp-compte-parc-associes-liste" aria-label="Comptes associés"></ul>
                   </section>
-                  <section class="lcdp-box-formulaire" data-lcdp-compte-section="participation" aria-labelledby="lcdp-compte-parc-titre-participation">
-                    <h2 class="lcdp-boxtext__title" id="lcdp-compte-parc-titre-participation">Club</h2>
-                    <div class="lcdp-box-champ-formulaire" data-lcdp-box-champ-formulaire id="lcdp-compte-parc-slot-participation-1">
-                      <div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">Membre</span></div>
-                      <div class="lcdp-box-champ-formulaire__control" data-lcdp-champ-control><span class="lcdp-box-champ-formulaire__lecture" aria-label="Champ à définir">—</span></div>
-                    </div>
-                    <div class="lcdp-box-champ-formulaire" data-lcdp-box-champ-formulaire id="lcdp-compte-parc-slot-participation-2">
-                      <div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">Abonnement</span></div>
-                      <div class="lcdp-box-champ-formulaire__control" data-lcdp-champ-control><span class="lcdp-box-champ-formulaire__lecture" aria-label="Champ à définir">—</span></div>
-                    </div>
-                    <div class="lcdp-box-champ-formulaire" data-lcdp-box-champ-formulaire id="lcdp-compte-parc-slot-participation-3">
-                      <div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">Département</span></div>
-                      <div class="lcdp-box-champ-formulaire__control" data-lcdp-champ-control><span class="lcdp-box-champ-formulaire__lecture" aria-label="Champ à définir">—</span></div>
-                    </div>
-                    <div class="lcdp-box-champ-formulaire" data-lcdp-box-champ-formulaire id="lcdp-compte-parc-slot-participation-4">
-                      <div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">Droit d’abonnement (DA)</span></div>
-                      <div class="lcdp-box-champ-formulaire__control" data-lcdp-champ-control><span class="lcdp-box-champ-formulaire__lecture" aria-label="Champ à définir">—</span></div>
-                    </div>
-                    <div class="lcdp-box-champ-formulaire" data-lcdp-box-champ-formulaire id="lcdp-compte-parc-slot-participation-5">
-                      <div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">Demande DUO ACTIF</span></div>
-                      <div class="lcdp-box-champ-formulaire__control" data-lcdp-champ-control><span class="lcdp-box-champ-formulaire__lecture" aria-label="Champ à définir">—</span></div>
-                    </div>
-                    <div class="lcdp-box-champ-formulaire" data-lcdp-box-champ-formulaire id="lcdp-compte-parc-slot-participation-6">
-                      <div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">Recherches enregistrées</span></div>
-                      <div class="lcdp-box-champ-formulaire__control" data-lcdp-champ-control><span class="lcdp-box-champ-formulaire__lecture" aria-label="Champ à définir">—</span></div>
-                    </div>
-                    <div class="lcdp-box-champ-formulaire" data-lcdp-box-champ-formulaire id="lcdp-compte-parc-slot-participation-7">
-                      <div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">Relations et invitations</span></div>
-                      <div class="lcdp-box-champ-formulaire__control" data-lcdp-champ-control><span class="lcdp-box-champ-formulaire__lecture" aria-label="Champ à définir">—</span></div>
-                    </div>
-                    <div class="lcdp-box-champ-formulaire" data-lcdp-box-champ-formulaire id="lcdp-compte-parc-slot-participation-8">
-                      <div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">Règlement du club</span></div>
-                      <div class="lcdp-box-champ-formulaire__control" data-lcdp-champ-control><span class="lcdp-box-champ-formulaire__lecture" aria-label="Champ à définir">—</span></div>
-                    </div>
-                    <div class="lcdp-box-champ-formulaire" data-lcdp-box-champ-formulaire id="lcdp-compte-parc-slot-participation-9">
-                      <div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">Règlement de l’application</span></div>
-                      <div class="lcdp-box-champ-formulaire__control" data-lcdp-champ-control><span class="lcdp-box-champ-formulaire__lecture" aria-label="Champ à définir">—</span></div>
-                    </div>
+                  <section class="lcdp-box-formulaire" data-lcdp-compte-section="parc" data-lcdp-compte-parc-rubrique="parc" aria-labelledby="lcdp-compte-parc-titre-parc">
+                    <h2 class="lcdp-boxtext__title" id="lcdp-compte-parc-titre-parc">Parc</h2>
+                    <p class="lcdp-box-formulaire__note" data-lcdp-compte-parc-etat role="status">Parc non défini</p>
+                    <ul class="lcdp-box-card-membre__liste-identite lcdp-box-formulaire__fields" data-lcdp-compte-parc-liste aria-label="Parc : parcs associés"></ul>
                   </section>
-                  <section class="lcdp-box-formulaire" data-lcdp-compte-section="dfa" aria-labelledby="lcdp-compte-parc-titre-dfa">
+                  <section class="lcdp-box-formulaire" data-lcdp-compte-section="publicite" data-lcdp-compte-parc-rubrique="publicite" aria-labelledby="lcdp-compte-parc-titre-publicite">
+                    <h2 class="lcdp-boxtext__title" id="lcdp-compte-parc-titre-publicite">Publicité</h2>
+                    <p class="lcdp-box-formulaire__note" data-lcdp-compte-parc-etat role="status">Parc non défini</p>
+                    <ul class="lcdp-box-card-membre__liste-identite lcdp-box-formulaire__fields" data-lcdp-compte-parc-liste aria-label="Publicité : parcs associés"></ul>
+                  </section>
+                  <section class="lcdp-box-formulaire" data-lcdp-compte-section="dfa" data-lcdp-compte-parc-rubrique="dfa" aria-labelledby="lcdp-compte-parc-titre-dfa">
                     <h2 class="lcdp-boxtext__title" id="lcdp-compte-parc-titre-dfa">DFA</h2>
-                    <div class="lcdp-box-champ-formulaire" data-lcdp-box-champ-formulaire id="lcdp-compte-parc-slot-dfa-1">
-                      <div class="lcdp-box-champ-formulaire__label-zone"><span class="lcdp-box-champ-formulaire__label">Ma DFA</span></div>
-                      <div class="lcdp-box-champ-formulaire__control" data-lcdp-champ-control><span class="lcdp-box-champ-formulaire__lecture" aria-label="Champ à définir">—</span></div>
-                    </div>
+                    <p class="lcdp-box-formulaire__note" data-lcdp-compte-parc-etat role="status">Parc non défini</p>
+                    <ul class="lcdp-box-card-membre__liste-identite lcdp-box-formulaire__fields" data-lcdp-compte-parc-liste aria-label="DFA : parcs associés"></ul>
+                  </section>
+                  <section class="lcdp-box-formulaire" data-lcdp-compte-section="galerie" data-lcdp-compte-parc-rubrique="galerie" aria-labelledby="lcdp-compte-parc-titre-galerie">
+                    <h2 class="lcdp-boxtext__title" id="lcdp-compte-parc-titre-galerie">Galerie</h2>
+                    <p class="lcdp-box-formulaire__note" data-lcdp-compte-parc-etat role="status">Parc non défini</p>
+                    <ul class="lcdp-box-card-membre__liste-identite lcdp-box-formulaire__fields" data-lcdp-compte-parc-liste aria-label="Galerie : parcs associés"></ul>
+                  </section>
+                  <section class="lcdp-box-formulaire" data-lcdp-compte-section="presentation" data-lcdp-compte-parc-rubrique="presentation" aria-labelledby="lcdp-compte-parc-titre-presentation">
+                    <h2 class="lcdp-boxtext__title" id="lcdp-compte-parc-titre-presentation">Présentation</h2>
+                    <p class="lcdp-box-formulaire__note" data-lcdp-compte-parc-etat role="status">Parc non défini</p>
+                    <ul class="lcdp-box-card-membre__liste-identite lcdp-box-formulaire__fields" data-lcdp-compte-parc-liste aria-label="Présentation : parcs associés"></ul>
+                  </section>
+                  <section class="lcdp-box-formulaire" data-lcdp-compte-section="frequentation" data-lcdp-compte-parc-rubrique="frequentation" aria-labelledby="lcdp-compte-parc-titre-frequentation">
+                    <h2 class="lcdp-boxtext__title" id="lcdp-compte-parc-titre-frequentation">Fréquentation</h2>
+                    <p class="lcdp-box-formulaire__note" data-lcdp-compte-parc-etat role="status">Parc non défini</p>
+                    <ul class="lcdp-box-card-membre__liste-identite lcdp-box-formulaire__fields" data-lcdp-compte-parc-liste aria-label="Fréquentation : parcs associés"></ul>
+                  </section>
+                  <section class="lcdp-box-formulaire" data-lcdp-compte-section="planning" data-lcdp-compte-parc-rubrique="planning" aria-labelledby="lcdp-compte-parc-titre-planning">
+                    <h2 class="lcdp-boxtext__title" id="lcdp-compte-parc-titre-planning">Planning</h2>
+                    <p class="lcdp-box-formulaire__note" data-lcdp-compte-parc-etat role="status">Parc non défini</p>
+                    <ul class="lcdp-box-card-membre__liste-identite lcdp-box-formulaire__fields" data-lcdp-compte-parc-liste aria-label="Planning : parcs associés"></ul>
+                  </section>
+                  <section class="lcdp-box-formulaire" data-lcdp-compte-section="convention" data-lcdp-compte-parc-rubrique="convention" aria-labelledby="lcdp-compte-parc-titre-convention">
+                    <h2 class="lcdp-boxtext__title" id="lcdp-compte-parc-titre-convention">Convention</h2>
+                    <p class="lcdp-box-formulaire__note" data-lcdp-compte-parc-etat role="status">Parc non défini</p>
+                    <ul class="lcdp-box-card-membre__liste-identite lcdp-box-formulaire__fields" data-lcdp-compte-parc-liste aria-label="Convention : parcs associés"></ul>
+                  </section>
+                  <section class="lcdp-box-formulaire" data-lcdp-compte-section="reclamation" data-lcdp-compte-parc-rubrique="reclamation" aria-labelledby="lcdp-compte-parc-titre-reclamation">
+                    <h2 class="lcdp-boxtext__title" id="lcdp-compte-parc-titre-reclamation">Réclamation</h2>
+                    <p class="lcdp-box-formulaire__note" data-lcdp-compte-parc-etat role="status">Parc non défini</p>
+                    <ul class="lcdp-box-card-membre__liste-identite lcdp-box-formulaire__fields" data-lcdp-compte-parc-liste aria-label="Réclamation : parcs associés"></ul>
+                  </section>
+                  <section class="lcdp-box-formulaire" data-lcdp-compte-section="sinistre" data-lcdp-compte-parc-rubrique="sinistre" aria-labelledby="lcdp-compte-parc-titre-sinistre">
+                    <h2 class="lcdp-boxtext__title" id="lcdp-compte-parc-titre-sinistre">Sinistre</h2>
+                    <p class="lcdp-box-formulaire__note" data-lcdp-compte-parc-etat role="status">Parc non défini</p>
+                    <ul class="lcdp-box-card-membre__liste-identite lcdp-box-formulaire__fields" data-lcdp-compte-parc-liste aria-label="Sinistre : parcs associés"></ul>
                   </section>
                   <section class="lcdp-box-formulaire" data-lcdp-compte-section="facturation" data-lcdp-compte-parc-repli aria-labelledby="lcdp-compte-parc-titre-facturation">
                     <h2 class="lcdp-boxtext__title" id="lcdp-compte-parc-titre-facturation">Adresse de facturation</h2>

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="fr" data-lcdp-css="c024 c085 c034 c038 c032 c083 c036 c033 c037 c041 c040">
+<head>
+  <link rel="stylesheet" href="https://lacleduparc.fr/OBJET/CSSBASE/lcdp-attente.css">
+
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Publicité - La Clé du Parc</title>
+  <meta name="description" content="Publicité de l’espace Parc de La Clé du Parc.">
+  <meta name="robots" content="noindex, nofollow">
+
+  <script src="../config.js"></script>
+  <script>
+    (() => {
+      "use strict";
+      const cfg = window.SITE_CONFIG || {};
+      const objetBase = String(
+        cfg.objetBaseUrl ||
+        cfg.OBJET_BASE ||
+        (cfg.publicBaseUrl || cfg.PUBLIC_BASE || "https://lacleduparc.fr") + "/OBJET"
+      ).replace(/\/+$/, "");
+      const feuille = document.createElement("link");
+      feuille.rel = "stylesheet";
+      // Feuille commune générée depuis Tailwind, identique aux deux règlements.
+      feuille.href = typeof cfg.objetUrl === "function"
+        ? cfg.objetUrl("/CSSBASE/lcdp-central-mobile-first.css")
+        : objetBase + "/CSSBASE/lcdp-central-mobile-first.css";
+      document.head.appendChild(feuille);
+    })();
+  </script>
+</head>
+<body data-lcdp-rubrique-parc="publicite"
+      class="lcdp-app-page lcdp-typographie-editoriale-commune">
+  <div id="lcdp-attente-page-membre" class="lcdp-attente-plein-ecran lcdp-attente-arrivee--simple" role="status" aria-label="Chargement de la page">
+    <div class="lcdp-loading-spinner" aria-hidden="true">
+      <svg class="lcdp-loading-spinner__track" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"></circle></svg>
+      <svg class="lcdp-loading-spinner__arc" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="100" stroke-dashoffset="75"></circle></svg>
+      <span class="lcdp-loading-spinner__dot"></span>
+    </div>
+  </div>
+  <script>
+    (() => {
+      const terminer = () => document.getElementById("lcdp-attente-page-membre")?.remove();
+      window.LCDP_terminerAttentePageMembre = terminer;
+      window.setTimeout(terminer, 15000);
+      window.addEventListener("pageshow", event => { if(event.persisted) terminer(); });
+    })();
+  </script>
+
+
+  <div class="lcdp-site-page lcdp-app-wrapper">
+    <div id="lcdp-bandeau-slot"></div>
+
+    <main class="lcdp-site-main" id="contenu-principal">
+      <section class="lcdp-page-section" aria-labelledby="lcdp-cgv-titre">
+        <div class="lcdp-page-container">
+          <div class="lcdp-page-content lcdp-stack-large lcdp-document-legal">
+
+            <header class="lcdp-editorial-page-heading">
+              <h1 id="lcdp-cgv-titre" class="lcdp-title-page-center lcdp-document-legal__title">Publicité</h1>
+            </header>
+
+            <div id="lcdp-rubrique-parc-contenu" hidden>
+              <p id="lcdp-rubrique-parc-nom"></p>
+              <p>Cette rubrique est en cours de préparation.</p>
+              <a class="lcdp-link-secondary" id="lcdp-rubrique-parc-retour">Retour à l’accueil du parc</a>
+            </div>
+            <p id="lcdp-rubrique-parc-statut" role="status" aria-live="polite">Chargement…</p>
+
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div id="lcdp-footer-slot"></div>
+    <div id="lcdp-lightbox-slot"></div>
+  </div>
+  <script src="./box-navigation-parc.js"></script>
+  <script src="./rubrique-parc.js"></script>
+</body>
+</html>

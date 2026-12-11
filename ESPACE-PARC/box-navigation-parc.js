@@ -7,6 +7,13 @@
   const espace = path => typeof config.parcUrl === "function" ? config.parcUrl(path) : construireUrl(config.parcBaseUrl || config.PARC_BASE, path);
   const publicUrl = path => typeof config.publicUrl === "function" ? config.publicUrl(path) : construireUrl(config.publicBaseUrl || config.PUBLIC_BASE, path);
   const objet = path => typeof config.objetUrl === "function" ? config.objetUrl(path) : construireUrl(config.objetBaseUrl || config.OBJET_BASE, path);
+  const rubriques = Object.freeze({"parc":"Parc","publicite":"Publicité","dfa":"DFA","galerie":"Galerie","presentation":"Présentation","frequentation":"Fréquentation","planning":"Planning","convention":"Convention","reclamation":"Réclamation","sinistre":"Sinistre"});
+  function urlRubrique(type, idparc) {
+    if (!Object.hasOwn(rubriques, type)) throw Error("Rubrique Parc inconnue.");
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(idparc || ""))) throw Error("Parc non défini");
+    const page = type === "parc" ? "accueil-parc" : type + "-parc";
+    return espace("/ESPACE-PARC/" + page + ".html") + "?idparc=" + encodeURIComponent(idparc);
+  }
   const zoneAlerte = document.getElementById("lcdp-lightbox-slot");
   function rediriger() {
     window.location.replace(publicUrl("/ESPACE-PUBLIC/connexion-parc.html?source=espace-parc&session=inactive"));
@@ -118,5 +125,5 @@
     slot.replaceChildren(await fragment(objet("/HTMLBASE/02-footer-parc.html")));
     appliquerRoutes(slot);
   }
-  window.LCDP_navigationParc = Object.freeze({ endpoint, espace, publicUrl, objet, fragment, appliquerRoutes, alerte, bandeau, footer, rediriger });
+  window.LCDP_navigationParc = Object.freeze({ endpoint, espace, publicUrl, objet, fragment, appliquerRoutes, alerte, bandeau, footer, rediriger, rubriques, urlRubrique });
 })();

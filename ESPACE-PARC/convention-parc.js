@@ -14,6 +14,9 @@
   async function script(url){await new Promise((ok,ko)=>{const n=document.createElement("script");n.src=url;n.onload=ok;n.onerror=()=>ko(Error("Composant commun indisponible."));document.head.append(n);});}
   async function initialiser(){
     const session=await appel("/session");
+    const idDemande=new URLSearchParams(location.search).get("idparc");
+    if(!Array.isArray(session.parcs))throw Error("Périmètre Parc indisponible.");
+    if(idDemande&&!session.parcs.some(p=>p.idparc===idDemande)){await Promise.all([nav.bandeau(session),nav.footer()]);throw Error("Parc non défini ou non accessible.");}
     const resultats=await Promise.all([nav.bandeau(session),nav.footer(),appel("/convention/signatures"),nav.fragment(nav.objet("/HTMLBASE/05-wraper-onglets.html")),script(nav.objet("/JSBASE/05-wraper-onglets.js")),script(nav.publicUrl("/ESPACE-PUBLIC/faq-accordeon.js"))]);
     const d=resultats[2];if(!Array.isArray(d.historique))throw Error("Historique inexploitable.");
     const slot=el("onglets");slot.replaceChildren(resultats[3]);
