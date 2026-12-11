@@ -101,7 +101,9 @@
     document.title = titre + " - La Clé du Parc";
   }
   async function ouvrirCompteParc() {
-    await alerte("La page Mon compte de l’espace Parc n’est pas encore disponible.", { profil: "information", titre: "Mon compte" });
+    const idparc = new URLSearchParams(location.search).get("idparc");
+    const destination = window.LCDP_navigationParc.espace("/ESPACE-PARC/mes-informations-parc.html");
+    location.href = destination + (idparc ? "?idparc=" + encodeURIComponent(idparc) : "");
   }
   function initialiserActionsParc() {
     let enCours = false;
