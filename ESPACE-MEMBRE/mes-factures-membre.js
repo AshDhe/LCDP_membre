@@ -259,6 +259,11 @@
     })));
   }
 
+  function documentDeTest(d) {
+    const doc = d?.document || d;
+    return String(doc?.etat || "").trim().toLowerCase() === "test";
+  }
+
   function typeArchive(d) {
     return d.typeCard === "cash-out" || d.typeCard === "avoir" || d.typeDocument === "avoir" ? "avoir" : "facture";
   }
@@ -278,7 +283,7 @@
     const doc = d.document || d;
     const type = typeArchive(d);
     const id = type === "avoir" ? doc.idavoir : doc.orderid;
-    if (!id || doc.documentDisponible !== true || !ENDPOINT_FACTUPAIEMENT) return Promise.resolve("");
+    if (!id || documentDeTest(doc) || doc.documentDisponible !== true || !ENDPOINT_FACTUPAIEMENT) return Promise.resolve("");
     const cle = type + ":" + id;
     if (!archivesFinancieres.has(cle)) {
       const url = ENDPOINT_FACTUPAIEMENT + (type === "avoir" ? "/avoir-document?idavoir=" : "/facture-document?orderid=") + encodeURIComponent(id);
@@ -339,8 +344,9 @@
     if (!card) throw new Error("Objet financier non reconnu.");
     const reference = card.querySelector("[data-lcdp-financier-card-reference]");
     const numero = numeroDocumentAffiche(d);
-    reference.textContent = numero || "Référence indisponible";
-    if (!numero) {
+    const test = documentDeTest(d);
+    reference.textContent = test ? "Document test — non émis" : numero || "Référence indisponible";
+    if (!numero && !test) {
       chargerReferenceArchive(d).then(valeur => {
         if (!valeur) return;
         d.referenceArchive = valeur;
@@ -357,7 +363,7 @@
       const periode = card.querySelector("[data-lcdp-financier-card-periode]");
       produit.textContent = "—";
       periode.textContent = "—";
-      chargerResumeFacture(d).then(resume => {
+      if (!test) chargerResumeFacture(d).then(resume => {
         if (!resume) {
           produit.textContent = "Désignation de la facture indisponible";
           return;
@@ -378,7 +384,7 @@
   }
 
   function initialiserLienDocumentArchive(lien, d) {
-    if (!lien || !d || d.documentDisponible !== true) return;
+    if (!lien || !d || documentDeTest(d) || d.documentDisponible !== true) return;
     const avoir = d.typeDocument === "avoir";
     const id = avoir ? d.idavoir : d.orderid;
     if (!id) return;
