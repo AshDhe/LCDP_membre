@@ -7,7 +7,25 @@
   const espace = path => typeof config.parcUrl === "function" ? config.parcUrl(path) : construireUrl(config.parcBaseUrl || config.PARC_BASE, path);
   const publicUrl = path => typeof config.publicUrl === "function" ? config.publicUrl(path) : construireUrl(config.publicBaseUrl || config.PUBLIC_BASE, path);
   const objet = path => typeof config.objetUrl === "function" ? config.objetUrl(path) : construireUrl(config.objetBaseUrl || config.OBJET_BASE, path);
-  const rubriques = Object.freeze({"parc":"Parc","publicite":"Publicité","dfa":"DFA","galerie":"Galerie","presentation":"Présentation","frequentation":"Fréquentation","planning":"Planning","convention":"Convention","reclamation":"Réclamation","sinistre":"Sinistre"});
+  const rubriques = Object.freeze({"parc":"Parc","publicite":"Publicité","dfa":"DFA","galerie":"Galerie","presentation":"Présentation","frequentation":"Fréquentation","planning":"Planning","convention":"Convention","rdv":"RDV","reclamation":"Réclamation","sinistre":"Sinistre"});
+  // Les droits se fondent sur la session retournée par le service Parc.
+  const rubriquesDelegue = new Set(["parc", "frequentation", "planning", "presentation", "galerie"]);
+  function peutAccederRubrique(session, type) {
+    return session?.success === true && Boolean(session.idresp || session.id) &&
+      Object.hasOwn(rubriques, type) &&
+      (session.maitre === true || rubriquesDelegue.has(type));
+  }
+  function parcCourant(session) {
+    if (session?.success !== true || !Array.isArray(session.parcs)) return null;
+    const ids = new URLSearchParams(location.search).getAll("idparc");
+    if (ids.length > 1) return null;
+    return ids.length === 1 ? session.parcs.find(p => p.idparc === ids[0]) || null : session.parcs[0] || null;
+  }
+  function initialiserRetourAccueil(lien, parc) {
+    if (!lien) return;
+    lien.href = parc ? urlRubrique("parc", parc.idparc) : espace("/ESPACE-PARC/accueil-parc.html");
+    lien.hidden = false;
+  }
   // Le prénom affiché est celui du responsable du parc sélectionné.
   function prenomMaitre(session, idparc) {
     if (session?.success !== true) return "";
@@ -139,6 +157,8 @@
     const slot = document.getElementById("lcdp-bandeau-slot");
     slot.replaceChildren(await fragment(espace("/ESPACE-PARC/box-bandeau-nav-parc.html")));
     appliquerRoutes(slot);
+    const logo = slot.querySelector("[data-lcdp-retour]");
+    initialiserRetourAccueil(logo, parcCourant(session));
     await scriptUnique(espace("/ESPACE-PARC/box-menu-burger-parc.js"));
     if (typeof window.LCDP_initialiserMenuBurgerParc !== "function") throw new Error("Burger PARC indisponible.");
     await window.LCDP_initialiserMenuBurgerParc({ endpoint, urlEspace: espace, urlPublic: publicUrl, urlObjet: objet, ouvrirAlerte: alerte, redirection: rediriger, ouvrirCompte, session });
@@ -148,5 +168,5 @@
     slot.replaceChildren(await fragment(objet("/HTMLBASE/02-footer-parc.html")));
     appliquerRoutes(slot);
   }
-  window.LCDP_navigationParc = Object.freeze({ endpoint, espace, publicUrl, objet, fragment, appliquerRoutes, alerte, bandeau, footer, rediriger, rubriques, urlRubrique, prenomMaitre, ouvrirCompte });
+  window.LCDP_navigationParc = Object.freeze({ endpoint, espace, publicUrl, objet, fragment, appliquerRoutes, alerte, bandeau, footer, rediriger, rubriques, urlRubrique, prenomMaitre, ouvrirCompte, peutAccederRubrique, parcCourant, initialiserRetourAccueil });
 })();

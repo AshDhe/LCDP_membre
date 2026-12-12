@@ -14,14 +14,19 @@
   async function script(url){await new Promise((ok,ko)=>{const n=document.createElement("script");n.src=url;n.onload=ok;n.onerror=()=>ko(Error("Composant commun indisponible."));document.head.append(n);});}
   async function initialiser(){
     const session=await appel("/session");
-    const idDemande=new URLSearchParams(location.search).get("idparc");
     if(!Array.isArray(session.parcs))throw Error("Périmètre Parc indisponible.");
-    if(idDemande&&!session.parcs.some(p=>p.idparc===idDemande)){await Promise.all([nav.bandeau(session),nav.footer()]);throw Error("Parc non défini ou non accessible.");}
+    const parc=nav.parcCourant(session);
+    nav.initialiserRetourAccueil(el("retour"),parc);
+    if(!parc || !nav.peutAccederRubrique(session,"convention")){
+      await Promise.all([nav.bandeau(session),nav.footer()]);
+      throw Error(!parc?"Parc non défini ou non accessible.":"Cette rubrique est réservée au compte maître.");
+    }
     const resultats=await Promise.all([nav.bandeau(session),nav.footer(),appel("/convention/signatures"),nav.fragment(nav.objet("/HTMLBASE/05-wraper-onglets.html")),script(nav.objet("/JSBASE/05-wraper-onglets.js")),script(nav.publicUrl("/ESPACE-PUBLIC/faq-accordeon.js"))]);
     const d=resultats[2];if(!Array.isArray(d.historique))throw Error("Historique inexploitable.");
+    d.historique=d.historique.filter(h=>h.idparc===parc.idparc);
     const slot=el("onglets");slot.replaceChildren(resultats[3]);
     const tabs=window.LCDP_WRAPER_ONGLETS.initialiser({racine:slot.querySelector("[data-lcdp-wraper-onglets]"),idPrefix:"lcdp-convention",ariaLabel:"Convention du parc",onglets:[{key:"cp",label:"Conditions particulières"},{key:"annexes",label:"Annexes"},{key:"cg",label:"Conditions générales"}],actif:"cp"});
-    const parcs=Array.isArray(session.parcs)?session.parcs:[];
+    const parcs=[parc];
     const select=el("parc");const noms=new Map(parcs.map(p=>[p.idparc,p.nom]));
     for(const h of d.historique)if(h.idparc&&!noms.has(h.idparc))noms.set(h.idparc,h.nom_parc||"Parc historique");
     if(!noms.size||d.historique.some(h=>!h.idparc))noms.set("","Parc non défini");
@@ -52,6 +57,7 @@
     tabs.zones.annexes.replaceChildren(elem("p","Aucune annexe disponible dans ce dispositif."));
     select.addEventListener("change",afficherConventions);await afficherConventions();el("statut").hidden=true;
   }
+  window.addEventListener("pageshow",e=>{if(e.persisted)location.reload();});
   window.addEventListener("pagehide",e=>{if(!e.persisted)nettoyerPDF();});
   initialiser().catch(e=>{el("statut").textContent=e.message||"Convention indisponible.";}).finally(()=>window.LCDP_terminerAttentePageMembre?.());
 })();
