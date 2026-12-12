@@ -2725,6 +2725,10 @@
   async function afficherDialogueReferenceMesAcces(message, options = {}) {
     const erreur = options.erreur === true;
     const ancienFocus = options.declencheur || document.activeElement;
+    const slot = document.getElementById("lcdp-lightbox-slot");
+    const wrapper = slot?.closest(".lcdp-app-wrapper");
+    if (!slot || !wrapper || slot.parentElement !== wrapper) throw Error("Wrapper de dialogue indisponible.");
+    if (slot.childElementCount) return false;
     const fragment = await chargerFragmentObjet(erreur
       ? "/HTMLBASE/02-dialogue-reference-erreur.html"
       : "/HTMLBASE/02-dialogue-reference-information.html");
@@ -2749,11 +2753,14 @@
       texte.textContent = String(message || "");
     }
     bouton.textContent = "Fermer";
-    // Conserver les attributs modaux du fragment officiel, sans le transformer en région.
-    const wrapper = document.querySelector("body.lcdp-mes-acces-page > .lcdp-app-wrapper");
-    const ancienInert = wrapper?.inert === true;
-    document.body.appendChild(dialogue);
-    if (wrapper) wrapper.inert = true;
+    // Mode conteneur du dialogue officiel : position absolue, bornée au wrapper.
+    // Ne jamais monter ce dialogue dans body ni neutraliser le wrapper lui-même.
+    if (slot.childElementCount) return false;
+    dialogue.dataset.lcdpDialogueContext = "conteneur";
+    const etats = Array.from(wrapper.children).filter(element => element !== slot)
+      .map(element => ({element, inert:element.inert}));
+    slot.appendChild(dialogue);
+    etats.forEach(({element}) => { element.inert = true; });
     return await new Promise(resolve => {
       let resolu = false;
       function fermer() {
@@ -2761,7 +2768,7 @@
         resolu = true;
         document.removeEventListener("keydown", clavier, true);
         dialogue.remove();
-        if (wrapper) wrapper.inert = ancienInert;
+        etats.forEach(({element, inert}) => { element.inert = inert; });
         if (ancienFocus?.isConnected && !ancienFocus.closest("[hidden],[inert]") &&
             typeof ancienFocus.focus === "function") {
           ancienFocus.focus({preventScroll:true});
