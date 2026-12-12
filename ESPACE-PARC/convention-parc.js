@@ -46,6 +46,7 @@
     });
   }
   async function initialiser() {
+    if (!nav?.endpoint) throw Error("Service Parc indisponible.");
     const session = await appel("/session");
     if (!Array.isArray(session.parcs)) throw Error("Périmètre Parc indisponible.");
     const parc = nav.parcCourant(session);
@@ -55,6 +56,8 @@
       throw Error(!parc ? "Parc non défini ou non accessible." : "Cette rubrique est réservée au compte maître.");
     }
     document.title = "Convention – " + parc.nom + " - La Clé du Parc";
+    // Le socle fonctionne indépendamment du montage du contenu contractuel.
+    if (!el("onglets")) return;
     const [d, fragment] = await Promise.all([
       appel("/convention/signatures"),
       nav.fragment(nav.objet("/HTMLBASE/05-wraper-onglets.html")),
@@ -157,5 +160,10 @@
   initialiser().catch(e => {
     el("statut").hidden = false;
     el("statut").textContent = e.message || "Convention indisponible.";
-  }).finally(() => window.LCDP_terminerAttentePageMembre?.());
+  }).finally(() => {
+    const page = el("page");
+    page.hidden = false;
+    page.classList.remove("lcdp-hidden");
+    el("attente").hidden = true;
+  });
 })();
