@@ -238,7 +238,11 @@
       const introduction=composite
         ?["Consultez les rubriques et leurs pièces. Le PDF joint est une synthèse ; le dossier numérique constitue le support de validation.","Sur chaque rubrique, Suivant sélectionne la rubrique affichée. Dernière page ouvre le récapitulatif sans sélectionner les rubriques non validées. Confirmez vos accords sur la dernière page."]
         :["Le PDF joint au mail contient l’intégralité de la proposition. Parcourez les articles ou accédez directement à la dernière page.","Sur chaque article, Suivant sélectionne l’article affiché. Dernière page ouvre le récapitulatif. Vérifiez les articles cochés, décochez ceux que vous ne souhaitez pas accepter, puis validez. Seules les évolutions nécessitent un nouvel accord."];
-      zone.append(rubrique("Modalités de validation",...introduction));
+      const modalites=rubrique("Modalités de validation",...introduction);
+      const texte=modalites.querySelector(".lcdp-boxtext__content");
+      texte.classList.remove("lcdp-editorial-copy");
+      for(const p of texte.children)p.classList.add("lcdp-tunnel-convention__information");
+      zone.append(modalites);
       if(d.articles_repris.length)zone.append(information(d.articles_repris.filter(id=>acceptes.has(id)).length+" accord(s) antérieur(s) reporté(s) sur cette proposition, pour des dispositions restées identiques."));
       if(d.revision_reponse>0)zone.append(information("Vos réponses précédemment enregistrées sont reprises."));
       zone.append(navigationLecture(()=>allerEtape(0)));
