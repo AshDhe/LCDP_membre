@@ -42,6 +42,7 @@
   const PAGE_CONNEXION_MEMBRE = construireUrlPublic("/ESPACE-PUBLIC/connexion-membre.html");
   let pageInitialisee = false;
   let promesseActualisationEtatMembre = null;
+  let informationEntreeEnCours = false;
 
   const etat = {
     reservations: [],
@@ -2619,7 +2620,13 @@
       const idflux = String(boutonAdresse.dataset.id || cardReservation?.dataset.idflux ||
         carteVerso?.dataset.idflux || "").trim();
       if (carteVerso) {
-        await ouvrirInformationEntreeParcMesAcces(idflux);
+        if (informationEntreeEnCours) return;
+        informationEntreeEnCours = true;
+        try {
+          await ouvrirInformationEntreeParcMesAcces(idflux, boutonAdresse);
+        } finally {
+          informationEntreeEnCours = false;
+        }
       } else {
         await ouvrirAccesParcReservation(idflux, boutonAdresse);
       }
@@ -2706,17 +2713,88 @@
     }
   }
 
-  async function ouvrirInformationEntreeParcMesAcces(idflux) {
+  // Le dialogue de référence est monté hors de la vue secondaire :
+  // le cartouche, les filtres et la position de défilement restent en place.
+  async function afficherDialogueEntreeMesAcces(message, options = {}) {
+    const erreur = options.erreur === true;
+    const ancienFocus = options.declencheur || document.activeElement;
+    const fragment = await chargerFragmentObjet(erreur
+      ? "/HTMLBASE/02-dialogue-reference-erreur.html"
+      : "/HTMLBASE/02-dialogue-reference-information.html");
+    const dialogue = fragment.querySelector(erreur
+      ? '[data-lcdp-dialogue-reference="erreur"]'
+      : '[data-lcdp-dialogue-reference="information"]');
+    const titre = dialogue?.querySelector("[data-lcdp-dialogue-titre]");
+    const texte = dialogue?.querySelector("[data-lcdp-dialogue-message]");
+    const bouton = dialogue?.querySelector(erreur
+      ? '[data-lcdp-dialogue-action="fermer"]'
+      : '[data-lcdp-dialogue-action="compris"]');
+    if (!dialogue || !titre || !texte || !bouton) throw Error("Dialogue de référence incomplet.");
+
+    titre.textContent = options.titre || (erreur ? "Erreur" : "Information");
+    if (typeof options.remplirContenu === "function") {
+      const contenu = document.createElement("div");
+      contenu.id = texte.id;
+      contenu.className = texte.className;
+      options.remplirContenu(contenu);
+      texte.replaceWith(contenu);
+    } else {
+      texte.textContent = String(message || "");
+    }
+    bouton.textContent = "Fermer";
+    // Conserver les attributs modaux du fragment officiel, sans le transformer en région.
+    const wrapper = document.querySelector("body.lcdp-mes-acces-page > .lcdp-app-wrapper");
+    const ancienInert = wrapper?.inert === true;
+    document.body.appendChild(dialogue);
+    if (wrapper) wrapper.inert = true;
+    return await new Promise(resolve => {
+      let resolu = false;
+      function fermer() {
+        if (resolu) return;
+        resolu = true;
+        document.removeEventListener("keydown", clavier, true);
+        dialogue.remove();
+        if (wrapper) wrapper.inert = ancienInert;
+        if (ancienFocus?.isConnected && !ancienFocus.closest("[hidden],[inert]") &&
+            typeof ancienFocus.focus === "function") {
+          ancienFocus.focus({preventScroll:true});
+        }
+        resolve(true);
+      }
+      function clavier(event) {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          fermer();
+        } else if (event.key === "Tab") {
+          // Ce dialogue ne comporte qu'une action interactive visible : Fermer.
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          bouton.focus({preventScroll:true});
+        }
+      }
+      bouton.addEventListener("click", fermer, {once:true});
+      dialogue.addEventListener("click", event => {
+        if (event.target === dialogue) fermer();
+      });
+      document.addEventListener("keydown", clavier, true);
+      titre.tabIndex = -1;
+      titre.focus({preventScroll:true});
+    });
+  }
+
+  async function ouvrirInformationEntreeParcMesAcces(idflux, declencheur) {
+    const afficherErreurEntree = message => afficherDialogueEntreeMesAcces(message, { erreur:true, declencheur });
     const reservation = trouverReservationPlanningParId(idflux);
     if (!reservation) {
-      await afficherAlerte("Réservation introuvable.");
+      await afficherErreurEntree("Réservation introuvable.");
       return;
     }
     const parc = reservation.parc || {};
     const idReservationParc = String(reservation.idparc || "").trim();
     const idParcJoint = String(parc.idparc || "").trim();
     if (idReservationParc && idParcJoint && idReservationParc !== idParcJoint) {
-      await afficherAlerte("Les informations d'accès ne correspondent pas au parc réservé.");
+      await afficherErreurEntree("Les informations d'accès ne correspondent pas au parc réservé.");
       return;
     }
 
@@ -2732,7 +2810,7 @@
       );
     } catch (error) {
       console.error("[LCDP MES ACCÈS] lecture Entrée du parc :", error);
-      await afficherAlerte("Impossible de charger les informations d'accès de ce parc. Veuillez réessayer.");
+      await afficherErreurEntree("Impossible de charger les informations d'accès de ce parc. Veuillez réessayer.");
       return;
     }
 
@@ -2747,7 +2825,8 @@
         ? " (" + departement + ")" : "")
       : "";
 
-    await afficherInformationPlanning("", {
+    await afficherDialogueEntreeMesAcces("", {
+      declencheur,
       titre: nomTitre ? "Accès au parc de " + nomTitre : "Accès au parc",
       remplirContenu(zone) {
         zone.classList.add("lcdp-mes-acces-entree");
