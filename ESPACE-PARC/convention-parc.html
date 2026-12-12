@@ -1,10 +1,11 @@
 <!doctype html>
-<html lang="fr" data-lcdp-css="c085" data-lcdp-espace="parc">
+<html lang="fr" data-lcdp-css="c085 c024" data-lcdp-espace="parc">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>Convention - La Clé du Parc</title>
+  <link rel="stylesheet" href="https://lacleduparc.fr/OBJET/CSSBASE/lcdp-attente.css">
   <script src="../config.js"></script>
   <script>
     (() => {
@@ -12,14 +13,15 @@
       const cfg = window.SITE_CONFIG;
       [
         "lcdp-fondations.css",
-        "lcdp-attente.css",
         "lcdp-wrapper.css",
         "lcdp-bandeau-nav.css",
         "lcdp-menu-burger.css",
         "lcdp-footer.css",
         "lcdp-bouton-lien-picto.css",
         "lcdp-boite-dialogue.css",
-        "lcdp-box-texte.css"
+        "lcdp-formulaire.css",
+        "lcdp-box-texte.css",
+        "lcdp-objets-specifiques.css"
       ].forEach(nom => {
         document.write('<link rel="stylesheet" href="' +
           cfg.objetUrl("/CSSBASE/" + nom) + '">');
@@ -38,8 +40,8 @@
     <main class="lcdp-site-main" aria-labelledby="lcdp-convention-titre">
       <section class="lcdp-page-section">
         <div class="lcdp-page-container">
-          <div class="lcdp-page-content lcdp-page-content--avec-entete">
-            <header class="lcdp-page-header">
+          <div class="lcdp-page-content lcdp-page-content--avec-entete lcdp-stack-large">
+            <header class="lcdp-editorial-page-heading">
               <a id="lcdp-convention-retour" class="lcdp-editorial-back-link" href="./accueil-parc.html" hidden>
                 <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="m15 19-7-7 7-7"></path></svg>
                 <span>Retour à l’accueil du parc</span>
@@ -47,6 +49,7 @@
               <h1 id="lcdp-convention-titre" class="lcdp-title-page-center">Convention</h1>
             </header>
             <p id="lcdp-convention-statut" role="status" aria-live="polite" hidden></p>
+            <div id="lcdp-convention-onglets" data-lcdp-wraper-onglets-slot hidden></div>
           </div>
         </div>
       </section>
