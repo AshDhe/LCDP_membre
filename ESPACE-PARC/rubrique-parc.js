@@ -19,8 +19,20 @@
   async function chargerFiche(parc) {
     if (!window.LCDP_ajouterGalerie) await script(nav.objet("/JSBASE/03-galerie.js"));
     if (!window.LCDP_FicheParc) await script(nav.publicUrl("/ESPACE-PUBLIC/fiche-parc.js"));
-    const fiche = await window.LCDP_FicheParc.chargerFicheParc(parc.idparc);
-    if (!fiche?.parc || String(fiche.parc.idparc || fiche.parc.id || "") !== parc.idparc) {
+    // Lecture du même service Fiche Parc, dans le contexte professionnel explicite.
+    // Ne jamais transmettre de jeton de partage ou utiliser une session Membre de secours.
+    const cfg = window.SITE_CONFIG || {};
+    const endpoint = String(cfg.workerFicheParcUrl || cfg.WORKER_FICHE_PARC_URL ||
+      (typeof cfg.apiUrl === "function" ? cfg.apiUrl("fiche-parc-api") : "")).replace(/\/+$/, "");
+    if (!endpoint) throw Error("Service Fiche Parc non configuré.");
+    const url = new URL(endpoint + "/fiche-parc");
+    url.searchParams.set("idparc", parc.idparc);
+    url.searchParams.set("contexte", "parc");
+    const reponse = await fetch(url.href, {credentials:"include",cache:"no-store",headers:{Accept:"application/json"},signal:AbortSignal.timeout(15000)});
+    const fiche = await reponse.json().catch(() => null);
+    if (!reponse.ok || fiche?.success !== true) throw Error(fiche?.message || "Fiche du parc indisponible.");
+    if (fiche.contexte !== "parc") throw Error("Le service Fiche Parc ne confirme pas encore l’autorisation professionnelle.");
+    if (!fiche.parc || String(fiche.parc.idparc || "") !== parc.idparc) {
       throw Error("La fiche retournée ne correspond pas au parc sélectionné.");
     }
     return fiche;
@@ -28,7 +40,7 @@
 
   async function afficherPresentation(parc) {
     const fiche = await chargerFiche(parc);
-    await window.LCDP_FicheParc.rendreDansConteneur(contenu, fiche.parc, {
+    await window.LCDP_FicheParc.rendreDansConteneur(contenu, { ...fiche.parc, parcsDepartement: [fiche.parc], localitesCarte: Array.isArray(fiche.localites) ? fiche.localites : [] }, {
       modeUsage: "reservation-membre",
       masquerBoutonFermer: true,
       nomDepartement: fiche.nomDepartement,
@@ -67,7 +79,11 @@
     calendrier.classList.add("lcdp-box-calendrier-mois--mes-acces", "lcdp-box-calendrier-mois--inline");
     calendrier.querySelector("[data-lcdp-calendrier-mois-close]")?.remove();
     calendrier.querySelector("[data-lcdp-calendrier-mois-commande]")?.remove();
-    calendrier.querySelector("[data-lcdp-calendrier-mois-title]").textContent = parc.nom;
+    const titre = calendrier.querySelector("[data-lcdp-calendrier-mois-title]");
+    if (titre) {
+      titre.textContent = "";
+      titre.hidden = true;
+    }
     calendrier.querySelector("[data-lcdp-calendrier-mois-prev]").disabled = true;
     calendrier.querySelector("[data-lcdp-calendrier-mois-next]").disabled = true;
     const message = calendrier.querySelector("[data-lcdp-calendrier-mois-message]");
@@ -84,10 +100,7 @@
     if (!r.ok || session?.success !== true || !(session.idresp || session.id) || !Array.isArray(session.parcs)) throw Error("Session Parc indisponible.");
     const parc = nav.parcCourant(session);
 
-    // Reprendre le lien de retour déjà maquetté dans les pages Parc,
-    // avant le titre et hors du contenu métier.
-    retour.removeAttribute("data-lcdp-retour");
-    contenu.parentElement.prepend(retour);
+    // Le lien de retour reprend le composant éditorial de MES FACTURES.
     nav.initialiserRetourAccueil(retour, parc);
     contenu.replaceChildren();
     await Promise.all([nav.bandeau(session), nav.footer()]);
