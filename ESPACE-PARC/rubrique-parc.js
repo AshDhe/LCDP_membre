@@ -67,7 +67,11 @@
     calendrier.classList.add("lcdp-box-calendrier-mois--mes-acces", "lcdp-box-calendrier-mois--inline");
     calendrier.querySelector("[data-lcdp-calendrier-mois-close]")?.remove();
     calendrier.querySelector("[data-lcdp-calendrier-mois-commande]")?.remove();
-    calendrier.querySelector("[data-lcdp-calendrier-mois-title]").textContent = parc.nom;
+    const titre = calendrier.querySelector("[data-lcdp-calendrier-mois-title]");
+    if (titre) {
+      titre.textContent = "";
+      titre.hidden = true;
+    }
     calendrier.querySelector("[data-lcdp-calendrier-mois-prev]").disabled = true;
     calendrier.querySelector("[data-lcdp-calendrier-mois-next]").disabled = true;
     const message = calendrier.querySelector("[data-lcdp-calendrier-mois-message]");
@@ -84,10 +88,7 @@
     if (!r.ok || session?.success !== true || !(session.idresp || session.id) || !Array.isArray(session.parcs)) throw Error("Session Parc indisponible.");
     const parc = nav.parcCourant(session);
 
-    // Reprendre le lien de retour déjà maquetté dans les pages Parc,
-    // avant le titre et hors du contenu métier.
-    retour.removeAttribute("data-lcdp-retour");
-    contenu.parentElement.prepend(retour);
+    // Le lien de retour reprend le composant éditorial de MES FACTURES.
     nav.initialiserRetourAccueil(retour, parc);
     contenu.replaceChildren();
     await Promise.all([nav.bandeau(session), nav.footer()]);
