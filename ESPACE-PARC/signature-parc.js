@@ -327,11 +327,28 @@
     statut("");
   }
   window.addEventListener("pagehide",e=>{if(!e.persisted)nettoyerPDF();});
+  async function chargerEnteteTunnel(){
+    const slot=el("entete-slot");
+    const cfg=window.SITE_CONFIG;
+    const r=await fetch(cfg.objetUrl("/HTMLBASE/01-entete-tunnel-convention.html"),{
+      credentials:"omit",cache:"no-cache",referrerPolicy:"no-referrer",signal:AbortSignal.timeout(15000)
+    });
+    if(!r.ok)throw Error("En-tête de convention indisponible.");
+    const tpl=document.createElement("template");
+    tpl.innerHTML=(await r.text()).trim();
+    if(!tpl.content.querySelector(".lcdp-entete-tunnel-convention"))throw Error("En-tête de convention invalide.");
+    for(const id of ["titre","convention","sous-titre","expiration","statut"]){
+      if(!tpl.content.querySelector("#lcdp-signature-"+id))throw Error("En-tête de convention incomplet.");
+    }
+    const logo=tpl.content.querySelector(".lcdp-entete-tunnel-convention__logo");
+    if(logo)logo.src=cfg.objetUrl("/IMAG/LOGO/logo-bouton-navigation-parc.svg");
+    slot.replaceChildren(tpl.content);
+  }
   document.addEventListener("DOMContentLoaded",async()=>{
     const page=el("page"),attente=document.getElementById("lcdp-attente-arrivee");
     try{
       if(!window.LCDP_parcaStyles)throw Error("Ressources de présentation indisponibles.");
-      await window.LCDP_parcaStyles;
+      await Promise.all([window.LCDP_parcaStyles,chargerEnteteTunnel()]);
     }catch(e){
       attente.replaceChildren(document.createTextNode("Affichage indisponible. Actualisez la page."));
       attente.setAttribute("role","alert");attente.removeAttribute("aria-label");return;
