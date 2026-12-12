@@ -203,7 +203,7 @@
           const pdfUrl = URL.createObjectURL(new Blob([valides], {type: "application/pdf"}));
           pdfUrls.set(cle, pdfUrl);
           lien.href = pdfUrl;
-          lien.download = "Convention-" + cle.toUpperCase() + "-" + v.idversion + ".pdf";
+          lien.download = "LCDP_Convention réseau parc.pdf";
           const accord = elem("div", undefined, "lcdp-stack-large lcdp-boxtext__content");
           for (const bloc of v.blocs) {
             const article = elem("section");
