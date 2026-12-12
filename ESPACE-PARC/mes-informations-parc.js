@@ -80,7 +80,7 @@
           identite.append(texte);
           const voir = document.createElement("a");
           voir.className = "lcdp-ui-badge--action lcdp-ui-badge--red lcdp-ui-badge--compact";
-          voir.href = href;
+          voir.href = nav.urlRubrique("presentation", parc.idparc);
           voir.textContent = "Voir";
           voir.setAttribute("aria-label", "Voir " + nom);
           item.append(identite, voir);
