@@ -122,7 +122,14 @@
       const b=elem("button",texte,"lcdp-button "+(primaire?"lcdp-button-primary":"lcdp-button-secondary"));
       b.type="button";b.addEventListener("click",action);return b;
     };
-    const actions=()=>elem("div",undefined,"lcdp-box-formulaire__actions");
+    const actions=()=>elem("div",undefined,"lcdp-actions-centrees");
+    const rubrique=(titre,...paragraphes)=>{
+      const section=elem("section",undefined,"lcdp-component lcdp-boxtext");
+      const contenu=elem("div",undefined,"lcdp-boxtext__content lcdp-editorial-copy");
+      contenu.append(...paragraphes.map(texte=>elem("p",texte)));
+      section.append(elem("h2",titre,"lcdp-boxtext__title"),contenu);
+      return section;
+    };
     const titreArticle=a=>a.nouvelle?.titre||a.ancienne?.titre||"Article";
     const libelles={ajout:"Nouvel article",modification:"Article modifié",suppression:"Suppression de l’article",deplacement:"Ordre de l’article modifié",inchange:"Article inchangé"};
     let index=-1,acceptes=new Set(d.articles_acceptes),enCours=false;
@@ -151,21 +158,33 @@
     function afficher(){
       zone.replaceChildren();
       const total=d.articles.length;
-      el("titre").textContent="Validation — "+nature(d).titre+(index>=0&&index<total?" — "+titreArticle(d.articles[index]):"");
-      const compteur=elem("p",(d.parc?d.parc+" — ":"")+"Révision documentaire "+d.revision_document+" — "+acceptes.size+" / "+total+(composite?" rubrique(s) sélectionnée(s)":" article(s) sélectionné(s)"));
-      zone.append(compteur);
+      el("titre").textContent="Validation — "+nature(d).titre;
+      const libelleUnite=composite?"rubrique":"article";
+      const libelleCompteur=()=>acceptes.size+" / "+total+" "+libelleUnite+(total===1?"":"s")+(composite?" sélectionnée":" sélectionné")+(total===1?"":"s");
+      const compteur=elem("strong",libelleCompteur());
+      const meta=elem("section",undefined,"lcdp-component lcdp-boxtext");
+      const informations=elem("div",undefined,"lcdp-boxtext__content lcdp-editorial-copy");
+      const progression=elem("p");progression.append(compteur);
+      informations.append(elem("p","Révision documentaire "+d.revision_document),progression);
+      meta.append(elem("h2",d.parc||nature(d).titre,"lcdp-boxtext__title"),informations);
+      zone.append(meta);
       if(index===-1){
-        zone.append(elem("p",composite?"Consultez les informations et les pièces de chaque rubrique. Le PDF joint est une synthèse ; le dossier numérique constitue le support de validation. Seules les rubriques modifiées nécessitent un nouvel accord.":"Consultez les dispositions soumises à validation pour « "+nature(d).titre+" ». Le PDF joint au mail contient l’intégralité de la proposition. Lors d’une révision, seules les évolutions par rapport au dernier document validé nécessitent un accord. L’enregistrement de tous les choix vaut validation intégrale."));
+        const introduction=composite
+          ?["Consultez les informations et les pièces de chaque rubrique.","Le PDF joint est une synthèse ; le dossier numérique constitue le support de validation.","Seules les rubriques modifiées nécessitent un nouvel accord."]
+          :["Consultez les dispositions soumises à validation. Le PDF joint au mail contient l’intégralité de la proposition.","Lors d’une révision, seules les évolutions par rapport au dernier document validé nécessitent un accord.","L’enregistrement de tous les choix vaut validation intégrale."];
+        zone.append(rubrique("Modalités de validation",...introduction));
         if(d.articles_repris.length)zone.append(elem("p",d.articles_repris.filter(id=>acceptes.has(id)).length+" accord(s) antérieur(s) reporté(s) sur cette proposition, pour des dispositions restées identiques."));
         if(d.revision_reponse>0)zone.append(elem("p","Vos réponses précédemment enregistrées sont reprises."));
         const a=actions();
         if(!composite)a.append(bouton(d.articles.some(x=>x.nature==="suppression")?"Tout accepter, suppressions comprises":"Tout accepter",()=>{acceptes=new Set(d.articles.map(x=>x.id));index=total;afficher();},true));
-        a.append(bouton(composite?"Valider rubrique par rubrique":"Valider article par article",()=>{index=0;afficher();},composite),bouton("Accéder au récapitulatif",()=>{index=total;afficher();}),bouton("Enregistrer mes choix",sauvegarder));
-        zone.append(a);return;
+        a.append(bouton(composite?"Valider rubrique par rubrique":"Valider article par article",()=>{index=0;afficher();},composite));
+        const suivi=actions();
+        suivi.append(bouton("Accéder au récapitulatif",()=>{index=total;afficher();}),bouton("Enregistrer mes choix",sauvegarder));
+        zone.append(a,suivi);return;
       }
       if(index<total){
         const a=d.articles[index];
-        zone.append(elem("p",(composite?"Rubrique ":"Article ")+(index+1)+" / "+total+" — "+(composite?libelles[a.nature].replace(/article/gi,"rubrique"):libelles[a.nature])));
+        zone.append(rubrique(titreArticle(a),(composite?"Rubrique ":"Article ")+(index+1)+" / "+total+" — "+(composite?libelles[a.nature].replace(/article/gi,"rubrique"):libelles[a.nature])));
         if(d.articles_repris.includes(a.id)&&acceptes.has(a.id))zone.append(elem("p","Accord déjà enregistré et reporté : cette disposition n’a pas changé depuis votre acceptation."));
         if(a.nature==="suppression")zone.append(elem("p","Votre accord porte sur la suppression de cette disposition de la convention."));
         const accord=elem("div");
@@ -195,11 +214,11 @@
         zone.append(nav);
         return;
       }
-      zone.append(elem("h2","Récapitulatif — "+nature(d).titre,"lcdp-boxtext__title"),elem("p",composite?"Les accords sont donnés rubrique par rubrique. Vous pouvez retirer un accord ici, puis enregistrer vos choix.":"Cochez ou décochez les articles, puis enregistrez vos choix. Une validation partielle ne valide pas le document."));
+      zone.append(rubrique("Récapitulatif",composite?"Les accords sont donnés rubrique par rubrique. Vous pouvez retirer un accord ici, puis enregistrer vos choix.":"Cochez ou décochez les articles, puis enregistrez vos choix. Une validation partielle ne valide pas le document."));
       const selection=actions();if(!composite)selection.append(bouton("Tout sélectionner",()=>{acceptes=new Set(d.articles.map(a=>a.id));afficher();}));selection.append(bouton("Tout désélectionner",()=>{acceptes.clear();afficher();}));zone.append(selection);
       const decompte=elem("p");decompte.setAttribute("role","status");
-      const maj=()=>{compteur.textContent=(d.parc?d.parc+" — ":"")+"Révision documentaire "+d.revision_document+" — "+acceptes.size+" / "+total+" article(s) sélectionné(s)";decompte.textContent=acceptes.size+" / "+total+" articles sélectionnés. "+(acceptes.size===total?"L’enregistrement valide intégralement ce document.":"L’enregistrement conserve une validation partielle.");};
-      const liste=elem("ul");
+      const maj=()=>{compteur.textContent=libelleCompteur();decompte.textContent=libelleCompteur()+". "+(acceptes.size===total?"L’enregistrement valide intégralement ce document.":"L’enregistrement conserve une validation partielle.");};
+      const liste=elem("ul",undefined,"lcdp-stack-large");
       for(const a of d.articles){
         const li=elem("li"),label=elem("label"),c=elem("input");
         c.type="checkbox";c.checked=acceptes.has(a.id);if(composite&&!c.checked)c.disabled=true;
@@ -209,7 +228,11 @@
         label.append(c,document.createTextNode(" "+titreArticle(a)+" ("+libelles[a.nature]+")"),etat);
         li.append(label);liste.append(li);
       }
-      zone.append(liste,decompte);
+      const synthese=elem("section",undefined,"lcdp-component lcdp-boxtext");
+      const contenuSynthese=elem("div",undefined,"lcdp-boxtext__content lcdp-editorial-copy");
+      contenuSynthese.append(liste,decompte);
+      synthese.append(elem("h2",composite?"Rubriques soumises à validation":"Articles soumis à validation","lcdp-boxtext__title"),contenuSynthese);
+      zone.append(synthese);
       maj();
       const nav=actions();
       const enregistrer=bouton("Enregistrer",sauvegarder,true);
