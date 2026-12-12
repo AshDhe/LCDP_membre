@@ -11,7 +11,7 @@
     (() => {
       "use strict";
       const cfg = window.SITE_CONFIG;
-      [
+      window.LCDP_parcaStyles = Promise.all([
         "lcdp-fondations.css",
         "lcdp-wrapper.css",
         "lcdp-bandeau-nav.css",
@@ -22,16 +22,21 @@
         "lcdp-formulaire.css",
         "lcdp-box-texte.css",
         "lcdp-objets-specifiques.css"
-      ].forEach(nom => {
-        document.write('<link rel="stylesheet" href="' +
-          cfg.objetUrl("/CSSBASE/" + nom) + '">');
-      });
+      ].map(nom => new Promise((resolve, reject) => {
+        const feuille = document.createElement("link");
+        feuille.rel = "stylesheet";
+        feuille.href = cfg.objetUrl("/CSSBASE/" + nom);
+        feuille.onload = resolve;
+        feuille.onerror = () => reject(new Error("Feuille de style indisponible : " + nom));
+        document.head.appendChild(feuille);
+      })));
+      window.LCDP_parcaStyles.catch(() => {});
     })();
   </script>
 </head>
 <body class="lcdp-page-document-legal lcdp-app-page">
-  <div id="lcdp-convention-attente" class="lcdp-attente-plein-ecran"
-       role="status" aria-label="Chargement">
+  <div id="lcdp-attente-arrivee" class="lcdp-attente-plein-ecran lcdp-attente-arrivee--masque-page"
+       role="status" aria-label="Chargement de la convention">
     <div class="lcdp-loading-spinner" aria-hidden="true">
       <svg class="lcdp-loading-spinner__track" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3"></circle></svg>
       <svg class="lcdp-loading-spinner__arc" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="100" stroke-dashoffset="75"></circle></svg>
@@ -39,7 +44,7 @@
     </div>
   </div>
 
-  <div id="lcdp-convention-page" class="lcdp-site-page lcdp-app-wrapper lcdp-hidden" hidden>
+  <div id="lcdp-convention-page" class="lcdp-site-page lcdp-app-wrapper lcdp-hidden" hidden inert>
     <div id="lcdp-bandeau-slot"></div>
     <main class="lcdp-site-main" aria-labelledby="lcdp-convention-titre">
       <section class="lcdp-page-section">
