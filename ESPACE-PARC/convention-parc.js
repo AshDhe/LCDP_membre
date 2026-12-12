@@ -56,8 +56,7 @@
       throw Error(!parc ? "Parc non défini ou non accessible." : "Cette rubrique est réservée au compte maître.");
     }
     document.title = "Convention – " + parc.nom + " - La Clé du Parc";
-    // Le socle fonctionne indépendamment du montage du contenu contractuel.
-    if (!el("onglets")) return;
+    if (!el("onglets")) throw Error("Contenu de la convention indisponible.");
     const [d, fragment] = await Promise.all([
       appel("/convention/signatures"),
       nav.fragment(nav.objet("/HTMLBASE/05-wraper-onglets.html")),
@@ -83,7 +82,6 @@
       const versions = historique.filter(h => (h.document_code || "convention-parc-cg") === code);
       if (!versions.length) {
         zone.append(elem("p", "Aucun document signé disponible dans cette rubrique."));
-        zone.append(elem("p", "Les invitations à signer sont transmises par e-mail."));
         return;
       }
       const champ = elem("div", undefined, "lcdp-box-champ-formulaire");
