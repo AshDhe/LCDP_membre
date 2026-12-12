@@ -544,7 +544,6 @@
     modele.innerHTML = (await reponse.text()).trim();
     const conteneur = document.createElement("div");
     conteneur.appendChild(modele.content.cloneNode(true));
-    document.body.appendChild(conteneur);
     try {
       const dialogue = conteneur.querySelector(erreur ? '[data-lcdp-dialogue-reference="erreur"]' : '[data-lcdp-dialogue-reference="information"]');
       const elementTitre = conteneur.querySelector("[data-lcdp-dialogue-titre]");
@@ -552,6 +551,8 @@
       const bouton = conteneur.querySelector(erreur ? '[data-lcdp-dialogue-action="fermer"]' : '[data-lcdp-dialogue-action="compris"]');
       if (!dialogue || !elementTitre || !texte || !bouton) throw new Error("Dialogue de référence incomplet.");
 
+      dialogue.dataset.lcdpDialogueContext = "conteneur";
+      (document.querySelector(".lcdp-app-wrapper") || document.querySelector(".lcdp-site-page")).appendChild(conteneur);
       elementTitre.textContent = titre;
       texte.textContent = String(message || "");
       bouton.textContent = "Fermer";
@@ -851,7 +852,8 @@
       texte.textContent = question;
       conserver.textContent = options.conserver || "Conserver";
       supprimer.textContent = options.supprimer || "Oui, annuler";
-      document.body.appendChild(conteneur);
+      dialogue.dataset.lcdpDialogueContext = "conteneur";
+      (document.querySelector(".lcdp-app-wrapper") || document.querySelector(".lcdp-site-page")).appendChild(conteneur);
       titre.tabIndex=-1;titre.focus({preventScroll:true});
       return await new Promise(resolve => {
         let termine = false;
