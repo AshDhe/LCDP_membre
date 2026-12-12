@@ -47,8 +47,11 @@
       titre.textContent=profil==='information'?'Information':'Erreur';rendreMessage(texte,message);bouton.textContent='Fermer';
       dialogue.classList.add('lcdp-boite-dialogue--superposee');
       hote=document.createElement('div');hote.append(dialogue);
-      etats=Array.from(document.body.children).filter(e=>!['SCRIPT','STYLE','LINK'].includes(e.tagName)).map(e=>[e,e.inert]);
-      etats.forEach(([e])=>{e.inert=true;});document.body.append(hote);
+      const wrapper=(document.querySelector(".lcdp-app-wrapper") || document.querySelector(".lcdp-site-page"));
+      if(!wrapper)throw Error('Wrapper de dialogue indisponible');
+      dialogue.dataset.lcdpDialogueContext='conteneur';
+      etats=Array.from(wrapper.children).map(e=>[e,e.inert]);
+      etats.forEach(([e])=>{e.inert=true;});wrapper.append(hote);
       await new Promise(resolve=>{
         const clavier=event=>{if(event.key==='Tab'){event.preventDefault();bouton.focus({preventScroll:true});}};
         const fermer=()=>{document.removeEventListener('keydown',clavier,true);resolve();};

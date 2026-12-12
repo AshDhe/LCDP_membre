@@ -452,7 +452,7 @@
     if (!slot) {
       slot = document.createElement("div");
       slot.id = "lcdp-lightbox-slot";
-      document.body.appendChild(slot);
+      (document.querySelector(".lcdp-app-wrapper") || document.querySelector(".lcdp-site-page")).appendChild(slot);
     }
 
     return slot;
@@ -500,7 +500,8 @@
         }
       }
 
-      document.body.appendChild(conteneur);
+      dialogue.dataset.lcdpDialogueContext = "conteneur";
+      (document.querySelector(".lcdp-app-wrapper") || document.querySelector(".lcdp-site-page")).appendChild(conteneur);
       return await new Promise(resolve => {
         let termine = false;
         const fermer = (valeur, executerAction = false) => {

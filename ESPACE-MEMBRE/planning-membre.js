@@ -3684,39 +3684,24 @@
 
   // Réutilisation des dialogues de référence, au-dessus de la vue pleine page.
   async function afficherInformationInvitation(texteMessage) {
-    const fragment = await chargerFragmentObjet("/HTMLBASE/02-dialogue-reference-information.html");
-    const dialogue = fragment.querySelector('[data-lcdp-dialogue-reference="information"]');
-    const titre = dialogue?.querySelector("[data-lcdp-dialogue-titre]");
-    const texte = dialogue?.querySelector("[data-lcdp-dialogue-message]");
-    const bouton = dialogue?.querySelector('[data-lcdp-dialogue-action="compris"]');
-    if (!dialogue || !titre || !texte || !bouton) throw new Error("Dialogue INFORMATION incomplet.");
-    titre.textContent = "Information";
-    texte.textContent = String(texteMessage || "");
-    bouton.textContent = "Fermer";
-    document.body.appendChild(dialogue);
-    return new Promise(resolve => {
-      bouton.addEventListener("click", () => { dialogue.remove(); resolve(true); }, { once:true });
-      titre.tabIndex=-1;titre.focus({preventScroll:true});
-    });
+    return afficherDialogueReferenceMesAcces(texteMessage);
   }
 
   async function afficherErreurInvitation(texteMessage) {
-    const fragment = await chargerFragmentObjet("/HTMLBASE/02-dialogue-reference-erreur.html");
-    const dialogue = fragment.querySelector('[data-lcdp-dialogue-reference="erreur"]');
-    const titre = dialogue?.querySelector("[data-lcdp-dialogue-titre]");
-    const texte = dialogue?.querySelector("[data-lcdp-dialogue-message]");
-    const bouton = dialogue?.querySelector('[data-lcdp-dialogue-action="fermer"]');
-    if (!dialogue || !titre || !texte || !bouton) {
-      throw new Error("Dialogue ERREUR incomplet.");
-    }
-    titre.textContent = "Erreur";
-    texte.textContent = String(texteMessage || "");
-    bouton.textContent = "Fermer";
-    document.body.appendChild(dialogue);
-    return new Promise(resolve => {
-      bouton.addEventListener("click", () => { dialogue.remove(); resolve(true); }, { once:true });
-      titre.tabIndex=-1;titre.focus({preventScroll:true});
-    });
+    return afficherDialogueReferenceMesAcces(texteMessage, {erreur:true});
+  }
+
+  function monterDialogueConfirmationMesAcces(dialogue) {
+    const wrapper = document.querySelector(".lcdp-app-wrapper");
+    if (!wrapper) throw Error("Wrapper de dialogue indisponible.");
+    dialogue.dataset.lcdpDialogueContext = "conteneur";
+    const etats = Array.from(wrapper.children).map(element => ({element, inert:element.inert}));
+    wrapper.appendChild(dialogue);
+    etats.forEach(({element}) => { element.inert = true; });
+    return () => {
+      dialogue.remove();
+      etats.forEach(({element,inert}) => {element.inert=inert;});
+    };
   }
 
   async function confirmerQuitterInvitationSansEnregistrer() {
@@ -3733,7 +3718,7 @@
     texte.textContent = "Les modifications de la liste des invités ne seront pas enregistrées.";
     rester.textContent = "Rester";
     quitter.textContent = "Quitter sans enregistrer";
-    document.body.appendChild(dialogue);
+    const retirerDialogue = monterDialogueConfirmationMesAcces(dialogue);
     const ancienFocus = document.activeElement;
     return new Promise(resolve => {
       let resolu = false;
@@ -3741,7 +3726,7 @@
         if (resolu) return;
         resolu = true;
         document.removeEventListener("keydown", clavier, true);
-        dialogue.remove();
+        retirerDialogue();
         if (!validation && ancienFocus?.isConnected) ancienFocus.focus({ preventScroll:true });
         resolve(validation);
       };
@@ -3783,14 +3768,14 @@
     texte.textContent = "Supprimer " + String(identiteInvite || "cet invité") + " de cette réservation ?";
     conserver.textContent = "Non";
     supprimer.textContent = "Oui, supprimer";
-    document.body.appendChild(dialogue);
+    const retirerDialogue = monterDialogueConfirmationMesAcces(dialogue);
     return new Promise(resolve => {
       let resolu = false;
       const fermer = valeur => {
         if (resolu) return;
         resolu = true;
-        document.removeEventListener("keydown", gererEchap);
-        dialogue.remove();
+        document.removeEventListener("keydown", gererEchap, true);
+        retirerDialogue();
         resolve(valeur);
       };
       const gererEchap = event => {

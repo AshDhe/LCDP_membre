@@ -4196,7 +4196,6 @@ function afficherResumePointsPassion(compte) {
   async function afficherResultatSecurite(message) {
     const conteneur=document.createElement("div");
     const avant=document.activeElement;
-    document.body.appendChild(conteneur);
     try {
       conteneur.appendChild(await chargerFragmentObjet("/HTMLBASE/02-dialogue-reference-information.html"));
       const dialogue=conteneur.querySelector('[data-lcdp-dialogue-reference="information"]');
@@ -4204,6 +4203,8 @@ function afficherResumePointsPassion(compte) {
       const texte=conteneur.querySelector("[data-lcdp-dialogue-message]");
       const bouton=conteneur.querySelector('[data-lcdp-dialogue-action="compris"]');
       if(!dialogue||!titre||!texte||!bouton)throw new Error("Dialogue INFORMATION sécurité incomplet.");
+      dialogue.dataset.lcdpDialogueContext="conteneur";
+      (document.querySelector(".lcdp-app-wrapper") || document.querySelector(".lcdp-site-page")).appendChild(conteneur);
       titre.textContent="Sécurité du compte";
       texte.textContent=message;
       bouton.textContent="OK";
@@ -5241,7 +5242,8 @@ function afficherResumePointsPassion(compte) {
       titre.textContent = information ? "Information" : "Erreur";
       texte.textContent = message || "";
       bouton.textContent = "Fermer";
-      document.body.appendChild(conteneur);
+      dialogue.dataset.lcdpDialogueContext="conteneur";
+      (document.querySelector(".lcdp-app-wrapper") || document.querySelector(".lcdp-site-page")).appendChild(conteneur);
 
       await new Promise(resolve => {
         let resolu = false;
