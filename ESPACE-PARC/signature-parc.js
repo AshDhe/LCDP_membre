@@ -132,6 +132,15 @@
     el("articles").hidden=true;
     statut("L’intégralité du document « "+n.titre+" » est acceptée le "+date(d.valide_le)+(d.document_code==="convention-parc-annexes"?". Retrouvez le PDF de synthèse et les pièces de cette révision dans votre ESPACE PARC.":". Le PDF joint au mail correspond à cette révision documentaire."));
   }
+  // Les accords reportés et toujours confirmés restent acquis, hors du parcours visible.
+  // Le serveur reçoit néanmoins la liste intégrale des accords de cette proposition.
+  function parcoursValidation(d){
+    const confirmes=new Set(d.articles_acceptes);
+    const reportes=new Set(d.articles_repris.filter(id=>confirmes.has(id)));
+    const articles=d.articles.filter(a=>!reportes.has(a.id));
+    const acceptes=new Set(articles.filter(a=>confirmes.has(a.id)).map(a=>a.id));
+    return {reportes,articles,acceptes};
+  }
   async function initialiserArticles(d){
     if(d.statut==="signee"){signeArticles(d);return;}
     function verifier(d){
@@ -141,7 +150,8 @@
       for(const a of d.articles){
         if(!a||typeof a.id!=="string"||! /^[a-z0-9-]{1,64}$/.test(a.id)||ids.has(a.id)||!["ajout","modification","suppression","deplacement","inchange"].includes(a.nature))throw Error("Articles inexploitable.");
         for(const x of [a.ancienne,a.nouvelle])if(x!==null&&(!x||x.id!==a.id||typeof x.titre!=="string"||typeof x.html!=="string"))throw Error("Contenu d’article indisponible.");
-        if(!a.ancienne&&!a.nouvelle||a.nature==="ajout"&&(!a.nouvelle||a.ancienne)||a.nature==="suppression"&&(!a.ancienne||a.nouvelle)||["modification","deplacement","inchange"].includes(a.nature)&&(!a.ancienne||!a.nouvelle))throw Error("Comparaison indisponible.");
+        // Un ajout par rapport à la référence validée peut déjà figurer dans une proposition remplacée.
+        if(!a.ancienne&&!a.nouvelle||a.nature==="ajout"&&!a.nouvelle||a.nature==="suppression"&&(!a.ancienne||a.nouvelle)||["modification","deplacement","inchange"].includes(a.nature)&&(!a.ancienne||!a.nouvelle))throw Error("Comparaison indisponible.");
         ids.add(a.id);
       }
       if(new Set(d.articles_acceptes).size!==d.articles_acceptes.length||d.articles_acceptes.some(id=>!ids.has(id))||!Array.isArray(d.articles_repris)||new Set(d.articles_repris).size!==d.articles_repris.length||d.articles_repris.some(id=>!ids.has(id)))throw Error("Réponses ou accords reportés inexploitables.");
@@ -197,12 +207,13 @@
     }
     const titreArticle=a=>a.nouvelle?.titre||a.ancienne?.titre||"Article";
     const libelles={modification:"Article modifié",suppression:"Suppression de l’article",deplacement:"Ordre de l’article modifié",inchange:"Article inchangé"};
-    let index=-1,acceptes=new Set(d.articles_acceptes),enCours=false,recapitulatifDejaOuvert=false;
+    let index=-1,enCours=false,recapitulatifDejaOuvert=false;
+    let {reportes,articles,acceptes}=parcoursValidation(d);
     function dernierePage(){
       // Les annexes composites nécessitent un accord rubrique par rubrique.
       // Les autres documents sont précochés au premier accès direct seulement.
-      if(!composite&&!recapitulatifDejaOuvert)acceptes=new Set(d.articles.map(x=>x.id));
-      allerEtape(d.articles.length);
+      if(!composite&&!recapitulatifDejaOuvert)acceptes=new Set(articles.map(x=>x.id));
+      allerEtape(articles.length);
     }
     function navigationLecture(suivant){
       const nav=actionsHorizontales();
@@ -217,12 +228,12 @@
       zone.setAttribute("aria-busy","true");
       statut("Enregistrement de votre validation…");
       try{
-        const r=await appel("enregistrer",{token:jeton,idversion:d.idversion,revision_reponse:d.revision_reponse,articles_acceptes:d.articles.filter(a=>acceptes.has(a.id)).map(a=>a.id)});
+        const r=await appel("enregistrer",{token:jeton,idversion:d.idversion,revision_reponse:d.revision_reponse,articles_acceptes:d.articles.filter(a=>reportes.has(a.id)||acceptes.has(a.id)).map(a=>a.id)});
         if(r.idversion!==d.idversion||r.document_code!==d.document_code)throw Error("Révision de réponse non confirmée.");
         if(r.statut==="signee"){signeArticles(r);return;}
         verifier(r);
         if(r.statut!=="partielle"||r.revision_reponse!==d.revision_reponse+1)throw Error("Enregistrement partiel non confirmé.");
-        d=r;acceptes=new Set(r.articles_acceptes);index=Math.min(index,d.articles.length);afficher();
+        d=r;({reportes,articles,acceptes}=parcoursValidation(d));index=articles.length;afficher();
         statut("Validation partielle enregistrée.");
       }catch(e){
         statut((e.message||"Enregistrement non confirmé.")+" Les choix non confirmés ne sont pas garantis en base. Rechargez les choix enregistrés en cas de doute.",true);
@@ -245,7 +256,7 @@
       const etape=Math.min(total,Math.max(0,index+1));
       el("compteur").textContent=etape+" / "+total+" "+libelleUnite+(total===1?"":"s");
       const barre=el("barre");
-      barre.max=total;barre.value=etape;
+      barre.max=total||1;barre.value=etape;barre.hidden=total===0;
       el("progression").hidden=false;
     }
     function afficherAccueil(){
@@ -257,7 +268,7 @@
       texte.classList.remove("lcdp-editorial-copy");
 
       zone.append(modalites);
-      if(d.articles_repris.length)zone.append(information(d.articles_repris.filter(id=>acceptes.has(id)).length+" accord(s) antérieur(s) reporté(s) sur cette proposition, pour des dispositions restées identiques."));
+      if(reportes.size)zone.append(information("Les accords antérieurs toujours valides sont conservés sans nouvelle validation."));
       if(d.revision_reponse>0)zone.append(information("Vos réponses précédemment enregistrées sont reprises."));
       zone.append(navigationLecture(()=>allerEtape(0)));
     }
@@ -281,7 +292,6 @@
     }
     function afficherArticle(a){
       if(a.nature!=="ajout")zone.append(information(composite?libelles[a.nature].replace(/article/gi,"rubrique"):libelles[a.nature]));
-      if(d.articles_repris.includes(a.id)&&acceptes.has(a.id))zone.append(information("Accord déjà enregistré et reporté : cette disposition n’a pas changé depuis votre acceptation."));
       if(a.nature==="suppression")zone.append(information("Votre accord porte sur la suppression de cette disposition de la convention."));
       afficherVersions(a);
       if(composite){
@@ -298,17 +308,23 @@
     function afficherRecapitulatif(total){
       recapitulatifDejaOuvert=true;
       zone.append(rubrique("Dernière page — Récapitulatif",composite?"Vérifiez les rubriques cochées. Décochez celles que vous ne souhaitez pas accepter, puis validez.":"Vérifiez les articles cochés. Décochez ceux que vous ne souhaitez pas accepter, puis validez. Une validation partielle ne valide pas le document."));
+      if(total===0){
+        zone.replaceChildren(rubrique("Confirmation","Tous les accords nécessaires sont déjà enregistrés et reportés. Aucun article ne nécessite de nouvelle acceptation. Confirmez pour enregistrer la validation intégrale de cette proposition."));
+        const nav=actionsHorizontales();
+        nav.append(bouton("Valider",sauvegarder,true));zone.append(nav);
+        return;
+      }
       const decompte=information("");decompte.setAttribute("role","status");
       const maj=()=>{
         decompte.textContent=acceptes.size+" / "+total+" "+libelleUnite+(total===1?"":"s")+(composite?" sélectionnée":" sélectionné")+(total===1?"":"s")+". "+(acceptes.size===total?"L’enregistrement valide intégralement ce document.":"L’enregistrement conserve une validation partielle.");
       };
       const liste=elem("div",undefined,"lcdp-tunnel-convention__liste");
       liste.setAttribute("role","list");
-      for(const a of d.articles){
+      for(const a of articles){
         const li=elem("div",undefined,"lcdp-tunnel-convention__choix"),label=elem("label",undefined,"lcdp-box-champ-formulaire__checkbox-line"),c=elem("input");
         li.setAttribute("role","listitem");
         c.type="checkbox";c.checked=acceptes.has(a.id);if(composite&&!c.checked)c.disabled=true;
-        const texteEtat=()=>!c.checked?"Non accepté":d.articles_repris.includes(a.id)?"Accord reporté":a.nature==="suppression"?"Suppression acceptée":"Accepté";
+        const texteEtat=()=>!c.checked?"Non accepté":a.nature==="suppression"?"Suppression acceptée":"Accepté";
         const etat=elem("span"," — "+texteEtat(),"lcdp-tunnel-convention__etat");
         c.addEventListener("change",()=>{if(c.checked)acceptes.add(a.id);else{acceptes.delete(a.id);if(composite)c.disabled=true;}etat.textContent=" — "+texteEtat();maj();});
         const libelle=elem("span",titreArticle(a)+(a.nature==="ajout"?"":" ("+libelles[a.nature]+")"));
@@ -327,11 +343,12 @@
     }
     function afficher(){
       zone.replaceChildren();
-      const total=d.articles.length;
+      const total=articles.length;
       afficherEntete(d);
       afficherProgression(total);
-      if(index===-1)afficherAccueil();
-      else if(index<total)afficherArticle(d.articles[index]);
+      if(total===0)afficherRecapitulatif(total);
+      else if(index===-1)afficherAccueil();
+      else if(index<total)afficherArticle(articles[index]);
       else afficherRecapitulatif(total);
     }
     afficher();
