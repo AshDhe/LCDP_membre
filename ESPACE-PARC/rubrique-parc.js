@@ -166,7 +166,9 @@
     texte.textContent = "Accès planifié";
     item.append(carre,texte); ligne.append(item); legendeContenu.append(ligne); legende.append(legendeContenu);
     cal.querySelector(".lcdp-box-calendrier-mois__body").append(legende);
-    contenu.replaceChildren(cal);
+    const hote = contenu.querySelector("#lcdp-planifier-calendrier-slot");
+    if (!hote) throw Error("Hôte du calendrier indisponible.");
+    hote.replaceChildren(cal);
 
     const parties = new Intl.DateTimeFormat("fr-FR",{timeZone:"Europe/Paris",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
     const part = nom => Number(parties.find(p=>p.type===nom).value);
@@ -185,7 +187,7 @@
       }
       for (let jour=1;jour<=nombre;jour++) {
         const card=modele.cloneNode(true), date=iso(a,m,jour);
-        card.classList.add("lcdp-box-card-jour-in-calendrier-mois--planning-lecture");
+        // Les couleurs d’ouverture PLANIFIER ne s’appliquent pas à cette lecture PARC.
         card.dataset.date=date;
         card.tabIndex=-1;
         card.setAttribute("aria-disabled","true");
@@ -232,6 +234,9 @@
     }
     precedent.addEventListener("click",()=>deplacer(-1));
     suivant.addEventListener("click",()=>deplacer(1));
+    contenu.hidden = false;
+    statut.hidden = true;
+    window.LCDP_terminerAttentePageMembre?.();
     await actualiser();
   }
 
@@ -267,7 +272,7 @@
 
     // Le lien de retour reprend le composant éditorial de MES FACTURES.
     nav.initialiserRetourAccueil(retour, parc);
-    contenu.replaceChildren();
+    if (type !== "planning") contenu.replaceChildren();
     await Promise.all([nav.bandeau(session), nav.footer()]);
     if (!parc) throw Error("Parc non défini ou non accessible.");
     if (!nav.peutAccederRubrique(session, type)) throw Error("Cette rubrique est réservée au compte maître.");
