@@ -159,7 +159,7 @@
     };
     const titreArticle=a=>a.nouvelle?.titre||a.ancienne?.titre||"Article";
     const libelles={ajout:"Nouvel article",modification:"Article modifié",suppression:"Suppression de l’article",deplacement:"Ordre de l’article modifié",inchange:"Article inchangé"};
-    let index=-1,acceptes=new Set(d.articles_acceptes),enCours=false;
+    let index=-1,acceptes=new Set(d.articles_acceptes),enCours=false,recapitulatifDejaOuvert=false;
     async function sauvegarder(){
       if(enCours)return;
       enCours=true;
@@ -212,7 +212,11 @@
         if(d.articles_repris.length)zone.append(elem("p",d.articles_repris.filter(id=>acceptes.has(id)).length+" accord(s) antérieur(s) reporté(s) sur cette proposition, pour des dispositions restées identiques.","lcdp-text-muted"));
         if(d.revision_reponse>0)zone.append(elem("p","Vos réponses précédemment enregistrées sont reprises.","lcdp-text-muted"));
         const a=composite?actions():actionsHorizontales();
-        if(!composite)a.append(bouton("Dernière page",()=>{acceptes=new Set(d.articles.map(x=>x.id));index=total;afficher();},false,true));
+        if(!composite)a.append(bouton("Dernière page",()=>{
+          // Un nouvel accès au récapitulatif conserve les choix déjà ajustés.
+          if(!recapitulatifDejaOuvert)acceptes=new Set(d.articles.map(x=>x.id));
+          index=total;afficher();
+        },false,true));
         a.append(bouton("Suivant",()=>{index=0;afficher();},true));
         zone.append(a);return;
       }
@@ -244,12 +248,15 @@
         zone.append(nav);
         return;
       }
+      recapitulatifDejaOuvert=true;
       zone.append(rubrique("Dernière page — Récapitulatif",composite?"Vérifiez les rubriques cochées. Décochez celles que vous ne souhaitez pas accepter, puis validez.":"Vérifiez les articles cochés. Décochez ceux que vous ne souhaitez pas accepter, puis validez. Une validation partielle ne valide pas le document."));
       const decompte=elem("p");decompte.setAttribute("role","status");
       const maj=()=>{decompte.textContent=libelleCompteur()+". "+(acceptes.size===total?"L’enregistrement valide intégralement ce document.":"L’enregistrement conserve une validation partielle.");};
-      const liste=elem("ul",undefined,"lcdp-stack-large");
+      const liste=elem("div",undefined,"lcdp-stack-large");
+      liste.setAttribute("role","list");
       for(const a of d.articles){
-        const li=elem("li"),label=elem("label"),c=elem("input");
+        const li=elem("div"),label=elem("label"),c=elem("input");
+        li.setAttribute("role","listitem");
         c.type="checkbox";c.checked=acceptes.has(a.id);if(composite&&!c.checked)c.disabled=true;
         const texteEtat=()=>!c.checked?"Non accepté":d.articles_repris.includes(a.id)?"Accord reporté":a.nature==="suppression"?"Suppression acceptée":"Accepté";
         const etat=elem("span"," — "+texteEtat());
@@ -263,8 +270,11 @@
       synthese.append(elem("h2",composite?"Rubriques soumises à validation":"Articles soumis à validation","lcdp-boxtext__title"),contenuSynthese);
       zone.append(synthese);
       maj();
-      const nav=actions();
-      nav.append(bouton("Valider",sauvegarder,true));
+      const nav=actionsHorizontales();
+      nav.append(bouton("Revenir au début",()=>{
+        index=-1;afficher();
+        el("titre").scrollIntoView({block:"start"});
+      },false,true),bouton("Valider",sauvegarder,true));
       zone.append(nav);
     }
     afficher();
