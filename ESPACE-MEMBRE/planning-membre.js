@@ -1640,18 +1640,13 @@
   function actualiserModeWrapperPlanning() {
     if (!etat.wrapperPlanning) return;
 
-    const estListe = etat.modeAffichage === "liste";
-
-    etat.wrapperPlanning.classList.toggle(
+    // Le wrapper et ses onglets restent identiques dans les trois vues.
+    // Le mode agenda ne concerne que le contenu : sa classe historique masque le header.
+    etat.wrapperPlanning.classList.remove("lcdp-box-liste-card--mode-agenda");
+    etat.wrapperPlanning.classList.add(
       "lcdp-box-liste-card--mode-liste",
-      estListe
+      "lcdp-mes-acces-navigation-permanente"
     );
-    etat.wrapperPlanning.classList.toggle(
-      "lcdp-box-liste-card--mode-agenda",
-      !estListe
-    );
-    // Le titre/les onglets gardent exactement le même ancrage dans les trois modes.
-    etat.wrapperPlanning.classList.add("lcdp-mes-acces-navigation-permanente");
   }
 
   function actualiserBoutonAffichagePlanningMembre() {
