@@ -238,6 +238,10 @@
           {id:"ancienne",titre:a.ancienne?"Ancienne version — "+a.ancienne.titre:"Ancienne version",html:a.ancienne?.html||"<p>Aucune ancienne version pour cet article.</p>"}
         ];
         window.LCDP_FAQ.afficher(accord,versions,{ouvrirId:"nouvelle"});
+        if(!a.ancienne){
+          const ancienne=accord.querySelectorAll(".lcdp-faq__question")[1];
+          if(ancienne)ancienne.disabled=true;
+        }
         if(composite){
           for(const [bloc,idversion,titre] of [[a.nouvelle,d.idversion,"Pièces de la nouvelle révision"],[a.ancienne,d.precedent_id,"Pièces de la révision précédente"]]){
             if(!Array.isArray(bloc?.pieces)||!bloc.pieces.length)continue;
