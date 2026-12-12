@@ -63,6 +63,17 @@
       document.head.append(n);
     });
   }
+  let moduleAnnexes=null;
+  function chargerModuleAnnexes(){
+    if(window.LCDP_ANNEXES_DOSSIER)return Promise.resolve();
+    if(!moduleAnnexes)moduleAnnexes=script(nav.objet("/JSBASE/annexes-dossier.js")).then(()=>{if(!window.LCDP_ANNEXES_DOSSIER)throw Error("Dossier commun indisponible.");}).catch(e=>{moduleAnnexes=null;throw e;});
+    return moduleAnnexes;
+  }
+  async function appelAnnexes(body){
+    const cfg=window.SITE_CONFIG||{};
+    const editing=String(cfg.workerEditingAdminUrl||cfg.WORKER_EDITING_ADMIN_URL||"").replace(/\/+$/,"");
+    return window.LCDP_ANNEXES_DOSSIER.appel(editing,body);
+  }
   async function initialiser() {
     if (!nav?.endpoint) throw Error("Service Parc indisponible.");
     const session = await appel("/session");
@@ -211,6 +222,10 @@
             const texte = elem("div");
             texte.innerHTML = nettoyerHtml(bloc?.html);
             article.append(texte);
+            if(cle==="annexes"&&Array.isArray(bloc.pieces)&&bloc.pieces.length){
+              await chargerModuleAnnexes();
+              window.LCDP_ANNEXES_DOSSIER.listePieces(article,bloc.pieces,p=>appelAnnexes({action:"piece",idparc:parc.idparc,idversion:v.idversion,piece:p.id}));
+            }
             accord.append(article);
           }
           detail.append(elem("p", "Acceptation enregistrée le " + date(v.signe_le)), accord);
@@ -232,6 +247,19 @@
       versionsSelect.addEventListener("change", charger);
       await charger();
     }
+    const panneauDossier=elem("section",undefined,"lcdp-component lcdp-boxtext");
+    const zoneDossier=elem("div",undefined,"lcdp-stack-large");zoneDossier.hidden=true;
+    const ouvrirDossier=elem("button","Compléter le dossier numérique des annexes","lcdp-button lcdp-button-secondary");ouvrirDossier.type="button";
+    ouvrirDossier.addEventListener("click",async()=>{
+      zoneDossier.hidden=!zoneDossier.hidden;if(zoneDossier.hidden||ouvrirDossier.disabled)return;
+      ouvrirDossier.disabled=true;
+      try{
+        await chargerModuleAnnexes();
+        await window.LCDP_ANNEXES_DOSSIER.monter({zone:zoneDossier,requete:body=>appelAnnexes({...body,idparc:parc.idparc})});
+      }catch(e){zoneDossier.textContent=e.message||"Dossier indisponible.";}finally{ouvrirDossier.disabled=false;}
+    });
+    panneauDossier.append(ouvrirDossier,zoneDossier);
+    el("bloc-annexes").parentElement.insertBefore(panneauDossier,el("bloc-annexes"));
     slot.hidden = false;
     el("statut").hidden = true;
     await Promise.all(types.map(afficherConvention));
