@@ -1723,39 +1723,16 @@
     return mois >= 10 && mois <= 12 ? "1A" : mois === 1 ? "11M" : mois === 2 ? "10M" : null;
   }
 
-  function actualiserTitreFiltresPlanifier(titre, coach = false) {
-    if (!titre) return;
-    if (coach) {
-      titre.textContent = "FILTRE COACH (PRÉSENCE PARC)";
-      return;
-    }
-    const label = document.createElement("button");
-    label.type = "button";
-    // Label d'action de référence : rayon 6 px, sans le badge pilule.
-    label.className = "lcdp-ui-badge--action lcdp-ui-badge--amber";
-    label.textContent = "Filtres invités (accès parc)";
-    titre.replaceChildren(label);
-    // Le label utilise le même contrôleur de repli que le chevron.
-    label.addEventListener("click", () => {
-      titre.closest("[data-lcdp-repli-entete]")?.querySelector(".lcdp-button--repli")?.click();
-    });
-    synchroniserLabelFiltresPlanifier(titre);
+  function actualiserTitreFiltresPlanifier(titre, coach) {
+    return window.LCDP_PlanningPresentation.actualiserTitreFiltresPlanifier(titre, coach);
   }
 
   function synchroniserLabelFiltresPlanifier(titre) {
-    const label = titre?.querySelector(".lcdp-ui-badge--action");
-    const commande = titre?.closest("[data-lcdp-repli-entete]")?.querySelector(".lcdp-button--repli");
-    if (!label || !commande) return;
-    for (const attribut of ["aria-controls", "aria-expanded"]) {
-      const valeur = commande.getAttribute(attribut);
-      if (valeur !== null) label.setAttribute(attribut, valeur);
-    }
+    return window.LCDP_PlanningPresentation.synchroniserLabelFiltresPlanifier(titre);
   }
 
   function relierLabelFiltresPlanifier(titre, commande) {
-    if (!commande) return;
-    synchroniserLabelFiltresPlanifier(titre);
-    commande.addEventListener("click", () => synchroniserLabelFiltresPlanifier(titre));
+    return window.LCDP_PlanningPresentation.relierLabelFiltresPlanifier(titre, commande);
   }
 
   function afficherModeCoachPlanifier() {
@@ -1800,15 +1777,7 @@
 
   // Bloc central unique : date et mention d'abonnement entre les chevrons.
   function associerMentionAbonnementDate(date, mention) {
-    let bloc = date.parentElement;
-    if (!bloc.classList.contains("lcdp-planifier-date-abonnement")) {
-      bloc = document.createElement("div");
-      bloc.className = "lcdp-planifier-date-abonnement";
-      date.before(bloc);
-      bloc.appendChild(date);
-    }
-    bloc.querySelector(".lcdp-planifier-mention-abonnement-mois, .lcdp-planifier-mention-abonnement-jour")?.remove();
-    bloc.appendChild(mention);
+    return window.LCDP_PlanningPresentation.associerMentionAbonnementDate(date, mention);
   }
 
   // Réemploi des commandes compactes du carrousel, sans son moteur de défilement.
@@ -1961,36 +1930,10 @@
     const calendrier = fragmentCalendrier.querySelector("[data-lcdp-box-calendrier-mois]");
     const templateJour = fragmentJour.querySelector("[data-lcdp-card-jour-mois]");
     if (!calendrier || !templateJour) throw new Error("Grille mensuelle indisponible.");
-    calendrier.setAttribute("role", "region");
-    calendrier.removeAttribute("aria-modal");
-    calendrier.setAttribute("aria-label", "Planning mensuel");
+    const {meta,courant,grille,message,precedent,suivant,fermer,carteMois,enteteFiltres} = window.LCDP_PlanningPresentation.preparerCalendrierMois(calendrier);
     etatPage.templateJourMois = templateJour;
-
-    const titre = calendrier.querySelector("[data-lcdp-calendrier-mois-title]");
-    const meta = calendrier.querySelector("[data-lcdp-calendrier-mois-meta]");
-    const courant = calendrier.querySelector("[data-lcdp-calendrier-mois-current]");
-    const grille = calendrier.querySelector("[data-lcdp-calendrier-mois-grid]");
-    const message = calendrier.querySelector("[data-lcdp-calendrier-mois-message]");
-    const precedent = calendrier.querySelector("[data-lcdp-calendrier-mois-prev]");
-    const suivant = calendrier.querySelector("[data-lcdp-calendrier-mois-next]");
-    const fermer = calendrier.querySelector("[data-lcdp-calendrier-mois-close]");
-    if (![titre, meta, courant, grille, message, precedent, suivant, fermer].every(Boolean)) {
-      throw new Error("Structure du planning mensuel incomplète.");
-    }
-
-    // L’en-tête de page rejoint la carte mensuelle au montage du calendrier.
     const entetePage = document.querySelector(".lcdp-planifier-wrapper .lcdp-page-content--avec-entete > .lcdp-page-header");
-    const carteMois = calendrier.querySelector(".lcdp-box-calendrier-mois__card");
-    if (!entetePage || !carteMois) throw new Error("En-tête du planning mensuel indisponible.");
-    // Le fragment générique laisse une marge pour sa commande, vide sur ce calendrier.
-    // Sa suppression aligne le titre avec la croix dès la première ouverture.
-    calendrier.querySelector("[data-lcdp-calendrier-mois-commande]")?.remove();
-    // En-tête PLANIFIER : identité du parc, changement de parc, filtres directs.
-    const enteteFiltres = document.createElement("div");
-    enteteFiltres.className = "lcdp-planifier-entete-filtres";
-    titre.replaceWith(enteteFiltres);
-    // Identité et localisation du parc restent liées aux données du calendrier.
-    meta.remove();
+    if (!entetePage) throw new Error("En-tête du planning mensuel indisponible.");
     // Une ligne autonome conserve le badge du parc et sa commande.
     const badgeParc = document.getElementById("lcdp-planifier-parc-en-tete");
     const ligneParc = document.createElement("div");
@@ -2053,56 +1996,11 @@
     boutonCoach.addEventListener("click", () => ouvrirModeCoachPlanifier().catch(console.error));
     // Les commandes rejoignent le contenu repliable de la carte filtre.
 
-    const legende = fragmentLegende?.querySelector("[data-lcdp-box-legende]") || document.createElement("div");
-    legende.className = "lcdp-box-legende lcdp-planifier-legende-autorisations";
-    legende.setAttribute("role", "group");
-    legende.setAttribute("aria-label", "Filtrer les plages par catégories autorisées");
-    const contenuLegende = legende.querySelector("[data-lcdp-legende-contenu]") || document.createElement("div");
-    contenuLegende.className = "lcdp-box-legende__contenu";
-    if (!contenuLegende.parentNode) legende.appendChild(contenuLegende);
-    contenuLegende.replaceChildren();
-    const titreFiltres = document.createElement("span");
-    titreFiltres.className = "lcdp-box-legende__titre";
-    actualiserTitreFiltresPlanifier(titreFiltres);
-    contenuLegende.appendChild(titreFiltres);
-    const ligneLegende = document.createElement("div");
-    ligneLegende.className = "lcdp-box-legende__ligne";
-    for (const [type, libelle] of definitionsAutorisationsPlanifier()) {
-      const duoPermanent = type === "duo";
-      const item = document.createElement(duoPermanent ? "span" : "label");
-      item.className = "lcdp-box-legende__item lcdp-planifier-filtre-categorie";
-      const input = document.createElement("input");
-      input.type = "checkbox";
-      input.className = "lcdp-planifier-filtre-categorie__input";
-      input.value = type;
-      input.checked = duoPermanent || filtresAccesPlanifier.has(type);
-      input.disabled = duoPermanent;
-      input.setAttribute("aria-label", "Afficher " + libelle);
-      const carre = document.createElement("span");
-      carre.className = "lcdp-box-legende__carre lcdp-box-legende__carre--" + type;
-      carre.setAttribute("aria-hidden", "true");
-      const coche = document.createElement("span");
-      coche.className = "lcdp-planifier-filtre-categorie__coche";
-      coche.textContent = "✓";
-      if (!duoPermanent) carre.appendChild(coche);
-      const texte = document.createElement("span");
-      texte.className = "lcdp-box-legende__libelle";
-      texte.textContent = libelle;
-      const icone = creerPictoAutorisationPlanifier(type);
-      input.addEventListener("change", () => {
-        if (input.checked) filtresAccesPlanifier.add(type);
-        else filtresAccesPlanifier.delete(type);
-        grille.querySelectorAll("[data-lcdp-card-jour-mois-slot][data-autorisation]").forEach(slot => {
-          appliquerVisibiliteCategorie(slot, slot.dataset.autorisation);
-        });
-        // Le filtre est exclusivement visuel : aucune écriture ni appel réseau.
+    const {legende,contenuLegende,titreFiltres,ligneLegende} = window.LCDP_PlanningPresentation.construireFiltresInvites(fragmentLegende, filtresAccesPlanifier, () => {
+      grille.querySelectorAll("[data-lcdp-card-jour-mois-slot][data-autorisation]").forEach(slot => {
+        appliquerVisibiliteCategorie(slot, slot.dataset.autorisation);
       });
-      // DUO SEUL : même état visuel sélectionné, pastille sans coche.
-      // Le checkbox désactivé conserve :checked pour le CSS existant.
-      item.append(icone, texte, input, carre);
-      ligneLegende.appendChild(item);
-    }
-    contenuLegende.appendChild(ligneLegende);
+    });
     // Le filtre Coach se substitue visuellement au filtre Invités, sans modifier ses états.
     const ligneCoach = document.createElement("div");
     ligneCoach.className = "lcdp-box-legende__ligne";
@@ -2150,54 +2048,13 @@
 
     // Légende sous le planning, construite avec le composant et les états CSS existants.
     // Les accès planifiés, invitations et jauges seront ajoutés ultérieurement.
-    const legendePlanning = fragmentLegende?.querySelector("[data-lcdp-box-legende]")?.cloneNode(true)
-      || document.createElement("div");
-    legendePlanning.className = "lcdp-box-legende lcdp-planifier-legende-planning";
-    legendePlanning.setAttribute("role", "group");
-    legendePlanning.setAttribute("aria-label", "Légende du planning");
-    const contenuPlanning = legendePlanning.querySelector("[data-lcdp-legende-contenu]")
-      || document.createElement("div");
-    contenuPlanning.className = "lcdp-box-legende__contenu";
-    if (!contenuPlanning.parentNode) legendePlanning.appendChild(contenuPlanning);
-    contenuPlanning.replaceChildren();
-    const lignesPlanning = [0, 1].map(() => {
-      const ligne = document.createElement("div");
-      ligne.className = "lcdp-box-legende__ligne";
-      return ligne;
-    });
-    let itemAccesClos = null;
-    for (const [libelle, etatJour, rang, court] of [
-      ["planification en cours", "lcdp-box-legende__carre--planification-en-cours", 0, "Planification"],
-      ["abonnement en cours", "lcdp-planifier-jour--abonnement-couvert", 0, "Abonnement"],
-      ["accès fermé", "lcdp-box-legende__carre--acces-clos", 0, "Accès fermé"],
-      ["accès planifié dans le réseau", "lcdp-box-legende__carre--bleu-fonce", 1, "Accès planifié réseau"],
-      ["invitation reçue dans le réseau", "lcdp-box-legende__carre--bleu-clair", 1, "Invitation reçue réseau"]
-    ]) {
-      const item = document.createElement("span");
-      item.className = "lcdp-box-legende__item";
-      const carre = document.createElement("span");
-      carre.className = "lcdp-box-legende__carre " + etatJour;
-      carre.setAttribute("aria-hidden", "true");
-      const texte = document.createElement("span");
-      texte.className = "lcdp-box-legende__libelle";
-      texte.textContent = court;
-      item.setAttribute("aria-label", libelle);
-      item.setAttribute("title", libelle);
-      item.append(carre, texte);
-      if (etatJour === "lcdp-box-legende__carre--acces-clos") itemAccesClos = item;
-      lignesPlanning[rang].appendChild(item);
-    }
-    contenuPlanning.append(...lignesPlanning);
-    grille.parentNode.append(legendePlanning);
+    const {legendePlanning,itemAccesClos} = window.LCDP_PlanningPresentation.construireLegendePlanning(fragmentLegende);
     const actualiserPhoto = composerEntetePhotoPlanning(
       entetePage, entetePage.querySelector(".lcdp-planifier-titre-page"),
       entetePage.querySelector("#mention-statut-membre"), ligneParc, fermer
     );
     // L'attente reste dans le cadre des jours, indépendant du rendu des cases.
-    const cadreGrille = document.createElement("div");
-    cadreGrille.className = "lcdp-planifier-cadre-grille-mois";
-    grille.before(cadreGrille);
-    cadreGrille.appendChild(grille);
+    const cadreGrille = window.LCDP_PlanningPresentation.installerCadreGrilleMois(grille, legendePlanning);
 
     meta.textContent = "";
     meta.hidden = true;
@@ -6451,126 +6308,30 @@
     return Array.isArray(data.planning) ? data.planning : [];
   }
 
+  function optionsPresentationPlanningMembre() {
+    return {
+      aujourdhui:dateAujourdhuiIso(),
+      jourCouvert:jourCouvertParAbonnementCalendrierPlanifier,
+      dateInterdite:date=>window.LCDP_ABOREZA?.actif() && !window.LCDP_ABOREZA.datePossible(date),
+      preparationAbonnement:preparationAbonnementPlanifier,
+      appliquerVisibiliteCategorie,
+      ajouterAccesMembre:(card,date,estPasse)=>{
+        afficherReservationsSurPlagesPlanifier(card,date);
+        if (window.LCDP_ABOREZA?.actif() && !estPasse) window.LCDP_ABOREZA.marquerAccesProvisoires(card,date);
+      }
+    };
+  }
+
   function remplirGrilleCalendrier(grille, etatCalendrier, planning) {
-    grille.innerHTML = "";
-
-    const planningParDate = new Map(
-      (Array.isArray(planning) ? planning : []).map((jour) => [String(jour.date || ""), jour])
-    );
-
-    const premierJour = new Date(etatCalendrier.annee, etatCalendrier.mois - 1, 1);
-    const nombreJours = new Date(etatCalendrier.annee, etatCalendrier.mois, 0).getDate();
-    const decalageLundi = (premierJour.getDay() + 6) % 7;
-
-    for (let i = 0; i < decalageLundi; i += 1) {
-      grille.appendChild(creerCardJourVide());
-    }
-
-    for (let jour = 1; jour <= nombreJours; jour += 1) {
-      const dateIso = construireDateIso(etatCalendrier.annee, etatCalendrier.mois, jour);
-      grille.appendChild(creerCardJourCalendrier(etatCalendrier, dateIso, jour, planningParDate.get(dateIso)));
-    }
+    return window.LCDP_PlanningPresentation.remplirGrilleCalendrier(grille, etatCalendrier, planning, etatPage.templateJourMois, optionsPresentationPlanningMembre());
   }
 
   function creerCardJourVide() {
-    const card = etatPage.templateJourMois.cloneNode(true);
-    card.classList.add("lcdp-box-card-jour-in-calendrier-mois--empty");
-    card.disabled = true;
-    card.setAttribute("aria-hidden", "true");
-    return card;
+    return window.LCDP_PlanningPresentation.creerCardJourVide(etatPage.templateJourMois);
   }
 
   function creerCardJourCalendrier(etatCalendrier, dateIso, numeroJour, planningJour) {
-    const card = etatPage.templateJourMois.cloneNode(true);
-    const numero = card.querySelector("[data-lcdp-card-jour-mois-number]");
-    const modeLecture = etatCalendrier.modePlanning === "lecture";
-    const ouvert = Boolean(planningJour && planningJour.ouvert);
-    const estPasse = dateIso < dateAujourdhuiIso();
-    const estAujourdhui = dateIso === dateAujourdhuiIso();
-
-    card.dataset.date = dateIso;
-    card.dataset.idparc = String(
-      etatCalendrier.parc.idparc ||
-      etatCalendrier.parc.id ||
-      ""
-    );
-    card.setAttribute(
-      "aria-label",
-      construireLibelleJour(dateIso, ouvert)
-    );
-
-    if (numero) {
-      numero.textContent = String(numeroJour);
-    }
-
-    if (modeLecture) {
-      card.classList.add(
-        "lcdp-box-card-jour-in-calendrier-mois--planning-lecture"
-      );
-    } else {
-      card.classList.add(
-        "lcdp-box-card-jour-in-calendrier-mois--reservation-trois-plages"
-      );
-    }
-
-    if (estAujourdhui) {
-      card.classList.add("lcdp-box-card-jour-in-calendrier-mois--today");
-    }
-
-    // La couverture VISUELLE inclut les abonnements non résiliés, payés ou non.
-    // Elle est distincte des droits de réserver, qui exigent toujours « paye ».
-    // Un parc fermé et une date passée ne reçoivent jamais le fond vert.
-    if (modeLecture && !estPasse && ouvert &&
-        jourCouvertParAbonnementCalendrierPlanifier(dateIso)) {
-      card.classList.add("lcdp-planifier-jour--abonnement-couvert");
-    }
-
-    if (window.LCDP_ABOREZA?.actif() && !window.LCDP_ABOREZA.datePossible(dateIso)) {
-      card.disabled = true;
-      card.classList.add("lcdp-box-card-jour-in-calendrier-mois--hors-abonnement");
-    }
-    if (estPasse) {
-      card.classList.add("lcdp-box-card-jour-in-calendrier-mois--past");
-      card.disabled = true;
-    }
-
-    if (!ouvert) {
-      card.classList.add("lcdp-box-card-jour-in-calendrier-mois--closed");
-      // En lecture, une journée future reste consultable même si le parc est fermé.
-      // Pendant la préparation d'un abonnement, seules les journées ouvertes
-      // permettent de sélectionner un créneau provisoire.
-      if (estPasse || preparationAbonnementPlanifier) card.disabled = true;
-    }
-
-    if (modeLecture && !card.disabled) {
-      card.setAttribute("data-lcdp-tooltip", "Afficher le détail horaire de la journée");
-      card.removeAttribute("aria-disabled");
-    }
-
-    remplirPlagesJour(
-      card,
-      planningJour,
-      modeLecture ? "lecture" : "reservation"
-    );
-
-    // Aucun slot sur un jour passé ou sur une journée entièrement fermée.
-    // L'attribut hidden est également protégé en CSS contre les anciennes règles.
-    if (modeLecture && (estPasse || !ouvert)) {
-      card.querySelectorAll("[data-lcdp-card-jour-mois-slot]").forEach((slot) => {
-        slot.hidden = true;
-      });
-    }
-
-    if (modeLecture) {
-      // D'abord les réservations existantes, puis les accès provisoires ABO-RÉZA.
-      // Le rendu des réservations existantes efface les classes de repérage :
-      // inverser cet ordre faisait disparaître l'accès pourtant retenu au panier.
-      afficherReservationsSurPlagesPlanifier(card, dateIso);
-      if (window.LCDP_ABOREZA?.actif() && !estPasse) {
-        window.LCDP_ABOREZA.marquerAccesProvisoires(card, dateIso);
-      }
-    }
-    return card;
+    return window.LCDP_PlanningPresentation.creerCardJourCalendrier(etatPage.templateJourMois, etatCalendrier, dateIso, numeroJour, planningJour, optionsPresentationPlanningMembre());
   }
 
   // Champ dédié fourni par RÉZABO : couverture calendrier, pas droit de réserver.
@@ -6646,43 +6407,7 @@
   }
 
   function remplirPlagesJour(card, planningJour, mode) {
-    const clesActives = mode === "lecture"
-      ? CLES_PLAGES_AFFICHAGE
-      : CLES_PLAGES_RESERVATION_ACTUELLES;
-
-    CLES_PLAGES_AFFICHAGE.forEach((nomPlage) => {
-      const slot = card.querySelector(
-        '[data-lcdp-card-jour-mois-slot="' + nomPlage + '"]'
-      );
-
-      if (!slot) return;
-
-      slot.hidden = !clesActives.includes(nomPlage);
-      slot.className = "lcdp-box-card-jour-in-calendrier-mois__slot";
-      delete slot.dataset.autorisation;
-      slot.removeAttribute("style");
-      slot.removeAttribute("data-lcdp-tooltip");
-
-      if (slot.hidden) {
-        return;
-      }
-
-      const plage = planningJour?.plages?.[nomPlage] || null;
-
-      if (mode === "lecture") {
-        appliquerRenduPlageLecture(slot, nomPlage, plage);
-        return;
-      }
-
-      if (plage?.ouverte === true) {
-        const autorisation = determinerAutorisationPlage(plage);
-        slot.classList.add("lcdp-planifier-plage--" + autorisation);
-        slot.dataset.autorisation = autorisation;
-        appliquerVisibiliteCategorie(slot, autorisation);
-      } else {
-        slot.classList.add("lcdp-box-card-jour-in-calendrier-mois__slot--gris-clair");
-      }
-    });
+    return window.LCDP_PlanningPresentation.remplirPlagesJour(card, planningJour, mode, optionsPresentationPlanningMembre());
   }
 
   async function chargerPlanningParcJourLecture(
@@ -6838,29 +6563,9 @@
     slot.replaceChildren(fragment);
 
     const calendrier = slot.querySelector("[data-lcdp-box-calendrier-jour]");
-    const titre = slot.querySelector("[data-lcdp-calendrier-jour-title]");
-    const meta = slot.querySelector("[data-lcdp-calendrier-jour-meta]");
-    const message = slot.querySelector("[data-lcdp-calendrier-jour-message]");
-    const grille = slot.querySelector("[data-lcdp-calendrier-jour-grid]");
-    const boutonFermer = slot.querySelector("[data-lcdp-calendrier-jour-close]");
-
-    if (!calendrier || !titre || !meta || !message || !grille || !boutonFermer) {
-      throw new Error("Structure calendrier jour incomplète.");
-    }
-
     const modeAboReza = window.LCDP_ABOREZA?.actif() === true;
-    // Le gabarit journalier porte directement la Liste Card et conserve le
-    // hook de grille pour les contrôleurs historiques.
-    const listeHoraires = grille.closest("[data-lcdp-box-liste-card]");
-    if (!listeHoraires) throw new Error("Liste Card des horaires indisponible.");
-    if (retourListePlanningVisuel && !modeAboReza) {
-      grille.classList.remove("lcdp-box-calendrier-jour__grid");
-    }
-    if (!modeAboReza) {
-      calendrier.setAttribute("role", "region");
-      calendrier.removeAttribute("aria-modal");
-      calendrier.setAttribute("aria-label", "Choix des horaires du parc");
-    }
+    const {titre,meta,message,grille,boutonFermer,listeHoraires} = window.LCDP_PlanningPresentation.preparerCalendrierJour(calendrier,{region:!modeAboReza});
+    if (retourListePlanningVisuel && !modeAboReza) grille.classList.remove("lcdp-box-calendrier-jour__grid");
     // Réutiliser la structure exacte de l'en-tête mensuel et ses filtres.
     const enteteMois = document.querySelector(
       "#lcdp-planifier-calendrier-slot .lcdp-planifier-entete-filtres"
@@ -6957,19 +6662,7 @@
     // Même navigation que la grille mensuelle, sans nouvel objet calendrier.
     {
       const modeleNavigation = document.querySelector("#lcdp-planifier-calendrier-slot .lcdp-planifier-navigation-carrousel .lcdp-box-carousel__navigation");
-      if (!modeleNavigation) throw new Error("Navigation calendrier indisponible.");
-      const navigation = modeleNavigation.cloneNode(true);
-      const precedent = navigation.querySelector("[data-lcdp-calendrier-mois-prev]");
-      const suivant = navigation.querySelector("[data-lcdp-calendrier-mois-next]");
-      const libelle = navigation.querySelector("[data-lcdp-calendrier-mois-current]");
-      if (!precedent || !suivant || !libelle) throw new Error("Commandes de navigation indisponibles.");
-      precedent.removeAttribute("data-lcdp-calendrier-mois-prev");
-      suivant.removeAttribute("data-lcdp-calendrier-mois-next");
-      precedent.setAttribute("aria-label", "Jour précédent");
-      suivant.setAttribute("aria-label", "Jour suivant");
-      const date = libelle;
-      date.removeAttribute("data-lcdp-calendrier-mois-current");
-      date.setAttribute("data-lcdp-calendrier-jour-current", "");
+      const {precedent,suivant,date} = window.LCDP_PlanningPresentation.installerNavigationJour(modeleNavigation,meta);
       const mentionAbonnementJour = document.createElement("p");
       mentionAbonnementJour.className = "lcdp-planifier-mention-abonnement-jour";
       mentionAbonnementJour.setAttribute("role", "status");
@@ -6990,10 +6683,6 @@
             : "Information d’abonnement indisponible.";
       };
       actualiserDate(contexte.dateIso);
-      date.setAttribute("aria-live", "polite");
-      meta.hidden = true;
-      meta.after(navigation);
-      habillerNavigationPlanning(navigation);
       associerMentionAbonnementDate(date, mentionAbonnementJour);
       let changementEnCours = false;
       const motifJour = cible => {
@@ -7167,70 +6856,11 @@
     };
   }
   function creerCardHeure(contexte, heure, plage, reservationPlage) {
-    const card = etatPage.templateHeureJour.cloneNode(true);
-    const label = card.querySelector("[data-lcdp-card-heure-jour-label]");
     const debut = construireDateBookd(contexte.dateIso, heure);
-    const heurePassee = !debut || Date.parse(debut) <= Date.now();
-    const autorisation = plage.autorisation;
-    const idparc = String(contexte.parc.idparc || contexte.parc.id || "");
-    card.classList.add("lcdp-planifier-choix-plage");
-    card.removeAttribute("data-action");
-    card.dataset.idparc = idparc;
-    card.dataset.date = contexte.dateIso;
-    card.dataset.heure = heure;
-    card.dataset.plagebookd = plage.nom;
-    card.dataset.lcdpPlanifierAutorisationJour = autorisation;
-    const periode = formaterHeureAffichee(heure) + " – " + formaterHeureAffichee(plage.fin);
-    if (label) label.textContent = periode;
-
-    // Identité visuelle du mois : couleurs des autorisations et liseré neutre.
-    if (!plage.ouverte) {
-      card.classList.add("lcdp-planifier-heure--fermee");
-      card.dataset.indisponible = "fermee";
-    } else {
-      card.classList.add("lcdp-planifier-heure--" + autorisation);
-    }
-    const accesProvisoire = window.LCDP_ABOREZA?.actif() &&
-      window.LCDP_ABOREZA.accesDejaChoisi(contexte.dateIso, plage.nom);
-    if (accesProvisoire) {
-      card.dataset.indisponible = "deja-reserve";
-      card.classList.add("lcdp-planifier-heure--reservation");
-    } else if (reservationPlage && reservationPlage.statut !== "cancd") {
-      const estInvitation = reservationPlage.invitation === true;
-      card.dataset.indisponible = estInvitation ? "invitation" : "deja-reserve";
-      card.classList.add(estInvitation ? "lcdp-planifier-heure--invitation" : "lcdp-planifier-heure--reservation");
-    } else if (heurePassee) {
-      card.dataset.indisponible = "passee";
-    } else if (plage.ouverte) {
-      const largeurJauge = normaliserLargeurJauge(plage.data?.jauge);
-      if (largeurJauge > 0) card.classList.add("lcdp-planifier-jauge--" + largeurJauge);
-      // Une plage complète reste distincte d'une plage fermée.
-      if (largeurJauge === 100) card.dataset.indisponible = "complete";
-    }
-    // Libellé secondaire de chaque créneau, distinct de l'horaire principal.
-    const sousLibellesAutorisation = {
-      duo: "DUO SEUL",
-      famille: "DUO + FAMILLE",
-      coach: "DUO + COACH",
-      "famille-coach": "TOUS"
-    };
-    const sousLibelle = card.dataset.indisponible === "deja-reserve"
-      ? "Accès déjà planifié dans un parc"
-      : card.dataset.indisponible === "invitation"
-        ? "Invitation déjà planifiée dans un parc"
-        : card.dataset.indisponible === "complete"
-          ? "Plage complète"
-          : card.dataset.indisponible === "fermee" || card.dataset.indisponible === "passee"
-            ? "Accès clos"
-            : sousLibellesAutorisation[autorisation] || "DUO SEUL";
-    const detail = document.createElement("span");
-    detail.className = "lcdp-planifier-choix-plage__detail";
-    detail.textContent = card.dataset.indisponible ? sousLibelle : "Autorisé";
-    if (!card.dataset.indisponible) {
-      ajouterPictosAutorisationsPlanifier(detail, autorisation);
-    }
-    card.appendChild(detail);
-    card.setAttribute("aria-label", "Plage " + periode + " : " + sousLibelle);
+    const card = window.LCDP_PlanningPresentation.creerCardHeure(etatPage.templateHeureJour, contexte, heure, plage, reservationPlage, {
+      heurePassee: !debut || Date.parse(debut) <= Date.now(),
+      accesProvisoire: Boolean(window.LCDP_ABOREZA?.actif() && window.LCDP_ABOREZA.accesDejaChoisi(contexte.dateIso, plage.nom))
+    });
     card.addEventListener("click", async () => {
       if (clicHoraireEnCours || choixPlanningEnCours || card.getAttribute("aria-busy") === "true") return;
       clicHoraireEnCours = true;
@@ -9163,11 +8793,7 @@
   }
 
   function construireDateIso(annee, mois, jour) {
-    return [
-      String(annee).padStart(4, "0"),
-      String(mois).padStart(2, "0"),
-      String(jour).padStart(2, "0")
-    ].join("-");
+    return window.LCDP_PlanningPresentation.construireDateIso(annee, mois, jour);
   }
 
   function dateAujourdhuiIso() {
@@ -9175,13 +8801,7 @@
   }
 
   function formaterMoisAnnee(annee, mois) {
-    const date = new Date(Date.UTC(annee, mois - 1, 1, 12));
-
-    return date.toLocaleDateString("fr-FR", {
-      timeZone: "Europe/Paris",
-      month: "long",
-      year: "numeric"
-    });
+    return window.LCDP_PlanningPresentation.formaterMoisAnnee(annee, mois);
   }
 
   function formaterDateFr(dateIso) {
@@ -9201,22 +8821,11 @@
   }
 
   function formaterHeureAffichee(heure) {
-    return String(heure || "").replace(":", "h");
+    return window.LCDP_PlanningPresentation.formaterHeureAffichee(heure);
   }
 
   function construireLibelleJour(dateIso, ouvert) {
-    const date = new Date(dateIso + "T12:00:00Z");
-    const libelleDate = Number.isNaN(date.getTime())
-      ? dateIso
-      : date.toLocaleDateString("fr-FR", {
-          timeZone: "Europe/Paris",
-          weekday: "long",
-          day: "numeric",
-          month: "long",
-          year: "numeric"
-        });
-
-    return libelleDate + (ouvert ? " disponible" : " indisponible");
+    return window.LCDP_PlanningPresentation.construireLibelleJour(dateIso, ouvert);
   }
 
 
