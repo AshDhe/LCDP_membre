@@ -43,6 +43,7 @@
   let pageInitialisee = false;
   let promesseActualisationEtatMembre = null;
   let informationEntreeEnCours = false;
+  let ouvertureDuoActifEnCours = false;
 
   const etat = {
     reservations: [],
@@ -2639,10 +2640,16 @@
       const idflux = String(boutonDuoActif.dataset.id || boutonDuoActif.closest(".lcdp-card-acces-planifie")?.dataset.idflux || "").trim();
       const reservation = trouverReservationPlanningParId(idflux);
       if (!reservation || reservationHorsAbonnementMembre(reservation)) return;
+      if (ouvertureDuoActifEnCours) return;
+      ouvertureDuoActifEnCours = true;
       try {
-        await ouvrirDuoActifPourAcces(idflux);
+        await ouvrirDuoActifPourAcces(idflux, boutonDuoActif);
       } catch (erreur) {
-        await afficherAlerteInvitationReservation(erreur?.message || "Service D-ACTIF indisponible.",boutonDuoActif);
+        await afficherDialogueReferenceMesAcces(erreur?.message || "Service D-ACTIF indisponible.", {
+          erreur:true, declencheur:boutonDuoActif
+        });
+      } finally {
+        ouvertureDuoActifEnCours = false;
       }
       return;
     }
@@ -2715,7 +2722,7 @@
 
   // Le dialogue de référence est monté hors de la vue secondaire :
   // le cartouche, les filtres et la position de défilement restent en place.
-  async function afficherDialogueEntreeMesAcces(message, options = {}) {
+  async function afficherDialogueReferenceMesAcces(message, options = {}) {
     const erreur = options.erreur === true;
     const ancienFocus = options.declencheur || document.activeElement;
     const fragment = await chargerFragmentObjet(erreur
@@ -2784,7 +2791,7 @@
   }
 
   async function ouvrirInformationEntreeParcMesAcces(idflux, declencheur) {
-    const afficherErreurEntree = message => afficherDialogueEntreeMesAcces(message, { erreur:true, declencheur });
+    const afficherErreurEntree = message => afficherDialogueReferenceMesAcces(message, { erreur:true, declencheur });
     const reservation = trouverReservationPlanningParId(idflux);
     if (!reservation) {
       await afficherErreurEntree("Réservation introuvable.");
@@ -2825,7 +2832,7 @@
         ? " (" + departement + ")" : "")
       : "";
 
-    await afficherDialogueEntreeMesAcces("", {
+    await afficherDialogueReferenceMesAcces("", {
       declencheur,
       titre: nomTitre ? "Accès au parc de " + nomTitre : "Accès au parc",
       remplirContenu(zone) {
@@ -3143,10 +3150,29 @@
 
   // Liste des demandes D-ACTIF : seuls les cinq demandeurs les plus anciens
   // encore actifs sur ce parc sont transmis, sans exposer leurs e-mails.
-  async function ouvrirDuoActifPourAcces(idflux) {
+  async function ouvrirDuoActifPourAcces(idflux, declencheur) {
     if (!ENDPOINT_INVITER_MEMBRE) throw new Error("Service D-ACTIF indisponible.");
     const reservation = trouverReservationPlanningParId(idflux);
     if (!reservation || reservationHorsAbonnementMembre(reservation)) return;
+
+    // Ne jamais remplacer MES ACCÈS avant de connaître le résultat de la liste.
+    // Le même dialogue de référence que le bouton Accès suffit si elle est vide.
+    const reponse = await fetch(ENDPOINT_INVITER_MEMBRE + "/duoactif/liste?idflux=" + encodeURIComponent(idflux),{
+      method:"GET",credentials:"include",cache:"no-store",headers:{"Accept":"application/json"}
+    });
+    const data = await reponse.json().catch(() => null);
+    if (!reponse.ok || data?.ok !== true || !Array.isArray(data.personnes) ||
+        !Number.isInteger(data.total) || data.total < data.personnes.length ||
+        (data.total > 0 && !data.personnes.length)) {
+      throw new Error(data?.message || "Liste D-ACTIF indisponible.");
+    }
+    if (!data.personnes.length) {
+      await afficherDialogueReferenceMesAcces("Aucune demande pour ce parc.", {
+        titre:"D-ACTIF", declencheur
+      });
+      return;
+    }
+
     const surface = ouvrirSurfaceInvitationPleinePage();
     if (!surface) return;
     const racine = document.createElement("section");
@@ -3166,26 +3192,13 @@
     surface.conteneur.replaceChildren(racine);
     const fermer = () => surface.fermer();
     fermerBouton.addEventListener("click",fermer);
-    const arreterAttente = afficherAttenteOuvertureInvites("Chargement des demandes D-ACTIF");
     try {
-      const reponse = await fetch(ENDPOINT_INVITER_MEMBRE + "/duoactif/liste?idflux=" + encodeURIComponent(idflux),{
-        method:"GET",credentials:"include",cache:"no-store",headers:{"Accept":"application/json"}
-      });
-      const data = await reponse.json().catch(() => null);
-      if (!reponse.ok || data?.ok !== true || !Array.isArray(data.personnes)) {
-        throw new Error(data?.message || "Liste D-ACTIF indisponible.");
-      }
-      arreterAttente();
       const description = document.createElement("p");
       description.className = "lcdp-dactif-compteur";
-      description.textContent = data.total + " demande(s) D-ACTIF en cours pour ce parc.";
+      description.textContent = "Demandes pour ce parc";
       contenu.replaceChildren(description);
-      if (!data.personnes.length) {
-        const vide = document.createElement("p");
-        vide.textContent = "Aucune demande D-ACTIF disponible sur ce parc.";
-        contenu.appendChild(vide);
-        return;
-      }
+      // Conserver l'ordre de la liste serveur : mois prioritaire, ancienneté, identifiant.
+      // Aucun reclassement côté navigateur.
       const form = document.createElement("form");
       const liste = document.createElement("div");
       liste.className = "lcdp-dactif-liste";
@@ -3254,8 +3267,6 @@
     } catch(erreur) {
       fermer();
       throw erreur;
-    } finally {
-      arreterAttente();
     }
   }
 
