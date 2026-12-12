@@ -379,7 +379,7 @@
         const titre=boite?.querySelector("[data-lcdp-dialogue-titre]"),texte=boite?.querySelector("[data-lcdp-dialogue-message]"),action=boite?.querySelector('[data-lcdp-dialogue-action="'+(profil==="information"?"compris":"fermer")+'"]');
         if(!titre||!texte||!action)throw Error("Dialogue incomplet");
         titre.textContent=profil==="information"?"Information":"Erreur";texte.textContent=message;action.textContent="Fermer";
-        boite.classList.add("lcdp-boite-dialogue--superposee");hote=document.createElement("div");hote.append(boite);dialogue.inert=true;document.body.append(hote);
+        boite.classList.add("lcdp-boite-dialogue--superposee");boite.dataset.lcdpDialogueContext="conteneur";hote=document.createElement("div");hote.append(boite);dialogue.inert=true;(document.querySelector(".lcdp-app-wrapper") || document.querySelector(".lcdp-site-page")).append(hote);
         await new Promise(resolve=>{action.addEventListener("click",resolve,{once:true});titre.tabIndex=-1;titre.focus({preventScroll:true});});
       }catch{msg.textContent=message;msg.setAttribute("role",profil==="information"?"status":"alert");}
       finally{hote?.remove();dialogue.inert=inert;notificationEnCours=false;if(precedent?.isConnected&&!precedent.disabled)precedent.focus();}
