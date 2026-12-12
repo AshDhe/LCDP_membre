@@ -3,9 +3,19 @@
   // Capturer puis effacer le secret avant le chargement de la configuration ou d'autres scripts.
   window.LCDP_PAGE_MEMBRE_SANS_SESSION=true;
   const parametres=new URLSearchParams(location.hash.slice(1));
-  const jeton=parametres.get("token")||"";
-  const parcoursArticles=parametres.get("mode")==="articles";
-  if(location.hash)history.replaceState(null,"",location.pathname+location.search);
+  const cleReprise="lcdp-signature-parc:jeton";
+  const tokenValide=t=>typeof t==="string"&&/^[0-9a-f]{64}$/.test(t);
+  let jeton=parametres.get("token")||"";
+  let parcoursArticles=parametres.get("mode")==="articles";
+  function oublierReprise(){try{sessionStorage.removeItem(cleReprise);}catch(_){}}
+  // Le secret reste limité à l'onglet. Aucun stockage durable ni paramètre d'URL.
+  if(location.hash){
+    oublierReprise();
+    if(parcoursArticles&&tokenValide(jeton)){try{sessionStorage.setItem(cleReprise,jeton);}catch(_){}}
+    history.replaceState(null,"",location.pathname+location.search);
+  }else{
+    try{const t=sessionStorage.getItem(cleReprise);if(tokenValide(t)){jeton=t;parcoursArticles=true;}}catch(_){}
+  }
   const el=id=>document.getElementById("lcdp-signature-"+id);
   const statut=(message,erreur=false)=>{el("statut").textContent=message;el("statut").setAttribute("role",erreur?"alert":"status");};
   const date=v=>new Intl.DateTimeFormat("fr-FR",{dateStyle:"long",timeStyle:"short",timeZone:"Europe/Paris"}).format(new Date(v));
@@ -19,7 +29,7 @@
     if(!api)throw Error("Service de signature indisponible.");
     const r=await fetch(api+(parcoursArticles?"/convention/validation":"/signature/"+action),{method:"POST",credentials:parcoursArticles?"omit":"include",cache:"no-store",referrerPolicy:"no-referrer",headers:{Accept:"application/json","Content-Type":"application/json"},body:JSON.stringify(parcoursArticles?{...body,action}:body),signal:AbortSignal.timeout(20000)});
     const d=await r.json().catch(()=>null);
-    if(!r.ok||d?.success!==true){const e=Error(d?.message||"Service de signature indisponible.");e.auth=!parcoursArticles&&(r.status===401||r.status===403&&d?.reason==="compte_incorrect");throw e;}
+    if(!r.ok||d?.success!==true){const e=Error(d?.message||"Service de signature indisponible.");e.auth=!parcoursArticles&&(r.status===401||r.status===403&&d?.reason==="compte_incorrect");e.conflit=d?.conflit===true;e.status=r.status;throw e;}
     return d;
   }
   async function chargerAccordeon(){
@@ -44,7 +54,9 @@
   }
   async function init(){
     if(!/^[0-9a-f]{64}$/.test(jeton)){statut("Lien de signature invalide. Ouvrez le lien personnel reçu par e-mail.",true);return;}
-    const d=await appel("lire",{token:jeton});
+    let d;
+    try{d=await appel("lire",{token:jeton});}
+    catch(e){if(parcoursArticles&&[400,403,409].includes(e.status)){oublierReprise();throw Error(e.message+" Rouvrez le lien reçu par e-mail ou demandez un nouveau lien à La Clé du Parc.");}throw e;}
     if(parcoursArticles){await initialiserArticles(d);return;}
     if(d.statut==="signee"){signe(d);return;}
     const n=nature(d);
@@ -73,6 +85,7 @@
   function signeArticles(d){
     const n=nature(d);
     if(!Number.isFinite(Date.parse(d.valide_le)))throw Error("Validation non confirmée.");
+    oublierReprise();
     el("titre").textContent="Validation — "+n.titre;
     el("articles").hidden=true;
     statut("L’intégralité du document « "+n.titre+" » est acceptée le "+date(d.valide_le)+". Le PDF joint au mail correspond à cette révision documentaire.");
@@ -104,6 +117,28 @@
     const titreArticle=a=>a.nouvelle?.titre||a.ancienne?.titre||"Article";
     const libelles={ajout:"Nouvel article",modification:"Article modifié",suppression:"Suppression de l’article",deplacement:"Ordre de l’article modifié",inchange:"Article inchangé"};
     let index=-1,acceptes=new Set(d.articles_acceptes),enCours=false;
+    async function sauvegarder(){
+      if(enCours)return;
+      enCours=true;
+      const controles=[...zone.querySelectorAll("button,input")];controles.forEach(x=>x.disabled=true);
+      statut("Enregistrement de votre validation…");
+      try{
+        const r=await appel("enregistrer",{token:jeton,idversion:d.idversion,revision_reponse:d.revision_reponse,articles_acceptes:d.articles.filter(a=>acceptes.has(a.id)).map(a=>a.id)});
+        if(r.idversion!==d.idversion||r.document_code!==d.document_code)throw Error("Révision de réponse non confirmée.");
+        if(r.statut==="signee"){signeArticles(r);return;}
+        verifier(r);
+        if(r.statut!=="partielle"||r.revision_reponse!==d.revision_reponse+1)throw Error("Enregistrement partiel non confirmé.");
+        d=r;acceptes=new Set(r.articles_acceptes);index=Math.min(index,d.articles.length);afficher();
+        statut("Validation partielle enregistrée. Le lien reste valable jusqu’au "+date(d.expire_le)+".");
+      }catch(e){
+        statut((e.message||"Enregistrement non confirmé.")+" Les choix non confirmés ne sont pas garantis en base. Rechargez les choix enregistrés en cas de doute.",true);
+        if(!zone.querySelector("[data-reprise-validation]")){
+          const recharger=bouton("Recharger les choix enregistrés",reprendre);
+          recharger.setAttribute("data-reprise-validation","");
+          zone.append(recharger);
+        }
+      }finally{enCours=false;controles.forEach(x=>x.disabled=false);}
+    }
     function afficher(){
       zone.replaceChildren();
       const total=d.articles.length;
@@ -114,7 +149,7 @@
         zone.append(elem("p","Consultez l’intégralité du document « "+nature(d).titre+" ». Seul l’enregistrement de tous les articles sélectionnés vaut validation intégrale. Vos choix restent modifiables avant cet enregistrement."));
         if(d.revision_reponse>0)zone.append(elem("p","Vos réponses précédemment enregistrées sont reprises."));
         const a=actions();
-        a.append(bouton("Tout accepter",()=>{acceptes=new Set(d.articles.map(x=>x.id));index=total;afficher();},true),bouton("Valider article par article",()=>{index=0;afficher();}),bouton("Accéder au récapitulatif",()=>{index=total;afficher();}));
+        a.append(bouton("Tout accepter",()=>{acceptes=new Set(d.articles.map(x=>x.id));index=total;afficher();},true),bouton("Valider article par article",()=>{index=0;afficher();}),bouton("Accéder au récapitulatif",()=>{index=total;afficher();}),bouton("Enregistrer mes choix",sauvegarder));
         zone.append(a);return;
       }
       if(index<total){
@@ -134,7 +169,7 @@
           afficher();
         },!acceptes.has(a.id));
         accep.setAttribute("aria-pressed",String(acceptes.has(a.id)));
-        nav.append(bouton("← Précédent",()=>{index--;afficher();}),accep,bouton("Suivant →",()=>{index++;afficher();}),bouton("Récapitulatif",()=>{index=total;afficher();}));
+        nav.append(bouton("← Précédent",()=>{index--;afficher();}),accep,bouton("Suivant →",()=>{index++;afficher();}),bouton("Récapitulatif",()=>{index=total;afficher();}),bouton("Enregistrer mes choix",sauvegarder));
         zone.append(nav);
         return;
       }
@@ -154,22 +189,7 @@
       zone.append(liste,decompte);
       maj();
       const nav=actions();
-      const enregistrer=bouton("Enregistrer",async()=>{
-        if(enCours)return;
-        enCours=true;
-        const controles=[...zone.querySelectorAll("button,input")];controles.forEach(x=>x.disabled=true);
-        statut("Enregistrement de votre validation…");
-        try{
-          const r=await appel("enregistrer",{token:jeton,idversion:d.idversion,revision_reponse:d.revision_reponse,articles_acceptes:d.articles.filter(a=>acceptes.has(a.id)).map(a=>a.id)});
-          if(r.idversion!==d.idversion||r.document_code!==d.document_code)throw Error("Révision de réponse non confirmée.");
-          if(r.statut==="signee"){signeArticles(r);return;}
-          verifier(r);
-          if(r.statut!=="partielle"||r.revision_reponse!==d.revision_reponse+1)throw Error("Enregistrement partiel non confirmé.");
-          d=r;acceptes=new Set(r.articles_acceptes);index=d.articles.length;afficher();
-          statut("Validation partielle enregistrée. Le lien reste valable jusqu’au "+date(d.expire_le)+".");
-        }catch(e){if(e.auth)demanderConnexion(e);else statut(e.message||"Enregistrement non confirmé.",true);}
-        finally{enCours=false;controles.forEach(x=>x.disabled=false);}
-      },true);
+      const enregistrer=bouton("Enregistrer",sauvegarder,true);
       nav.append(bouton("← Précédent",()=>{index=total-1;afficher();}),bouton("Reprendre la lecture",()=>{index=0;afficher();}),enregistrer);
       zone.append(nav);
     }
