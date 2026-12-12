@@ -180,7 +180,7 @@
       }
     }
     const titreArticle=a=>a.nouvelle?.titre||a.ancienne?.titre||"Article";
-    const libelles={ajout:"Nouvel article",modification:"Article modifié",suppression:"Suppression de l’article",deplacement:"Ordre de l’article modifié",inchange:"Article inchangé"};
+    const libelles={modification:"Article modifié",suppression:"Suppression de l’article",deplacement:"Ordre de l’article modifié",inchange:"Article inchangé"};
     let index=-1,acceptes=new Set(d.articles_acceptes),enCours=false,recapitulatifDejaOuvert=false;
     function dernierePage(){
       // Les annexes composites nécessitent un accord rubrique par rubrique.
@@ -253,8 +253,8 @@
       const accord=elem("div",undefined,"lcdp-tunnel-convention__versions");
       zone.append(accord);
       const versions=[];
-      if(a.nouvelle)versions.push({id:"nouvelle",titre:a.nouvelle.titre,html:a.nouvelle.html});
       if(a.ancienne)versions.push({id:"ancienne",titre:a.ancienne.titre,html:a.ancienne.html});
+      if(a.nouvelle)versions.push({id:"nouvelle",titre:a.nouvelle.titre,html:a.nouvelle.html});
       window.LCDP_FAQ.afficher(accord,versions,{ouvrirId:"nouvelle",ouvrirPremier:false});
       const boites=Array.from(accord.querySelectorAll(".lcdp-faq__item"));
       boites.forEach((boite,i)=>{
@@ -263,11 +263,11 @@
         boite.before(elem("p",version.id==="nouvelle"?"Nouvelle version":"Ancienne version","lcdp-tunnel-convention__repere"));
         if(a.id==="identite-contractuelle")presenterSignataire(boite.querySelector(".lcdp-faq__reponse"));
       });
-      if(!a.nouvelle)accord.prepend(elem("p","Nouvelle version — article supprimé","lcdp-tunnel-convention__indisponible"));
-      if(!a.ancienne)accord.append(elem("p","Ancienne version — aucune version antérieure","lcdp-tunnel-convention__indisponible"));
+      if(!a.ancienne)accord.prepend(elem("p","Ancienne version — aucune version antérieure","lcdp-tunnel-convention__indisponible"));
+      if(!a.nouvelle)accord.append(elem("p","Nouvelle version — article supprimé","lcdp-tunnel-convention__indisponible"));
     }
     function afficherArticle(a){
-      zone.append(information(composite?libelles[a.nature].replace(/article/gi,"rubrique"):libelles[a.nature]));
+      if(a.nature!=="ajout")zone.append(information(composite?libelles[a.nature].replace(/article/gi,"rubrique"):libelles[a.nature]));
       if(d.articles_repris.includes(a.id)&&acceptes.has(a.id))zone.append(information("Accord déjà enregistré et reporté : cette disposition n’a pas changé depuis votre acceptation."));
       if(a.nature==="suppression")zone.append(information("Votre accord porte sur la suppression de cette disposition de la convention."));
       afficherVersions(a);
@@ -298,7 +298,7 @@
         const texteEtat=()=>!c.checked?"Non accepté":d.articles_repris.includes(a.id)?"Accord reporté":a.nature==="suppression"?"Suppression acceptée":"Accepté";
         const etat=elem("span"," — "+texteEtat(),"lcdp-tunnel-convention__etat");
         c.addEventListener("change",()=>{if(c.checked)acceptes.add(a.id);else{acceptes.delete(a.id);if(composite)c.disabled=true;}etat.textContent=" — "+texteEtat();maj();});
-        const libelle=elem("span",titreArticle(a)+" ("+libelles[a.nature]+")");
+        const libelle=elem("span",titreArticle(a)+(a.nature==="ajout"?"":" ("+libelles[a.nature]+")"));
         libelle.append(etat);label.append(c,libelle);
         li.append(label);liste.append(li);
       }
