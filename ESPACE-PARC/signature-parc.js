@@ -222,7 +222,8 @@
     function allerEtape(etape){
       index=etape;
       afficher();
-      el("titre").scrollIntoView({block:"start"});
+      const contenu=el("page").querySelector(".lcdp-site-main");
+      contenu.scrollTop=0;
     }
     function afficherProgression(total){
       const progression=elem("div",undefined,"lcdp-tunnel-convention__progression");
