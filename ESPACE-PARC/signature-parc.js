@@ -218,7 +218,7 @@
       }finally{enCours=false;controles.forEach(([x,etat])=>x.disabled=etat);zone.removeAttribute("aria-busy");}
     }
     const libelleUnite=composite?"rubrique":"article";
-    const information=texte=>elem("p",texte,"lcdp-tunnel-convention__information");
+    const information=texte=>elem("p",texte,"lcdp-text-muted");
     function allerEtape(etape){
       index=etape;
       afficher();
@@ -241,7 +241,8 @@
       const modalites=rubrique("Modalités de validation",...introduction);
       const texte=modalites.querySelector(".lcdp-boxtext__content");
       texte.classList.remove("lcdp-editorial-copy");
-      for(const p of texte.children)p.classList.add("lcdp-tunnel-convention__information");
+      texte.classList.add("lcdp-texte-editorial");
+      for(const p of texte.children)p.classList.add("lcdp-note-encadree");
       zone.append(modalites);
       if(d.articles_repris.length)zone.append(information(d.articles_repris.filter(id=>acceptes.has(id)).length+" accord(s) antérieur(s) reporté(s) sur cette proposition, pour des dispositions restées identiques."));
       if(d.revision_reponse>0)zone.append(information("Vos réponses précédemment enregistrées sont reprises."));
