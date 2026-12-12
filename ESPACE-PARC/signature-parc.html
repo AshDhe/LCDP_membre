@@ -44,7 +44,12 @@
     </div>
   </div>
   <div id="lcdp-signature-page" class="lcdp-site-page lcdp-app-wrapper lcdp-hidden" hidden inert>
-    <div id="lcdp-signature-entete-slot"></div>
+    <div id="lcdp-signature-entete-slot">
+      <div id="lcdp-signature-progression" class="lcdp-tunnel-convention__progression" hidden>
+        <span id="lcdp-signature-compteur" class="lcdp-step-progress__badge lcdp-step-progress__badge--texte"></span>
+        <progress id="lcdp-signature-barre" class="lcdp-step-progress" max="1" value="0" aria-label="Avancement de la lecture"></progress>
+      </div>
+    </div>
     <main class="lcdp-site-main">
       <section class="lcdp-page-section" aria-labelledby="lcdp-signature-titre">
         <div class="lcdp-page-container">
