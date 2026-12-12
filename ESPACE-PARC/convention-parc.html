@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="fr" data-lcdp-css="c085" data-lcdp-espace="parc">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Convention - La Clé du Parc</title>
+  <script src="../config.js"></script>
+  <script>
+    (() => {
+      "use strict";
+      const cfg = window.SITE_CONFIG;
+      [
+        "lcdp-fondations.css",
+        "lcdp-attente.css",
+        "lcdp-wrapper.css",
+        "lcdp-bandeau-nav.css",
+        "lcdp-menu-burger.css",
+        "lcdp-footer.css",
+        "lcdp-bouton-lien-picto.css",
+        "lcdp-boite-dialogue.css",
+        "lcdp-box-texte.css"
+      ].forEach(nom => {
+        document.write('<link rel="stylesheet" href="' +
+          cfg.objetUrl("/CSSBASE/" + nom) + '">');
+      });
+    })();
+  </script>
+</head>
+<body class="lcdp-app-page">
+  <div id="lcdp-convention-attente" class="lcdp-attente-plein-ecran"
+       role="status" aria-label="Chargement">
+    <script>
+      document.write('<img src="' +
+        window.SITE_CONFIG.objetUrl("/IMAG/PICTO/pictowait.svg") +
+        '" width="64" height="64" alt="" aria-hidden="true">');
+    </script>
+  </div>
+
+  <div id="lcdp-convention-page" class="lcdp-site-page lcdp-app-wrapper lcdp-hidden" hidden>
+    <div id="lcdp-bandeau-slot"></div>
+    <main class="lcdp-site-main" aria-labelledby="lcdp-convention-titre">
+      <section class="lcdp-page-section">
+        <div class="lcdp-page-container">
+          <div class="lcdp-page-content lcdp-page-content--avec-entete">
+            <header class="lcdp-page-header">
+              <a id="lcdp-convention-retour" class="lcdp-editorial-back-link" href="./accueil-parc.html" hidden>
+                <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="m15 19-7-7 7-7"></path></svg>
+                <span>Retour à l’accueil du parc</span>
+              </a>
+              <h1 id="lcdp-convention-titre" class="lcdp-title-page-center">Convention</h1>
+            </header>
+            <p id="lcdp-convention-statut" role="status" aria-live="polite" hidden></p>
+          </div>
+        </div>
+      </section>
+    </main>
+    <div id="lcdp-footer-slot"></div>
+    <div id="lcdp-lightbox-slot"></div>
+  </div>
+  <noscript>Activez JavaScript pour accéder à votre espace Parc.</noscript>
+  <script src="./box-navigation-parc.js"></script>
+  <script src="./convention-parc.js"></script>
+</body>
+</html>
