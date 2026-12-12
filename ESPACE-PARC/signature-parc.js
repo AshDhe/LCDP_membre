@@ -17,7 +17,13 @@
     try{const t=sessionStorage.getItem(cleReprise);if(tokenValide(t)){jeton=t;parcoursArticles=true;}}catch(_){}
   }
   const el=id=>document.getElementById("lcdp-signature-"+id);
-  const statut=(message,erreur=false)=>{el("statut").textContent=message;el("statut").setAttribute("role",erreur?"alert":"status");};
+  const statut=(message,erreur=false,expiration=false)=>{
+    const cible=el("statut");
+    cible.textContent=message;
+    cible.setAttribute("role",erreur?"alert":"status");
+    cible.classList.toggle("lcdp-ui-badge--action",expiration&&!erreur);
+    cible.classList.toggle("lcdp-ui-badge--red",expiration&&!erreur);
+  };
   const date=v=>new Intl.DateTimeFormat("fr-FR",{dateStyle:"long",timeStyle:"short",timeZone:"Europe/Paris"}).format(new Date(v));
   let pdfUrl=null,chargement=false;
   function demanderConnexion(e){nettoyerPDF();el("document").hidden=true;el("articles").hidden=true;el("connexion").hidden=false;statut(e.message,true);}
@@ -78,7 +84,7 @@
       try {const resultat=await appel("signer",{token:jeton,idversion:d.idversion,empreinte_pdf:hash,confirmation:true});if(resultat.statut!=="signee")throw Error("Signature non confirmée.");signe(resultat);}
       catch(e){if(e.auth)demanderConnexion(e);else{statut(e.message||"Signature non confirmée. Vous pouvez réessayer.",true);bouton.disabled=false;}}
     };
-    el("document").hidden=false;bouton.disabled=false;statut("Invitation valable jusqu’au "+date(d.expire_le)+".");
+    el("document").hidden=false;bouton.disabled=false;statut("Invitation valable jusqu’au "+date(d.expire_le)+".",false,true);
   }
 
   // Les accords sont enregistrés exclusivement lors de la confirmation du récapitulatif.
@@ -118,8 +124,8 @@
     const zone=el("articles");
     el("document").hidden=true;zone.hidden=false;
     const elem=(tag,texte,classe)=>{const n=document.createElement(tag);if(texte!==undefined)n.textContent=texte;if(classe)n.className=classe;return n;};
-    const bouton=(texte,action,primaire=false)=>{
-      const b=elem("button",texte,"lcdp-button "+(primaire?"lcdp-button-primary":"lcdp-button-secondary"));
+    const bouton=(texte,action,primaire=false,secondaireColore=false)=>{
+      const b=elem("button",texte,"lcdp-button "+(primaire?"lcdp-button-primary":secondaireColore?"lcdp-button-orange":"lcdp-button-secondary"));
       b.type="button";b.addEventListener("click",action);return b;
     };
     const actions=()=>elem("div",undefined,"lcdp-actions-centrees");
@@ -177,9 +183,9 @@
         if(d.revision_reponse>0)zone.append(elem("p","Vos réponses précédemment enregistrées sont reprises."));
         const a=actions();
         if(!composite)a.append(bouton(d.articles.some(x=>x.nature==="suppression")?"Tout accepter, suppressions comprises":"Tout accepter",()=>{acceptes=new Set(d.articles.map(x=>x.id));index=total;afficher();},true));
-        a.append(bouton(composite?"Valider rubrique par rubrique":"Valider article par article",()=>{index=0;afficher();},composite));
+        a.append(bouton(composite?"Valider rubrique par rubrique":"Valider article par article",()=>{index=0;afficher();},composite,true));
         const suivi=actions();
-        suivi.append(bouton("Accéder au récapitulatif",()=>{index=total;afficher();}),bouton("Enregistrer mes choix",sauvegarder));
+        suivi.append(bouton("Accéder au récapitulatif",()=>{index=total;afficher();},false,true),bouton("Enregistrer mes choix",sauvegarder,true));
         zone.append(a,suivi);return;
       }
       if(index<total){
@@ -240,7 +246,7 @@
       zone.append(nav);
     }
     afficher();
-    statut("Invitation valable jusqu’au "+date(d.expire_le)+".");
+    statut("Invitation valable jusqu’au "+date(d.expire_le)+".",false,true);
   }
   window.addEventListener("pagehide",e=>{if(!e.persisted)nettoyerPDF();});
   document.addEventListener("DOMContentLoaded",()=>{el("continuer").addEventListener("click",reprendre);window.addEventListener("focus",()=>{if(!el("connexion").hidden)reprendre();});reprendre();},{once:true});
