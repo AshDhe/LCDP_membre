@@ -178,21 +178,6 @@
           break;
         }
       }
-      const paragraphes=Array.from(contenu.children);
-      // Le bloc d’identité présente les deux parties, puis le texte de la convention.
-      const separation=paragraphes.findIndex(p=>p.tagName==="P"&&p.textContent.trim()==="Et");
-      if(separation<1||paragraphes[separation+1]?.tagName!=="P")return;
-      const groupe=elem("div",undefined,"lcdp-box-formulaire--lecture-compacte");
-      const ligne=elem("div",undefined,"lcdp-box-formulaire__options--lecture");
-      const identites=elem("div",undefined,"lcdp-boxtext__content");
-      const droite=elem("div",undefined,"lcdp-box-formulaire__options");
-      const logo=elem("span",undefined,"lcdp-button-logo");
-      const image=elem("img",undefined,"lcdp-button-logo__image");
-      image.src=window.SITE_CONFIG.objetUrl("/IMAG/LOGO/logo-bouton-navigation-parc.svg");
-      image.alt="La Clé du Parc";
-      logo.append(image);droite.append(logo);ligne.append(identites,droite);groupe.append(ligne);
-      contenu.insertBefore(groupe,paragraphes[0]);
-      identites.append(...paragraphes.slice(0,separation+2));
     }
     const titreArticle=a=>a.nouvelle?.titre||a.ancienne?.titre||"Article";
     const libelles={ajout:"Nouvel article",modification:"Article modifié",suppression:"Suppression de l’article",deplacement:"Ordre de l’article modifié",inchange:"Article inchangé"};
@@ -266,19 +251,27 @@
       }
       if(index<total){
         const a=d.articles[index];
-        zone.append(rubrique(titreArticle(a),(composite?"Rubrique ":"Article ")+(index+1)+" / "+total+" — "+(composite?libelles[a.nature].replace(/article/gi,"rubrique"):libelles[a.nature])));
+        zone.append(elem("p",(composite?"Rubrique ":"Article ")+(index+1)+" / "+total+" — "+(composite?libelles[a.nature].replace(/article/gi,"rubrique"):libelles[a.nature]),"lcdp-text-muted"));
         if(d.articles_repris.includes(a.id)&&acceptes.has(a.id))zone.append(elem("p","Accord déjà enregistré et reporté : cette disposition n’a pas changé depuis votre acceptation."));
         if(a.nature==="suppression")zone.append(elem("p","Votre accord porte sur la suppression de cette disposition de la convention."));
         const accord=elem("div");
         zone.append(accord);
         const versions=[
-          {id:"nouvelle",titre:a.nouvelle?"Nouvelle version — "+a.nouvelle.titre:"Nouvelle version",html:a.nouvelle?.html||"<p>Article supprimé dans la nouvelle version.</p>"},
-          {id:"ancienne",titre:a.ancienne?"Ancienne version — "+a.ancienne.titre:"Ancienne version",html:a.ancienne?.html||"<p>Aucune ancienne version pour cet article.</p>"}
+          {id:"nouvelle",titre:a.nouvelle?.titre||"Article supprimé",html:a.nouvelle?.html||"<p>Article supprimé dans la nouvelle version.</p>"}
         ];
+        if(a.ancienne)versions.push({id:"ancienne",titre:a.ancienne.titre,html:a.ancienne.html});
         window.LCDP_FAQ.afficher(accord,versions,{ouvrirId:"nouvelle"});
+        const boites=Array.from(accord.querySelectorAll(".lcdp-faq__item"));
+        boites.forEach((boite,i)=>{
+          const repere=elem("div",undefined,"lcdp-box-formulaire--lecture-compacte");
+          repere.append(elem("p",i===0?"Nouvelle version":"Ancienne version","lcdp-text-muted"));
+          boite.before(repere);
+        });
         if(!a.ancienne){
-          const ancienne=accord.querySelectorAll(".lcdp-faq__question")[1];
-          if(ancienne)ancienne.disabled=true;
+          const neutre=elem("div",undefined,"lcdp-box-formulaire--lecture-compacte");
+          const ligne=elem("div",undefined,"lcdp-box-formulaire__options--lecture");
+          ligne.append(elem("p","Ancienne version — aucune version antérieure","lcdp-text-muted"));
+          neutre.append(ligne);accord.append(neutre);
         }
         if(a.id==="identite-contractuelle"){
           const contenus=accord.querySelectorAll(".lcdp-faq__reponse");
@@ -333,5 +326,19 @@
     statut("");
   }
   window.addEventListener("pagehide",e=>{if(!e.persisted)nettoyerPDF();});
-  document.addEventListener("DOMContentLoaded",()=>{el("continuer").addEventListener("click",reprendre);window.addEventListener("focus",()=>{if(!el("connexion").hidden)reprendre();});reprendre();},{once:true});
+  document.addEventListener("DOMContentLoaded",async()=>{
+    const page=el("page"),attente=document.getElementById("lcdp-attente-arrivee");
+    try{
+      if(!window.LCDP_parcaStyles)throw Error("Ressources de présentation indisponibles.");
+      await window.LCDP_parcaStyles;
+    }catch(e){
+      attente.replaceChildren(document.createTextNode("Affichage indisponible. Actualisez la page."));
+      attente.setAttribute("role","alert");attente.removeAttribute("aria-label");return;
+    }
+    el("continuer").addEventListener("click",reprendre);
+    window.addEventListener("focus",()=>{if(!el("connexion").hidden)reprendre();});
+    try{await reprendre();}finally{
+      page.hidden=false;page.inert=false;page.classList.remove("lcdp-hidden");attente.hidden=true;
+    }
+  },{once:true});
 })();
