@@ -277,13 +277,25 @@
   }
   window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
   window.addEventListener("pagehide", e => { if (!e.persisted) nettoyerPDF(); });
-  initialiser().catch(e => {
+  async function ouvrirPage(){
+    const attente=document.getElementById("lcdp-attente-arrivee");
+    try{
+      if(!window.LCDP_parcaStyles)throw Error("Ressources de présentation indisponibles.");
+      await window.LCDP_parcaStyles;
+    }catch(e){
+      attente.replaceChildren(document.createTextNode("Affichage indisponible. Actualisez la page."));
+      attente.setAttribute("role","alert");attente.removeAttribute("aria-label");return;
+    }
+    await initialiser().catch(e => {
     el("statut").hidden = false;
     el("statut").textContent = e.message || "Convention indisponible.";
   }).finally(() => {
     const page = el("page");
     page.hidden = false;
+    page.inert = false;
     page.classList.remove("lcdp-hidden");
-    el("attente").hidden = true;
-  });
+    attente.hidden = true;
+    });
+  }
+  ouvrirPage();
 })();
