@@ -161,7 +161,8 @@
       message.textContent = "Supprimer définitivement l’alerte « "+String(titreAlerte||"")+" » ?";
       conserver.textContent = "Conserver";
       supprimer.textContent = "Supprimer";
-      document.body.appendChild(hote);
+      dialogue.dataset.lcdpDialogueContext = "conteneur";
+      (document.querySelector(".lcdp-app-wrapper") || document.querySelector(".lcdp-site-page")).appendChild(hote);
       return await new Promise(resolve=>{
         let termine = false;
         const fermer = valeur=>{
