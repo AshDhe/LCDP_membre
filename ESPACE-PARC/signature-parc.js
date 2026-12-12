@@ -252,9 +252,11 @@
       zone.append(rubrique("Dernière page — Récapitulatif",composite?"Vérifiez les rubriques cochées. Décochez celles que vous ne souhaitez pas accepter, puis validez.":"Vérifiez les articles cochés. Décochez ceux que vous ne souhaitez pas accepter, puis validez. Une validation partielle ne valide pas le document."));
       const decompte=elem("p");decompte.setAttribute("role","status");
       const maj=()=>{decompte.textContent=libelleCompteur()+". "+(acceptes.size===total?"L’enregistrement valide intégralement ce document.":"L’enregistrement conserve une validation partielle.");};
-      const liste=elem("ul",undefined,"lcdp-stack-large");
+      const liste=elem("div",undefined,"lcdp-stack-large");
+      liste.setAttribute("role","list");
       for(const a of d.articles){
-        const li=elem("li"),label=elem("label"),c=elem("input");
+        const li=elem("div"),label=elem("label"),c=elem("input");
+        li.setAttribute("role","listitem");
         c.type="checkbox";c.checked=acceptes.has(a.id);if(composite&&!c.checked)c.disabled=true;
         const texteEtat=()=>!c.checked?"Non accepté":d.articles_repris.includes(a.id)?"Accord reporté":a.nature==="suppression"?"Suppression acceptée":"Accepté";
         const etat=elem("span"," — "+texteEtat());
