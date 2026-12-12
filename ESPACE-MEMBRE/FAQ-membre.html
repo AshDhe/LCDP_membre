@@ -16,7 +16,9 @@
       window.LCDP_urlMembre = path => typeof cfg.membreUrl === 'function' ? cfg.membreUrl(path) : join(memberBase, path);
       window.LCDP_urlPublic = path => typeof cfg.publicUrl === 'function' ? cfg.publicUrl(path) : join(publicBase, path);
       window.LCDP_urlObjet = path => typeof cfg.objetUrl === 'function' ? cfg.objetUrl(path) : join(objetBase, path);
-      document.write('<link rel="stylesheet" href="' + window.LCDP_urlObjet('/CSSBASE/lcdp-central-mobile-first.css') + '">');
+      for (const chemin of ["/CSSBASE/lcdp-fondations.css","/CSSBASE/lcdp-bandeau-nav.css","/CSSBASE/lcdp-menu-burger.css","/CSSBASE/lcdp-footer.css","/CSSBASE/lcdp-accueil.css","/CSSBASE/lcdp-planifier-page.css","/CSSBASE/lcdp-admin-layout.css","/CSSBASE/lcdp-ecrans-systeme.css","/CSSBASE/lcdp-wrapper.css","/CSSBASE/lcdp-tooltip.css","/CSSBASE/lcdp-bouton-lien-picto.css","/CSSBASE/lcdp-boite-dialogue.css","/CSSBASE/lcdp-formulaire.css","/CSSBASE/lcdp-invitation-abonnement.css","/CSSBASE/lcdp-liste-commandes.css","/CSSBASE/lcdp-central-module-13-editorial-email.css","/CSSBASE/lcdp-box-texte.css","/CSSBASE/parc.css","/CSSBASE/lcdp-liste-card.css","/CSSBASE/lcdp-card-parc.css","/CSSBASE/lcdp-card-jour.css","/CSSBASE/lcdp-objets-specifiques.css","/CSSBASE/lcdp-image.css","/CSSBASE/lcdp-commande.css","/CSSBASE/lcdp-calendrier-annuel.css","/CSSBASE/lcdp-card-heure.css","/CSSBASE/lcdp-planning.css","/CSSBASE/lcdp-filtre.css","/CSSBASE/lcdp-ma-cle.css","/CSSBASE/lcdp-paiement.css","/CSSBASE/lcdp-attestation-dfa.css"]) {
+        document.write('<link rel="stylesheet" href="' + window.LCDP_urlObjet(chemin) + '">');
+      }
       document.write('<link rel="stylesheet" href="' + window.LCDP_urlObjet('/CSSBASE/lcdp-attente.css') + '">');
       window.LCDP_FAQ_PAGE = {
         membre: true,
