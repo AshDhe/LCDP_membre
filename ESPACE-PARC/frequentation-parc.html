@@ -19,24 +19,31 @@
         cfg.OBJET_BASE ||
         (cfg.publicBaseUrl || cfg.PUBLIC_BASE || "https://lacleduparc.fr") + "/OBJET"
       ).replace(/\/+$/, "");
-      const feuille = document.createElement("link");
-      feuille.rel = "stylesheet";
-      // Feuille commune générée depuis Tailwind, identique aux deux règlements.
-      feuille.href = typeof cfg.objetUrl === "function"
-        ? cfg.objetUrl("/CSSBASE/lcdp-central-mobile-first.css")
-        : objetBase + "/CSSBASE/lcdp-central-mobile-first.css";
-      document.head.appendChild(feuille);
+      [
+        "lcdp-fondations.css",
+        "lcdp-bandeau-nav.css",
+        "lcdp-menu-burger.css",
+        "lcdp-footer.css",
+        "lcdp-wrapper.css",
+        "lcdp-bouton-lien-picto.css",
+        "lcdp-boite-dialogue.css",
+        "lcdp-formulaire.css",
+        "lcdp-box-texte.css",
+        "lcdp-objets-specifiques.css",
+      ].forEach(nom => {
+        const chemin = "/CSSBASE/" + nom;
+        const href = typeof cfg.objetUrl === "function"
+          ? cfg.objetUrl(chemin)
+          : objetBase + chemin;
+        document.write('<link rel="stylesheet" href="' + href + '">');
+      });
     })();
   </script>
 </head>
 <body data-lcdp-rubrique-parc="frequentation"
       class="lcdp-app-page lcdp-typographie-editoriale-commune">
   <div id="lcdp-attente-page-membre" class="lcdp-attente-plein-ecran lcdp-attente-arrivee--simple" role="status" aria-label="Chargement de la page">
-    <div class="lcdp-loading-spinner" aria-hidden="true">
-      <svg class="lcdp-loading-spinner__track" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"></circle></svg>
-      <svg class="lcdp-loading-spinner__arc" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="100" stroke-dashoffset="75"></circle></svg>
-      <span class="lcdp-loading-spinner__dot"></span>
-    </div>
+    <span class="lcdp-attente-indicateur" aria-hidden="true"></span>
   </div>
   <script>
     (() => {
@@ -54,11 +61,11 @@
     <main class="lcdp-site-main" id="contenu-principal">
       <section class="lcdp-page-section" aria-labelledby="lcdp-cgv-titre">
         <div class="lcdp-page-container">
-          <div class="lcdp-page-content lcdp-stack-large lcdp-document-legal">
+          <div class="lcdp-page-content lcdp-page-content--avec-entete lcdp-stack-large">
 
             <header class="lcdp-editorial-page-heading">
               <a class="lcdp-editorial-back-link" id="lcdp-rubrique-parc-retour" href="./accueil-parc.html" hidden><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="m15 19-7-7 7-7"></path></svg><span>Retour à l’accueil du parc</span></a>
-              <h1 id="lcdp-cgv-titre" class="lcdp-title-page-center lcdp-document-legal__title">Fréquentation</h1>
+              <h1 id="lcdp-cgv-titre" class="lcdp-title-page-center">Fréquentation</h1>
             </header>
 
             <div id="lcdp-rubrique-parc-contenu" hidden>

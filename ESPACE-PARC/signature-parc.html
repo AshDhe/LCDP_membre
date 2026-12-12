@@ -9,7 +9,9 @@
   <script src="./signature-parc.js"></script>
   <script src="../config.js"></script>
   <script>
-    document.write('<link rel="stylesheet" href="'+window.SITE_CONFIG.objetUrl("/CSSBASE/lcdp-central-mobile-first.css")+'">');
+    ["lcdp-fondations.css", "lcdp-bandeau-nav.css", "lcdp-menu-burger.css", "lcdp-footer.css", "lcdp-wrapper.css", "lcdp-bouton-lien-picto.css", "lcdp-boite-dialogue.css", "lcdp-formulaire.css", "lcdp-box-texte.css", "lcdp-objets-specifiques.css"].forEach(nom => {
+      document.write('<link rel="stylesheet" href="' + window.SITE_CONFIG.objetUrl("/CSSBASE/" + nom) + '">');
+    });
   </script>
 </head>
 <body class="lcdp-app-page lcdp-typographie-editoriale-commune lcdp-page-faq">
