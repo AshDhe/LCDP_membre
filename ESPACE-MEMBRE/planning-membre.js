@@ -2145,7 +2145,7 @@
   // Consultation d'une journée DANS le wrapper membre : aucune lightbox globale.
   function fermerReservationsJourPlanning() {
     const slot = etat.slotPlanning;
-    if (!slot || !slot.querySelector("[data-lcdp-acces-jour-inline]")) return;
+    if (!slot || !slot.querySelector("[data-lcdp-planning-jour-inline]")) return;
     slot.replaceChildren(etat.calendrierMois);
     afficherCalendrierMois();
     const retour = slot.querySelector('[data-lcdp-card-jour-mois][data-date="' +
