@@ -93,6 +93,146 @@
     contenu.append(calendrier);
   }
 
+
+  // Lecture des seuls accès confirmés, dans le périmètre de la session PARC.
+  async function chargerAccesPlanningParc(parc, annee, mois) {
+    const url = new URL(nav.endpoint + "/planning-parc-mois");
+    url.searchParams.set("idparc", parc.idparc);
+    url.searchParams.set("annee", String(annee));
+    url.searchParams.set("mois", String(mois));
+    const r = await fetch(url.href, {credentials:"include",cache:"no-store",headers:{Accept:"application/json"},signal:AbortSignal.timeout(15000)});
+    if (r.status === 401) { nav.rediriger(); throw Error("Session Parc nécessaire."); }
+    if (r.status === 403) throw Error("Ce parc n’est pas accessible à votre compte.");
+    if (!r.ok) throw Error("Données des accès planifiés indisponibles.");
+    const d = await r.json().catch(() => null);
+    if (d?.success !== true || d.idparc !== parc.idparc || d.annee !== annee ||
+        d.mois !== mois || !Array.isArray(d.planning)) {
+      throw Error("Données des accès planifiés non confirmées.");
+    }
+    const prefixe = String(annee) + "-" + String(mois).padStart(2,"0") + "-";
+    const jours = new Date(Date.UTC(annee, mois, 0)).getUTCDate();
+    const acces = new Map();
+    for (const jour of d.planning) {
+      const date = jour?.date;
+      if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !date.startsWith(prefixe) ||
+          Number(date.slice(-2)) < 1 || Number(date.slice(-2)) > jours ||
+          !Array.isArray(jour.plages) || jour.plages.some(p => !/^plage[1-5]$/.test(p)) || acces.has(date)) {
+        throw Error("Données des accès planifiés non conformes.");
+      }
+      acces.set(date, new Set(jour.plages));
+    }
+    return acces;
+  }
+
+  async function afficherPlanningAccesParc(parc, contenu, navigation) {
+    // Mêmes fragments que MES ACCÈS et PLANIFIER. Aucun style local.
+    const [fCal, fJour] = await Promise.all([
+      navigation.fragment(navigation.objet("/HTMLBASE/04-calendrier-mois.html")),
+      navigation.fragment(navigation.objet("/HTMLBASE/04-card-jour-in-calendrier-mois.html"))
+    ]);
+    const cal = fCal.querySelector("[data-lcdp-box-calendrier-mois]");
+    const modele = fJour.querySelector("[data-lcdp-card-jour-mois]");
+    const grille = cal?.querySelector("[data-lcdp-calendrier-mois-grid]");
+    const moisCourant = cal?.querySelector("[data-lcdp-calendrier-mois-current]");
+    const message = cal?.querySelector("[data-lcdp-calendrier-mois-message]");
+    const precedent = cal?.querySelector("[data-lcdp-calendrier-mois-prev]");
+    const suivant = cal?.querySelector("[data-lcdp-calendrier-mois-next]");
+    if (!modele || !grille || !moisCourant || !message || !precedent || !suivant) throw Error("Gabarit du planning indisponible.");
+    cal.removeAttribute("role");
+    cal.removeAttribute("aria-modal");
+    cal.classList.add("lcdp-box-calendrier-mois--mes-acces", "lcdp-box-calendrier-mois--inline");
+    cal.querySelector(".lcdp-box-calendrier-mois__header")?.remove();
+    cal.querySelector("[data-lcdp-calendrier-mois-close]")?.remove();
+    message.setAttribute("role","status");
+    message.setAttribute("aria-live","polite");
+
+    // Légende de MES ACCÈS, avec la variante verte du calendrier commun.
+    const legende = document.createElement("div");
+    legende.className = "lcdp-box-legende lcdp-planifier-legende-planning";
+    legende.setAttribute("aria-label","Légende du planning");
+    const legendeContenu = document.createElement("div");
+    legendeContenu.className = "lcdp-box-legende__contenu";
+    const ligne = document.createElement("div");
+    ligne.className = "lcdp-box-legende__ligne";
+    const item = document.createElement("span");
+    item.className = "lcdp-box-legende__item";
+    const carre = document.createElement("span");
+    carre.className = "lcdp-box-legende__carre lcdp-box-legende__carre--vert";
+    carre.setAttribute("aria-hidden","true");
+    const texte = document.createElement("span");
+    texte.className = "lcdp-box-legende__libelle";
+    texte.textContent = "Accès planifié";
+    item.append(carre,texte); ligne.append(item); legendeContenu.append(ligne); legende.append(legendeContenu);
+    cal.querySelector(".lcdp-box-calendrier-mois__body").append(legende);
+    contenu.replaceChildren(cal);
+
+    const parties = new Intl.DateTimeFormat("fr-FR",{timeZone:"Europe/Paris",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+    const part = nom => Number(parties.find(p=>p.type===nom).value);
+    let annee = part("year"), mois = part("month"), sequence = 0;
+    const iso = (a,m,j) => String(a) + "-" + String(m).padStart(2,"0") + "-" + String(j).padStart(2,"0");
+    const aujourdHui = iso(annee,mois,part("day"));
+
+    function rendreMois(a,m,acces) {
+      const premier = new Date(Date.UTC(a,m-1,1));
+      const nombre = new Date(Date.UTC(a,m,0)).getUTCDate();
+      const f = document.createDocumentFragment();
+      for (let i=0;i<(premier.getUTCDay()+6)%7;i++) {
+        const vide=modele.cloneNode(true);
+        vide.classList.add("lcdp-box-card-jour-in-calendrier-mois--empty");
+        vide.disabled=true; vide.setAttribute("aria-hidden","true"); f.append(vide);
+      }
+      for (let jour=1;jour<=nombre;jour++) {
+        const card=modele.cloneNode(true), date=iso(a,m,jour);
+        card.classList.add("lcdp-box-card-jour-in-calendrier-mois--planning-lecture");
+        card.dataset.date=date;
+        card.tabIndex=-1;
+        card.setAttribute("aria-disabled","true");
+        card.querySelector("[data-lcdp-card-jour-mois-number]").textContent=String(jour);
+        if(date===aujourdHui) card.classList.add("lcdp-box-card-jour-in-calendrier-mois--today");
+        const occupes=acces?.get(date) || new Set();
+        for(const slot of card.querySelectorAll("[data-lcdp-card-jour-mois-slot]")) {
+          const occupe=occupes.has(slot.dataset.lcdpCardJourMoisSlot);
+          // Garder les cinq positions : aucune information d'ouverture.
+          slot.classList.add(occupe?"lcdp-box-card-jour-in-calendrier-mois__slot--vert":"lcdp-box-card-jour-in-calendrier-mois__slot--gris-clair");
+          slot.hidden=!acces;
+        }
+        const libelle=date+(acces?(occupes.size?" · "+[...occupes].sort().map(p=>"Plage "+p.slice(-1)+" : accès planifié").join(" · "):" · Aucun accès planifié"):" · Accès planifiés non confirmés");
+        card.setAttribute("aria-label",libelle);
+        card.title=libelle;
+        f.append(card);
+      }
+      grille.replaceChildren(f);
+    }
+
+    async function actualiser() {
+      const ticket=++sequence, a=annee, m=mois;
+      moisCourant.textContent=new Intl.DateTimeFormat("fr-FR",{month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(Date.UTC(a,m-1,1))).replace(/^./,c=>c.toUpperCase());
+      message.hidden=false; message.textContent="Chargement des accès planifiés…";
+      grille.setAttribute("aria-busy","true");
+      rendreMois(a,m,null);
+      try {
+        const acces=await chargerAccesPlanningParc(parc,a,m);
+        if(ticket!==sequence)return;
+        rendreMois(a,m,acces);
+        const aucun=![...acces.values()].some(p=>p.size);
+        message.textContent=aucun?"Aucun accès planifié ce mois-ci.":"";
+        message.hidden=!aucun;
+      } catch(e) {
+        if(ticket===sequence){message.hidden=false;message.textContent=e.message||"Données des accès planifiés indisponibles.";}
+      } finally {
+        if(ticket===sequence)grille.setAttribute("aria-busy","false");
+      }
+    }
+    function deplacer(delta) {
+      const d=new Date(Date.UTC(annee,mois-1+delta,1));
+      annee=d.getUTCFullYear();mois=d.getUTCMonth()+1;
+      actualiser();
+    }
+    precedent.addEventListener("click",()=>deplacer(-1));
+    suivant.addEventListener("click",()=>deplacer(1));
+    await actualiser();
+  }
+
   // Même inventaire et mêmes composants de rendu dans PARC et dans la consultation ADMIN.
   // Les chargeurs sont fournis par chaque espace : aucune session PARC simulée.
   const vues = Object.freeze([
@@ -130,7 +270,8 @@
     if (!parc) throw Error("Parc non défini ou non accessible.");
     if (!nav.peutAccederRubrique(session, type)) throw Error("Cette rubrique est réservée au compte maître.");
     document.title = nav.rubriques[type] + " – " + parc.nom + " - La Clé du Parc";
-    await rendreVue(type, {parc, contenu, nav, chargerFiche});
+    if (type === "planning") await afficherPlanningAccesParc(parc, contenu, nav);
+    else await rendreVue(type, {parc, contenu, nav, chargerFiche});
     contenu.hidden = false;
     statut.hidden = true;
   }
