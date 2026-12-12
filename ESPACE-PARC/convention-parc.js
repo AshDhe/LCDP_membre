@@ -176,7 +176,31 @@
           if (hash !== v.empreinte_pdf || new TextDecoder().decode(bytes.slice(0, 5)) !== "%PDF-") {
             throw Error("Intégrité du PDF non confirmée.");
           }
-          const pdfUrl = URL.createObjectURL(new Blob([bytes], {type: "application/pdf"}));
+          // Le PDF soumis à signature reste archivé. Le téléchargement de la copie
+          // validée passe exclusivement par le générateur Editing Admin.
+          const cfg = window.SITE_CONFIG || {};
+          const editing = String(cfg.workerEditingAdminUrl || cfg.WORKER_EDITING_ADMIN_URL || "").replace(/\/+$/, "");
+          if (!editing) throw Error("Générateur de convention indisponible.");
+          const reponse = await fetch(editing + "/parc/conventions/pdf-valide?idversion=" + encodeURIComponent(v.idversion), {
+            credentials: "include", cache: "no-store",
+            headers: {Accept: "application/json"}, signal: AbortSignal.timeout(30000)
+          });
+          if (reponse.status === 401) { nav.rediriger(); throw Error("Session Parc nécessaire."); }
+          const pdf = await reponse.json().catch(() => null);
+          if (n !== sequences[cle]) return;
+          if (!reponse.ok || pdf?.success !== true) throw Error(pdf?.message || "PDF validé indisponible.");
+          if (pdf.idversion !== v.idversion || pdf.idparc !== parc.idparc || pdf.document_code !== code ||
+              pdf.empreinte_source !== v.empreinte_pdf || Date.parse(pdf.valide_le) !== Date.parse(v.signe_le)) {
+            throw Error("Preuve de validation non confirmée.");
+          }
+          const valides = Uint8Array.from(atob(pdf.pdf_base64), c => c.charCodeAt(0));
+          const empreinte = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", valides)),
+            x => x.toString(16).padStart(2, "0")).join("");
+          if (n !== sequences[cle]) return;
+          if (empreinte !== pdf.empreinte_pdf || new TextDecoder().decode(valides.slice(0, 5)) !== "%PDF-") {
+            throw Error("Intégrité du PDF validé non confirmée.");
+          }
+          const pdfUrl = URL.createObjectURL(new Blob([valides], {type: "application/pdf"}));
           pdfUrls.set(cle, pdfUrl);
           lien.href = pdfUrl;
           lien.download = "Convention-" + cle.toUpperCase() + "-" + v.idversion + ".pdf";
