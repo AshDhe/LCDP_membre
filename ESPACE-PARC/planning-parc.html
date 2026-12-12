@@ -1,93 +1,89 @@
 <!doctype html>
 <html lang="fr" data-lcdp-css="c085 c034 c038 c032 c083 c036 c037 c040 c054 c058 c065 c072 c073 c063 c064" data-lcdp-espace="parc">
 <head>
-  <link rel="stylesheet" href="https://lacleduparc.fr/OBJET/CSSBASE/lcdp-attente.css">
-
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Planning - La Clé du Parc</title>
-  <meta name="description" content="Planning de l’espace Parc de La Clé du Parc.">
   <meta name="robots" content="noindex, nofollow">
-
+  <title>Planning - La Clé du Parc</title>
   <script src="../config.js"></script>
   <script>
     (() => {
       "use strict";
-      const cfg = window.SITE_CONFIG || {};
-      const objetBase = String(
-        cfg.objetBaseUrl ||
-        cfg.OBJET_BASE ||
-        (cfg.publicBaseUrl || cfg.PUBLIC_BASE || "https://lacleduparc.fr") + "/OBJET"
-      ).replace(/\/+$/, "");
+      const cfg = window.SITE_CONFIG;
       [
-        "lcdp-fondations.css",
-        "lcdp-bandeau-nav.css",
-        "lcdp-menu-burger.css",
-        "lcdp-footer.css",
-        "lcdp-planifier-page.css",
-        "lcdp-wrapper.css",
-        "lcdp-bouton-lien-picto.css",
-        "lcdp-boite-dialogue.css",
-        "lcdp-formulaire.css",
-        "lcdp-box-texte.css",
-        "lcdp-card-jour.css",
-        "lcdp-objets-specifiques.css",
-        "lcdp-calendrier-annuel.css",
-        "lcdp-card-heure.css",
-        "lcdp-planning.css",
-        "lcdp-filtre.css",
-      ].forEach(nom => {
-        const chemin = "/CSSBASE/" + nom;
-        const href = typeof cfg.objetUrl === "function"
-          ? cfg.objetUrl(chemin)
-          : objetBase + chemin;
-        document.write('<link rel="stylesheet" href="' + href + '">');
+        "/CSSBASE/cssbase.css",
+        "/CSSBASE/lcdp-bandeau-nav.css",
+        "/CSSBASE/lcdp-menu-burger.css",
+        "/CSSBASE/lcdp-footer.css",
+        "/CSSBASE/lcdp-planifier-page.css",
+        "/CSSBASE/lcdp-wrapper.css",
+        "/CSSBASE/lcdp-box-texte.css",
+        "/CSSBASE/lcdp-calendrier-annuel.css",
+        "/CSSBASE/lcdp-card-heure.css",
+        "/CSSBASE/lcdp-planning.css",
+        "/CSSBASE/lcdp-filtre.css",
+        "/CSSBASE/lcdp-bouton-lien-picto.css",
+        "/CSSBASE/lcdp-card-jour.css",
+        "/CSSBASE/lcdp-objets-specifiques.css",
+        "/CSSBASE/lcdp-boite-dialogue.css",
+        "/CSSBASE/lcdp-formulaire.css",
+        "/CSSBASE/lcdp-attente.css"
+      ].forEach(path => {
+        document.write('<link rel="stylesheet" href="' + cfg.objetUrl(path) + '">');
       });
     })();
   </script>
 </head>
-<body data-lcdp-rubrique-parc="planning"
-      class="lcdp-app-page">
-  <div id="lcdp-attente-page-membre" class="lcdp-attente-plein-ecran lcdp-attente-arrivee--simple" role="status" aria-label="Chargement de la page">
-    <span class="lcdp-attente-indicateur" aria-hidden="true"></span>
+<body data-lcdp-rubrique-parc="planning" class="lcdp-app-page lcdp-mes-acces-page">
+  <div id="lcdp-mes-acces-attente" role="status" aria-label="Chargement du planning">
+    <div class="lcdp-loading-spinner" aria-hidden="true">
+      <svg class="lcdp-loading-spinner__track" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3"></circle></svg>
+      <svg class="lcdp-loading-spinner__arc" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="100" stroke-dashoffset="75"></circle></svg>
+      <span class="lcdp-loading-spinner__dot"></span>
+    </div>
   </div>
-  <script>
-    (() => {
-      const terminer = () => document.getElementById("lcdp-attente-page-membre")?.remove();
-      window.LCDP_terminerAttentePageMembre = terminer;
-      window.setTimeout(terminer, 15000);
-      window.addEventListener("pageshow", event => { if(event.persisted) terminer(); });
-    })();
-  </script>
-
-
-  <div class="lcdp-site-page lcdp-app-wrapper">
+  <div class="lcdp-app-wrapper">
     <div id="lcdp-bandeau-slot"></div>
-
-    <main class="lcdp-site-main" id="contenu-principal">
-      <section class="lcdp-page-section" aria-labelledby="lcdp-cgv-titre">
+    <main class="lcdp-site-main" aria-labelledby="lcdp-cgv-titre">
+      <section class="lcdp-page-section">
         <div class="lcdp-page-container">
           <div class="lcdp-page-content lcdp-stack-large">
-
             <header class="lcdp-editorial-page-heading">
               <a class="lcdp-editorial-back-link" id="lcdp-rubrique-parc-retour" href="./accueil-parc.html" hidden><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="m15 19-7-7 7-7"></path></svg><span>Retour à l’accueil du parc</span></a>
               <h1 id="lcdp-cgv-titre" class="lcdp-title-page-center">Planning</h1>
             </header>
-
-            <div id="lcdp-rubrique-parc-contenu" hidden>
-
-
+            <div id="lcdp-mes-acces-slot">
+              <div id="lcdp-rubrique-parc-contenu" hidden>
+                <div id="lcdp-planifier-calendrier-slot" aria-label="Planning mensuel"></div>
+              </div>
+              <p id="lcdp-rubrique-parc-statut" role="status" aria-live="polite">Chargement…</p>
             </div>
-            <p id="lcdp-rubrique-parc-statut" role="status" aria-live="polite">Chargement…</p>
-
           </div>
         </div>
       </section>
     </main>
-
     <div id="lcdp-footer-slot"></div>
     <div id="lcdp-lightbox-slot"></div>
   </div>
+  <noscript>Activez JavaScript pour accéder au planning.</noscript>
+  <script>
+    (() => {
+      const terminer = () => {
+        document.documentElement.classList.add("lcdp-mes-acces-ready");
+        document.getElementById("lcdp-mes-acces-attente")?.remove();
+      };
+      window.LCDP_terminerAttentePageMembre = terminer;
+      window.setTimeout(() => {
+        const attente = document.getElementById("lcdp-mes-acces-attente");
+        if (!attente) return;
+        const statut = document.getElementById("lcdp-rubrique-parc-statut");
+        if (statut && !statut.hidden && statut.textContent === "Chargement…") {
+          statut.textContent = "Le chargement du planning n’est pas terminé.";
+        }
+        terminer();
+      }, 18000);
+    })();
+  </script>
   <script src="./box-navigation-parc.js"></script>
   <script src="./rubrique-parc.js"></script>
 </body>
