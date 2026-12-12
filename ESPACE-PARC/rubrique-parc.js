@@ -38,24 +38,25 @@
     return fiche;
   }
 
-  async function afficherPresentation(parc) {
-    const fiche = await chargerFiche(parc);
+  async function afficherPresentation(parc, contenu, nav, chargeur, options = {}) {
+    const fiche = await chargeur(parc);
     await window.LCDP_FicheParc.rendreDansConteneur(contenu, { ...fiche.parc, parcsDepartement: [fiche.parc], localitesCarte: Array.isArray(fiche.localites) ? fiche.localites : [] }, {
       modeUsage: "reservation-membre",
       masquerBoutonFermer: true,
       nomDepartement: fiche.nomDepartement,
       chargerFragmentObjet: chemin => nav.fragment(nav.objet(chemin)),
       construireUrlObjet: nav.objet,
-      appliquerRoutes: nav.appliquerRoutes
+      appliquerRoutes: nav.appliquerRoutes,
+      ...options
     });
     // La consultation du propriétaire ne déclenche ni réservation ni partage.
     contenu.querySelector("[data-lcdp-fiche-parc-action-partager]")?.remove();
   }
 
-  async function afficherGalerie(parc) {
+  async function afficherGalerie(parc, contenu, nav, chargeur) {
     if (!window.LCDP_ajouterGalerie) await script(nav.objet("/JSBASE/03-galerie.js"));
     let identite = parc;
-    if (!identite.dptmt && !identite.departement) identite = (await chargerFiche(parc)).parc;
+    if (!identite.dptmt && !identite.departement) identite = (await chargeur(parc)).parc;
     const images = await window.LCDP_inventorierImagesParc(identite.dptmt || identite.departement, identite.nom, nav.objet);
     // Le même composant Galerie, sans ouverture d'onglet ni action d'écriture.
     await window.LCDP_ajouterGalerie(contenu, {
@@ -70,7 +71,7 @@
     }
   }
 
-  async function preparerPlanning(parc) {
+  async function preparerPlanning(parc, contenu, nav) {
     const fragment = await nav.fragment(nav.objet("/HTMLBASE/04-calendrier-mois.html"));
     const calendrier = fragment.querySelector("[data-lcdp-box-calendrier-mois]");
     if (!calendrier) throw Error("Gabarit du planning indisponible.");
@@ -92,6 +93,28 @@
     contenu.append(calendrier);
   }
 
+  // Même inventaire et mêmes composants de rendu dans PARC et dans la consultation ADMIN.
+  // Les chargeurs sont fournis par chaque espace : aucune session PARC simulée.
+  const vues = Object.freeze([
+    ["frequentation","Fréquentation"],["planning","Planning"],["presentation","Présentation"],
+    ["galerie","Galerie"],["publicite","Publicité"],["dfa","DFA"],["convention","Convention"],
+    ["rdv","RDV"],["reclamation","Réclamation"],["sinistre","Sinistre"]
+  ].map(([key,label]) => Object.freeze({key,label})));
+  async function rendreVue(type, {parc, contenu, nav, chargerFiche: chargeur, optionsFiche = {}}) {
+    if (!vues.some(v => v.key === type)) throw Error("Rubrique Parc inconnue.");
+    if (!contenu || !parc?.idparc || !nav) throw Error("Contexte de rubrique Parc incomplet.");
+    if (type === "presentation") {
+      await afficherPresentation(parc, contenu, nav, chargeur, optionsFiche);
+      return true;
+    }
+    if (type === "galerie") { await afficherGalerie(parc, contenu, nav, chargeur); return true; }
+    if (type === "planning") { await preparerPlanning(parc, contenu, nav); return true; }
+    // Convention dispose de son propre contrôleur. Les autres rubriques n'ont
+    // actuellement aucun contenu métier dans l'Espace Parc.
+    return false;
+  }
+  window.LCDP_RUBRIQUES_PARC = Object.freeze({vues, rendreVue});
+
   async function demarrer() {
     if (!nav?.endpoint || !Object.hasOwn(nav.rubriques, type)) throw Error("Rubrique Parc indisponible.");
     const r = await fetch(nav.endpoint + "/session", {credentials:"include",cache:"no-store",headers:{Accept:"application/json"},signal:AbortSignal.timeout(15000)});
@@ -107,12 +130,11 @@
     if (!parc) throw Error("Parc non défini ou non accessible.");
     if (!nav.peutAccederRubrique(session, type)) throw Error("Cette rubrique est réservée au compte maître.");
     document.title = nav.rubriques[type] + " – " + parc.nom + " - La Clé du Parc";
-    if (type === "presentation") await afficherPresentation(parc);
-    else if (type === "galerie") await afficherGalerie(parc);
-    else if (type === "planning") await preparerPlanning(parc);
+    await rendreVue(type, {parc, contenu, nav, chargerFiche});
     contenu.hidden = false;
     statut.hidden = true;
   }
+  if (!type) return; // Import du moteur de rendu seul, notamment dans ADMIN.
   window.addEventListener("pageshow", e => { if(e.persisted) location.reload(); });
   demarrer().catch(e => {statut.textContent = e.message || "Rubrique Parc indisponible.";}).finally(() => window.LCDP_terminerAttentePageMembre?.());
 })();
