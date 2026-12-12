@@ -7,10 +7,11 @@
   <meta name="referrer" content="no-referrer">
   <title>Convention réseau</title>
   <script src="./signature-parc.js"></script>
+  <link rel="stylesheet" href="https://lacleduparc.fr/OBJET/CSSBASE/lcdp-attente.css">
   <script src="../config.js"></script>
   <script>
     // Feuilles propriétaires directes, dans l’ordre du socle MON COMPTE.
-    [
+    window.LCDP_parcaStyles = Promise.all([
       "cssbase.css",
       "lcdp-bandeau-nav.css",
       "lcdp-menu-burger.css",
@@ -21,26 +22,42 @@
       "lcdp-box-texte.css",
       "lcdp-objets-specifiques.css",
       "lcdp-bouton-lien-picto.css"
-    ].forEach(nom => {
+    ].map(nom => new Promise((resolve, reject) => {
       const feuille = document.createElement("link");
       feuille.rel = "stylesheet";
       feuille.href = window.SITE_CONFIG.objetUrl("/CSSBASE/" + nom);
+      feuille.onload = resolve;
+      feuille.onerror = () => reject(new Error("Feuille de style indisponible : " + nom));
       document.head.appendChild(feuille);
-    });
+    })));
+    window.LCDP_parcaStyles.catch(() => {});
   </script>
 </head>
 <body class="lcdp-app-page lcdp-typographie-editoriale-commune lcdp-page-faq">
-  <div class="lcdp-site-page lcdp-app-wrapper">
+  <div id="lcdp-attente-arrivee" class="lcdp-attente-plein-ecran lcdp-attente-arrivee--masque-page"
+       role="status" aria-label="Chargement de la convention">
+    <div class="lcdp-loading-spinner" aria-hidden="true">
+      <svg class="lcdp-loading-spinner__track" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3"></circle></svg>
+      <svg class="lcdp-loading-spinner__arc" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="100" stroke-dashoffset="75"></circle></svg>
+      <span class="lcdp-loading-spinner__dot"></span>
+    </div>
+  </div>
+  <div id="lcdp-signature-page" class="lcdp-site-page lcdp-app-wrapper lcdp-hidden" hidden inert>
     <main class="lcdp-site-main">
       <section class="lcdp-page-section" aria-labelledby="lcdp-signature-titre">
         <div class="lcdp-page-container">
           <div class="lcdp-page-content lcdp-stack-large lcdp-contenu-editorial">
-            <header class="lcdp-editorial-page-heading">
-              <h1 id="lcdp-signature-titre" class="lcdp-title-page-center">Convention réseau</h1>
-              <p id="lcdp-signature-convention" class="lcdp-editorial-page-subtitle" hidden>Convention réseau</p>
-              <p id="lcdp-signature-sous-titre" class="lcdp-mention-connexion" hidden></p>
-              <p id="lcdp-signature-expiration" class="lcdp-ui-badge--action lcdp-ui-badge--red" hidden></p>
-              <p id="lcdp-signature-statut" class="lcdp-mention-connexion" role="status" aria-live="polite">Chargement du module de révision…</p>
+            <header class="lcdp-box-formulaire--lecture-compacte">
+              <div class="lcdp-box-formulaire__options--lecture">
+                <img class="lcdp-logo-nav" src="https://lacleduparc.fr/OBJET/IMAG/LOGO/logo-bouton-navigation-parc.svg" alt="La Clé du Parc">
+                <div class="lcdp-boxtext__content">
+                  <h1 id="lcdp-signature-titre" class="lcdp-text-strong-left">Convention réseau</h1>
+                  <p id="lcdp-signature-convention" class="lcdp-text-muted" hidden>Convention réseau</p>
+                  <p id="lcdp-signature-sous-titre" class="lcdp-text-muted" hidden></p>
+                  <p id="lcdp-signature-expiration" class="lcdp-ui-badge--action lcdp-ui-badge--red" hidden></p>
+                </div>
+              </div>
+              <p id="lcdp-signature-statut" class="lcdp-mention-connexion" role="status" aria-live="polite" hidden></p>
             </header>
             <div id="lcdp-signature-connexion" hidden>
               <p>Identifiez-vous avec le compte responsable auquel cette invitation est adressée.</p>
