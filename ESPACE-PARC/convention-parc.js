@@ -11,11 +11,7 @@
   const date = v => new Intl.DateTimeFormat("fr-FR", {
     dateStyle: "short", timeStyle: "short", timeZone: "Europe/Paris"
   }).format(new Date(v));
-  const types = Object.freeze([
-    {key: "cp", label: "CP", titre: "Conditions particulières"},
-    {key: "annexes", label: "Annexes", titre: "Annexes"},
-    {key: "cg", label: "CG", titre: "Conditions générales"}
-  ]);
+  const types = Object.freeze(["cp", "annexes", "cg"]);
   const pdfUrls = new Map(), sequences = {cg: 0, cp: 0, annexes: 0};
   function nettoyerPDF(cle) {
     for (const [k, url] of pdfUrls) {
@@ -57,27 +53,28 @@
     }
     document.title = "Convention – " + parc.nom + " - La Clé du Parc";
     if (!el("onglets")) throw Error("Contenu de la convention indisponible.");
-    const [d, fragment] = await Promise.all([
+    const [d] = await Promise.all([
       appel("/convention/signatures"),
-      nav.fragment(nav.objet("/HTMLBASE/05-wraper-onglets.html")),
-      script(nav.objet("/JSBASE/05-wraper-onglets.js")),
       script(nav.publicUrl("/ESPACE-PUBLIC/faq-accordeon.js"))
     ]);
     if (!Array.isArray(d.historique)) throw Error("Historique inexploitable.");
     const historique = d.historique.filter(h => h.idparc === parc.idparc);
     const slot = el("onglets");
-    slot.replaceChildren(fragment);
-    const tabs = window.LCDP_WRAPER_ONGLETS.initialiser({
-      racine: slot.querySelector("[data-lcdp-wraper-onglets]"),
-      idPrefix: "lcdp-convention", ariaLabel: "Convention du parc",
-      onglets: types, actif: "cp"
-    });
-    types.forEach((type, i) => tabs.boutons[i].setAttribute("aria-label", type.titre));
-    async function afficherConvention(type) {
-      const cle = type.key, zone = tabs.zones[cle];
+    const boutons = Array.from(slot.querySelectorAll("[data-lcdp-convention-type]"));
+    const zones = Object.fromEntries(types.map(cle => [cle, el(cle)]));
+    if (boutons.length !== types.length || types.some(cle => !zones[cle])) {
+      throw Error("Navigation de la convention indisponible.");
+    }
+    function activer(cle) {
+      if (!types.includes(cle)) return;
+      boutons.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lcdpConventionType === cle)));
+      types.forEach(type => { zones[type].hidden = type !== cle; });
+    }
+    boutons.forEach(b => b.addEventListener("click", () => activer(b.dataset.lcdpConventionType)));
+    async function afficherConvention(cle) {
+      const zone = zones[cle];
       nettoyerPDF(cle);
       zone.replaceChildren();
-      zone.append(elem("h2", type.titre, "lcdp-boxtext__title"));
       const code = "convention-parc-" + cle;
       const versions = historique.filter(h => (h.document_code || "convention-parc-cg") === code);
       if (!versions.length) {
@@ -149,6 +146,7 @@
       versionsSelect.addEventListener("change", charger);
       await charger();
     }
+    activer("cp");
     slot.hidden = false;
     el("statut").hidden = true;
     await Promise.all(types.map(afficherConvention));
