@@ -24,7 +24,11 @@
     cible.setAttribute("role",erreur?"alert":"status");
   };
   function afficherEntete(d,avecExpiration=true){
-    el("titre").textContent="Convention réseau — La Clé du Parc";
+    const parc=String(d.parc||"").trim();
+    if(parc){
+      el("titre").textContent=nomParc(parc);
+      el("convention").hidden=false;
+    }
     const n=nature(d);
     el("sous-titre").textContent="Validation des "+n.texte;
     el("sous-titre").hidden=false;
@@ -141,11 +145,11 @@
     el("document").hidden=true;zone.hidden=false;
     const elem=(tag,texte,classe)=>{const n=document.createElement(tag);if(texte!==undefined)n.textContent=texte;if(classe)n.className=classe;return n;};
     const bouton=(texte,action,primaire=false,secondaireColore=false)=>{
-      const b=elem("button",texte,"lcdp-button "+(primaire?"lcdp-button-primary":secondaireColore?"lcdp-button-orange":"lcdp-button-secondary"));
+      const b=elem("button",texte,"lcdp-dialogue-ref__bouton "+(primaire?"lcdp-dialogue-ref__bouton--principal":secondaireColore?"lcdp-button-accueil-orange":"lcdp-dialogue-ref__bouton--secondaire"));
       b.type="button";b.addEventListener("click",action);return b;
     };
-    const actions=()=>elem("div",undefined,"lcdp-actions-centrees");
-    const actionsHorizontales=()=>elem("div",undefined,"lcdp-box-formulaire__actions lcdp-box-formulaire__actions--horizontales");
+    const actions=()=>elem("div",undefined,"lcdp-dialogue-ref__actions");
+    const actionsHorizontales=()=>elem("div",undefined,"lcdp-dialogue-ref__actions lcdp-dialogue-ref__actions--choix");
     const rubrique=(titre,...paragraphes)=>{
       const section=elem("section",undefined,"lcdp-component lcdp-boxtext");
       const contenu=elem("div",undefined,"lcdp-boxtext__content lcdp-editorial-copy");
@@ -187,11 +191,17 @@
       const progression=elem("div",undefined,"lcdp-stack-large");
       const etape=Math.min(total,Math.max(0,index+1));
       const badge=elem("span",etape+" / "+total+" "+libelleUnite+(total===1?"":"s"),"lcdp-step-progress__badge lcdp-step-progress__badge--texte");
-      const barre=elem("progress",undefined,"lcdp-step-progress");
-      barre.max=total;barre.value=etape;
+      const barre=elem("div",undefined,"lcdp-step-progress");
+      barre.setAttribute("role","progressbar");
       barre.setAttribute("aria-label","Avancement de la lecture");
+      barre.setAttribute("aria-valuemin","0");
+      barre.setAttribute("aria-valuemax",String(total));
+      barre.setAttribute("aria-valuenow",String(etape));
+      // Paramètre de données prévu par le composant commun, aucune règle CSS locale.
+      barre.style.setProperty("--lcdp-step-progress-value",String(100*etape/total)+"%");
+      barre.append(elem("span",undefined,"lcdp-step-progress__fill"));
       progression.append(badge,barre);
-      zone.append(progression,elem("h2",nomParc(d.parc),"lcdp-title-page-center"));
+      zone.append(progression);
       if(index===-1){
         const introduction=composite
           ?["Consultez les rubriques et leurs pièces. Le PDF joint est une synthèse ; le dossier numérique constitue le support de validation.","Validez chaque rubrique, puis vérifiez vos accords sur la dernière page."]
@@ -201,7 +211,7 @@
         zone.append(modalites);
         if(d.articles_repris.length)zone.append(elem("p",d.articles_repris.filter(id=>acceptes.has(id)).length+" accord(s) antérieur(s) reporté(s) sur cette proposition, pour des dispositions restées identiques.","lcdp-text-muted"));
         if(d.revision_reponse>0)zone.append(elem("p","Vos réponses précédemment enregistrées sont reprises.","lcdp-text-muted"));
-        const a=actionsHorizontales();
+        const a=composite?actions():actionsHorizontales();
         if(!composite)a.append(bouton("Dernière page",()=>{acceptes=new Set(d.articles.map(x=>x.id));index=total;afficher();},false,true));
         a.append(bouton("Suivant",()=>{index=0;afficher();},true));
         zone.append(a);return;
