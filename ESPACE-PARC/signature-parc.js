@@ -63,6 +63,19 @@
     await new Promise((ok,ko)=>{const s=document.createElement("script");s.src=c.publicUrl("/ESPACE-PUBLIC/faq-accordeon.js");s.onload=ok;s.onerror=()=>ko(Error("Accordéon indisponible."));document.head.append(s);});
     if(typeof window.LCDP_FAQ?.afficher!=="function")throw Error("Accordéon indisponible.");
   }
+  // Le conteneur FAQ conserve uniquement son rôle d’habillage.
+  // Le contenu contractuel utilise la boîte de texte commune c032.
+  function presenterLectureAccordeon(racine){
+    for(const reponse of racine.querySelectorAll(".lcdp-faq__reponse")){
+      const texte=document.createElement("div");
+      texte.className="lcdp-boxtext__content";
+      texte.setAttribute("data-lcdp-boxtext-content","");
+      texte.append(...Array.from(reponse.childNodes));
+      reponse.classList.remove("lcdp-boxtext__content","lcdp-editorial-copy");
+      reponse.removeAttribute("data-lcdp-boxtext-content");
+      reponse.replaceChildren(texte);
+    }
+  }
   function nature(d){
     const code=d.document_code||(!parcoursArticles?"convention-parc-cg":"");
     const types={
@@ -98,6 +111,7 @@
     el("pdf").href=pdfUrl;el("pdf").download="LCDP_Convention réseau parc.pdf";
     el("reference").textContent=d.nom_version+" — "+d.idversion+(d.parc?" — "+d.parc:"");
     window.LCDP_FAQ.afficher(el("blocs"),d.blocs);
+    presenterLectureAccordeon(el("blocs"));
     const bouton=el("accepter");
     bouton.onclick=async()=>{
       if(bouton.disabled)return;bouton.disabled=true;statut("Enregistrement de votre signature…");
@@ -242,8 +256,7 @@
       const modalites=rubrique("Modalités de validation",...introduction);
       const texte=modalites.querySelector(".lcdp-boxtext__content");
       texte.classList.remove("lcdp-editorial-copy");
-      texte.classList.add("lcdp-texte-editorial");
-      for(const p of texte.children)p.classList.add("lcdp-note-encadree");
+
       zone.append(modalites);
       if(d.articles_repris.length)zone.append(information(d.articles_repris.filter(id=>acceptes.has(id)).length+" accord(s) antérieur(s) reporté(s) sur cette proposition, pour des dispositions restées identiques."));
       if(d.revision_reponse>0)zone.append(information("Vos réponses précédemment enregistrées sont reprises."));
@@ -256,6 +269,7 @@
       if(a.ancienne)versions.push({id:"ancienne",titre:a.ancienne.titre,html:a.ancienne.html});
       if(a.nouvelle)versions.push({id:"nouvelle",titre:a.nouvelle.titre,html:a.nouvelle.html});
       window.LCDP_FAQ.afficher(accord,versions,{ouvrirId:"nouvelle",ouvrirPremier:false});
+      presenterLectureAccordeon(accord);
       const boites=Array.from(accord.querySelectorAll(".lcdp-faq__item"));
       boites.forEach((boite,i)=>{
         const version=versions[i];
