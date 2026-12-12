@@ -9,7 +9,24 @@
   <script src="./signature-parc.js"></script>
   <script src="../config.js"></script>
   <script>
-    document.write('<link rel="stylesheet" href="' + window.SITE_CONFIG.objetUrl("/CSSBASE/lcdp-central-mobile-first.css") + '">');
+    // Feuilles propriétaires directes, dans l’ordre du socle MON COMPTE.
+    [
+      "cssbase.css",
+      "lcdp-bandeau-nav.css",
+      "lcdp-menu-burger.css",
+      "lcdp-footer.css",
+      "lcdp-wrapper.css",
+      "lcdp-boite-dialogue.css",
+      "lcdp-formulaire.css",
+      "lcdp-box-texte.css",
+      "lcdp-objets-specifiques.css",
+      "lcdp-bouton-lien-picto.css"
+    ].forEach(nom => {
+      const feuille = document.createElement("link");
+      feuille.rel = "stylesheet";
+      feuille.href = window.SITE_CONFIG.objetUrl("/CSSBASE/" + nom);
+      document.head.appendChild(feuille);
+    });
   </script>
 </head>
 <body class="lcdp-app-page lcdp-typographie-editoriale-commune lcdp-page-faq">
@@ -18,8 +35,10 @@
       <section class="lcdp-page-section" aria-labelledby="lcdp-signature-titre">
         <div class="lcdp-page-container">
           <div class="lcdp-page-content lcdp-stack-large lcdp-contenu-editorial">
-            <header class="lcdp-editorial-page-heading"><h1 id="lcdp-signature-titre" class="lcdp-title-page-center">Signature</h1></header>
-            <p id="lcdp-signature-statut" class="lcdp-editorial-copy" role="status" aria-live="polite">Chargement de l’invitation…</p>
+            <header class="lcdp-editorial-page-heading">
+              <h1 id="lcdp-signature-titre" class="lcdp-title-page-center">Signature</h1>
+              <p id="lcdp-signature-statut" class="lcdp-mention-connexion" role="status" aria-live="polite">Chargement de l’invitation…</p>
+            </header>
             <div id="lcdp-signature-connexion" hidden>
               <p>Identifiez-vous avec le compte responsable auquel cette invitation est adressée.</p>
               <div class="lcdp-box-formulaire__actions">
