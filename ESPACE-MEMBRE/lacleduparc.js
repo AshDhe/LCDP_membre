@@ -170,6 +170,7 @@
     boutonAnnuler?.addEventListener("click", gererAnnulationSaisie);
     boutonCheckout?.addEventListener("click", gererCheckout);
     document.querySelector("[data-lcdp-cle-park-alert]")?.addEventListener("click", ouvrirAlerteParc);
+    document.querySelector("[data-lcdp-cle-etat-des-lieux]")?.addEventListener("click", ouvrirEtatDesLieux);
     boutonInvites?.addEventListener("click", () => { void ouvrirAppelInvites(); });
 
     window.addEventListener("beforeunload", gererFermeturePage);
@@ -179,6 +180,12 @@
   function ouvrirAlerteParc() {
     const dialogue = document.getElementById("lcdp-cle-park-alert-dialog");
     if (dialogue && !dialogue.open) dialogue.showModal();
+  }
+
+  function ouvrirEtatDesLieux() {
+    return afficherAlerte("La transmission d’un état des lieux n’est pas encore disponible.", {
+      titre: "État des lieux", profil: "information", boutonOkLabel: "Fermer"
+    });
   }
 
   async function saisirCode(numero) {
@@ -1477,6 +1484,7 @@
         }
       },
       onParkAlert:ouvrirAlerteParc,
+      onEtatDesLieux:ouvrirEtatDesLieux,
        onCheckout:async()=>{const resultat=await confirmerOuvertureCheckout();if(resultat)afficherControleAcces(resultat);},
       onClosed:()=>{if(!controleAccesEtat?.unlocked)return;exclusiviteCle=false;window.clearInterval(suiviVideoTimer);window.clearInterval(controleAccesTimer);window.location.href=PAGE_ACCUEIL_MEMBRE;},
       onRetry:async()=>{try{afficherControleAcces(await appelerApi("/video/retry",{method:"POST",body:{action:controleAccesEtat?.action || "checkin"}}));}catch(error){afficherControleAcces({screen:"capture_error",message:error.message});}},

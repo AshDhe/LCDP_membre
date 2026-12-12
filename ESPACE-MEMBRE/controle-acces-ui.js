@@ -9,6 +9,11 @@
     b.type="button";b.setAttribute("aria-haspopup","dialog");b.setAttribute("aria-controls","lcdp-cle-park-alert-dialog");
     b.addEventListener("click",actions.onParkAlert);root.appendChild(b);
   }
+  function ajouterEtatDesLieux(root,actions){
+    if(typeof actions.onEtatDesLieux!=="function")return;
+    const b=bouton("État des lieux",actions.onEtatDesLieux);
+    b.setAttribute("aria-haspopup","dialog");root.appendChild(b);
+  }
   function render(root,etat,actions={}){
     root.replaceChildren();root.className="lcdp-acces";root.dataset.screen=etat.screen;
     const titre=element("h1","lcdp-acces-titre",etat.action==="checkout"?"CONTRÔLE DE SORTIE":etat.screen==="presence"?"CONTRÔLE DE PRÉSENCE":"CONTRÔLE D’ACCÈS");root.appendChild(titre);
@@ -306,7 +311,7 @@
     }
     if(etat.screen==="presence" && etat.presence?.image){ajouterImagePresence(root,etat.presence);
       if(etat.role==="abonne")root.appendChild(bouton("Invités",()=>actions.onGuests?.()));
-      root.appendChild(bouton("Faire mon check-out",()=>actions.onCheckout?.()));ajouterAlerteParc(root,actions);return;}
+      root.appendChild(bouton("Faire mon check-out",()=>actions.onCheckout?.()));ajouterEtatDesLieux(root,actions);ajouterAlerteParc(root,actions);return;}
     if(etat.screen==="presence"){
       const indicateur=etat.indicator;
       if(!indicateur || !["active","overstay"].includes(indicateur.state))throw new Error("Indicateur de présence non autorisé.");
@@ -322,6 +327,7 @@
       zone.setAttribute("role","status");root.appendChild(zone);
       if(etat.role==="abonne")root.appendChild(bouton("Invités",()=>actions.onGuests?.()));
       root.appendChild(bouton("Faire mon check-out",()=>actions.onCheckout?.()));
+      ajouterEtatDesLieux(root,actions);
       ajouterAlerteParc(root,actions);
       return;
     }
