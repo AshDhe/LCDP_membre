@@ -69,7 +69,7 @@
     if(typeof window.LCDP_FAQ?.afficher!=="function")await chargerAccordeon();
     nettoyerPDF();
     pdfUrl=URL.createObjectURL(new Blob([bytes],{type:"application/pdf"}));
-    el("pdf").href=pdfUrl;el("pdf").download="Convention-"+n.court+"-"+d.idversion+".pdf";
+    el("pdf").href=pdfUrl;el("pdf").download="LCDP_Convention réseau parc.pdf";
     el("reference").textContent=d.nom_version+" — "+d.idversion+(d.parc?" — "+d.parc:"");
     window.LCDP_FAQ.afficher(el("blocs"),d.blocs);
     const bouton=el("accepter");
