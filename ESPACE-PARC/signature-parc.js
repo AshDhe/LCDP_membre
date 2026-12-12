@@ -102,7 +102,7 @@
         if(!a.ancienne&&!a.nouvelle||a.nature==="ajout"&&(!a.nouvelle||a.ancienne)||a.nature==="suppression"&&(!a.ancienne||a.nouvelle)||["modification","deplacement","inchange"].includes(a.nature)&&(!a.ancienne||!a.nouvelle))throw Error("Comparaison indisponible.");
         ids.add(a.id);
       }
-      if(new Set(d.articles_acceptes).size!==d.articles_acceptes.length||d.articles_acceptes.some(id=>!ids.has(id)))throw Error("Réponses inexploitable.");
+      if(new Set(d.articles_acceptes).size!==d.articles_acceptes.length||d.articles_acceptes.some(id=>!ids.has(id))||!Array.isArray(d.articles_repris)||new Set(d.articles_repris).size!==d.articles_repris.length||d.articles_repris.some(id=>!ids.has(id)))throw Error("Réponses ou accords reportés inexploitables.");
     }
     verifier(d);
     if(typeof window.LCDP_FAQ?.afficher!=="function")await chargerAccordeon();
@@ -146,15 +146,18 @@
       const compteur=elem("p",(d.parc?d.parc+" — ":"")+"Révision documentaire "+d.revision_document+" — "+acceptes.size+" / "+total+" article(s) sélectionné(s)");
       zone.append(compteur);
       if(index===-1){
-        zone.append(elem("p","Consultez l’intégralité du document « "+nature(d).titre+" ». Seul l’enregistrement de tous les articles sélectionnés vaut validation intégrale. Vos choix restent modifiables avant cet enregistrement."));
+        zone.append(elem("p","Consultez les dispositions soumises à validation pour « "+nature(d).titre+" ». Le PDF joint au mail contient l’intégralité de la proposition. Lors d’une révision, seules les évolutions par rapport au dernier document validé nécessitent un accord. L’enregistrement de tous les choix vaut validation intégrale."));
+        if(d.articles_repris.length)zone.append(elem("p",d.articles_repris.filter(id=>acceptes.has(id)).length+" accord(s) antérieur(s) reporté(s) sur cette proposition, pour des dispositions restées identiques."));
         if(d.revision_reponse>0)zone.append(elem("p","Vos réponses précédemment enregistrées sont reprises."));
         const a=actions();
-        a.append(bouton("Tout accepter",()=>{acceptes=new Set(d.articles.map(x=>x.id));index=total;afficher();},true),bouton("Valider article par article",()=>{index=0;afficher();}),bouton("Accéder au récapitulatif",()=>{index=total;afficher();}),bouton("Enregistrer mes choix",sauvegarder));
+        a.append(bouton(d.articles.some(x=>x.nature==="suppression")?"Tout accepter, suppressions comprises":"Tout accepter",()=>{acceptes=new Set(d.articles.map(x=>x.id));index=total;afficher();},true),bouton("Valider article par article",()=>{index=0;afficher();}),bouton("Accéder au récapitulatif",()=>{index=total;afficher();}),bouton("Enregistrer mes choix",sauvegarder));
         zone.append(a);return;
       }
       if(index<total){
         const a=d.articles[index];
         zone.append(elem("p","Article "+(index+1)+" / "+total+" — "+libelles[a.nature]));
+        if(d.articles_repris.includes(a.id)&&acceptes.has(a.id))zone.append(elem("p","Accord déjà enregistré et reporté : cette disposition n’a pas changé depuis votre acceptation."));
+        if(a.nature==="suppression")zone.append(elem("p","Votre accord porte sur la suppression de cette disposition de la convention."));
         const accord=elem("div");
         zone.append(accord);
         const versions=[
@@ -163,7 +166,7 @@
         ];
         window.LCDP_FAQ.afficher(accord,versions,{ouvrirId:"nouvelle"});
         const nav=actions();
-        const accep=bouton(acceptes.has(a.id)?"Accepté — annuler":"Accepter",()=>{
+        const accep=bouton(acceptes.has(a.id)?(a.nature==="suppression"?"Suppression acceptée — annuler":"Accepté — annuler"):(a.nature==="suppression"?"Accepter la suppression":"Accepter"),()=>{
           if(acceptes.has(a.id))acceptes.delete(a.id);
           else{acceptes.add(a.id);index++;}
           afficher();
@@ -181,8 +184,9 @@
       for(const a of d.articles){
         const li=elem("li"),label=elem("label"),c=elem("input");
         c.type="checkbox";c.checked=acceptes.has(a.id);
-        const etat=elem("span"," — "+(c.checked?"Accepté":"Non accepté"));
-        c.addEventListener("change",()=>{if(c.checked)acceptes.add(a.id);else acceptes.delete(a.id);etat.textContent=" — "+(c.checked?"Accepté":"Non accepté");maj();});
+        const texteEtat=()=>!c.checked?"Non accepté":d.articles_repris.includes(a.id)?"Accord reporté":a.nature==="suppression"?"Suppression acceptée":"Accepté";
+        const etat=elem("span"," — "+texteEtat());
+        c.addEventListener("change",()=>{if(c.checked)acceptes.add(a.id);else acceptes.delete(a.id);etat.textContent=" — "+texteEtat();maj();});
         label.append(c,document.createTextNode(" "+titreArticle(a)+" ("+libelles[a.nature]+")"),etat);
         li.append(label);liste.append(li);
       }
