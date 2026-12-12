@@ -19,8 +19,20 @@
   async function chargerFiche(parc) {
     if (!window.LCDP_ajouterGalerie) await script(nav.objet("/JSBASE/03-galerie.js"));
     if (!window.LCDP_FicheParc) await script(nav.publicUrl("/ESPACE-PUBLIC/fiche-parc.js"));
-    const fiche = await window.LCDP_FicheParc.chargerFicheParc(parc.idparc);
-    if (!fiche?.parc || String(fiche.parc.idparc || fiche.parc.id || "") !== parc.idparc) {
+    // Lecture du même service Fiche Parc, dans le contexte professionnel explicite.
+    // Ne jamais transmettre de jeton de partage ou utiliser une session Membre de secours.
+    const cfg = window.SITE_CONFIG || {};
+    const endpoint = String(cfg.workerFicheParcUrl || cfg.WORKER_FICHE_PARC_URL ||
+      (typeof cfg.apiUrl === "function" ? cfg.apiUrl("fiche-parc-api") : "")).replace(/\/+$/, "");
+    if (!endpoint) throw Error("Service Fiche Parc non configuré.");
+    const url = new URL(endpoint + "/fiche-parc");
+    url.searchParams.set("idparc", parc.idparc);
+    url.searchParams.set("contexte", "parc");
+    const reponse = await fetch(url.href, {credentials:"include",cache:"no-store",headers:{Accept:"application/json"},signal:AbortSignal.timeout(15000)});
+    const fiche = await reponse.json().catch(() => null);
+    if (!reponse.ok || fiche?.success !== true) throw Error(fiche?.message || "Fiche du parc indisponible.");
+    if (fiche.contexte !== "parc") throw Error("Le service Fiche Parc ne confirme pas encore l’autorisation professionnelle.");
+    if (!fiche.parc || String(fiche.parc.idparc || "") !== parc.idparc) {
       throw Error("La fiche retournée ne correspond pas au parc sélectionné.");
     }
     return fiche;
@@ -28,7 +40,7 @@
 
   async function afficherPresentation(parc) {
     const fiche = await chargerFiche(parc);
-    await window.LCDP_FicheParc.rendreDansConteneur(contenu, fiche.parc, {
+    await window.LCDP_FicheParc.rendreDansConteneur(contenu, { ...fiche.parc, parcsDepartement: [fiche.parc], localitesCarte: Array.isArray(fiche.localites) ? fiche.localites : [] }, {
       modeUsage: "reservation-membre",
       masquerBoutonFermer: true,
       nomDepartement: fiche.nomDepartement,
