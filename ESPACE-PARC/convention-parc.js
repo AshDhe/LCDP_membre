@@ -11,8 +11,30 @@
   const date = v => new Intl.DateTimeFormat("fr-FR", {
     dateStyle: "short", timeStyle: "short", timeZone: "Europe/Paris"
   }).format(new Date(v));
-  const types = Object.freeze(["cp", "annexes", "cg"]);
+  const types = Object.freeze(["cg", "cp", "annexes"]);
   const pdfUrls = new Map(), sequences = {cg: 0, cp: 0, annexes: 0};
+  const autorises = new Set(["P","BR","STRONG","EM","UL","OL","LI","A"]);
+  function nettoyerHtml(html) {
+    const tpl = document.createElement('template');
+    tpl.innerHTML = String(html || '');
+    tpl.content.querySelectorAll('script,style,iframe,object,embed,svg,math,form,input,button,textarea,select,template')
+      .forEach(n => n.remove());
+    [...tpl.content.querySelectorAll('*')].reverse().forEach(n => {
+      if (!autorises.has(n.tagName)) { n.replaceWith(...n.childNodes); return; }
+      [...n.attributes].forEach(attr => {
+        if (n.tagName === 'A' && attr.name.toLowerCase() === 'href') {
+          const h = attr.value.trim();
+          const compact = h.replace(/[\x00-\x20\x7f]/g, '').toLowerCase();
+          if (h.startsWith('//') || !/^(https:\/\/|mailto:|tel:|\/(?!\/)|#|\.\/|\.\.\/)/.test(compact)) {
+            n.removeAttribute(attr.name);
+          }
+        } else n.removeAttribute(attr.name);
+      });
+      if (n.tagName === 'A' && n.hasAttribute('href')) n.setAttribute('rel', 'noopener noreferrer');
+    });
+    return tpl.innerHTML;
+  }
+
   function nettoyerPDF(cle) {
     for (const [k, url] of pdfUrls) {
       if (cle && k !== cle) continue;
@@ -52,28 +74,41 @@
       throw Error(!parc ? "Parc non défini ou non accessible." : "Cette rubrique est réservée au compte maître.");
     }
     document.title = "Convention – " + parc.nom + " - La Clé du Parc";
-    if (!el("onglets")) throw Error("Contenu de la convention indisponible.");
+    const slot = el("documents");
+    if (!slot) throw Error("Contenu de la convention indisponible.");
     const [d] = await Promise.all([
       appel("/convention/signatures"),
-      script(nav.publicUrl("/ESPACE-PUBLIC/faq-accordeon.js"))
+      script(nav.objet("/JSBASE/03-formulaire.js"))
     ]);
     if (!Array.isArray(d.historique)) throw Error("Historique inexploitable.");
     const historique = d.historique.filter(h => h.idparc === parc.idparc);
-    const slot = el("onglets");
-    const boutons = Array.from(slot.querySelectorAll("[data-lcdp-convention-type]"));
     const zones = Object.fromEntries(types.map(cle => [cle, el(cle)]));
-    if (boutons.length !== types.length || types.some(cle => !zones[cle])) {
-      throw Error("Navigation de la convention indisponible.");
+    const liens = Object.create(null);
+    if (typeof window.LCDP_rendreRubriqueRepliable !== "function") {
+      throw Error("Composant légal indisponible.");
     }
-    function activer(cle) {
-      if (!types.includes(cle)) return;
-      boutons.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lcdpConventionType === cle)));
-      types.forEach(type => { zones[type].hidden = type !== cle; });
+    for (const cle of types) {
+      const bloc = el("bloc-" + cle);
+      const titre = el("titre-" + cle);
+      const bouton = window.LCDP_rendreRubriqueRepliable(bloc, { deployee: false });
+      if (!bouton) throw Error("Rubrique légale indisponible.");
+      // Même commande de repli que les CGV MEMBRE ; seuls les glyphes changent.
+      const chevron = () => {
+        bouton.textContent = bouton.getAttribute("aria-expanded") === "true" ? "⌃" : "⌄";
+      };
+      chevron();
+      bouton.addEventListener("click", chevron);
+      const lien = elem("a", "PDF", "lcdp-ui-badge--action");
+      lien.hidden = true;
+      lien.setAttribute("aria-label", "Télécharger le PDF signé — " + titre.querySelector("span").textContent);
+      titre.insertBefore(lien, bouton);
+      liens[cle] = lien;
     }
-    boutons.forEach(b => b.addEventListener("click", () => activer(b.dataset.lcdpConventionType)));
     async function afficherConvention(cle) {
-      const zone = zones[cle];
+      const zone = zones[cle], lien = liens[cle];
       nettoyerPDF(cle);
+      lien.hidden = true;
+      lien.removeAttribute("href");
       zone.replaceChildren();
       const code = "convention-parc-" + cle;
       const versions = historique.filter(h => (h.document_code || "convention-parc-cg") === code);
@@ -103,6 +138,8 @@
       async function charger() {
         const n = ++sequences[cle];
         nettoyerPDF(cle);
+        lien.hidden = true;
+        lien.removeAttribute("href");
         detail.replaceChildren();
         status.hidden = false;
         status.textContent = "Chargement de la version signée…";
@@ -125,19 +162,26 @@
           }
           const pdfUrl = URL.createObjectURL(new Blob([bytes], {type: "application/pdf"}));
           pdfUrls.set(cle, pdfUrl);
-          const lien = elem("a", "Télécharger le PDF signé", "lcdp-button lcdp-button-secondary");
           lien.href = pdfUrl;
           lien.download = "Convention-" + cle.toUpperCase() + "-" + v.idversion + ".pdf";
-          const actions = elem("div", undefined, "lcdp-box-formulaire__actions");
-          actions.append(lien);
-          const accord = elem("div");
-          detail.append(elem("p", "Acceptation enregistrée le " + date(v.signe_le)), actions, accord);
-          window.LCDP_FAQ.afficher(accord, v.blocs);
+          const accord = elem("div", undefined, "lcdp-stack-large lcdp-boxtext__content");
+          for (const bloc of v.blocs) {
+            const article = elem("section");
+            if (String(bloc?.titre || "").trim()) article.append(elem("h3", String(bloc.titre)));
+            const texte = elem("div");
+            texte.innerHTML = nettoyerHtml(bloc?.html);
+            article.append(texte);
+            accord.append(article);
+          }
+          detail.append(elem("p", "Acceptation enregistrée le " + date(v.signe_le)), accord);
+          lien.hidden = false;
           status.textContent = "";
           status.hidden = true;
         } catch (e) {
           if (n === sequences[cle]) {
             nettoyerPDF(cle);
+            lien.hidden = true;
+            lien.removeAttribute("href");
             detail.replaceChildren();
             status.textContent = e.message || "Version indisponible.";
           }
@@ -146,7 +190,6 @@
       versionsSelect.addEventListener("change", charger);
       await charger();
     }
-    activer("cp");
     slot.hidden = false;
     el("statut").hidden = true;
     await Promise.all(types.map(afficherConvention));
