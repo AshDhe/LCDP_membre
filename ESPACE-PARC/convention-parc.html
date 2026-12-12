@@ -40,7 +40,7 @@
     <main class="lcdp-site-main" aria-labelledby="lcdp-convention-titre">
       <section class="lcdp-page-section">
         <div class="lcdp-page-container">
-          <div class="lcdp-page-content lcdp-page-content--avec-entete lcdp-stack-large">
+          <div class="lcdp-page-content lcdp-stack-large">
             <header class="lcdp-editorial-page-heading">
               <a id="lcdp-convention-retour" class="lcdp-editorial-back-link" href="./accueil-parc.html" hidden>
                 <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="m15 19-7-7 7-7"></path></svg>
@@ -49,7 +49,14 @@
               <h1 id="lcdp-convention-titre" class="lcdp-title-page-center">Convention</h1>
             </header>
             <p id="lcdp-convention-statut" role="status" aria-live="polite" hidden></p>
-            <div id="lcdp-convention-onglets" data-lcdp-wraper-onglets-slot hidden></div>
+            <nav id="lcdp-convention-onglets" class="lcdp-navigation-onglets" role="group" aria-label="Documents de la convention" hidden>
+              <button type="button" class="lcdp-navigation-onglets__onglet" data-lcdp-convention-type="cp" aria-pressed="true" aria-controls="lcdp-convention-cp">Conditions particulières</button>
+              <button type="button" class="lcdp-navigation-onglets__onglet" data-lcdp-convention-type="annexes" aria-pressed="false" aria-controls="lcdp-convention-annexes">Annexes</button>
+              <button type="button" class="lcdp-navigation-onglets__onglet" data-lcdp-convention-type="cg" aria-pressed="false" aria-controls="lcdp-convention-cg">Conditions générales</button>
+            </nav>
+            <section id="lcdp-convention-cp" class="lcdp-stack-large" aria-label="Conditions particulières" hidden></section>
+            <section id="lcdp-convention-annexes" class="lcdp-stack-large" aria-label="Annexes" hidden></section>
+            <section id="lcdp-convention-cg" class="lcdp-stack-large" aria-label="Conditions générales" hidden></section>
           </div>
         </div>
       </section>
