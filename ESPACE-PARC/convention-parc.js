@@ -247,18 +247,29 @@
       versionsSelect.addEventListener("change", charger);
       await charger();
     }
-    const panneauDossier=elem("section",undefined,"lcdp-component lcdp-boxtext");
-    const zoneDossier=elem("div",undefined,"lcdp-stack-large");zoneDossier.hidden=true;
-    const ouvrirDossier=elem("button","Compléter le dossier numérique des annexes","lcdp-button lcdp-button-secondary");ouvrirDossier.type="button";
+    const panneauDossier=elem("section",undefined,"lcdp-stack-large");
+    panneauDossier.setAttribute("aria-label","Dossier numérique des annexes");
+    const zoneDossier=elem("div");zoneDossier.hidden=true;
+    const commandes=elem("div",undefined,"lcdp-box-formulaire__actions lcdp-box-formulaire__actions--horizontales");
+    const ouvrirDossier=elem("button","Compléter le dossier numérique des annexes","lcdp-button lcdp-button-primary");ouvrirDossier.type="button";
+    let controleurDossier=null;
     ouvrirDossier.addEventListener("click",async()=>{
-      zoneDossier.hidden=!zoneDossier.hidden;if(zoneDossier.hidden||ouvrirDossier.disabled)return;
+      if(ouvrirDossier.disabled)return;
+      if(!zoneDossier.hidden){
+        if(controleurDossier?.peutQuitter?.()===false)return;
+        zoneDossier.hidden=true;ouvrirDossier.textContent="Compléter le dossier numérique des annexes";return;
+      }
+      zoneDossier.hidden=false;ouvrirDossier.textContent="Fermer le dossier numérique";
       ouvrirDossier.disabled=true;
       try{
         await chargerModuleAnnexes();
-        await window.LCDP_ANNEXES_DOSSIER.monter({zone:zoneDossier,requete:body=>appelAnnexes({...body,idparc:parc.idparc})});
+        if(typeof window.LCDP_creerFormulaire!=="function")await script(nav.objet("/JSBASE/03-formulaire.js"));
+        controleurDossier=null;
+        controleurDossier=await window.LCDP_ANNEXES_DOSSIER.monter({zone:zoneDossier,requete:body=>appelAnnexes({...body,idparc:parc.idparc})});
       }catch(e){zoneDossier.textContent=e.message||"Dossier indisponible.";}finally{ouvrirDossier.disabled=false;}
     });
-    panneauDossier.append(ouvrirDossier,zoneDossier);
+    commandes.append(ouvrirDossier);
+    panneauDossier.append(commandes,zoneDossier);
     el("bloc-annexes").parentElement.insertBefore(panneauDossier,el("bloc-annexes"));
     slot.hidden = false;
     el("statut").hidden = true;
