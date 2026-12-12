@@ -96,7 +96,9 @@
 
   // Lecture des seuls accès confirmés, dans le périmètre de la session PARC.
   async function chargerAccesPlanningParc(parc, annee, mois) {
-    const url = new URL(nav.endpoint + "/planning-parc-mois");
+    const endpointCompte = String(window.SITE_CONFIG?.workerMonCompteParcUrl || "").replace(/\/+$/, "");
+    if (!endpointCompte) throw Error("Service Mon compte Parc non configuré.");
+    const url = new URL(endpointCompte + "/planning-parc-mois");
     url.searchParams.set("idparc", parc.idparc);
     url.searchParams.set("annee", String(annee));
     url.searchParams.set("mois", String(mois));
@@ -270,7 +272,10 @@
     if (!parc) throw Error("Parc non défini ou non accessible.");
     if (!nav.peutAccederRubrique(session, type)) throw Error("Cette rubrique est réservée au compte maître.");
     document.title = nav.rubriques[type] + " – " + parc.nom + " - La Clé du Parc";
-    if (type === "planning") await afficherPlanningAccesParc(parc, contenu, nav);
+    if (type === "planning") {
+      document.getElementById("lcdp-cgv-titre").textContent = "Planning – " + parc.nom;
+      await afficherPlanningAccesParc(parc, contenu, nav);
+    }
     else await rendreVue(type, {parc, contenu, nav, chargerFiche});
     contenu.hidden = false;
     statut.hidden = true;
