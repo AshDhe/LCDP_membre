@@ -103,10 +103,12 @@
   function initialiserActionsParc(parc, session) {
     let enCours = false;
     contenu.querySelectorAll("[data-lcdp-parc-action]").forEach(bouton => {
+      const action = bouton.dataset.lcdpParcAction;
+      const autorise = () => action === "compte" ||
+        (Boolean(parc) && window.LCDP_navigationParc.peutAccederRubrique(session, action));
+      bouton.disabled = !autorise();
       bouton.addEventListener("click", async () => {
-        if (enCours) return;
-        const action = bouton.dataset.lcdpParcAction;
-        if (action === "rdv") { ouvrirRdvCal("crm"); return; }
+        if (enCours || !autorise()) return;
         enCours = true;
         try {
           if (action === "compte") await window.LCDP_navigationParc.ouvrirCompte(session, parc?.idparc);

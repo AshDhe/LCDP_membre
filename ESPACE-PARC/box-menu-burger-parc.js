@@ -19,7 +19,7 @@
     const choix=[
       ...(parcs.length?parcs.map(p=>["Accueil "+p.nom,accueil+"?idparc="+encodeURIComponent(p.idparc),"accueil"]):[[session?.success===true&&Array.isArray(session.parcs)?"Accueil (Parc non défini)":"Accueil",accueil,"accueil"]]),
       ["Mon compte",null,"compte"],
-      ["Convention",ctx.urlEspace("/ESPACE-PARC/convention-parc.html")+(new URLSearchParams(location.search).get("idparc")?"?idparc="+encodeURIComponent(new URLSearchParams(location.search).get("idparc")):"")],
+      ...(compteMaitre && parcs.length ? [["Convention",ctx.urlEspace("/ESPACE-PARC/convention-parc.html")+"?idparc="+encodeURIComponent((parcs.find(p=>p.idparc===idparc)||parcs[0]).idparc)]] : []),
       ...(compteMaitre?[["Ajouter un compte",null,"ajouter"]]:[]),
       ["Association",ctx.urlPublic("/ESPACE-PUBLIC/association.html")],
       ["Le club",ctx.urlPublic("/ESPACE-PUBLIC/le-club.html")],
