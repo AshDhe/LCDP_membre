@@ -1,8 +1,6 @@
 <!doctype html>
 <html lang="fr" data-lcdp-css="c024 c085 c034 c038 c032 c083 c036 c033 c037 c041 c040 c081" data-lcdp-espace="parc">
 <head>
-  <link rel="stylesheet" href="https://lacleduparc.fr/OBJET/CSSBASE/lcdp-attente.css">
-
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Convention - La Clé du Parc</title>
@@ -19,13 +17,30 @@
         cfg.OBJET_BASE ||
         (cfg.publicBaseUrl || cfg.PUBLIC_BASE || "https://lacleduparc.fr") + "/OBJET"
       ).replace(/\/+$/, "");
-      const feuille = document.createElement("link");
-      feuille.rel = "stylesheet";
-      // Index des feuilles de style communes, comme dans Base Parc.
-      feuille.href = typeof cfg.objetUrl === "function"
-        ? cfg.objetUrl("/CSSBASE/lcdp-central-mobile-first.css")
-        : objetBase + "/CSSBASE/lcdp-central-mobile-first.css";
-      document.head.appendChild(feuille);
+      // Références directes aux propriétaires des composants de cette page.
+      const feuilles = [
+        "lcdp-fondations.css",
+        "lcdp-bandeau-nav.css",
+        "lcdp-menu-burger.css",
+        "lcdp-footer.css",
+        "lcdp-wrapper.css",
+        "lcdp-bouton-lien-picto.css",
+        "lcdp-boite-dialogue.css",
+        "lcdp-formulaire.css",
+        "lcdp-box-texte.css",
+        "lcdp-objets-specifiques.css",
+        "lcdp-attente.css"
+      ];
+      for (const nom of feuilles) {
+        const chemin = "/CSSBASE/" + nom;
+        const href = typeof cfg.objetUrl === "function"
+          ? cfg.objetUrl(chemin)
+          : objetBase + chemin;
+        const feuille = document.createElement("link");
+        feuille.rel = "stylesheet";
+        feuille.href = href;
+        document.head.appendChild(feuille);
+      }
     })();
   </script>
 </head>
