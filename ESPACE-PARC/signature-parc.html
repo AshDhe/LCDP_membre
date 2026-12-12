@@ -21,7 +21,8 @@
       "lcdp-formulaire.css",
       "lcdp-box-texte.css",
       "lcdp-objets-specifiques.css",
-      "lcdp-bouton-lien-picto.css"
+      "lcdp-bouton-lien-picto.css",
+      "tunnel-convention.css"
     ].map(nom => new Promise((resolve, reject) => {
       const feuille = document.createElement("link");
       feuille.rel = "stylesheet";
@@ -47,18 +48,7 @@
       <section class="lcdp-page-section" aria-labelledby="lcdp-signature-titre">
         <div class="lcdp-page-container">
           <div class="lcdp-page-content lcdp-stack-large lcdp-contenu-editorial">
-            <header class="lcdp-box-formulaire--lecture-compacte">
-              <div class="lcdp-box-formulaire__options--lecture">
-                <img class="lcdp-logo-nav" src="https://lacleduparc.fr/OBJET/IMAG/LOGO/logo-bouton-navigation-parc.svg" alt="La Clé du Parc">
-                <div class="lcdp-boxtext__content">
-                  <h1 id="lcdp-signature-titre" class="lcdp-text-strong-left">Convention réseau</h1>
-                  <p id="lcdp-signature-convention" class="lcdp-text-muted" hidden>Convention réseau</p>
-                  <p id="lcdp-signature-sous-titre" class="lcdp-text-muted" hidden></p>
-                  <p id="lcdp-signature-expiration" class="lcdp-ui-badge--action lcdp-ui-badge--red" hidden></p>
-                </div>
-              </div>
-              <p id="lcdp-signature-statut" class="lcdp-mention-connexion" role="status" aria-live="polite" hidden></p>
-            </header>
+            <div id="lcdp-signature-entete-slot"></div>
             <div id="lcdp-signature-connexion" hidden>
               <p>Identifiez-vous avec le compte responsable auquel cette invitation est adressée.</p>
               <div class="lcdp-dialogue-ref__actions">
