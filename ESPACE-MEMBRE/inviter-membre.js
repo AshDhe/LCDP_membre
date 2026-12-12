@@ -566,13 +566,15 @@
     const choix = options.profil === "choix";
     const superposition = options.superposition === true;
     const hote = superposition ? document.createElement("div") : slot;
-    if (superposition) document.body.appendChild(hote);
+    if (superposition) (document.querySelector(".lcdp-app-wrapper") || document.querySelector(".lcdp-site-page")).appendChild(hote);
     else slot.innerHTML = "";
     const fragment = await chargerFragmentObjet(information
       ? "/HTMLBASE/02-dialogue-reference-information.html"
       : choix ? "/HTMLBASE/02-dialogue-question-choix.html"
       : "/HTMLBASE/02-dialogue-reference-erreur.html");
     hote.appendChild(fragment);
+    const reference=hote.querySelector('[data-lcdp-dialogue-reference]');
+    if(reference)reference.dataset.lcdpDialogueContext="conteneur";
 
     if (choix) {
       const dialogue = hote.querySelector('[data-lcdp-dialogue-reference="choix"]');
