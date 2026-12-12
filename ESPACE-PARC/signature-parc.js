@@ -156,6 +156,44 @@
       section.append(elem("h2",titre,"lcdp-boxtext__title"),contenu);
       return section;
     };
+    // Présentation uniquement : le texte et les identifiants contractuels restent inchangés.
+    function presenterSignataire(contenu){
+      if(!contenu)return;
+      const phrase="Cette convention comprend";
+      for(const p of contenu.querySelectorAll("p")){
+        const parcours=document.createTreeWalker(p,NodeFilter.SHOW_TEXT);
+        let noeud;
+        while((noeud=parcours.nextNode())){
+          const pos=noeud.textContent.indexOf(phrase);
+          if(pos<0)continue;
+          const avant=document.createRange();
+          avant.selectNodeContents(p);avant.setEnd(noeud,pos);
+          if(avant.toString().trim()){
+            const suite=document.createRange();
+            suite.setStart(noeud,pos);suite.setEnd(p,p.childNodes.length);
+            const paragraphe=elem("p");
+            paragraphe.append(suite.extractContents());
+            p.after(paragraphe);
+          }
+          break;
+        }
+      }
+      const paragraphes=Array.from(contenu.children);
+      // Le bloc d’identité présente les deux parties, puis le texte de la convention.
+      const separation=paragraphes.findIndex(p=>p.tagName==="P"&&p.textContent.trim()==="Et");
+      if(separation<1||paragraphes[separation+1]?.tagName!=="P")return;
+      const groupe=elem("div",undefined,"lcdp-box-formulaire--lecture-compacte");
+      const ligne=elem("div",undefined,"lcdp-box-formulaire__options--lecture");
+      const identites=elem("div",undefined,"lcdp-boxtext__content");
+      const droite=elem("div",undefined,"lcdp-box-formulaire__options");
+      const logo=elem("span",undefined,"lcdp-button-logo");
+      const image=elem("img",undefined,"lcdp-button-logo__image");
+      image.src=window.SITE_CONFIG.objetUrl("/IMAG/LOGO/logo-bouton-navigation-parc.svg");
+      image.alt="La Clé du Parc";
+      logo.append(image);droite.append(logo);ligne.append(identites,droite);groupe.append(ligne);
+      contenu.insertBefore(groupe,paragraphes[0]);
+      identites.append(...paragraphes.slice(0,separation+2));
+    }
     const titreArticle=a=>a.nouvelle?.titre||a.ancienne?.titre||"Article";
     const libelles={ajout:"Nouvel article",modification:"Article modifié",suppression:"Suppression de l’article",deplacement:"Ordre de l’article modifié",inchange:"Article inchangé"};
     let index=-1,acceptes=new Set(d.articles_acceptes),enCours=false,recapitulatifDejaOuvert=false;
@@ -241,6 +279,11 @@
         if(!a.ancienne){
           const ancienne=accord.querySelectorAll(".lcdp-faq__question")[1];
           if(ancienne)ancienne.disabled=true;
+        }
+        if(a.id==="identite-contractuelle"){
+          const contenus=accord.querySelectorAll(".lcdp-faq__reponse");
+          if(a.nouvelle)presenterSignataire(contenus[0]);
+          if(a.ancienne)presenterSignataire(contenus[1]);
         }
         if(composite){
           for(const [bloc,idversion,titre] of [[a.nouvelle,d.idversion,"Pièces de la nouvelle révision"],[a.ancienne,d.precedent_id,"Pièces de la révision précédente"]]){
