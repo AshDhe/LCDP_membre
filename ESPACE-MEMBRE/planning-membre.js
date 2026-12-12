@@ -2665,13 +2665,15 @@
   // MES ACCÈS : reprendre le bloc Accès Ma Clé de la fiche publique,
   // avec l'image Entrée 1, sans répéter les intitulés dans le corps.
   async function chargerTexteEntreeFicheParcMesAcces(idparc, parc, reservation) {
-    // Le service /mes-reservations ne transmet pas systématiquement
-    // accesdetail : utiliser le service déjà employé par la fiche parc.
+    // Le texte éditorial est prioritaire. La réservation transmet également
+    // entreeparc, qui reste disponible lorsque le contenu éditorial est vide.
     const local = [
       parc?.accesfiche?.entree,
       reservation?.accesfiche?.entree,
       parc?.accesdetail?.entree?.texte,
-      reservation?.accesdetail?.entree?.texte
+      reservation?.accesdetail?.entree?.texte,
+      parc?.entreeparc,
+      reservation?.entreeparc
     ].find(value => typeof value === "string" && value.trim());
 
     if (!idparc || !ENDPOINT_PARC_ADMIN_PUBLIC) {
@@ -2679,26 +2681,29 @@
       throw new Error("Service d'accès au parc indisponible.");
     }
 
-    const reponse = await fetch(
-      ENDPOINT_PARC_ADMIN_PUBLIC + "/photoeditorial-public?idparc=" + encodeURIComponent(idparc),
-      {
-        method: "GET",
-        credentials: "omit",
-        cache: "no-store",
-        headers: { Accept: "application/json" }
+    try {
+      const reponse = await fetch(
+        ENDPOINT_PARC_ADMIN_PUBLIC + "/photoeditorial-public?idparc=" + encodeURIComponent(idparc),
+        {
+          method: "GET",
+          credentials: "omit",
+          cache: "no-store",
+          headers: { Accept: "application/json" }
+        }
+      );
+      if (!reponse.ok) throw new Error("Lecture des informations d'entrée impossible.");
+      const donnees = await reponse.json();
+      if (donnees?.success !== true) throw new Error("Lecture des informations d'entrée non confirmée.");
+      const entreePublique = donnees?.accesfiche?.entree;
+      if (typeof entreePublique === "string" && entreePublique.trim()) {
+        return entreePublique.trim();
       }
-    );
-    if (!reponse.ok) {
+      // Une rubrique éditoriale vide n'est pas une panne du service.
+      return local ? local.trim() : "";
+    } catch (error) {
       if (local) return local.trim();
-      throw new Error("Lecture des informations d'entrée impossible.");
+      throw error;
     }
-    const donnees = await reponse.json().catch(() => null);
-    const entreePublique = donnees?.success === true ? donnees?.accesfiche?.entree : null;
-    if (typeof entreePublique === "string" && entreePublique.trim()) {
-      return entreePublique.trim();
-    }
-    if (local) return local.trim();
-    throw new Error("Texte d'entrée absent de la réponse du service public.");
   }
 
   async function ouvrirInformationEntreeParcMesAcces(idflux) {
@@ -2752,7 +2757,7 @@
           texteEntree,
           "L’accès détaillé au parc est communiqué avec votre CLÉ.",
           "Votre contact La Clé du Parc dans l'application : @camille."
-        ];
+        ].filter(ligne => typeof ligne === "string" && ligne.trim());
         const description = document.createElement("p");
         description.className = "lcdp-mes-acces-entree__texte";
         lignes.forEach((ligne, index) => {
