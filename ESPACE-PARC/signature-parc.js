@@ -22,6 +22,7 @@
     cible.textContent=message;
     cible.hidden=!message;
     cible.setAttribute("role",erreur?"alert":"status");
+    if(erreur&&el("articles").hidden)el("progression").hidden=true;
   };
   function afficherEntete(d,avecExpiration=true){
     const parc=String(d.parc||"").trim();
@@ -34,6 +35,7 @@
     el("sous-titre").hidden=false;
     const expiration=el("expiration");
     expiration.hidden=!avecExpiration;
+    if(!avecExpiration)el("progression").hidden=true;
     expiration.textContent=avecExpiration?"Module de révision accessible jusqu’au "+date(d.expire_le):"";
   }
   function nomParc(v){
@@ -240,14 +242,11 @@
       contenu.scrollTop=0;
     }
     function afficherProgression(total){
-      const progression=elem("div",undefined,"lcdp-tunnel-convention__progression");
       const etape=Math.min(total,Math.max(0,index+1));
-      const badge=elem("span",etape+" / "+total+" "+libelleUnite+(total===1?"":"s"),"lcdp-step-progress__badge lcdp-step-progress__badge--texte");
-      const barre=elem("progress",undefined,"lcdp-step-progress");
+      el("compteur").textContent=etape+" / "+total+" "+libelleUnite+(total===1?"":"s");
+      const barre=el("barre");
       barre.max=total;barre.value=etape;
-      barre.setAttribute("aria-label","Avancement de la lecture");
-      progression.append(badge,barre);
-      zone.append(progression);
+      el("progression").hidden=false;
     }
     function afficherAccueil(){
       const introduction=composite
@@ -354,7 +353,7 @@
     }
     const logo=tpl.content.querySelector(".lcdp-entete-tunnel-convention__logo");
     if(logo)logo.src=cfg.objetUrl("/IMAG/LOGO/logo-bouton-navigation-parc.svg");
-    slot.replaceChildren(tpl.content);
+    slot.prepend(tpl.content);
   }
   document.addEventListener("DOMContentLoaded",async()=>{
     const page=el("page"),attente=document.getElementById("lcdp-attente-arrivee");
