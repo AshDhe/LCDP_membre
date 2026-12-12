@@ -148,7 +148,6 @@
       const b=elem("button",texte,"lcdp-dialogue-ref__bouton "+(primaire?"lcdp-dialogue-ref__bouton--principal":secondaireColore?"lcdp-button-accueil-orange":"lcdp-dialogue-ref__bouton--secondaire"));
       b.type="button";b.addEventListener("click",action);return b;
     };
-    const actions=()=>elem("div",undefined,"lcdp-dialogue-ref__actions");
     const actionsHorizontales=()=>elem("div",undefined,"lcdp-dialogue-ref__actions lcdp-dialogue-ref__actions--choix");
     const rubrique=(titre,...paragraphes)=>{
       const section=elem("section",undefined,"lcdp-component lcdp-boxtext");
@@ -160,6 +159,19 @@
     const titreArticle=a=>a.nouvelle?.titre||a.ancienne?.titre||"Article";
     const libelles={ajout:"Nouvel article",modification:"Article modifié",suppression:"Suppression de l’article",deplacement:"Ordre de l’article modifié",inchange:"Article inchangé"};
     let index=-1,acceptes=new Set(d.articles_acceptes),enCours=false,recapitulatifDejaOuvert=false;
+    function dernierePage(){
+      // Les annexes composites nécessitent un accord rubrique par rubrique.
+      // Les autres documents sont précochés au premier accès direct seulement.
+      if(!composite&&!recapitulatifDejaOuvert)acceptes=new Set(d.articles.map(x=>x.id));
+      index=d.articles.length;
+      afficher();
+      el("titre").scrollIntoView({block:"start"});
+    }
+    function navigationLecture(suivant){
+      const nav=actionsHorizontales();
+      nav.append(bouton("Dernière page",dernierePage,false,true),bouton("Suivant",suivant,true));
+      return nav;
+    }
     async function sauvegarder(){
       if(enCours)return;
       enCours=true;
@@ -204,21 +216,15 @@
       zone.append(progression);
       if(index===-1){
         const introduction=composite
-          ?["Consultez les rubriques et leurs pièces. Le PDF joint est une synthèse ; le dossier numérique constitue le support de validation.","Validez chaque rubrique, puis vérifiez vos accords sur la dernière page."]
-          :["Le PDF joint au mail contient l’intégralité de la proposition. Parcourez les articles ou accédez directement à la dernière page.","Vérifiez les articles cochés, décochez ceux que vous ne souhaitez pas accepter, puis validez. Seules les évolutions nécessitent un nouvel accord."];
+          ?["Consultez les rubriques et leurs pièces. Le PDF joint est une synthèse ; le dossier numérique constitue le support de validation.","Sur chaque rubrique, Suivant sélectionne la rubrique affichée. Dernière page ouvre le récapitulatif sans sélectionner les rubriques non validées. Confirmez vos accords sur la dernière page."]
+          :["Le PDF joint au mail contient l’intégralité de la proposition. Parcourez les articles ou accédez directement à la dernière page.","Sur chaque article, Suivant sélectionne l’article affiché. Dernière page ouvre le récapitulatif. Vérifiez les articles cochés, décochez ceux que vous ne souhaitez pas accepter, puis validez. Seules les évolutions nécessitent un nouvel accord."];
         const modalites=rubrique("Modalités de validation",...introduction);
         modalites.classList.add("lcdp-box-formulaire--lecture-compacte");
         zone.append(modalites);
         if(d.articles_repris.length)zone.append(elem("p",d.articles_repris.filter(id=>acceptes.has(id)).length+" accord(s) antérieur(s) reporté(s) sur cette proposition, pour des dispositions restées identiques.","lcdp-text-muted"));
         if(d.revision_reponse>0)zone.append(elem("p","Vos réponses précédemment enregistrées sont reprises.","lcdp-text-muted"));
-        const a=composite?actions():actionsHorizontales();
-        if(!composite)a.append(bouton("Dernière page",()=>{
-          // Un nouvel accès au récapitulatif conserve les choix déjà ajustés.
-          if(!recapitulatifDejaOuvert)acceptes=new Set(d.articles.map(x=>x.id));
-          index=total;afficher();
-        },false,true));
-        a.append(bouton("Suivant",()=>{index=0;afficher();},true));
-        zone.append(a);return;
+        zone.append(navigationLecture(()=>{index=0;afficher();el("titre").scrollIntoView({block:"start"});}));
+        return;
       }
       if(index<total){
         const a=d.articles[index];
@@ -241,11 +247,10 @@
             zone.append(liste);
           }
         }
-        const nav=actions();
-        nav.append(bouton("Valider",()=>{
+        zone.append(navigationLecture(()=>{
           acceptes.add(a.id);index++;afficher();
-        },true));
-        zone.append(nav);
+          el("titre").scrollIntoView({block:"start"});
+        }));
         return;
       }
       recapitulatifDejaOuvert=true;
