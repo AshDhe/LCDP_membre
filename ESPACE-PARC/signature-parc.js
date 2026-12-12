@@ -17,13 +17,29 @@
     try{const t=sessionStorage.getItem(cleReprise);if(tokenValide(t)){jeton=t;parcoursArticles=true;}}catch(_){}
   }
   const el=id=>document.getElementById("lcdp-signature-"+id);
-  const statut=(message,erreur=false,expiration=false)=>{
+  const statut=(message,erreur=false)=>{
     const cible=el("statut");
     cible.textContent=message;
+    cible.hidden=!message;
     cible.setAttribute("role",erreur?"alert":"status");
-    cible.classList.toggle("lcdp-ui-badge--action",expiration&&!erreur);
-    cible.classList.toggle("lcdp-ui-badge--red",expiration&&!erreur);
   };
+  function afficherEntete(d,avecExpiration=true){
+    el("titre").textContent="Convention réseau — La Clé du Parc";
+    const n=nature(d);
+    el("sous-titre").textContent="Validation des "+n.texte;
+    el("sous-titre").hidden=false;
+    const expiration=el("expiration");
+    expiration.hidden=!avecExpiration;
+    expiration.textContent=avecExpiration?"Module de révision accessible jusqu’au "+date(d.expire_le):"";
+  }
+  function nomParc(v){
+    const nom=String(v||"").trim();
+    if(!nom)return "Parc";
+    const normalise=nom===nom.toLocaleUpperCase("fr-FR")
+      ?nom.toLocaleLowerCase("fr-FR").replace(/(^|[\s-])\p{L}/gu,m=>m.toLocaleUpperCase("fr-FR"))
+      :nom;
+    return /^parc\b/i.test(normalise)?normalise:"Parc de "+normalise;
+  }
   const date=v=>new Intl.DateTimeFormat("fr-FR",{dateStyle:"long",timeStyle:"short",timeZone:"Europe/Paris"}).format(new Date(v));
   let pdfUrl=null,chargement=false;
   function demanderConnexion(e){nettoyerPDF();el("document").hidden=true;el("articles").hidden=true;el("connexion").hidden=false;statut(e.message,true);}
@@ -55,7 +71,7 @@
   }
   function signe(d){
     const n=nature(d);
-    nettoyerPDF();el("document").hidden=true;
+    nettoyerPDF();el("document").hidden=true;afficherEntete(d,false);
     statut("Votre acceptation des "+n.texte+" est enregistrée le "+date(d.signe_le)+". Le PDF reçu par e-mail constitue votre exemplaire du document.");
   }
   async function init(){
@@ -66,7 +82,7 @@
     if(parcoursArticles){await initialiserArticles(d);return;}
     if(d.statut==="signee"){signe(d);return;}
     const n=nature(d);
-    el("titre").textContent="Signature — "+n.texte;
+    afficherEntete(d);
     el("consentement").textContent="J’accepte les "+n.texte+" ci-dessous dont j’ai reçu un exemplaire PDF par mail.";
     if(d.statut!=="envoyee"||!Array.isArray(d.blocs)||!d.blocs.length||typeof d.pdf_base64!=="string"||!d.pdf_base64.length)throw Error("Document indisponible.");
     const bytes=Uint8Array.from(atob(d.pdf_base64),c=>c.charCodeAt(0));
@@ -84,7 +100,7 @@
       try {const resultat=await appel("signer",{token:jeton,idversion:d.idversion,empreinte_pdf:hash,confirmation:true});if(resultat.statut!=="signee")throw Error("Signature non confirmée.");signe(resultat);}
       catch(e){if(e.auth)demanderConnexion(e);else{statut(e.message||"Signature non confirmée. Vous pouvez réessayer.",true);bouton.disabled=false;}}
     };
-    el("document").hidden=false;bouton.disabled=false;statut("Invitation valable jusqu’au "+date(d.expire_le)+".",false,true);
+    el("document").hidden=false;bouton.disabled=false;statut("");
   }
 
   // Les accords sont enregistrés exclusivement lors de la confirmation du récapitulatif.
@@ -92,7 +108,7 @@
     const n=nature(d);
     if(!Number.isFinite(Date.parse(d.valide_le)))throw Error("Validation non confirmée.");
     oublierReprise();
-    el("titre").textContent="Validation — "+n.titre;
+    afficherEntete(d,false);
     el("articles").hidden=true;
     statut("L’intégralité du document « "+n.titre+" » est acceptée le "+date(d.valide_le)+(d.document_code==="convention-parc-annexes"?". Retrouvez le PDF de synthèse et les pièces de cette révision dans votre ESPACE PARC.":". Le PDF joint au mail correspond à cette révision documentaire."));
   }
@@ -129,6 +145,7 @@
       b.type="button";b.addEventListener("click",action);return b;
     };
     const actions=()=>elem("div",undefined,"lcdp-actions-centrees");
+    const actionsHorizontales=()=>elem("div",undefined,"lcdp-box-formulaire__actions lcdp-box-formulaire__actions--horizontales");
     const rubrique=(titre,...paragraphes)=>{
       const section=elem("section",undefined,"lcdp-component lcdp-boxtext");
       const contenu=elem("div",undefined,"lcdp-boxtext__content lcdp-editorial-copy");
@@ -151,7 +168,7 @@
         verifier(r);
         if(r.statut!=="partielle"||r.revision_reponse!==d.revision_reponse+1)throw Error("Enregistrement partiel non confirmé.");
         d=r;acceptes=new Set(r.articles_acceptes);index=Math.min(index,d.articles.length);afficher();
-        statut("Validation partielle enregistrée. Le lien reste valable jusqu’au "+date(d.expire_le)+".");
+        statut("Validation partielle enregistrée.");
       }catch(e){
         statut((e.message||"Enregistrement non confirmé.")+" Les choix non confirmés ne sont pas garantis en base. Rechargez les choix enregistrés en cas de doute.",true);
         if(!zone.querySelector("[data-reprise-validation]")){
@@ -164,29 +181,30 @@
     function afficher(){
       zone.replaceChildren();
       const total=d.articles.length;
-      el("titre").textContent="Validation — "+nature(d).titre;
+      afficherEntete(d);
       const libelleUnite=composite?"rubrique":"article";
       const libelleCompteur=()=>acceptes.size+" / "+total+" "+libelleUnite+(total===1?"":"s")+(composite?" sélectionnée":" sélectionné")+(total===1?"":"s");
-      const compteur=elem("strong",libelleCompteur());
-      const meta=elem("section",undefined,"lcdp-component lcdp-boxtext");
-      const informations=elem("div",undefined,"lcdp-boxtext__content lcdp-editorial-copy");
-      const progression=elem("p");progression.append(compteur);
-      informations.append(elem("p","Révision documentaire "+d.revision_document),progression);
-      meta.append(elem("h2",d.parc||nature(d).titre,"lcdp-boxtext__title"),informations);
-      zone.append(meta);
+      const progression=elem("div",undefined,"lcdp-stack-large");
+      const etape=Math.min(total,Math.max(0,index+1));
+      const badge=elem("span",etape+" / "+total+" "+libelleUnite+(total===1?"":"s"),"lcdp-step-progress__badge lcdp-step-progress__badge--texte");
+      const barre=elem("progress",undefined,"lcdp-step-progress");
+      barre.max=total;barre.value=etape;
+      barre.setAttribute("aria-label","Avancement de la lecture");
+      progression.append(badge,barre);
+      zone.append(progression,elem("h2",nomParc(d.parc),"lcdp-title-page-center"));
       if(index===-1){
         const introduction=composite
-          ?["Consultez les informations et les pièces de chaque rubrique.","Le PDF joint est une synthèse ; le dossier numérique constitue le support de validation.","Seules les rubriques modifiées nécessitent un nouvel accord."]
-          :["Consultez les dispositions soumises à validation. Le PDF joint au mail contient l’intégralité de la proposition.","Lors d’une révision, seules les évolutions par rapport au dernier document validé nécessitent un accord.","L’enregistrement de tous les choix vaut validation intégrale."];
-        zone.append(rubrique("Modalités de validation",...introduction));
-        if(d.articles_repris.length)zone.append(elem("p",d.articles_repris.filter(id=>acceptes.has(id)).length+" accord(s) antérieur(s) reporté(s) sur cette proposition, pour des dispositions restées identiques."));
-        if(d.revision_reponse>0)zone.append(elem("p","Vos réponses précédemment enregistrées sont reprises."));
-        const a=actions();
-        if(!composite)a.append(bouton(d.articles.some(x=>x.nature==="suppression")?"Tout accepter, suppressions comprises":"Tout accepter",()=>{acceptes=new Set(d.articles.map(x=>x.id));index=total;afficher();},true));
-        a.append(bouton(composite?"Valider rubrique par rubrique":"Valider article par article",()=>{index=0;afficher();},composite,true));
-        const suivi=actions();
-        suivi.append(bouton("Accéder au récapitulatif",()=>{index=total;afficher();},false,true),bouton("Enregistrer mes choix",sauvegarder,true));
-        zone.append(a,suivi);return;
+          ?["Consultez les rubriques et leurs pièces. Le PDF joint est une synthèse ; le dossier numérique constitue le support de validation.","Validez chaque rubrique, puis vérifiez vos accords sur la dernière page."]
+          :["Le PDF joint au mail contient l’intégralité de la proposition. Parcourez les articles ou accédez directement à la dernière page.","Vérifiez les articles cochés, décochez ceux que vous ne souhaitez pas accepter, puis validez. Seules les évolutions nécessitent un nouvel accord."];
+        const modalites=rubrique("Modalités de validation",...introduction);
+        modalites.classList.add("lcdp-box-formulaire--lecture-compacte");
+        zone.append(modalites);
+        if(d.articles_repris.length)zone.append(elem("p",d.articles_repris.filter(id=>acceptes.has(id)).length+" accord(s) antérieur(s) reporté(s) sur cette proposition, pour des dispositions restées identiques.","lcdp-text-muted"));
+        if(d.revision_reponse>0)zone.append(elem("p","Vos réponses précédemment enregistrées sont reprises.","lcdp-text-muted"));
+        const a=actionsHorizontales();
+        if(!composite)a.append(bouton("Dernière page",()=>{acceptes=new Set(d.articles.map(x=>x.id));index=total;afficher();},false,true));
+        a.append(bouton("Suivant",()=>{index=0;afficher();},true));
+        zone.append(a);return;
       }
       if(index<total){
         const a=d.articles[index];
@@ -210,20 +228,15 @@
           }
         }
         const nav=actions();
-        const accep=bouton(acceptes.has(a.id)?(a.nature==="suppression"?"Suppression acceptée — annuler":"Accepté — annuler"):(a.nature==="suppression"?"Accepter la suppression":"Accepter"),()=>{
-          if(acceptes.has(a.id))acceptes.delete(a.id);
-          else{acceptes.add(a.id);index++;}
-          afficher();
-        },!acceptes.has(a.id));
-        accep.setAttribute("aria-pressed",String(acceptes.has(a.id)));
-        nav.append(bouton("← Précédent",()=>{index--;afficher();}),accep,bouton("Suivant →",()=>{index++;afficher();}),bouton("Récapitulatif",()=>{index=total;afficher();}),bouton("Enregistrer mes choix",sauvegarder));
+        nav.append(bouton("Valider",()=>{
+          acceptes.add(a.id);index++;afficher();
+        },true));
         zone.append(nav);
         return;
       }
-      zone.append(rubrique("Récapitulatif",composite?"Les accords sont donnés rubrique par rubrique. Vous pouvez retirer un accord ici, puis enregistrer vos choix.":"Cochez ou décochez les articles, puis enregistrez vos choix. Une validation partielle ne valide pas le document."));
-      const selection=actions();if(!composite)selection.append(bouton("Tout sélectionner",()=>{acceptes=new Set(d.articles.map(a=>a.id));afficher();}));selection.append(bouton("Tout désélectionner",()=>{acceptes.clear();afficher();}));zone.append(selection);
+      zone.append(rubrique("Dernière page — Récapitulatif",composite?"Vérifiez les rubriques cochées. Décochez celles que vous ne souhaitez pas accepter, puis validez.":"Vérifiez les articles cochés. Décochez ceux que vous ne souhaitez pas accepter, puis validez. Une validation partielle ne valide pas le document."));
       const decompte=elem("p");decompte.setAttribute("role","status");
-      const maj=()=>{compteur.textContent=libelleCompteur();decompte.textContent=libelleCompteur()+". "+(acceptes.size===total?"L’enregistrement valide intégralement ce document.":"L’enregistrement conserve une validation partielle.");};
+      const maj=()=>{decompte.textContent=libelleCompteur()+". "+(acceptes.size===total?"L’enregistrement valide intégralement ce document.":"L’enregistrement conserve une validation partielle.");};
       const liste=elem("ul",undefined,"lcdp-stack-large");
       for(const a of d.articles){
         const li=elem("li"),label=elem("label"),c=elem("input");
@@ -241,12 +254,11 @@
       zone.append(synthese);
       maj();
       const nav=actions();
-      const enregistrer=bouton("Enregistrer",sauvegarder,true);
-      nav.append(bouton("← Précédent",()=>{index=total-1;afficher();}),bouton("Reprendre la lecture",()=>{index=0;afficher();}),enregistrer);
+      nav.append(bouton("Valider",sauvegarder,true));
       zone.append(nav);
     }
     afficher();
-    statut("Invitation valable jusqu’au "+date(d.expire_le)+".",false,true);
+    statut("");
   }
   window.addEventListener("pagehide",e=>{if(!e.persisted)nettoyerPDF();});
   document.addEventListener("DOMContentLoaded",()=>{el("continuer").addEventListener("click",reprendre);window.addEventListener("focus",()=>{if(!el("connexion").hidden)reprendre();});reprendre();},{once:true});
