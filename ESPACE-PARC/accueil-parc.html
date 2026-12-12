@@ -103,7 +103,11 @@
 <body class="public-home public-home--loading lcdp-app-page lcdp-page-accueil-parc">
   <div id="lcdp-accueil-attente" class="public-home__loading lcdp-attente-plein-ecran" role="status" aria-live="polite" aria-label="Chargement de votre espace PARC">
     <div class="public-home__loading-inner">
-      <span class="lcdp-attente-indicateur" aria-hidden="true"></span>
+      <div class="lcdp-loading-spinner" aria-hidden="true">
+      <svg class="lcdp-loading-spinner__track" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3"></circle></svg>
+      <svg class="lcdp-loading-spinner__arc" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="100" stroke-dashoffset="75"></circle></svg>
+      <span class="lcdp-loading-spinner__dot"></span>
+    </div>
     </div>
   </div>
   <div class="public-home__app lcdp-app-wrapper">
@@ -143,7 +147,11 @@
   </div>
 
   <div id="lcdp-navigation-attente" class="lcdp-attente-plein-ecran" hidden role="status" aria-live="polite">
-    <span class="lcdp-attente-indicateur" aria-hidden="true"></span>
+    <div class="lcdp-loading-spinner" aria-hidden="true">
+      <svg class="lcdp-loading-spinner__track" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3"></circle></svg>
+      <svg class="lcdp-loading-spinner__arc" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="100" stroke-dashoffset="75"></circle></svg>
+      <span class="lcdp-loading-spinner__dot"></span>
+    </div>
   </div>
 
   <script>
