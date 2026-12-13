@@ -235,11 +235,28 @@
     });
   }
 
+  function afficherEtatCompteCoach(cle, data) {
+    if (cle === "telephone_courant") {
+      const libelles = {reconnu: "Téléphone reconnu", non_reconnu: "Téléphone non reconnu", non_applicable: "Connexion hors téléphone", indisponible: "Vérification indisponible"};
+      return Object.hasOwn(libelles, data) ? libelles[data] : "Non disponible";
+    }
+    if (cle === "dateemailvalid" || cle === "dateoptin") {
+      if (typeof data !== "string" || !Number.isFinite(Date.parse(data))) return "Non renseigné";
+      const date = new Intl.DateTimeFormat("fr-FR", {dateStyle:"short", timeZone:"Europe/Paris"}).format(new Date(data));
+      return cle === "dateoptin" ? "Enregistré le " + date : date;
+    }
+    if (typeof data === "boolean") {
+      if (cle === "telephone_confirme") return data ? "Authentifié" : "Non authentifié";
+      return data ? "Configuré" : "Non configuré";
+    }
+    return typeof data === "string" && data.trim() ? data.trim() : "Non renseigné";
+  }
+
   function afficherInformationsCoach(session) {
     document.getElementById("mention-statut-membre").textContent = "ESPACE COACH";
     const sections = [
-      ["Mes informations", [["Nom", "nomcoach"], ["Prénom", "prenomcoach"], ["Activité", "metiercoach"], ["Spécialités", "specialites"], ["Département", "dptmtcoach"], ["Adresse", "adressecoach"]]],
-      ["Sécurité du compte", [["Adresse e-mail", "emailcoach"], ["Téléphone", "telcoach"], ["Code d’accès (CODA)", "coda_configure"], ["Code de récupération (CODR)", "codr_configure"], ["Authentification du téléphone", "telephone_confirme"]]]
+      ["Mes informations", [["Nom", "nomcoach"], ["Prénom", "prenomcoach"], ["Activité", "metiercoach"], ["Spécialités", "specialites"], ["Département", "dptmtcoach"], ["Adresse", "adressecoach"], ["Compte activé le", "dateemailvalid"]]],
+      ["Sécurité du compte", [["Adresse e-mail", "emailcoach"], ["Téléphone", "telcoach"], ["Code d’accès (CODA)", "coda_configure"], ["Code de récupération (CODR)", "codr_configure"], ["Authentification du téléphone", "telephone_confirme"], ["Téléphone utilisé", "telephone_courant"], ["Consentement à la géolocalisation", "dateoptin"]]]
     ];
     for (const [titre, champs] of sections) {
       const section = document.createElement("section");
@@ -262,9 +279,7 @@
         const valeur = document.createElement("span");
         valeur.className = "lcdp-box-champ-formulaire__lecture";
         const data = session[cle];
-        valeur.textContent = typeof data === "boolean" ? (data ? "Configuré" : "Non configuré") : typeof data === "string" && data.trim() ? data.trim() : "Non renseigné";
-        if (!Object.hasOwn(session, cle)) valeur.textContent = "Non disponible";
-        if (cle === "telephone_confirme" && typeof data === "boolean") valeur.textContent = data ? "Authentifié" : "Non authentifié";
+        valeur.textContent = Object.hasOwn(session, cle) ? afficherEtatCompteCoach(cle, data) : "Non disponible";
         zone.append(label);
         control.append(valeur);
         if (cle === "adressecoach" && Object.hasOwn(session, cle)) ajouterEditionAdresse(control, valeur, data);
