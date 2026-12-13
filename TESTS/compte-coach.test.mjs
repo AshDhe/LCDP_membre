@@ -31,3 +31,20 @@ test("COACH : adresse et sécurité issues de la session, écriture sans identif
   assert.match(code, /r\.status === 401/);
   assert.doesNotMatch(code, /mon-compte-membre-api/);
 });
+
+test("COACH : reconnaissance du téléphone distincte de l'authentification initiale", () => {
+  const code = lire("accueil-coach.js");
+  const debut = code.indexOf("  function afficherEtatCompteCoach(");
+  const fin = code.indexOf("  function afficherInformationsCoach(", debut);
+  assert.ok(debut >= 0 && fin > debut);
+  const formater = vm.runInNewContext(code.slice(debut, fin) + "\n afficherEtatCompteCoach");
+  assert.equal(formater("telephone_courant","reconnu"),"Téléphone reconnu");
+  assert.equal(formater("telephone_courant","non_reconnu"),"Téléphone non reconnu");
+  assert.equal(formater("telephone_courant","non_applicable"),"Connexion hors téléphone");
+  assert.equal(formater("telephone_courant","indisponible"),"Vérification indisponible");
+  assert.equal(formater("telephone_courant",null),"Non disponible");
+  assert.equal(formater("telephone_confirme",true),"Authentifié");
+  assert.equal(formater("dateoptin","2026-12-12T23:10:00Z"),"Enregistré le 13/12/2026");
+  assert.equal(formater("dateoptin",null),"Non renseigné");
+  assert.match(code, /Object\.hasOwn\(session, cle\) \? afficherEtatCompteCoach/);
+});
