@@ -219,6 +219,10 @@
     }
 
     if (statustripe === "impaye") {
+      if (options.integre && sourcePaiement === "suspension" && !retour && paiement.peutRecommencer) {
+        await creerCheckout();
+        return;
+      }
       await notifierRefus("Votre paiement n’est pas confirmé."+(paiement.peutRecommencer?" Vous pouvez reprendre le règlement.":""), "information");
       if (paiement.peutRecommencer) afficherRecommencer();
       afficherQuitter();
@@ -238,6 +242,10 @@
       return;
     }
 
+    if (options.integre && sourcePaiement === "suspension" && !retour) {
+      await creerCheckout();
+      return;
+    }
     afficherMessage("", "information");
     afficherPayer();
     afficherQuitter();
