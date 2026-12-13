@@ -91,15 +91,16 @@
       nav.fragment(nav.objet("/HTMLBASE/04-card-publicite.html"))
     ]);
     const bloc=q(modele,"[data-lcdp-box-liste-card]"),liste=q(bloc,"[data-lcdp-liste-card-list]"),message=q(bloc,"[data-lcdp-liste-card-message]");
-    const heading=q(bloc,"[data-lcdp-liste-card-title]");heading.textContent=titre;
+    bloc.setAttribute("aria-label",titre);
+    q(bloc,".lcdp-box-liste-card__heading").remove();
     message.setAttribute("role","status");message.setAttribute("aria-live","polite");
     const editeur=el("div","lcdp-stack");editeur.hidden=true;
     let occupe=false,previewUrl="",serviceDisponible=false;
     function viderPreview(){if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl="";}}
     function fermerEditeur(){viderPreview();editeur.replaceChildren();editeur.hidden=true;bloc.hidden=false;ajouter.focus();}
     function info(texte,erreur=false){message.textContent=texte;message.hidden=!texte;if(erreur)message.dataset.lcdpMessageType="erreur";else delete message.dataset.lcdpMessageType;}
-    const ajouter=picto("ajouter","Ajouter une publication",()=>ouvrirEditeur(null));ajouter.disabled=true;
-    const retry=bouton("Réessayer","lcdp-button-secondary",()=>chargerListe());retry.hidden=true;
+    const ajouter=picto("ajouter","Ajouter une publication",()=>ouvrirEditeur(null));ajouter.disabled=true;ajouter.hidden=true;
+    const retry=bouton("Réessayer","lcdp-button-secondary lcdp-button-mini",()=>chargerListe());retry.hidden=true;
     q(bloc,"[data-lcdp-liste-card-commande]").append(ajouter,retry);
     contenu.replaceChildren(bloc,editeur);
     async function actualiser(){
@@ -109,10 +110,10 @@
       info(publications.length?"":"Aucune publication enregistrée.");
     }
     async function chargerListe(){
-      serviceDisponible=false;ajouter.disabled=true;retry.hidden=true;retry.disabled=true;liste.replaceChildren();info("Chargement des publications…");
+      serviceDisponible=false;ajouter.disabled=true;ajouter.hidden=true;retry.hidden=true;retry.disabled=true;liste.replaceChildren();info("Chargement des publications…");
       try{await actualiser();serviceDisponible=true;}
       catch(e){info("Liste indisponible. "+(e.message||"Service des publications indisponible."),true);retry.hidden=false;}
-      finally{ajouter.disabled=!serviceDisponible;retry.disabled=false;}
+      finally{ajouter.disabled=!serviceDisponible;ajouter.hidden=!serviceDisponible;retry.disabled=false;}
     }
     async function effacer(p){
       if(occupe)return;occupe=true;let supprime=false;
