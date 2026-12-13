@@ -96,3 +96,13 @@ test("Les modèles de référence conservent leurs classes et la carte utilise l
   assert.doesNotMatch(js, /carte\.innerHTML\s*=/);
   for(const c of categories){const page=lire(c+"-parc.html");assert.doesNotMatch(page, /<style\b|\sstyle=/i);}
 });
+
+test("Un seul titre visible et une seule commande active selon la disponibilité du service",()=>{
+  const js=lire("publicite-parc.js");
+  assert.ok(js.includes('bloc.setAttribute("aria-label",titre)'));
+  assert.ok(js.includes('q(bloc,".lcdp-box-liste-card__heading").remove()'));
+  assert.ok(!js.includes('heading.textContent=titre'));
+  assert.ok(js.includes('ajouter.hidden=!serviceDisponible'));
+  assert.ok(js.includes('retry.hidden=false'));
+  assert.ok(js.includes('bouton("Réessayer","lcdp-button-secondary lcdp-button-mini"'));
+});
