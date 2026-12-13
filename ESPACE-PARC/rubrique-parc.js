@@ -101,6 +101,33 @@
     return total;
   }
 
+  // Simulation volontaire, locale à la page Fréquentation : aucune écriture ni réservation.
+  function estParcSimulationBoumois(parc) {
+    return /\bboumois\b/i.test(String(parc?.nom || ""));
+  }
+  function construireSimulationFrequentation(parc, annee, mois) {
+    if (!estParcSimulationBoumois(parc) || annee !== 2026 || mois !== 11) return null;
+    const effectifs = new Map([
+      [1, [[1,1,1]]],
+      [5, [[2,2,1]]],
+      [12, [[1,1,1],[3,1,1]]],
+      [19, [[4,1,0]]],
+      [26, [[2,3,2]]]
+    ]);
+    const planning = Array.from({length:30},(_,i)=>{
+      const date = "2026-11-"+String(i+1).padStart(2,"0");
+      const lignes = effectifs.get(i+1) || [];
+      return {
+        date, ouverte:null,
+        detail:Array.from({length:5},(_,j)=>{
+          const ligne=lignes.find(l=>l[0]===j+1);
+          return {plage:"plage"+(j+1),ouverte:null,horaires:[],abonnes:ligne?.[1]??0,invites:ligne?.[2]??0};
+        })
+      };
+    });
+    return normaliserPlanningParc({success:true,idparc:parc.idparc,annee,mois,planning},parc.idparc,annee,mois);
+  }
+
   async function afficherFrequentationParc(parc, contenu, navigation) {
     // Charger l'objet graphique unique du dépôt commun, avec les gabarits du planning.
     if (!window.LCDP_BarChart) await script(navigation.objet("/CSSBASE/bar-chart-dynamique/bar-chart-dynamique.js"));
@@ -127,6 +154,13 @@
     const note=document.createElement("p");
     note.textContent="Personnes attendues par jour : abonnés ayant un accès planifié et leurs invités déclarés. Ce total ne constitue pas un critère de disponibilité à la réservation.";
     moisBox.querySelector("[data-lcdp-calendrier-mois-grid]").replaceWith(graphique,note);
+    const boutonSimulation=document.createElement("button");
+    boutonSimulation.type="button";
+    boutonSimulation.className="lcdp-button";
+    boutonSimulation.textContent="Activer le test Boumois (novembre 2026)";
+    boutonSimulation.setAttribute("aria-pressed","false");
+    let modeTest=false, simulationAffichee=false;
+    if(estParcSimulationBoumois(parc)) note.after(boutonSimulation);
     moisBox.querySelector(".lcdp-box-calendrier-mois__body").setAttribute("aria-label","Fréquentation mensuelle");
 
     // La box inline du mois fournit le cadre ; les objets jour et heure restent
@@ -172,7 +206,7 @@
       const jour=acces.get(selection);
       if(!jour) {jourMessage.hidden=false;jourMessage.textContent="Données du jour non confirmées.";return;}
       jourMessage.hidden=false;
-      jourMessage.textContent=(jour.ouverte===true?"Parc ouvert":jour.ouverte===false?"Parc fermé":"Horaires non confirmés")+" · Abonnés + invités";
+      jourMessage.textContent=(simulationAffichee?"SIMULATION — effectifs fictifs · ":"")+(jour.ouverte===true?"Parc ouvert":jour.ouverte===false?"Parc fermé":"Horaires non confirmés")+" · Abonnés + invités";
       for(const p of jour.detail) grille.append(creerCartePlanningParc(cardHeure,p));
     }
     function rendreGraphique(){
@@ -184,7 +218,7 @@
         const cle=iso(a,m,i+1);
         return {cle,jour:i+1,libelle:dateLongue.format(dateUTC(cle)),nombre:totalPersonnesAttendues(acces.get(cle))};
       });
-      window.LCDP_BarChart.rendre(graphique,{valeurs,selection,unite:"personne(s) attendue(s)",choisir:cle=>{
+      window.LCDP_BarChart.rendre(graphique,{valeurs,selection,unite:simulationAffichee?"personne(s) fictive(s)":"personne(s) attendue(s)",choisir:cle=>{
         selection=cle;
         // Préserver le focus clavier lors de la mise à jour de la sélection.
         const index=valeurs.findIndex(v=>v.cle===cle);
@@ -196,16 +230,18 @@
     async function actualiser(){
       const ticket=++sequence, d=dateUTC(selection),a=d.getUTCFullYear(),m=d.getUTCMonth()+1;
       moisLabel.textContent=moisLong.format(d).replace(/^./,c=>c.toUpperCase());
-      acces=null; rendreGraphique(); rendreJour();
+      acces=null; simulationAffichee=false; rendreGraphique(); rendreJour();
       graphique.setAttribute("aria-busy","true");
       moisMessage.hidden=false; moisMessage.textContent="Chargement de la fréquentation…";
       jourMessage.textContent="Chargement du planning…";
       try{
-        const donnees=await chargerPlanningDetailParc(parc,a,m);
+        const simulation=modeTest?construireSimulationFrequentation(parc,a,m):null;
+        const donnees=simulation || await chargerPlanningDetailParc(parc,a,m);
         if(ticket!==sequence)return;
+        simulationAffichee=Boolean(simulation);
         acces=donnees; rendreGraphique(); rendreJour();
-        moisMessage.hidden=[...acces.values()].some(j=>totalPersonnesAttendues(j)>0);
-        moisMessage.textContent=moisMessage.hidden?"":"Aucune personne attendue ce mois-ci.";
+        moisMessage.hidden=!simulationAffichee && [...acces.values()].some(j=>totalPersonnesAttendues(j)>0);
+        moisMessage.textContent=simulationAffichee?"SIMULATION — 15 personnes fictives en novembre 2026. Aucune réservation créée.":moisMessage.hidden?"":"Aucune personne attendue ce mois-ci.";
       }catch(e){
         if(ticket===sequence){
           acces=null; rendreGraphique(); rendreJour();
@@ -229,6 +265,12 @@
       if(selection.slice(0,7)!==ancien)actualiser();
       else{rendreGraphique();rendreJour();}
     }
+    boutonSimulation.addEventListener("click",()=>{
+      modeTest=!modeTest;
+      boutonSimulation.setAttribute("aria-pressed",String(modeTest));
+      boutonSimulation.textContent=modeTest?"Désactiver le test Boumois (novembre 2026)":"Activer le test Boumois (novembre 2026)";
+      actualiser();
+    });
     moisNav.querySelector("[data-lcdp-calendrier-mois-prev]").addEventListener("click",()=>deplacerMois(-1));
     moisNav.querySelector("[data-lcdp-calendrier-mois-next]").addEventListener("click",()=>deplacerMois(1));
     jourPrev.addEventListener("click",()=>deplacerJour(-1)); jourNext.addEventListener("click",()=>deplacerJour(1));
@@ -645,7 +687,7 @@
     // actuellement aucun contenu métier dans l'Espace Parc.
     return false;
   }
-  window.LCDP_RUBRIQUES_PARC = Object.freeze({vues, rendreVue, normaliserPlanningParc, totalPersonnesAttendues, construireDeclarationParc});
+  window.LCDP_RUBRIQUES_PARC = Object.freeze({vues, rendreVue, normaliserPlanningParc, totalPersonnesAttendues, construireSimulationFrequentation, construireDeclarationParc});
 
   async function demarrer() {
     if (!nav?.endpoint || !Object.hasOwn(nav.rubriques, type)) throw Error("Rubrique Parc indisponible.");
