@@ -71,3 +71,11 @@ test("Fréquentation : la navigation utilise le contexte CSS compact de Mes acc�
   assert.match(html,/id="lcdp-frequentation-navigation-jour" data-lcdp-box-calendrier-mois/);
   assert.match(html,/id="lcdp-frequentation-navigation-mois" data-lcdp-box-calendrier-mois/);
 });
+
+test("Fréquentation : la note de confirmation suit les cinq plages et réutilise le style du planning",()=>{
+  assert.ok(html.indexOf('id="lcdp-frequentation-plages"')<html.indexOf('id="lcdp-frequentation-statut-jour"'));
+  assert.match(html,/id="lcdp-frequentation-statut-jour" class="lcdp-box-formulaire__note" role="status" aria-live="polite"/);
+  assert.ok(js.includes("Aucune personne attendue ce jour."));
+  assert.ok(js.includes("1 personne attendue ce jour."));
+  assert.ok(js.includes('total+" personnes attendues ce jour."'));
+});
