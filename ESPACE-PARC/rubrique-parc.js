@@ -555,11 +555,13 @@
     const champs=page.querySelector("[data-lcdp-formulaire-fields]");
     const actions=page.querySelector("[data-lcdp-formulaire-actions]");
     const note=page.querySelector("[data-lcdp-formulaire-note]");
-    const sousTitre=page.querySelector("[data-lcdp-formulaire-subtitle]");
-    const inner=page.querySelector(".lcdp-box-formulaire-page__inner");
-    if(!form||!champs||!actions||!note||!sousTitre||!inner)throw Error("Formulaire de référence indisponible.");
-    page.querySelector("[data-lcdp-formulaire-title]")?.remove();
-    sousTitre.textContent=parc.nom;sousTitre.hidden=false;
+    const enteteFormulaire=page.querySelector(".lcdp-box-formulaire__header");
+    const nomParc=document.getElementById("lcdp-declaration-nom-parc");
+    if(!form||!champs||!actions||!note||!enteteFormulaire||!nomParc)throw Error("Formulaire de référence indisponible.");
+    enteteFormulaire.remove();
+    const nom=String(parc.nom||"").trim();
+    nomParc.textContent=nom ? (/^parc\b/i.test(nom)?nom:"Parc de "+nom) : "";
+    nomParc.hidden=!nom;
     form.removeAttribute("novalidate");
     form.setAttribute("aria-label",titre+" – "+parc.nom);
     const noeud=(tag,classe,texte)=>{
@@ -588,12 +590,13 @@
     envoyer.type="submit";envoyer.disabled=true;actions.append(envoyer);
     note.hidden=false;note.setAttribute("role","status");note.setAttribute("aria-live","polite");
     note.textContent="Chargement des déclarations…";
-    const historique=noeud("section","lcdp-box-formulaire");
+    const historique=noeud("section","lcdp-component lcdp-boxtext lcdp-stack-large");
+    historique.setAttribute("data-lcdp-boxtext","");
     historique.setAttribute("aria-label","Historique des déclarations");
     historique.append(noeud("h2","lcdp-boxtext__title","Dernières déclarations"));
     const liste=noeud("div","lcdp-box-formulaire__fields");
-    historique.append(liste);inner.append(historique);
-    contenu.append(page);
+    historique.append(liste);
+    contenu.append(page,historique);
     let declarations=[],envoiEnCours=false,demande=null,serviceDisponible=false;
     const dateFormat=new Intl.DateTimeFormat("fr-FR",{dateStyle:"short",timeStyle:"short",timeZone:"Europe/Paris"});
     function afficherEtat(message){note.textContent=message;}
