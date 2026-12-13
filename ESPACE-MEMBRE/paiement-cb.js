@@ -344,6 +344,7 @@
   function afficherMessage(message, type) {
     const element = racine.querySelector("[data-lcdp-paiement-cb-message]");
     if (!element) return;
+    if (type !== "information" || (message && message !== "Préparation du paiement sécurisé..." && message !== "Chargement du paiement…")) options.afficherTransition?.();
     element.textContent = message || "";
     element.hidden = !message;
     element.dataset.messageType = type || "information";
@@ -382,6 +383,7 @@
   function afficherBoutonAction(bouton) {
     if (!bouton) return;
 
+    options.afficherTransition?.();
     bouton.hidden = false;
   }
 
@@ -514,6 +516,16 @@
       bouton.setAttribute("data-lcdp-paiement-cb-"+type,"");
       bouton.hidden = true;
       actions.appendChild(bouton);
+    }
+    // Conserver la liste et son spinner pendant les vérifications et la création Stripe.
+    if (options.integre && String(options.source || "").toLowerCase() === "suspension") {
+      dialogue.hidden = true;
+      slot.appendChild(template.content);
+      return initialiserPaiementCB(dialogue,{...options,afficherTransition:()=>{
+        if (!dialogue.isConnected) return;
+        slot.replaceChildren(dialogue);
+        dialogue.hidden = false;
+      }});
     }
     slot.replaceChildren(template.content);
     return initialiserPaiementCB(dialogue,options);
