@@ -519,6 +519,10 @@
       document.getElementById("lcdp-cgv-titre").textContent = "Fréquentation – " + parc.nom;
       await afficherFrequentationParc(parc, contenu, nav);
     }
+    else if (["publicite","benevolat","dfa"].includes(type)) {
+      if (!window.LCDP_PublicationsParc) await script(nav.espace("/ESPACE-PARC/publications-parc.js"));
+      await window.LCDP_PublicationsParc.afficher({parc,categorie:type,session,contenu,nav});
+    }
     else await rendreVue(type, {parc, contenu, nav, chargerFiche});
     contenu.hidden = false;
     statut.hidden = true;
