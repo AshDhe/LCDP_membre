@@ -257,7 +257,7 @@
     if (!racine.isConnected || checkoutEnCours) return;
     checkoutEnCours = true;
     const bouton = event?.currentTarget || racine.querySelector("[data-lcdp-paiement-cb-payer]");
-    const restaurer = activerAttenteBouton(bouton);
+    const restaurer = options.terminerAttente && !event ? ()=>{} : activerAttenteBouton(bouton);
     const quitter = racine.querySelector("[data-lcdp-paiement-cb-quitter]");
     if (quitter) quitter.disabled = true;
     afficherMessage("Préparation du paiement sécurisé...", "information");
@@ -345,12 +345,13 @@
   async function notifierRefus(message,profil){
     // L’état persistant reste lisible après acquittement ; aucune relance du paiement.
     afficherMessage(message,profil);
+    options.terminerAttente?.();
     if(window.LCDP_notificationsCommande)await window.LCDP_notificationsCommande.notifier(message,profil,afficherMessage);
   }
   function afficherMessage(message, type) {
     const element = racine.querySelector("[data-lcdp-paiement-cb-message]");
     if (!element) return;
-    if (type !== "information" || (message && message !== "Préparation du paiement sécurisé..." && message !== "Chargement du paiement…")) options.afficherTransition?.();
+    if (type !== "information" || (message && message !== "Préparation du paiement sécurisé..." && message !== "Chargement du paiement…")) {options.afficherTransition?.();options.terminerAttente?.();}
     element.textContent = message || "";
     element.hidden = !message;
     element.dataset.messageType = type || "information";
@@ -390,6 +391,7 @@
     if (!bouton) return;
 
     options.afficherTransition?.();
+    options.terminerAttente?.();
     bouton.hidden = false;
   }
 
