@@ -3078,13 +3078,6 @@
       barre.classList.toggle("lcdp-commande-parcs-labels", navigation.light);
       barre.classList.toggle("lcdp-commande-parcs-veille", Boolean(boutonVeille && !boutonVeille.hidden));
     }
-    for (const [bouton, variante, classe] of [[boutonCarte, "lcdp-ui-badge--amber", "lcdp-button-orange"], [boutonDepartement, "lcdp-ui-badge--green", "lcdp-button-primary"]]) {
-      if (!bouton) continue;
-      bouton.classList.toggle("lcdp-button", !navigation.light);
-      bouton.classList.toggle(classe, !navigation.light);
-      bouton.classList.toggle("lcdp-ui-badge", navigation.light);
-      bouton.classList.toggle(variante, navigation.light);
-    }
     if (boutonDepartement) ajouterPictoCommandeBar(boutonDepartement, "/IMAG/PICTO/picto-changer-donnees.svg", navigation.light ? "FRANCE" : "CHANGER");
     navigation.liste.querySelector("[data-lcdp-box-liste-card]")?.classList.toggle("lcdp-box-liste-card--encadree", !navigation.light);
     if (boutonCarte) ajouterPictoCommandeBar(boutonCarte,
