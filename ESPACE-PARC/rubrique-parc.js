@@ -671,6 +671,13 @@
     if (!r.ok || session?.success !== true || !(session.idresp || session.id) || !Array.isArray(session.parcs)) throw Error("Session Parc indisponible.");
     const parc = nav.parcCourant(session);
 
+    // Les anciens liens de présentation conservent le contrôle de session et rejoignent la page publique.
+    if (type === "presentation") {
+      if (!parc || !nav.peutAccederRubrique(session, type)) throw Error("Parc non défini ou non accessible.");
+      location.replace(nav.urlRubrique(type, parc.idparc));
+      return;
+    }
+
     // Le lien de retour reprend le composant éditorial de MES FACTURES.
     nav.initialiserRetourAccueil(retour, parc);
     if (type !== "planning" && type !== "frequentation" && type !== "rdv") contenu.replaceChildren();
