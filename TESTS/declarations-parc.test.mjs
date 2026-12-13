@@ -35,26 +35,46 @@ test("PARC : pages, formulaire de référence et endpoint commun",()=>{
     assert.ok(html.includes('src="./rubrique-parc.js"'));
   }
   assert.ok(code.includes('cfg.apiUrl("declarations-parc-api")'));
-  assert.ok(code.includes('/HTMLBASE/03-formulaire.html'));
-  assert.ok(code.includes('/HTMLBASE/03-champ-formulaire.html'));
+  assert.ok(code.includes('/JSBASE/03-formulaire.js'));
+  assert.ok(code.includes('await window.LCDP_creerFormulaire(hote,'));
+  assert.ok(code.includes('reutiliserModeleChamp:true'));
+  assert.ok(code.includes('type:"text",required:true,maxlength:80'));
+  assert.ok(code.includes('type:"textarea",required:true,maxlength:300'));
+  assert.ok(code.includes('validationNative:true'));
   assert.ok(code.includes('await afficherDeclarationParc(type,parc,contenu,nav)'));
 });
 
-test("PARC : les déclarations reprennent la coque et les titres de référence, sans CSS local",()=>{
+test("PARC : les déclarations reprennent les composants de l’espace membre, sans CSS local",()=>{
   const compte=readFileSync(new URL("../ESPACE-MEMBRE/mes-informations.html",import.meta.url),"utf8");
+  const compteJs=readFileSync(new URL("../ESPACE-MEMBRE/mes-informations.js",import.meta.url),"utf8");
+  const factures=readFileSync(new URL("../ESPACE-MEMBRE/mes-factures-membre.html",import.meta.url),"utf8");
+  const da=readFileSync(new URL("../ESPACE-MEMBRE/da-membre.js",import.meta.url),"utf8");
+  const dfa=readFileSync(new URL("../ESPACE-MEMBRE/dfa-membre.html",import.meta.url),"utf8");
   const convention=readFileSync(new URL("../ESPACE-PARC/convention-parc.html",import.meta.url),"utf8");
+  const titreClasse="lcdp-boxtext__title lcdp-boxtext__title--center";
+  assert.ok(factures.includes('class="'+titreClasse+'"'));
   assert.match(compte,/\blcdp-formulaire-unifie\b/);
+  assert.ok(compteJs.includes("window.LCDP_creerFormulaire("));
+  assert.ok(compteJs.includes("lcdp-text-muted lcdp-boxtext__text--center"));
+  assert.ok(da.includes('style: "lcdp-button-primary lcdp-button--haut-etroit"'));
+  assert.ok(da.includes('formClassName: "lcdp-box-formulaire--lecture"'));
+  assert.ok(dfa.includes("lcdp-central-mobile-first.css"));
   assert.match(convention,/id="lcdp-convention-titre" class="lcdp-boxtext__title lcdp-boxtext__title--center"/);
   assert.match(convention,/id="lcdp-convention-nom-parc" class="lcdp-editorial-page-subtitle"/);
   assert.doesNotMatch(convention,/<style\b|\sstyle\s*=/i);
+  const cssCompte=compte.match(/data-lcdp-css="([^"]+)"/)?.[1];
+  assert.ok(cssCompte);
   for(const nature of ["reclamation","sinistre"]){
     const html=readFileSync(new URL("../ESPACE-PARC/"+nature+"-parc.html",import.meta.url),"utf8");
     assert.match(html,/class="lcdp-app-page lcdp-formulaire-unifie"/);
-    assert.match(html,/id="lcdp-cgv-titre" class="lcdp-mention-connexion"/);
-    assert.match(html,/id="lcdp-declaration-nom-parc" class="lcdp-text-strong-lead"/);
+    assert.ok(html.includes('data-lcdp-css="'+cssCompte+'"'));
+    assert.ok(html.includes('id="lcdp-cgv-titre" class="'+titreClasse+'"'));
+    assert.match(html,/id="lcdp-declaration-nom-parc" class="lcdp-boxtext__text--center lcdp-text-muted"/);
     assert.match(html,/id="lcdp-rubrique-parc-contenu" class="lcdp-stack-large"/);
+    assert.ok(html.includes("lcdp-central-mobile-first.css"));
     assert.doesNotMatch(html,/<style\b|\sstyle\s*=/i);
   }
-  assert.ok(code.includes('enteteFormulaire.remove()'));
-  assert.ok(code.includes('contenu.append(page,historique)'));
+  assert.ok(code.includes('formClassName:"lcdp-box-formulaire--lecture"'));
+  assert.ok(code.includes('style:"lcdp-button-primary lcdp-button--haut-etroit"'));
+  assert.ok(code.includes('contenu.append(hote,historique)'));
 });
