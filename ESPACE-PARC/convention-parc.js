@@ -22,18 +22,26 @@
     const coherent = !compteur || (chiffres && (!valide || acceptes === total)) ||
       (!valide && total === null && acceptes === 0);
     const disponible = connu && coherent;
-    cible.className = "lcdp-ui-badge lcdp-ui-badge--compact" + (!disponible ? " lcdp-ui-badge--neutral" :
-      valide ? "" : " lcdp-ui-badge--amber");
-    cible.replaceChildren();
+    const statut = elem("span", undefined, "lcdp-ui-badge lcdp-ui-badge--compact" + (!disponible ? " lcdp-ui-badge--neutral" :
+      valide ? "" : " lcdp-ui-badge--amber"));
+    cible.replaceChildren(statut);
     if (disponible && valide) {
       const picto = elem("span", "✓");
       picto.setAttribute("aria-hidden", "true");
-      cible.append(picto, document.createTextNode(" "));
+      statut.append(picto, document.createTextNode(" "));
     }
     const libelle = !disponible ? "Statut indisponible" : valide ? "Validé" : "En cours";
     const detail = compteur && disponible ?
       (chiffres ? " · " + acceptes + " / " + total : " · Non publié") : "";
-    cible.append(document.createTextNode(libelle + detail));
+    statut.append(document.createTextNode(libelle + detail));
+    if (compteur && disponible && valide && typeof etat.valide_le === "string" && Number.isFinite(Date.parse(etat.valide_le))) {
+      const jour = new Intl.DateTimeFormat("fr-FR", {dateStyle:"short",timeZone:"Europe/Paris"}).format(new Date(etat.valide_le));
+      cible.append(document.createTextNode(" "), elem("small", jour, "lcdp-text-muted"));
+    }
+    const aValider = compteur ? etat?.a_valider === true : Array.isArray(etat?.composants) && etat.composants.some(c => c.a_valider === true);
+    if (disponible && !valide && aValider) {
+      cible.append(document.createTextNode(" "), elem("span", "À valider", "lcdp-ui-badge lcdp-ui-badge--compact lcdp-ui-badge--green"));
+    }
   }
   const pdfUrls = new Map(), sequences = {cg: 0, cp: 0, annexes: 0};
   const autorises = new Set(["P","BR","STRONG","EM","UL","OL","LI","A"]);
@@ -250,7 +258,7 @@
             accord.append(article);
           }
           detail.append(elem("p", "Acceptation enregistrée le " + date(v.signe_le)), accord);
-          lien.className = "lcdp-ui-badge--action lcdp-ui-badge--red";
+          lien.className = "lcdp-ui-badge--action";
           lien.removeAttribute("aria-disabled");
           status.textContent = "";
           status.hidden = true;
