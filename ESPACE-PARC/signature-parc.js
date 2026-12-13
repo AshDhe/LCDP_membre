@@ -25,9 +25,10 @@
     if(erreur&&el("articles").hidden)el("progression").hidden=true;
   };
   function afficherEntete(d,avecExpiration=true){
+    el("titre").textContent="Convention réseau LCDP";
     const parc=String(d.parc||"").trim();
     if(parc){
-      el("titre").textContent=nomParc(parc);
+      el("convention").textContent=nomParc(parc);
       el("convention").hidden=false;
     }
     const n=nature(d);
@@ -382,6 +383,7 @@
     }
     const logo=tpl.content.querySelector(".lcdp-entete-tunnel-convention__logo");
     if(logo)logo.src=cfg.objetUrl("/IMAG/LOGO/logo-bouton-navigation-parc.svg");
+    tpl.content.querySelector("#lcdp-signature-titre").textContent="Convention réseau LCDP";
     slot.prepend(tpl.content);
   }
   document.addEventListener("DOMContentLoaded",async()=>{
