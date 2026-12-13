@@ -57,3 +57,14 @@ test("Les dates nulles et les identifiants de parc invalides sont refusés",()=>
   assert.throws(()=>api.normaliserListe(liste("dfa",[ligne("dfa",{datecreation:null})]),parc,"dfa"),/invalide/);
   assert.throws(()=>api.normaliserListe(liste("dfa",[]),"invalide","dfa"),/non confirmée/);
 });
+
+test("Titres des publications : balisage de référence de MES FACTURES",()=>{
+  const reference=readFileSync(new URL("../ESPACE-MEMBRE/mes-factures-membre.html",import.meta.url),"utf8");
+  assert.ok(reference.includes('class="lcdp-boxtext__title lcdp-boxtext__title--center"'));
+  for(const c of categories){
+    const page=lire(c+"-parc.html");
+    assert.ok(page.includes('id="lcdp-cgv-titre" class="lcdp-boxtext__title lcdp-boxtext__title--center"'));
+    assert.ok(!page.includes('id="lcdp-cgv-titre" class="lcdp-title-page-center"'));
+  }
+  assert.ok(lire("publicite-parc.js").includes('el("h2","lcdp-boxtext__title",p?'));
+});
