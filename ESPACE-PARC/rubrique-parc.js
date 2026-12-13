@@ -487,7 +487,6 @@
     await actualiser();
   }
 
-
   // Les deux déclarations utilisent le formulaire de référence de l'espace membre.
   const NATURES_DECLARATION = Object.freeze({reclamation:"Réclamation",sinistre:"Sinistre"});
   function construireDeclarationParc(nature,idparc,iddeclaration,objet,texte) {
@@ -670,6 +669,10 @@
     else if (type === "frequentation") {
       document.getElementById("lcdp-cgv-titre").textContent = "Fréquentation – " + parc.nom;
       await afficherFrequentationParc(parc, contenu, nav);
+    }
+    else if (type === "publicite") {
+      document.getElementById("lcdp-cgv-titre").textContent = "Publicité – " + parc.nom;
+      await window.LCDP_publiciteParc.afficher(parc, contenu, nav);
     }
     else if (type === "reclamation" || type === "sinistre") {
       await afficherDeclarationParc(type,parc,contenu,nav);
