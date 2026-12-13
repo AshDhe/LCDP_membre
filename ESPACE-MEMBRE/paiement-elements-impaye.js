@@ -107,7 +107,11 @@
           fontFamily:"system-ui, -apple-system, Segoe UI, sans-serif"
         }}}
       });
-      const loaded=await checkout.loadActions();
+      const avecDelai=(promesse,message)=>new Promise((resolve,reject)=>{
+        const delai=setTimeout(()=>reject(Error(message)),20000);
+        Promise.resolve(promesse).then(v=>{clearTimeout(delai);resolve(v);},e=>{clearTimeout(delai);reject(e);});
+      });
+      const loaded=await avecDelai(checkout.loadActions(),"Le formulaire bancaire ne répond pas.");
       if(ferme||!racine.isConnected)return;
       if(loaded.type!=="success")throw Error(loaded.error?.message||"Impossible de préparer le paiement.");
       const actions=loaded.actions;
@@ -117,7 +121,12 @@
       el("montant-commande").textContent=montantAffiche;
       bouton.querySelector("[data-lcdp-montant-payer]").textContent=montantAffiche;
       elementPaiement=checkout.createPaymentElement({layout:{type:"accordion"}});
-      elementPaiement.mount(el("stripe-payment-element"));
+      const formulairePret=avecDelai(new Promise((resolve,reject)=>{
+        elementPaiement.on("ready",resolve);
+        elementPaiement.on("loaderror",()=>reject(Error("Le formulaire bancaire n’a pas pu se charger.")));
+        elementPaiement.mount(el("stripe-payment-element"));
+      }),"Le formulaire bancaire ne répond pas.");
+      formulairePret.catch(()=>{});
       const emailSession=()=>String(actions.getSession()?.email||"").trim();
       email.value=emailSession()||String(d.emailMembre||"").trim();
       if(!email.validity.valid)throw Object.assign(Error("Vérifiez l’adresse e-mail de votre compte membre avant de poursuivre."),{profil:"information"});
@@ -125,10 +134,12 @@
       const synchroniser=()=>{bouton.disabled=enCours||ferme||!emailPret||!actions.getSession()?.canConfirm;};
       checkout.on("change",synchroniser);
       if(!emailPret){
-        const r=await actions.updateEmail(email.value.trim());
+        const r=await avecDelai(actions.updateEmail(email.value.trim()),"La vérification de l’adresse e-mail ne répond pas.");
         if(r.type==="error"&&!emailSession())throw Object.assign(Error(r.error?.message||"Adresse du compte indisponible."),{profil:notifications?.profilStripe(r.error)||"erreur"});
         emailPret=true;
       }
+      await formulairePret;
+      if(ferme||!racine.isConnected)return;
       synchroniser();
       el("paiement-formulaire").addEventListener("submit",async event=>{
         event.preventDefault();
@@ -142,7 +153,7 @@
         }catch(e){await notifier(e.message,e?.profil||"erreur");}
         enCours=false;abandon.disabled=false;bouton.classList.remove("lcdp-action-attente");bouton.removeAttribute("aria-busy");synchroniser();
       });
-    }catch(e){if(!ferme){bouton.disabled=true;await notifier(e.message,e?.profil||"erreur");}}
+    }catch(e){if(!ferme){ferme=true;try{elementPaiement?.destroy();}catch{}restaurerWrapper();throw e;}}
   }
   window.LCDP_monterElementsImpaye=monter;
 })();
