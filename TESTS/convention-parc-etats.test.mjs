@@ -59,3 +59,12 @@ test('Le PDF disponible utilise le badge vert standard, sinon le badge neutre',(
  assert.ok(source.includes('lien.className = "lcdp-ui-badge--action lcdp-ui-badge--neutral";'));
  assert.ok(!source.includes('lien.className = "lcdp-ui-badge--action lcdp-ui-badge--red";'));
 });
+
+test('Convention Parc : active le profil typographique de lecture du membre',()=>{
+ const cgv=readFileSync(new URL('../ESPACE-MEMBRE/cgv-lcdp.html',import.meta.url),'utf8');
+ const tokens=html=>html.match(/data-lcdp-css="([^"]+)"/)[1].split(/\s+/);
+ assert.ok(tokens(cgv).includes('c032'));
+ assert.ok(tokens(reference).includes('c032'));
+ assert.ok(tokens(page).includes('c032'));
+ assert.doesNotMatch(page,/<style\b|\sstyle\s*=/i);
+});
