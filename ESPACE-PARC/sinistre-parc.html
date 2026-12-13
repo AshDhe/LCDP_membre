@@ -20,7 +20,7 @@
         (cfg.publicBaseUrl || cfg.PUBLIC_BASE || "https://lacleduparc.fr") + "/OBJET"
       ).replace(/\/+$/, "");
       [
-        "lcdp-fondations.css",
+        "cssbase.css",
         "lcdp-bandeau-nav.css",
         "lcdp-menu-burger.css",
         "lcdp-footer.css",
@@ -41,7 +41,7 @@
   </script>
 </head>
 <body data-lcdp-rubrique-parc="sinistre"
-      class="lcdp-app-page lcdp-typographie-editoriale-commune">
+      class="lcdp-app-page lcdp-formulaire-unifie">
   <div id="lcdp-attente-page-membre" class="lcdp-attente-plein-ecran lcdp-attente-arrivee--simple" role="status" aria-label="Chargement de la page">
     <div class="lcdp-loading-spinner" aria-hidden="true">
       <svg class="lcdp-loading-spinner__track" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3"></circle></svg>
@@ -69,10 +69,13 @@
 
             <header class="lcdp-editorial-page-heading">
               <a class="lcdp-editorial-back-link" id="lcdp-rubrique-parc-retour" href="./accueil-parc.html" hidden><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="m15 19-7-7 7-7"></path></svg><span>Retour à l’accueil du parc</span></a>
-              <h1 id="lcdp-cgv-titre" class="lcdp-title-page-center">Sinistre</h1>
+              <div class="lcdp-page-header">
+                <h1 id="lcdp-cgv-titre" class="lcdp-mention-connexion">Sinistre</h1>
+                <p id="lcdp-declaration-nom-parc" class="lcdp-text-strong-lead" hidden></p>
+              </div>
             </header>
 
-            <div id="lcdp-rubrique-parc-contenu" hidden>
+            <div id="lcdp-rubrique-parc-contenu" class="lcdp-stack-large" hidden>
 
 
             </div>
