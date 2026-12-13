@@ -34,6 +34,10 @@
     const detail = compteur && disponible ?
       (chiffres ? " · " + acceptes + " / " + total : " · Non publié") : "";
     statut.append(document.createTextNode(libelle + detail));
+    if (compteur && disponible && valide && typeof etat.valide_le === "string" && Number.isFinite(Date.parse(etat.valide_le))) {
+      const jour = new Intl.DateTimeFormat("fr-FR", {dateStyle:"short",timeZone:"Europe/Paris"}).format(new Date(etat.valide_le));
+      cible.append(document.createTextNode(" "), elem("small", jour, "lcdp-text-muted"));
+    }
     const aValider = compteur ? etat?.a_valider === true : Array.isArray(etat?.composants) && etat.composants.some(c => c.a_valider === true);
     if (disponible && !valide && aValider) {
       cible.append(document.createTextNode(" "), elem("span", "À valider", "lcdp-ui-badge lcdp-ui-badge--compact lcdp-ui-badge--green"));
@@ -254,7 +258,7 @@
             accord.append(article);
           }
           detail.append(elem("p", "Acceptation enregistrée le " + date(v.signe_le)), accord);
-          lien.className = "lcdp-ui-badge--action lcdp-ui-badge--red";
+          lien.className = "lcdp-ui-badge--action";
           lien.removeAttribute("aria-disabled");
           status.textContent = "";
           status.hidden = true;
