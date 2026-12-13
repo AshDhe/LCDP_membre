@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr" data-lcdp-css="c024 c085 c034 c038 c032 c083 c036 c037 c040 c054 c058 c065 c072 c073 c063 c064" data-lcdp-espace="parc">
+<html lang="fr" data-lcdp-css="c085 c034 c038 c032 c083 c036 c037 c040 c054 c058 c065 c072 c073 c063 c064" data-lcdp-espace="parc">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -54,28 +54,9 @@
               <h1 id="lcdp-cgv-titre" class="lcdp-title-page-center">Fréquentation</h1>
             </header>
             <div id="lcdp-mes-acces-slot">
-              <div id="lcdp-rubrique-parc-contenu" hidden>
-                <div id="lcdp-planifier-calendrier-slot" class="lcdp-stack-large">
-                <div class="lcdp-faq lcdp-stack-large">
-                  <section class="lcdp-faq__item">
-                    <h2 class="lcdp-faq__heading" data-lcdp-boxtext-title>
-                      <button id="lcdp-frequentation-repli" type="button" class="lcdp-faq__question" aria-expanded="false" aria-controls="lcdp-frequentation-jour-slot">Fréquentation du jour</button>
-                    </h2>
-                    <div id="lcdp-frequentation-jour-slot" class="lcdp-faq__panel" role="region" aria-labelledby="lcdp-frequentation-repli" aria-hidden="true" hidden inert>
-                      <div class="lcdp-faq__reponse lcdp-boxtext__content lcdp-editorial-copy" data-lcdp-boxtext-content>
-                        <div id="lcdp-frequentation-navigation-jour" data-lcdp-box-calendrier-mois></div>
-                        <div id="lcdp-frequentation-plages" class="lcdp-box-formulaire__fields"></div>
-                        <p id="lcdp-frequentation-statut-jour" class="lcdp-box-formulaire__note" role="status" aria-live="polite"></p>
-                      </div>
-                    </div>
-                  </section>
-                </div>
-                <section id="lcdp-frequentation-mois" class="lcdp-box-formulaire" aria-label="Fréquentation mensuelle">
-                  <div id="lcdp-frequentation-navigation-mois" data-lcdp-box-calendrier-mois></div>
-                  <div id="lcdp-frequentation-graphique" aria-label="Personnes attendues par jour"></div>
-                  <p id="lcdp-frequentation-statut-mois" class="lcdp-box-formulaire__note" role="status" aria-live="polite"></p>
-                </section>
-                </div>
+              <div id="lcdp-rubrique-parc-contenu" class="lcdp-stack-large" hidden>
+                <div id="lcdp-frequentation-accordeon"></div>
+                <div id="lcdp-frequentation-mois" aria-label="Fréquentation mensuelle"></div>
               </div>
               <p id="lcdp-rubrique-parc-statut" role="status" aria-live="polite">Chargement…</p>
             </div>
