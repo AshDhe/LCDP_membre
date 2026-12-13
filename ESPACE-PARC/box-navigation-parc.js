@@ -51,6 +51,7 @@
   function urlRubrique(type, idparc) {
     if (!Object.hasOwn(rubriques, type)) throw Error("Rubrique Parc inconnue.");
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(idparc || ""))) throw Error("Parc non défini");
+    if (type === "presentation") return publicUrl("/ESPACE-PUBLIC/fiche-parc.html") + "?idparc=" + encodeURIComponent(idparc) + "&contexte=parc";
     const page = type === "parc" ? "accueil-parc" : type + "-parc";
     return espace("/ESPACE-PARC/" + page + ".html") + "?idparc=" + encodeURIComponent(idparc);
   }
