@@ -206,7 +206,7 @@
         }
       }
     }
-    const titreArticle=a=>a.id==="identite-contractuelle"?"Signataire":a.nouvelle?.titre||a.ancienne?.titre||"Article";
+    const titreArticle=a=>a.id==="identite-contractuelle"?"SIGNATAIRE":a.nouvelle?.titre||a.ancienne?.titre||"Article";
     const libelles={modification:"Article modifié",suppression:"Suppression de l’article",deplacement:"Ordre de l’article modifié",inchange:"Article inchangé"};
     let index=-1,enCours=false,recapitulatifDejaOuvert=false;
     let {reportes,articles,acceptes}=parcoursValidation(d);
@@ -274,7 +274,7 @@
       zone.append(navigationLecture(()=>allerEtape(0)));
     }
     function afficherVersions(a){
-      const titre=a.id==="identite-contractuelle"?"Signataire":titreArticle(a);
+      const titre=a.id==="identite-contractuelle"?"SIGNATAIRE":titreArticle(a);
       zone.append(elem("h2",titre,"lcdp-boxtext__title"));
       const accord=elem("div",undefined,"lcdp-tunnel-convention__versions");
       zone.append(accord);
@@ -288,12 +288,6 @@
         const version=versions[i];
         if(!version)return;
         boite.setAttribute("data-lcdp-version",version.id);
-        const question=boite.querySelector(".lcdp-faq__question");
-        if(version.id==="nouvelle"&&question){
-          const gras=elem("strong");
-          gras.append(elem("u","Nouvelle version"));
-          question.replaceChildren(gras);
-        }
         const reponse=boite.querySelector(".lcdp-faq__reponse");
         if(a.id==="identite-contractuelle")presenterSignataire(reponse);
         else if(version.bloc.titre&&version.bloc.titre!==titre){
@@ -301,13 +295,7 @@
         }
       });
       if(!a.ancienne)accord.prepend(elem("p","Ancienne version — aucune version antérieure","lcdp-tunnel-convention__indisponible"));
-      if(!a.nouvelle){
-        const note=elem("p",undefined,"lcdp-tunnel-convention__indisponible");
-        const gras=elem("strong");
-        gras.append(elem("u","Nouvelle version"));
-        note.append(gras,document.createTextNode(" — article supprimé"));
-        accord.append(note);
-      }
+      if(!a.nouvelle)accord.append(elem("p","Nouvelle version — article supprimé","lcdp-tunnel-convention__indisponible"));
     }
     function afficherArticle(a){
       if(a.nature!=="ajout")zone.append(information(composite?libelles[a.nature].replace(/article/gi,"rubrique"):libelles[a.nature]));
