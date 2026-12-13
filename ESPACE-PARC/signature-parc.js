@@ -206,7 +206,7 @@
         }
       }
     }
-    const titreArticle=a=>a.nouvelle?.titre||a.ancienne?.titre||"Article";
+    const titreArticle=a=>a.id==="identite-contractuelle"?"Signataire":a.nouvelle?.titre||a.ancienne?.titre||"Article";
     const libelles={modification:"Article modifié",suppression:"Suppression de l’article",deplacement:"Ordre de l’article modifié",inchange:"Article inchangé"};
     let index=-1,enCours=false,recapitulatifDejaOuvert=false;
     let {reportes,articles,acceptes}=parcoursValidation(d);
@@ -274,25 +274,31 @@
       zone.append(navigationLecture(()=>allerEtape(0)));
     }
     function afficherVersions(a){
+      const titre=a.id==="identite-contractuelle"?"Signataire":titreArticle(a);
+      zone.append(elem("h2",titre,"lcdp-boxtext__title"));
       const accord=elem("div",undefined,"lcdp-tunnel-convention__versions");
       zone.append(accord);
       const versions=[];
-      if(a.ancienne)versions.push({id:"ancienne",titre:a.ancienne.titre,html:a.ancienne.html});
-      if(a.nouvelle)versions.push({id:"nouvelle",titre:a.nouvelle.titre,html:a.nouvelle.html});
+      if(a.ancienne)versions.push({id:"ancienne",titre:"Ancienne version",html:a.ancienne.html,bloc:a.ancienne});
+      if(a.nouvelle)versions.push({id:"nouvelle",titre:"Nouvelle version",html:a.nouvelle.html,bloc:a.nouvelle});
       window.LCDP_FAQ.afficher(accord,versions,{ouvrirId:"nouvelle",ouvrirPremier:false});
       presenterLectureAccordeon(accord);
       const boites=Array.from(accord.querySelectorAll(".lcdp-faq__item"));
       boites.forEach((boite,i)=>{
         const version=versions[i];
         if(!version)return;
-        const repere=elem("p",undefined,"lcdp-tunnel-convention__repere");
-        if(version.id==="nouvelle"){
+        boite.setAttribute("data-lcdp-version",version.id);
+        const question=boite.querySelector(".lcdp-faq__question");
+        if(version.id==="nouvelle"&&question){
           const gras=elem("strong");
           gras.append(elem("u","Nouvelle version"));
-          repere.append(gras);
-        }else repere.textContent="Ancienne version";
-        boite.before(repere);
-        if(a.id==="identite-contractuelle")presenterSignataire(boite.querySelector(".lcdp-faq__reponse"));
+          question.replaceChildren(gras);
+        }
+        const reponse=boite.querySelector(".lcdp-faq__reponse");
+        if(a.id==="identite-contractuelle")presenterSignataire(reponse);
+        else if(version.bloc.titre&&version.bloc.titre!==titre){
+          reponse?.querySelector(".lcdp-boxtext__content")?.prepend(elem("p",version.bloc.titre,"lcdp-text-strong-left"));
+        }
       });
       if(!a.ancienne)accord.prepend(elem("p","Ancienne version — aucune version antérieure","lcdp-tunnel-convention__indisponible"));
       if(!a.nouvelle){
