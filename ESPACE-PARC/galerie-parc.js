@@ -82,21 +82,26 @@
       initial=normaliser({success:true,idparc:parc.idparc,nom:identite.nom,minimum:MIN,modifiable:false,images},parc.idparc);
       secours=true;diagnostic="Consultation seule — "+e.message;
     }
-    // Le gabarit et les images reprennent la galerie photographique du bandeau.
-    const frag=await nav.fragment(nav.objet("/HTMLBASE/01-box-bandeau-image.html"));
-    const liste=frag.querySelector('template[data-lcdp-bandeau-gabarit="galerie"]')?.content.querySelector(".lcdp-bandeau-image__galerie-liste")?.cloneNode(false);
-    if(!liste)throw Error("Composant Galerie indisponible.");
-    const bloc=el("section","");bloc.setAttribute("aria-label","Photographies du parc");
+    // Liste Card commune : une colonne, dans le défilement normal de la page.
+    const frag=await nav.fragment(nav.objet("/HTMLBASE/04-liste-card.html"));
+    const bloc=frag.querySelector("[data-lcdp-box-liste-card]");
+    const liste=bloc?.querySelector("[data-lcdp-liste-card-list]");
+    const commande=bloc?.querySelector("[data-lcdp-liste-card-commande]");
+    const titre=bloc?.querySelector("[data-lcdp-liste-card-title]");
+    const statut=bloc?.querySelector("[data-lcdp-liste-card-message]");
+    if(!bloc||!liste||!commande||!titre||!statut)throw Error("Gabarit Liste Card indisponible.");
+    bloc.setAttribute("aria-label","Photographies du parc");
+    titre.closest(".lcdp-box-liste-card__heading").hidden=true;
     const entete=el("div","lcdp-box-formulaire__options");
     const compteur=el("span","lcdp-text-muted");
-    const statut=el("p","lcdp-box-formulaire__note");statut.setAttribute("role","status");statut.setAttribute("aria-live","polite");statut.hidden=true;
+    statut.setAttribute("role","status");statut.setAttribute("aria-live","polite");statut.hidden=true;
     const fichier=el("input");fichier.type="file";fichier.accept="image/jpeg,image/png,image/webp,image/avif,image/gif";fichier.hidden=true;
     const ajouter=picto("ajouter","Ajouter une photographie",()=>{if(!busy&&!operation)fichier.click();});
     const reessayer=el("button","lcdp-button lcdp-button-secondary lcdp-button-mini","Réessayer");reessayer.type="button";reessayer.hidden=!secours;reessayer.addEventListener("click",()=>location.reload());
     const reprendre=el("button","lcdp-button lcdp-button-secondary lcdp-button-mini","Vérifier la publication");reprendre.type="button";reprendre.hidden=true;
     const commandes=el("div","lcdp-box-formulaire__options");commandes.append(ajouter,reprendre,reessayer,fichier);
     entete.append(compteur,commandes);
-    bloc.append(entete,statut,liste);
+    commande.replaceChildren(entete);
     contenu.replaceChildren(bloc);
     function message(t){statut.textContent=t;statut.hidden=!t;}
     function controles(){
@@ -112,7 +117,7 @@
       for(const i of etat.images){
         const carte=el("article","");
         const emplacement=el("div","lcdp-bandeau-image__galerie-emplacement");
-        const img=el("img","lcdp-bandeau-image__galerie-photo");img.alt="Photographie du parc "+etat.nom;img.loading="lazy";img.decoding="async";
+        const img=el("img","lcdp-bandeau-image__galerie-photo");img.alt="Photographie du parc "+etat.nom;img.width=1672;img.height=941;img.loading="lazy";img.decoding="async";
         img.addEventListener("error",()=>{emplacement.dataset.etat="echec";emplacement.textContent="Photographie indisponible";},{once:true});
         img.src=nav.objet("/"+i.chemin.slice("OBJET/".length).split("/").map(encodeURIComponent).join("/"));
         emplacement.append(img);
