@@ -734,7 +734,10 @@
       }
     }
     else if (["publicite","benevolat","dfa"].includes(type)) {
-      document.getElementById("lcdp-cgv-titre").textContent = nav.rubriques[type] + " – " + parc.nom;
+      document.getElementById("lcdp-cgv-titre").textContent = nav.rubriques[type];
+      const nomParc=document.getElementById("lcdp-publication-nom-parc");
+      const nom=String(parc.nom||"").trim();
+      if(nomParc){nomParc.textContent=nom?(/^parc\b/i.test(nom)?nom:"Parc de "+nom):"";nomParc.hidden=!nom;}
       await window.LCDP_publiciteParc.afficher(parc, contenu, nav, type);
     }
     else if (type === "reclamation" || type === "sinistre") {

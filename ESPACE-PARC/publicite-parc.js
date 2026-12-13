@@ -21,11 +21,11 @@
     }
     return d.publicites;
   }
-  const pictos = {ajouter:"M12 5v14M5 12h14",modifier:"M4 16.8V20h3.2L20 7.2 16.8 4 4 16.8ZM14.8 6l3.2 3.2",supprimer:"M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"};
+  const pictos = {ajouter:"M12 5v14M5 12h14",modifier:"M4 16.8V20h3.2L20 7.2 16.8 4 4 16.8ZM14.8 6l3.2 3.2",supprimer:"M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v7M14 10v7"};
   function picto(type,label,action) {
-    const b=el("button","lcdp-button lcdp-button-mini lcdp-button-mini--picto");
+    const b=el("button","lcdp-button lcdp-button-secondary lcdp-button-mini lcdp-button-mini--picto");
     b.type="button";b.setAttribute("aria-label",label);b.dataset.lcdpTooltip=label;
-    b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="'+pictos[type]+'"></path></svg>';
+    b.innerHTML='<svg class="lcdp-picto--16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="'+pictos[type]+'"></path></svg>';
     b.addEventListener("click",action);return b;
   }
   function bouton(label,cls,action){const b=el("button","lcdp-button "+cls,label);b.type="button";b.addEventListener("click",action);return b;}
@@ -42,7 +42,7 @@
     ouvrir.append(image(url));q(verso,"p").textContent=p.texte;
     function retourner(dos){carte.classList.toggle("is-retourne",dos);recto.inert=dos;verso.inert=!dos;recto.setAttribute("aria-hidden",String(dos));verso.setAttribute("aria-hidden",String(!dos));ouvrir.setAttribute("aria-expanded",String(dos));(dos?fermer:ouvrir).focus();}
     ouvrir.addEventListener("click",()=>retourner(true));fermer.addEventListener("click",()=>retourner(false));
-    const meta=el("div","lcdp-editorial-copy");
+    const meta=el("div","lcdp-box-formulaire__note");
     meta.append(el("p","","Création : "+date(p.datecreation)),el("p","","Dernière modification : "+date(p.datemodification)));
     const actions=el("div","lcdp-card-actions");
     actions.append(picto("modifier","Modifier la publication",modifier),picto("supprimer","Supprimer la publication",supprimer));
@@ -84,22 +84,34 @@
       if(d.categorie!==categorie)throw Error("Le service ne confirme pas la catégorie de publication.");
       return d;
     }
-    const modele=await nav.fragment(nav.objet("/HTMLBASE/04-liste-card.html"));
+    const [modele,modeleFormulaire,modeleChamp]=await Promise.all([
+      nav.fragment(nav.objet("/HTMLBASE/04-liste-card.html")),
+      nav.fragment(nav.objet("/HTMLBASE/03-formulaire.html")),
+      nav.fragment(nav.objet("/HTMLBASE/03-champ-formulaire.html"))
+    ]);
     const bloc=q(modele,"[data-lcdp-box-liste-card]"),liste=q(bloc,"[data-lcdp-liste-card-list]"),message=q(bloc,"[data-lcdp-liste-card-message]");
-    q(bloc,"[data-lcdp-liste-card-title]").textContent=titre;
+    const heading=q(bloc,"[data-lcdp-liste-card-title]");heading.textContent=titre;heading.classList.add("lcdp-boxtext__title");
+    message.classList.add("lcdp-box-formulaire__note");message.setAttribute("role","status");message.setAttribute("aria-live","polite");
     const editeur=el("div","lcdp-stack");editeur.hidden=true;
-    let occupe=false,previewUrl="";
+    let occupe=false,previewUrl="",serviceDisponible=false;
     function viderPreview(){if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl="";}}
     function fermerEditeur(){viderPreview();editeur.replaceChildren();editeur.hidden=true;bloc.hidden=false;ajouter.focus();}
     function info(texte){message.textContent=texte;message.hidden=!texte;}
-    const ajouter=picto("ajouter","Ajouter une publication",()=>ouvrirEditeur(null));
-    q(bloc,"[data-lcdp-liste-card-commande]").append(ajouter);
+    const ajouter=picto("ajouter","Ajouter une publication",()=>ouvrirEditeur(null));ajouter.disabled=true;
+    const retry=bouton("Réessayer","lcdp-button-secondary",()=>chargerListe());retry.hidden=true;
+    q(bloc,"[data-lcdp-liste-card-commande]").append(ajouter,retry);
     contenu.replaceChildren(bloc,editeur);
     async function actualiser(){
       const d=await api("GET");
       const publications=normaliserListe(d,parc.idparc,categorie);
       liste.replaceChildren(...publications.map(p=>cartePublicite(p,url(p.idpublicite,"/image"),()=>ouvrirEditeur(p),()=>effacer(p))));
       info(publications.length?"":"Aucune publication enregistrée.");
+    }
+    async function chargerListe(){
+      serviceDisponible=false;ajouter.disabled=true;retry.hidden=true;retry.disabled=true;liste.replaceChildren();info("Chargement des publications…");
+      try{await actualiser();serviceDisponible=true;}
+      catch(e){info("Liste indisponible. "+(e.message||"Service des publications indisponible."));retry.hidden=false;}
+      finally{ajouter.disabled=!serviceDisponible;retry.disabled=false;}
     }
     async function effacer(p){
       if(occupe)return;occupe=true;let supprime=false;
@@ -108,18 +120,20 @@
       finally{occupe=false;}
     }
     function ouvrirEditeur(p){
-      if(occupe||!editeur.hidden)return;
+      if(occupe||!serviceDisponible||!editeur.hidden)return;
       bloc.hidden=true;editeur.hidden=false;editeur.replaceChildren();
-      const h=el("h2","lcdp-boxtext__title",p?"Modifier une publication":"Ajouter une publication");
-      const form=el("form","lcdp-box-formulaire lcdp-stack");
-      const champ=(label,input)=>{const zone=el("div","lcdp-box-champ-formulaire");const l=el("label","lcdp-box-champ-formulaire__label",label);l.htmlFor=input.id;zone.append(l,input);return zone;};
+      const page=modeleFormulaire.cloneNode(true);
+      const h=q(page,"[data-lcdp-formulaire-title]");h.textContent=p?"Modifier une publication":"Ajouter une publication";
+      const form=q(page,"[data-lcdp-box-formulaire]");form.removeAttribute("novalidate");
+      const champs=q(page,"[data-lcdp-formulaire-fields]");
+      const champ=(label,input)=>{const zone=modeleChamp.cloneNode(true);const l=el("label","lcdp-box-champ-formulaire__label",label);l.htmlFor=input.id;q(zone,"[data-lcdp-champ-label-zone]").append(l);q(zone,"[data-lcdp-champ-control]").append(input);return zone;};
       const fichier=el("input");fichier.type="file";fichier.id="publicite-image";fichier.accept="image/webp,.webp";fichier.required=!p;
       const cadre=el("div","lcdp-box-carousel__viewport");cadre.hidden=!p;if(p)cadre.append(image(url(p.idpublicite,"/image")));
       const texte=el("textarea");texte.id="publicite-texte";texte.required=true;texte.maxLength=1000;texte.value=p?.texte||"";texte.rows=4;
       const compteur=el("p","lcdp-box-formulaire__note");compteur.setAttribute("aria-live","polite");texte.setAttribute("aria-describedby","publicite-compteur");compteur.id="publicite-compteur";
-      const statut=el("p","");statut.setAttribute("role","status");
-      const actions=el("div","lcdp-box-formulaire__actions");
-      const enregistrer=el("button","lcdp-button lcdp-button-orange","Enregistrer");enregistrer.type="submit";
+      const statut=q(page,"[data-lcdp-formulaire-note]");statut.hidden=false;statut.setAttribute("role","status");
+      const actions=q(page,"[data-lcdp-formulaire-actions]");
+      const enregistrer=el("button","lcdp-button lcdp-button-primary","Enregistrer");enregistrer.type="submit";
       const annuler=bouton("Annuler","lcdp-button-secondary",fermerEditeur);
       actions.append(enregistrer,annuler);
       function verifierTexte(){const n=mots(texte.value);compteur.textContent=n+" / 20 mots";texte.setCustomValidity(n>20?"20 mots maximum.":"");}
@@ -130,8 +144,8 @@
         if(f.type!=="image/webp"||f.size>MAX){fichier.setCustomValidity("Choisissez une image WebP de 2 Mio maximum.");cadre.replaceChildren();cadre.hidden=true;fichier.reportValidity();return;}
         previewUrl=URL.createObjectURL(f);const img=image(previewUrl);img.removeAttribute("crossorigin");cadre.replaceChildren(img);cadre.hidden=false;
       });
-      form.append(champ("Image WebP",fichier),el("p","lcdp-box-formulaire__note","2 Mio maximum. "+(p?"Laissez vide pour conserver l’image actuelle.":"")),cadre,champ("Texte de la publication",texte),compteur,statut,actions);
-      editeur.append(h,form);
+      champs.append(champ("Image WebP",fichier),el("p","lcdp-box-formulaire__note","2 Mio maximum. "+(p?"Laissez vide pour conserver l’image actuelle.":"")),cadre,champ("Texte de la publication",texte),compteur);
+      editeur.append(page);
       form.addEventListener("submit",async e=>{
         e.preventDefault();if(occupe)return;verifierTexte();
         if(!texte.value.trim()){texte.setCustomValidity("Saisissez un texte.");}
@@ -144,7 +158,7 @@
       });
       texte.focus();
     }
-    await actualiser();
+    await chargerListe();
   }
   window.LCDP_publiciteParc=Object.freeze({afficher,cartePublicite,categories,urlPublication,normaliserListe});
 })();
