@@ -60,23 +60,38 @@ test("Les dates nulles et les identifiants de parc invalides sont refusés",()=>
 
 test("Les publications utilisent les objets et en-têtes de référence",()=>{
   const js=lire("publicite-parc.js");
-  for(const fragment of ["04-liste-card.html","03-formulaire.html","03-champ-formulaire.html"])assert.ok(js.includes("/HTMLBASE/"+fragment));
-  for(const c of categories){const page=lire(c+"-parc.html");assert.ok(page.includes('class="lcdp-mention-connexion"'));assert.ok(page.includes('id="lcdp-publication-nom-parc" class="lcdp-text-strong-lead"'));}
+  for(const fragment of ["04-liste-card.html","03-formulaire.html","03-champ-formulaire.html","04-card-parc.html"])assert.ok(js.includes("/HTMLBASE/"+fragment));
+  for(const c of categories){const page=lire(c+"-parc.html");assert.ok(page.includes('class="lcdp-boxtext__title lcdp-boxtext__title--center"'));assert.ok(page.includes('id="lcdp-publication-nom-parc" class="lcdp-editorial-page-subtitle"'));}
   assert.ok(js.includes("ajouter.disabled=!serviceDisponible"));
   assert.ok(js.includes("await chargerListe()"));
   assert.ok(!js.includes("lcdp-title-section"));
 });
 
 test("Les titres de référence restent ceux du Membre et le diagnostic distingue HTTP et réseau",()=>{
-  const ref=readFileSync(new URL("../ESPACE-MEMBRE/reserver-membre.html",import.meta.url),"utf8");
-  assert.ok(ref.includes('class="lcdp-mention-connexion"'));
-  assert.ok(ref.includes('class="lcdp-text-strong-lead"'));
+  const ref=readFileSync(new URL("../ESPACE-MEMBRE/mes-factures-membre.html",import.meta.url),"utf8");
+  assert.ok(ref.includes('class="lcdp-boxtext__title lcdp-boxtext__title--center"'));
+  assert.ok(ref.includes('class="lcdp-editorial-page-heading"'));
   for(const c of categories){
     const page=lire(c+"-parc.html");
-    assert.ok(page.includes('id="lcdp-cgv-titre" class="lcdp-mention-connexion"'));
-    assert.ok(page.includes('id="lcdp-publication-nom-parc" class="lcdp-text-strong-lead"'));
+    assert.ok(page.includes('id="lcdp-cgv-titre" class="lcdp-boxtext__title lcdp-boxtext__title--center"'));
+    assert.ok(page.includes('id="lcdp-publication-nom-parc" class="lcdp-editorial-page-subtitle"'));
   }
   const js=lire("publicite-parc.js");
   assert.ok(js.includes("réseau ou CORS"));
   assert.ok(js.includes('" (HTTP "+r.status+")"'));
+});
+
+test("Les modèles de référence conservent leurs classes et la carte utilise le recto officiel",()=>{
+  const js=lire("publicite-parc.js");
+  assert.ok(!js.includes('heading.classList.add'));
+  assert.ok(!js.includes('message.classList.add'));
+  assert.ok(js.includes('message.dataset.lcdpMessageType="erreur"'));
+  assert.ok(js.includes('modeleCarte.cloneNode(true)'));
+  assert.ok(js.includes('classe="lcdp-card-recto-verso__image"'));
+  assert.ok(js.includes('fichier.hidden=true'));
+  assert.ok(js.includes('()=>fichier.click()'));
+  assert.ok(js.includes('if(!p&&!fichier.files[0])'));
+  assert.ok(js.includes('q(champTexte,"[data-lcdp-champ-description]")'));
+  assert.doesNotMatch(js, /carte\.innerHTML\s*=/);
+  for(const c of categories){const page=lire(c+"-parc.html");assert.doesNotMatch(page, /<style\b|\sstyle=/i);}
 });
