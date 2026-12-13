@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr" data-lcdp-css="c024 c085 c034 c038 c032 c083 c036 c033 c037 c041 c040">
+<html lang="fr" data-lcdp-css="c085 c034 c037 c038 c033 c036 c035 c041 c040 c066 c047 c082">
 <head>
   <link rel="stylesheet" href="https://lacleduparc.fr/OBJET/CSSBASE/lcdp-attente.css">
 
@@ -20,16 +20,7 @@
         (cfg.publicBaseUrl || cfg.PUBLIC_BASE || "https://lacleduparc.fr") + "/OBJET"
       ).replace(/\/+$/, "");
       [
-        "cssbase.css",
-        "lcdp-bandeau-nav.css",
-        "lcdp-menu-burger.css",
-        "lcdp-footer.css",
-        "lcdp-wrapper.css",
-        "lcdp-bouton-lien-picto.css",
-        "lcdp-boite-dialogue.css",
-        "lcdp-formulaire.css",
-        "lcdp-box-texte.css",
-        "lcdp-objets-specifiques.css",
+        "lcdp-central-mobile-first.css",
       ].forEach(nom => {
         const chemin = "/CSSBASE/" + nom;
         const href = typeof cfg.objetUrl === "function"
@@ -65,14 +56,12 @@
     <main class="lcdp-site-main" id="contenu-principal">
       <section class="lcdp-page-section" aria-labelledby="lcdp-cgv-titre">
         <div class="lcdp-page-container">
-          <div class="lcdp-page-content lcdp-page-content--avec-entete lcdp-stack-large">
+          <div class="lcdp-page-content lcdp-stack-large">
 
             <header class="lcdp-editorial-page-heading">
               <a class="lcdp-editorial-back-link" id="lcdp-rubrique-parc-retour" href="./accueil-parc.html" hidden><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="m15 19-7-7 7-7"></path></svg><span>Retour à l’accueil du parc</span></a>
-              <div class="lcdp-page-header">
-                <h1 id="lcdp-cgv-titre" class="lcdp-mention-connexion">Sinistre</h1>
-                <p id="lcdp-declaration-nom-parc" class="lcdp-text-strong-lead" hidden></p>
-              </div>
+              <h1 id="lcdp-cgv-titre" class="lcdp-boxtext__title lcdp-boxtext__title--center">SINISTRE</h1>
+              <p id="lcdp-declaration-nom-parc" class="lcdp-boxtext__text--center lcdp-text-muted" hidden></p>
             </header>
 
             <div id="lcdp-rubrique-parc-contenu" class="lcdp-stack-large" hidden>
