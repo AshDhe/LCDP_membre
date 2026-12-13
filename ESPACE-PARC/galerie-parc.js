@@ -44,7 +44,7 @@
     const actif=etat?.modifiable===true&&!secours&&!occupe&&!operation;
     return {ajouter:actif,supprimer:actif&&etat.images.length>MIN};
   }
-  async function afficher(parc,contenu,nav,chargerFiche) {
+  async function afficher(parc,contenu,nav,chargerFiche,maitre=false) {
     if(!UUID.test(parc?.idparc||""))throw Error("Parc invalide.");
     const cfg=window.SITE_CONFIG||{};
     const endpoint=String(cfg.workerParcAdminUrl||cfg.WORKER_PARC_ADMIN_URL||cfg.apiUrl?.("parc-admin-api")||"").replace(/\/+$/,"");
@@ -62,7 +62,7 @@
       if(d.idparc!==parc.idparc||(action&&d.operation!==op))throw Error("Réponse de galerie non conforme.");
       return d;
     }
-    let initial,diagnostic="";
+    let initial;
     try { initial=normaliser(await api(),parc.idparc); }
     catch(e) {
       // Ne pas contourner les refus explicites de session ou de périmètre.
@@ -80,7 +80,7 @@
       if(images.some(i=>i.chemin!==racine+"/"+i.nom))throw e;
       images.sort((a,b)=>a.nom.localeCompare(b.nom,"fr",{numeric:true}));
       initial=normaliser({success:true,idparc:parc.idparc,nom:identite.nom,minimum:MIN,modifiable:false,images},parc.idparc);
-      secours=true;diagnostic="Consultation seule — "+e.message;
+      secours=true;console.warn("Galerie Parc :",e.message);
     }
     // Liste Card commune : une colonne, dans le défilement normal de la page.
     const frag=await nav.fragment(nav.objet("/HTMLBASE/04-liste-card.html"));
@@ -93,26 +93,25 @@
     bloc.setAttribute("aria-label","Photographies du parc");
     titre.closest(".lcdp-box-liste-card__heading").hidden=true;
     const entete=el("div","lcdp-box-formulaire__options");
-    const compteur=el("span","lcdp-text-muted");
+    const libelle=el("span","lcdp-text-muted","Photographies");
+    const compteur=el("span","lcdp-pastille-compteur");compteur.setAttribute("aria-label","Nombre de photographies");
     statut.setAttribute("role","status");statut.setAttribute("aria-live","polite");statut.hidden=true;
     const fichier=el("input");fichier.type="file";fichier.accept="image/jpeg,image/png,image/webp,image/avif,image/gif";fichier.hidden=true;
-    const ajouter=picto("ajouter","Ajouter une photographie",()=>{if(!busy&&!operation)fichier.click();});
-    const reessayer=el("button","lcdp-button lcdp-button-secondary lcdp-button-mini","Réessayer");reessayer.type="button";reessayer.hidden=!secours;reessayer.addEventListener("click",()=>location.reload());
-    const reprendre=el("button","lcdp-button lcdp-button-secondary lcdp-button-mini","Vérifier la publication");reprendre.type="button";reprendre.hidden=true;
-    const commandes=el("div","lcdp-box-formulaire__options");commandes.append(ajouter,reprendre,reessayer,fichier);
-    entete.append(compteur,commandes);
+    const ajouter=picto("ajouter","Ajouter une photographie",()=>{if(!busy&&!operation)fichier.click();else if(!busy&&operation)void reprendreOperation();});
+    const commandes=el("div","lcdp-box-formulaire__options");commandes.append(compteur,ajouter,fichier);
+    entete.append(libelle,commandes);
     commande.replaceChildren(entete);
     contenu.replaceChildren(bloc);
     function message(t){statut.textContent=t;statut.hidden=!t;}
     function controles(){
       const droits=commandesDisponibles(etat,busy,operation,secours);
-      ajouter.hidden=false;ajouter.disabled=!droits.ajouter;
-      reprendre.hidden=!etat?.modifiable||!operation;reprendre.disabled=busy;
+      ajouter.hidden=false;ajouter.disabled=busy||!(etat?.modifiable||(secours&&maitre));
+      ajouter.dataset.lcdpTooltip=operation?"Vérifier l’enregistrement de la photographie":"Ajouter une photographie";
       for(const b of liste.querySelectorAll("button"))b.disabled=!droits.supprimer;
     }
     function rendre(d){
       etat=normaliser(d,parc.idparc);
-      compteur.textContent=etat.images.length+" photographie"+(etat.images.length===1?"":"s")+(etat.images.length<MIN?" — minimum : six":"");
+      compteur.textContent=String(etat.images.length);
       liste.replaceChildren();
       for(const i of etat.images){
         const carte=el("article","");
@@ -148,10 +147,10 @@
         message("Publication en cours de contrôle GitHub…");
         if(i<23)await new Promise(r=>setTimeout(r,5000));
       }
-      message("Le contrôle GitHub est encore en cours. Utilisez Vérifier la publication pour reprendre.");
+      message("Enregistrement en cours. Utilisez le bouton + pour vérifier son état.");
     }
     async function reprendreOperation(){
-      if(busy||!operation||!etat.modifiable)return;
+      if(busy||!operation||(!etat.modifiable&&!secours))return;
       busy=true;controles();
       try{await suivre();}catch(e){message(e.message||"Publication non confirmée. Réessayez.");}
       finally{busy=false;controles();}
@@ -177,16 +176,21 @@
     }
     fichier.addEventListener("change",async()=>{
       const f=fichier.files[0];fichier.value="";
-      if(!f||busy||operation||!etat.modifiable)return;
+      if(!f||busy||operation||(!etat.modifiable&&!(secours&&maitre)))return;
       if(f.size<1||f.size>MAX){message("Image vide ou supérieure à 15 Mo.");return;}
       busy=true;controles();
-      try{const body=new FormData();body.set("image",f);await mutation("ajouter",body);}
-      catch(e){message(e.message||"Ajout non confirmé.");}
+      try{
+        if(secours){
+          try {const d=normaliser(await api(),parc.idparc);secours=false;rendre(d);}
+          catch(e){console.warn("Galerie Parc :",e.message);await nav.alerte("L’ajout de la photographie est momentanément indisponible.");return;}
+          if(!etat.modifiable){await nav.alerte("Ce compte ne permet pas de modifier les photographies.");return;}
+        }
+        const body=new FormData();body.set("image",f);await mutation("ajouter",body);
+      }
+      catch(e){console.warn("Galerie Parc :",e.message);await nav.alerte("L’enregistrement de la photographie n’est pas confirmé.");}
       finally{busy=false;controles();}
     });
-    reprendre.addEventListener("click",reprendreOperation);
     rendre(initial);
-    if(secours)message(diagnostic);
     if(operation&&etat.modifiable)void reprendreOperation();
   }
   window.LCDP_galerieParc=Object.freeze({afficher,normaliser,estImage,commandesDisponibles});
