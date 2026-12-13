@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="fr" data-lcdp-attente-compte data-lcdp-css-proprietaires data-lcdp-compte-css-autonome data-lcdp-css="c085 c034 c037 c038 c033 c036 c035 c041 c040 c066 c047 c082">
+<head>
+  <meta charset="utf-8">
+
+  <title>Mon compte - La Clé du Parc</title>
+
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Voile initial fourni par le CSS propriétaire d’attente. -->
+  <link rel="stylesheet" href="https://lacleduparc.fr/OBJET/CSSBASE/lcdp-attente.css">
+  <meta name="description" content="Consulter votre compte coach La Clé du Parc.">
+
+  <script src="../config.js"></script>
+  <script>
+    (() => {
+      const cfg = window.SITE_CONFIG || {};
+      const script = document.createElement("script");
+      script.src = typeof cfg.objetUrl === "function"
+        ? cfg.objetUrl("/JSBASE/affichage-legal.js")
+        : "https://lacleduparc.fr/OBJET/JSBASE/affichage-legal.js";
+      document.head.appendChild(script);
+    })();
+  </script>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const config = window.SITE_CONFIG || {};
+
+      function nettoyerBaseUrl(value) {
+        return String(value || "").replace(/\/+$/, "");
+      }
+
+      function buildUrl(base, path) {
+        return nettoyerBaseUrl(base) + "/" + String(path || "").replace(/^\/+/, "");
+      }
+
+      const coachBase = nettoyerBaseUrl(
+        config.coachBaseUrl ||
+        config.COACH_BASE ||
+        config.siteBase ||
+        ""
+      );
+
+      const publicBase = nettoyerBaseUrl(
+        config.publicBaseUrl ||
+        config.PUBLIC_BASE ||
+        ""
+      );
+
+      const objetBase = nettoyerBaseUrl(
+        config.objetBaseUrl ||
+        config.OBJET_BASE ||
+        buildUrl(publicBase, "/OBJET")
+      );
+
+      window.SITE_BASE = coachBase;
+      window.LCDP_ESPACE_BASE = coachBase;
+      window.LCDP_PUBLIC_BASE = publicBase;
+      window.LCDP_OBJET_BASE = objetBase;
+
+      window.LCDP_urlPublic = function LCDP_urlPublic(path) {
+        if (typeof config.publicUrl === "function") {
+          return config.publicUrl(path);
+        }
+
+        return buildUrl(publicBase, path);
+      };
+
+      window.LCDP_urlCoach = function LCDP_urlCoach(path) {
+        if (typeof config.coachUrl === "function") {
+          return config.coachUrl(path);
+        }
+
+        return buildUrl(coachBase, path);
+      };
+
+      window.LCDP_urlObjet = function LCDP_urlObjet(path) {
+        if (typeof config.objetUrl === "function") {
+          return config.objetUrl(path);
+        }
+
+        return buildUrl(objetBase, path);
+      };
+
+      // Coque commune : wrapper, bandeau, burger, footer et composants métier.
+      // Tous les parcours du compte utilisent exclusivement les feuilles propriétaires.
+      const feuillesCssObjet = [
+        "/CSSBASE/cssbase.css",
+        "/CSSBASE/lcdp-bandeau-nav.css",
+        "/CSSBASE/lcdp-menu-burger.css",
+        "/CSSBASE/lcdp-footer.css",
+        "/CSSBASE/lcdp-accueil.css",
+        "/CSSBASE/lcdp-planifier-page.css",
+        "/CSSBASE/lcdp-admin-layout.css",
+        "/CSSBASE/lcdp-ecrans-systeme.css",
+        "/CSSBASE/lcdp-wrapper.css",
+        "/CSSBASE/lcdp-paiement.css",
+        "/CSSBASE/lcdp-boite-dialogue.css",
+        "/CSSBASE/lcdp-formulaire.css",
+        "/CSSBASE/lcdp-box-texte.css",
+        "/CSSBASE/lcdp-image.css",
+        "/CSSBASE/parc.css",
+        "/CSSBASE/lcdp-liste-card.css",
+        "/CSSBASE/lcdp-card-parc.css",
+        "/CSSBASE/lcdp-card-jour.css",
+        "/CSSBASE/lcdp-objets-specifiques.css",
+        "/CSSBASE/lcdp-bouton-lien-picto.css",
+        "/CSSBASE/moncompte.css",
+      ];
+
+      // Découverte simultanée des ressources, sans scripts synchrones injectés.
+      function chargerRessource(tag, chemin) {
+        const promesse = new Promise((resolve, reject) => {
+          const element = document.createElement(tag);
+          if (tag === "link") {
+            element.rel = "stylesheet";
+            element.href = window.LCDP_urlObjet(chemin);
+          } else {
+            element.async = false;
+            element.src = window.LCDP_urlObjet(chemin);
+          }
+          element.onload = resolve;
+          element.onerror = () => reject(new Error("Ressource indisponible : " + chemin));
+          document.head.appendChild(element);
+        });
+        // Eviter un rejet non traité avant l'initialisation du script de page.
+        promesse.catch(() => {});
+        return promesse;
+      }
+      const styles = Promise.all(feuillesCssObjet.map(chemin =>
+        chargerRessource("link", chemin).catch(error => console.error(error))
+      ));
+      const formulaire = chargerRessource("script", "/JSBASE/03-formulaire.js");
+      window.LCDP_compteRessources = { styles, formulaire };
+    })();
+  </script>
+</head>
+
+<body data-lcdp-suivi-compte="compte-mes-informations-coach" class="lcdp-page-mon-compte lcdp-app-page lcdp-formulaire-unifie">
+  <div class="lcdp-attente-plein-ecran lcdp-attente-arrivee--masque-page" id="lcdp-mon-compte-attente-initiale" role="status" aria-label="Chargement de mon compte">
+    <div class="lcdp-loading-spinner" aria-hidden="true">
+      <svg class="lcdp-loading-spinner__track" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"></circle></svg>
+      <svg class="lcdp-loading-spinner__arc" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="100" stroke-dashoffset="75"></circle></svg>
+      <span class="lcdp-loading-spinner__dot"></span>
+    </div>
+  </div>
+  <div class="lcdp-site-page lcdp-app-wrapper">
+
+    <div id="lcdp-bandeau-slot"></div>
+
+    <main class="lcdp-site-main" id="lcdp-accueil-contenu" hidden aria-busy="true">
+      <section class="lcdp-page-section" aria-label="Mon compte">
+        <div class="lcdp-page-container">
+          <div class="lcdp-page-content lcdp-page-content--avec-entete lcdp-stack-large">
+
+            <header class="lcdp-page-header">
+              <h1 class="lcdp-title-page-center">Mon compte</h1>
+              <p class="lcdp-mention-connexion lcdp-etiquette-statut-membre" id="mention-statut-membre" aria-live="polite">
+                
+              </p>
+            </header>
+
+            <div id="lcdp-mes-informations-slot"></div>
+
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div id="lcdp-accueil-erreur" role="alert" hidden>
+      <p>Impossible de charger votre compte COACH.</p>
+      <button class="lcdp-button lcdp-button-primary" id="lcdp-accueil-reessayer" type="button">Réessayer</button>
+    </div>
+    <div id="lcdp-footer-slot"></div>
+    <div id="lcdp-lightbox-slot"></div>
+
+  </div>
+
+  <script defer src="./accueil-coach.js"></script>
+</body>
+</html>

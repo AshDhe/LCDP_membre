@@ -8,7 +8,8 @@
   const espace = path => typeof config.coachUrl === "function" ? config.coachUrl(path) : construireUrl(config.coachBaseUrl || config.COACH_BASE, path);
   const publicUrl = path => typeof config.publicUrl === "function" ? config.publicUrl(path) : construireUrl(config.publicBaseUrl || config.PUBLIC_BASE, path);
   const objet = path => typeof config.objetUrl === "function" ? config.objetUrl(path) : construireUrl(config.objetBaseUrl || config.OBJET_BASE, path);
-  const attente = document.getElementById("lcdp-accueil-attente");
+  const compte = document.getElementById("lcdp-mes-informations-slot");
+  const attente = document.getElementById("lcdp-accueil-attente") || document.getElementById("lcdp-mon-compte-attente-initiale");
   const contenu = document.getElementById("lcdp-accueil-contenu");
   const erreur = document.getElementById("lcdp-accueil-erreur");
   const menu = document.getElementById("lcdp-menu-central-slot");
@@ -97,9 +98,17 @@
     ouvrirRdvCal("onboarding");
   }
 
-  function masquerAttente() { attente.hidden = true; document.body.classList.remove("public-home--loading"); }
+  function masquerAttente() {
+    attente.hidden = true;
+    document.body.classList.remove("public-home--loading");
+    if (compte) {
+      document.documentElement.classList.add("lcdp-compte-pret");
+      document.body.classList.add("lcdp-compte-pret");
+      attente.remove();
+    }
+  }
   function rediriger() {
-    const destination=publicUrl("/ESPACE-PUBLIC/connexion-coach.html?source=accueil-coach&session=inactive");
+    const destination=publicUrl("/ESPACE-PUBLIC/connexion-coach.html?source=" + (compte ? "mon-compte-coach" : "accueil-coach") + "&session=inactive");
     window.location.replace(window.LCDP_NAVIGATION_RETOUR?.connexionAvecRetour?.(destination)||destination);
   }
   async function fragment(url) {
@@ -226,22 +235,64 @@
     });
   }
 
+  function afficherInformationsCoach(session) {
+    document.getElementById("mention-statut-membre").textContent = "ESPACE COACH";
+    const sections = [
+      ["Mes informations", [["Nom", "nomcoach"], ["Prénom", "prenomcoach"], ["Activité", "metiercoach"], ["Spécialités", "specialites"]]],
+      ["Sécurité du compte", [["Adresse e-mail", "emailcoach"], ["Téléphone", "telcoach"]]]
+    ];
+    for (const [titre, champs] of sections) {
+      const section = document.createElement("section");
+      section.className = "lcdp-box-formulaire";
+      const heading = document.createElement("h2");
+      heading.className = "lcdp-box-formulaire__title";
+      heading.textContent = titre;
+      const fields = document.createElement("div");
+      fields.className = "lcdp-box-formulaire__fields";
+      for (const [libelle, cle] of champs) {
+        const ligne = document.createElement("div");
+        ligne.className = "lcdp-box-champ-formulaire";
+        const zone = document.createElement("div");
+        zone.className = "lcdp-box-champ-formulaire__label-zone";
+        const label = document.createElement("span");
+        label.className = "lcdp-box-champ-formulaire__label";
+        label.textContent = libelle;
+        const control = document.createElement("div");
+        control.className = "lcdp-box-champ-formulaire__control";
+        const valeur = document.createElement("span");
+        valeur.className = "lcdp-box-champ-formulaire__lecture";
+        const data = session[cle];
+        valeur.textContent = typeof data === "string" && data.trim() ? data.trim() : "Non disponible";
+        zone.append(label);
+        control.append(valeur);
+        ligne.append(zone, control);
+        fields.append(ligne);
+      }
+      section.append(heading, fields);
+      compte.append(section);
+    }
+  }
+
   async function demarrer() {
     document.getElementById("lcdp-accueil-reessayer")?.addEventListener("click", () => window.location.reload());
-    document.getElementById("lien-mon-compte-coach")?.addEventListener("click", event => {
-      event.preventDefault();
-      alerte("La page Mon compte de l’espace COACH sera créée prochainement.", { profil: "information" });
-    });
-    if (!endpoint) { window.LCDP_echecAccueilCoach(); return; }
+    const lienCompte = document.getElementById("lien-mon-compte-coach");
+    if (lienCompte) lienCompte.href = espace("/ESPACE-COACH/mes-informations-coach.html");
+    if (!endpoint) { masquerAttente(); erreur.hidden = false; return; }
     try {
       const r = await fetch(endpoint + "/session", { credentials: "include", cache: "no-store", headers: { Accept: "application/json" }, signal: AbortSignal.timeout(15000) });
       if (r.status === 401) { rediriger(); return; }
       const session = await r.json().catch(() => null);
-      if (!r.ok || session?.success !== true || !(session.idcoach || session.id)) throw new Error("Session COACH indisponible.");
-      presenterCompte(session);
-      const composants = [bandeau().catch(e => console.warn("Bandeau COACH :", e)), footer().catch(e => console.warn("Footer COACH :", e))];
-      afficherMenuCoach();
-      await Promise.all(composants);
+      if (!r.ok || session?.success !== true || session.connected === false || !(session.idcoach || session.id)) throw new Error("Session COACH indisponible.");
+      if (compte) {
+        await window.LCDP_compteRessources?.styles;
+        afficherInformationsCoach(session);
+        await Promise.all([bandeau(), footer()]);
+      } else {
+        presenterCompte(session);
+        const composants = [bandeau().catch(e => console.warn("Bandeau COACH :", e)), footer().catch(e => console.warn("Footer COACH :", e))];
+        afficherMenuCoach();
+        await Promise.all(composants);
+      }
       contenu.hidden = false;
       contenu.setAttribute("aria-busy", "false");
       erreur.hidden = true;
