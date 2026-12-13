@@ -76,6 +76,7 @@
   if (options.integre && orderid) { try { sessionStorage.setItem(cleOrigine, pageOrigine); } catch {} }
   let redirectionPaiementValideProgrammee = false;
   let checkoutEnCours = false;
+  let etatEcheance = {};
 
   function origineMembreSure(valeur) {
     if (!valeur) return "";
@@ -179,6 +180,7 @@
   }
 
   async function afficherEtat(paiement) {
+    etatEcheance = paiement;
     const details = racine.querySelector("[data-lcdp-paiement-cb-details]");
     const statustripe = String(paiement.statustripe || "attente").toLowerCase();
     const montant = formaterMontant(paiement.montant);
@@ -301,7 +303,8 @@
         if(typeof window.LCDP_monterElementsImpaye!=="function")throw Error("Formulaire bancaire indisponible.");
         const verification=construireUrlMembre("/ESPACE-MEMBRE/paiement-cb.html?orderid="+encodeURIComponent(orderid)+"&echeance="+encodeURIComponent(echeance)+"&source=suspension&retour=success");
         await window.LCDP_monterElementsImpaye(slot,data.checkout,{
-          orderid,echeance,
+          orderid,echeance, dateEcheance:etatEcheance.date,
+          libelleAbonnement:options.libelleAbonnement, nombreEcheances:options.nombreEcheances,
           quitter:()=>{
             if(options.integre && typeof options.quitter==="function")options.quitter();
             else window.location.replace(listeImpayes);

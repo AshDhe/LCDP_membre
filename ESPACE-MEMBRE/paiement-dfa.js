@@ -36,7 +36,7 @@
         !secretSession.includes('_secret_'))
       throw new Error('Les paramètres Stripe de la session ne correspondent pas au même environnement.');
     if (typeof window.Stripe !== 'function') throw new Error('Le service sécurisé Stripe ne s’est pas chargé.');
-    el('environnement-test').hidden = !d.publishableKey.startsWith('pk_test_');
+    el('environnement-test')?.remove();
     const stripe = window.Stripe(d.publishableKey, {locale:'fr'});
     const checkout = stripe.initCheckoutElementsSdk({
       clientSecret:d.clientSecret,

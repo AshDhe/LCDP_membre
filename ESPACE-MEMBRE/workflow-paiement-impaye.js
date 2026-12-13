@@ -288,6 +288,7 @@
     if (typeof window.LCDP_monterPaiementCB !== "function") throw Error("Service de paiement indisponible.");
     await window.LCDP_monterPaiementCB(slot,{
       orderid,echeance:numeroEcheance || 1,source:"suspension",retour:"",
+      libelleAbonnement:paiement.typabo||paiement.formule||"", nombreEcheances:paiement.ech,
       integre:true,quitter:() => Promise.resolve().then(retourListe).catch(console.error)
     });
   }

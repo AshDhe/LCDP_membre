@@ -44,8 +44,21 @@
     const afficherErreur=(message,profil="erreur")=>{erreur.textContent=message||"Paiement indisponible.";erreur.hidden=false;erreur.classList.toggle("lcdp-stripe__erreur",profil==="erreur");erreur.classList.toggle("lcdp-box-formulaire__note",profil==="information");erreur.setAttribute("role",profil==="information"?"status":"alert");};
     const notifier=async(message,profil="erreur")=>notifications?notifications.notifier(message,profil,afficherErreur):afficherErreur(message,profil);
     el("numero-commande").textContent=String(options.orderid||"—");
-    el("description-commande").textContent="Abonnement — Échéance "+String(options.echeance||"1");
-    el("environnement-test").hidden=mode!=="test";
+    el("description-commande").textContent=String(options.libelleAbonnement||"Abonnement");
+    const numero=String(options.echeance||"1");
+    const total=Number(options.nombreEcheances);
+    const echeanceLibelle="Échéance "+numero+(Number.isInteger(total)&&total>=Number(numero)?" / "+total:"");
+    const ajouterLigne=(libelle,valeur)=>{
+      const ligne=document.createElement("div"), titre=document.createElement("span"), detail=document.createElement("strong");
+      titre.textContent=libelle;detail.textContent=valeur;ligne.append(titre,detail);
+      el("montant-commande").parentElement.before(ligne);
+    };
+    ajouterLigne("Échéance à régulariser",echeanceLibelle);
+    if(options.dateEcheance){
+      const date=new Date(options.dateEcheance);
+      if(Number.isFinite(date.getTime())) ajouterLigne("Date d’échéance",date.toLocaleDateString("fr-FR",{timeZone:"Europe/Paris",day:"numeric",month:"long",year:"numeric"}));
+    }
+    el("environnement-test")?.remove();
     const logo=el("logo-lcdp");
     logo.addEventListener("load",()=>{logo.hidden=false;el("logo-attente").hidden=true;},{once:true});
     logo.src=objet("/IMAG/LOGO/logo-bouton-navigation-76.webp");
@@ -85,7 +98,7 @@
     main.scrollTop=0;
     try {
       if(typeof window.Stripe!=="function")throw Error("Le service sécurisé Stripe ne s’est pas chargé.");
-      const stripe=window.Stripe(cle,{locale:"fr"});
+      const stripe=window.Stripe(cle,{locale:"fr",developerTools:{assistant:{enabled:false}}});
       const checkout=stripe.initCheckoutElementsSdk({
         clientSecret:secret,
         elementsOptions:{appearance:{theme:"stripe",variables:{
