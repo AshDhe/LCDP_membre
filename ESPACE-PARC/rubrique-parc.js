@@ -574,56 +574,57 @@
     const titre=NATURES_DECLARATION[nature],cfg=window.SITE_CONFIG||{};
     const endpoint=String(typeof cfg.apiUrl==="function"?cfg.apiUrl("declarations-parc-api"):"").replace(/\/+$/,"");
     if(!titre||!endpoint)throw Error("Service de déclaration indisponible.");
-    const [page,modeleChamp]=await Promise.all([
-      navigation.fragment(navigation.objet("/HTMLBASE/03-formulaire.html")),
-      navigation.fragment(navigation.objet("/HTMLBASE/03-champ-formulaire.html"))
-    ]);
-    const form=page.querySelector("[data-lcdp-box-formulaire]");
-    const champs=page.querySelector("[data-lcdp-formulaire-fields]");
-    const actions=page.querySelector("[data-lcdp-formulaire-actions]");
-    const note=page.querySelector("[data-lcdp-formulaire-note]");
-    const enteteFormulaire=page.querySelector(".lcdp-box-formulaire__header");
+    // Même générateur de saisie que Mon compte et Demande de DA (ESPACE-MEMBRE).
+    if(typeof window.LCDP_creerFormulaire!=="function")await script(navigation.objet("/JSBASE/03-formulaire.js"));
+    if(typeof window.LCDP_creerFormulaire!=="function")throw Error("Formulaire de référence indisponible.");
     const nomParc=document.getElementById("lcdp-declaration-nom-parc");
-    if(!form||!champs||!actions||!note||!enteteFormulaire||!nomParc)throw Error("Formulaire de référence indisponible.");
-    enteteFormulaire.remove();
+    if(!nomParc)throw Error("Identification du parc indisponible.");
     const nom=String(parc.nom||"").trim();
     nomParc.textContent=nom ? (/^parc\b/i.test(nom)?nom:"Parc de "+nom) : "";
     nomParc.hidden=!nom;
-    form.removeAttribute("novalidate");
-    form.setAttribute("aria-label",titre+" – "+parc.nom);
     const noeud=(tag,classe,texte)=>{
       const el=document.createElement(tag);if(classe)el.className=classe;
       if(texte!==undefined)el.textContent=texte;return el;
     };
-    function champ(nom,libelle,tag,max){
-      const f=modeleChamp.cloneNode(true);
-      const zone=f.querySelector("[data-lcdp-champ-label-zone]");
-      const control=f.querySelector("[data-lcdp-champ-control]");
-      const description=f.querySelector("[data-lcdp-champ-description]");
-      if(!zone||!control||!description)throw Error("Champ de référence indisponible.");
-      const id="lcdp-declaration-parc-"+nom;
-      const label=noeud("label","lcdp-box-champ-formulaire__label",libelle);
-      label.htmlFor=id;zone.append(label);
-      const input=noeud(tag);input.id=id;input.name=nom;input.required=true;input.maxLength=max;
-      if(tag==="input")input.type="text";else input.rows=5;
-      control.append(input);description.id=id+"-description";description.hidden=false;
+    const hote=noeud("div");
+    const form=await window.LCDP_creerFormulaire(hote,{
+      id:"lcdp-formulaire-declaration-parc",
+      ariaLabel:titre+" – "+parc.nom,
+      titre:"",
+      sousTitre:"",
+      reutiliserModeleChamp:true,
+      validationNative:true,
+      formClassName:"lcdp-box-formulaire--lecture",
+      champs:[
+        {id:"lcdp-declaration-parc-objet",name:"objet",label:"Objet",type:"text",required:true,maxlength:80,placeholder:"Objet de la déclaration (80 caractères maximum)",description:"0 / 80 caractères"},
+        {id:"lcdp-declaration-parc-texte",name:"texte",label:"Description",type:"textarea",required:true,maxlength:300,placeholder:"Décrivez la situation (300 caractères maximum)",description:"0 / 300 caractères"}
+      ],
+      boutons:[{id:"lcdp-declaration-parc-envoyer",type:"submit",label:"Transmettre",style:"lcdp-button-primary lcdp-button--haut-etroit",disabled:true}]
+    });
+    if(!form)throw Error("Formulaire de référence indisponible.");
+    const note=form.querySelector("[data-lcdp-formulaire-note]");
+    const envoyer=form.querySelector("#lcdp-declaration-parc-envoyer");
+    function champ(nom,max){
+      const input=form.querySelector("#lcdp-declaration-parc-"+nom);
+      const description=input?.closest("[data-lcdp-box-champ-formulaire]")?.querySelector("[data-lcdp-champ-description]");
+      if(!input||!description)throw Error("Champ de référence indisponible.");
+      description.id=input.id+"-description";
       input.setAttribute("aria-describedby",description.id);
+      if(input.tagName==="TEXTAREA")input.rows=5;
       const compter=()=>{description.textContent=input.value.length+" / "+max+" caractères";};
       input.addEventListener("input",compter);compter();
-      champs.append(f);return {input,compter};
+      return {input,compter};
     }
-    const objet=champ("objet","Objet","input",80),texte=champ("texte","Description","textarea",300);
-    const envoyer=noeud("button","lcdp-button lcdp-button-primary","Envoyer");
-    envoyer.type="submit";envoyer.disabled=true;actions.append(envoyer);
+    const objet=champ("objet",80),texte=champ("texte",300);
+    if(!note||!envoyer)throw Error("Formulaire de référence incomplet.");
     note.hidden=false;note.setAttribute("role","status");note.setAttribute("aria-live","polite");
     note.textContent="Chargement des déclarations…";
-    const historique=noeud("section","lcdp-component lcdp-boxtext lcdp-stack-large");
-    historique.setAttribute("data-lcdp-boxtext","");
+    const historique=noeud("section","lcdp-editorial-card lcdp-stack-large");
     historique.setAttribute("aria-label","Historique des déclarations");
     historique.append(noeud("h2","lcdp-boxtext__title","Dernières déclarations"));
     const liste=noeud("div","lcdp-box-formulaire__fields");
     historique.append(liste);
-    contenu.append(page,historique);
+    contenu.append(hote,historique);
     let declarations=[],envoiEnCours=false,demande=null,serviceDisponible=false;
     const dateFormat=new Intl.DateTimeFormat("fr-FR",{dateStyle:"short",timeStyle:"short",timeZone:"Europe/Paris"});
     function afficherEtat(message){note.textContent=message;}
@@ -649,8 +650,9 @@
       if(!declarations.length){liste.append(noeud("p","lcdp-box-formulaire__note","Aucune déclaration enregistrée."));return;}
       for(const d of declarations){
         const carte=noeud("article","lcdp-box-champ-formulaire");
+        carte.setAttribute("data-lcdp-box-champ-formulaire","");
         const entete=noeud("div","lcdp-box-champ-formulaire__label-zone");
-        entete.append(noeud("h3","lcdp-box-champ-formulaire__label",d.objet));
+        entete.append(noeud("h3","lcdp-box-champ-formulaire__heading",d.objet));
         const libelle=d.statut==="transmis"?"Email transmis":d.statut==="a_verifier"?"Envoi à vérifier":"Email en attente de transmission";
         const detail=noeud("p","lcdp-box-formulaire__note",dateLisible(d.datecreation)+" · "+libelle);
         const description=noeud("p","",d.texte);
