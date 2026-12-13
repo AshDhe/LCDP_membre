@@ -250,17 +250,29 @@
           bouton.setAttribute("aria-label","Payer l’échéance "+echeance.numero+" de la commande "+paiement.orderid);
           bouton.addEventListener("click",async()=>{
             if(bouton.disabled)return;
-            attendreBouton(bouton);
+            const wrapper=slot.closest(".lcdp-app-wrapper,.lcdp-site-page");
+            if(!wrapper)return;
+            const attente=document.createElement("div");
+            attente.className="lcdp-attente-plein-ecran";
+            attente.setAttribute("role","status");
+            attente.setAttribute("aria-label","Chargement du paiement sécurisé");
+            const picto=document.createElement("span");
+            picto.className="lcdp-attente-indicateur";
+            picto.setAttribute("aria-hidden","true");
+            attente.appendChild(picto);
+            wrapper.appendChild(attente);
+            const terminerAttente=()=>attente.remove();
             liste.querySelectorAll("button").forEach(b=>b.disabled=true);
             try{
-              await ouvrirPagePaiementSuspension(paiement,echeance.numero,slot,revenirListe);
+              await ouvrirPagePaiementSuspension(paiement,echeance.numero,slot,revenirListe,terminerAttente);
             }catch(erreur){
+              terminerAttente();
               console.error("Régularisation indisponible :",erreur);
               if(slot.isConnected){
                 try{await alerte("Impossible de charger le paiement. Veuillez réessayer.",slot);await revenirListe();}
                 catch{parcours.fermer();}
               }
-            }
+            }finally{terminerAttente();}
           });
           ligne.append(infos,bouton);
           lignes.appendChild(ligne);
@@ -280,10 +292,11 @@
     try{afficherListe();}catch(erreur){parcours.fermer();throw erreur;}
   }
 
-  async function ouvrirPagePaiementSuspension(paiement,numeroEcheance,slot,retourListe) {
+  async function ouvrirPagePaiementSuspension(paiement,numeroEcheance,slot,retourListe,terminerAttente) {
     if (!slot?.hasAttribute("data-lcdp-compte-parcours-contenu")) throw Error("Wrapper de Mon compte introuvable.");
     const orderid = String(paiement?.orderid || "").trim();
     if (!orderid || paiementSuspensionDelaiDepasse(paiement)) {
+      terminerAttente?.();
       await alerte(!orderid ? "Commande non renseignée." : messageDelaiPaiementDepasse(),slot);
       await retourListe();
       return;
@@ -293,7 +306,7 @@
     await window.LCDP_monterPaiementCB(slot,{
       orderid,echeance:numeroEcheance || 1,source:"suspension",retour:"",
       libelleAbonnement:paiement.typabo||paiement.formule||"", nombreEcheances:paiement.ech,
-      integre:true,quitter:() => Promise.resolve().then(retourListe).catch(console.error)
+      integre:true,terminerAttente,quitter:() => Promise.resolve().then(retourListe).catch(console.error)
     });
   }
 
