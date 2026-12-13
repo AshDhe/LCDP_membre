@@ -52,3 +52,8 @@ test("Les 20 mots, dates, identifiants et doublons sont contrôlés",()=>{
   ]) assert.throws(()=>api.normaliserListe(liste("dfa",[p]),parc,"dfa"),/invalide/);
   assert.throws(()=>api.normaliserListe(liste("dfa",[ligne("dfa"),ligne("dfa")]),parc,"dfa"),/invalide/);
 });
+
+test("Les dates nulles et les identifiants de parc invalides sont refusés",()=>{
+  assert.throws(()=>api.normaliserListe(liste("dfa",[ligne("dfa",{datecreation:null})]),parc,"dfa"),/invalide/);
+  assert.throws(()=>api.normaliserListe(liste("dfa",[]),"invalide","dfa"),/non confirmée/);
+});
