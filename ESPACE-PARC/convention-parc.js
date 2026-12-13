@@ -85,6 +85,11 @@
       throw Error(!parc ? "Parc non défini ou non accessible." : "Cette rubrique est réservée au compte maître.");
     }
     document.title = "Convention – " + parc.nom + " - La Clé du Parc";
+    const nomParc = String(parc.nom || "").trim();
+    if (nomParc) {
+      el("nom-parc").textContent = /^parc\b/i.test(nomParc) ? nomParc : "Parc de " + nomParc;
+      el("nom-parc").hidden = false;
+    }
     const slot = el("documents");
     if (!slot) throw Error("Contenu de la convention indisponible.");
     const [d] = await Promise.all([
@@ -270,7 +275,9 @@
     });
     commandes.append(ouvrirDossier);
     panneauDossier.append(commandes,zoneDossier);
-    el("bloc-annexes").parentElement.insertBefore(panneauDossier,el("bloc-annexes"));
+    const blocAnnexes = el("bloc-annexes");
+    blocAnnexes.parentElement.classList.add("lcdp-stack-small");
+    blocAnnexes.parentElement.insertBefore(panneauDossier, blocAnnexes);
     slot.hidden = false;
     el("statut").hidden = true;
     await Promise.all(types.map(afficherConvention));
