@@ -21,18 +21,18 @@
     }
     return d.publicites;
   }
-  const pictos = {ajouter:"M12 5v14M5 12h14",modifier:"M4 16.8V20h3.2L20 7.2 16.8 4 4 16.8ZM14.8 6l3.2 3.2",supprimer:"M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v7M14 10v7"};
+  const pictos = {ajouter:"M12 5v14M5 12h14",supprimer:"M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v7M14 10v7"};
   function picto(type,label,action) {
     const b=el("button","lcdp-button lcdp-button-secondary lcdp-button-mini lcdp-button-mini--picto");
     b.type="button";b.setAttribute("aria-label",label);b.dataset.lcdpTooltip=label;
-    b.innerHTML='<svg class="lcdp-picto--16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="'+pictos[type]+'"></path></svg>';
+    b.innerHTML=type==="modifier"?'<svg class="lcdp-box-champ-formulaire__action-edit-icon" aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path d="M4 16.8V20h3.2L17.9 9.3l-3.2-3.2L4 16.8Z"></path><path d="M19.2 8 16 4.8l1.1-1.1a1.7 1.7 0 0 1 2.4 0l.8.8a1.7 1.7 0 0 1 0 2.4L19.2 8Z"></path></svg>':'<svg class="lcdp-picto--16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="'+pictos[type]+'"></path></svg>';
     b.addEventListener("click",action);return b;
   }
   function bouton(label,cls,action){const b=el("button","lcdp-button "+cls,label);b.type="button";b.addEventListener("click",action);return b;}
-  function image(src) {
-    const i=el("img","lcdp-box-carousel__image");i.alt="Image de la publication";i.decoding="async";i.crossOrigin="use-credentials";i.src=src;return i;
+  function image(src,classe="lcdp-box-carousel__image") {
+    const i=el("img",classe);i.alt="Image de la publication";i.decoding="async";i.crossOrigin="use-credentials";i.src=src;return i;
   }
-  // Hydratation du gabarit commun ; aucune structure de carte dupliquée.
+  // Carte commune des trois catégories, sans CSS local.
   function cartePublicite(modele,p,url,modifier,supprimer) {
     const item=q(modele.cloneNode(true),"[data-lcdp-publication-card]");
     if(!item)throw Error("Gabarit Carte Publicité indisponible.");
@@ -91,13 +91,13 @@
       nav.fragment(nav.objet("/HTMLBASE/04-card-publicite.html"))
     ]);
     const bloc=q(modele,"[data-lcdp-box-liste-card]"),liste=q(bloc,"[data-lcdp-liste-card-list]"),message=q(bloc,"[data-lcdp-liste-card-message]");
-    const heading=q(bloc,"[data-lcdp-liste-card-title]");heading.textContent=categorie==="publicite"?"Publicités":titre;heading.classList.replace("lcdp-box-liste-card__title","lcdp-boxtext__title");
+    const heading=q(bloc,"[data-lcdp-liste-card-title]");heading.textContent=titre;
     message.setAttribute("role","status");message.setAttribute("aria-live","polite");
     const editeur=el("div","lcdp-stack");editeur.hidden=true;
     let occupe=false,previewUrl="",serviceDisponible=false;
     function viderPreview(){if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl="";}}
     function fermerEditeur(){viderPreview();editeur.replaceChildren();editeur.hidden=true;bloc.hidden=false;ajouter.focus();}
-    function info(texte){message.textContent=texte;message.hidden=!texte;}
+    function info(texte,erreur=false){message.textContent=texte;message.hidden=!texte;if(erreur)message.dataset.lcdpMessageType="erreur";else delete message.dataset.lcdpMessageType;}
     const ajouter=picto("ajouter","Ajouter une publication",()=>ouvrirEditeur(null));ajouter.disabled=true;
     const retry=bouton("Réessayer","lcdp-button-secondary",()=>chargerListe());retry.hidden=true;
     q(bloc,"[data-lcdp-liste-card-commande]").append(ajouter,retry);
@@ -111,7 +111,7 @@
     async function chargerListe(){
       serviceDisponible=false;ajouter.disabled=true;retry.hidden=true;retry.disabled=true;liste.replaceChildren();info("Chargement des publications…");
       try{await actualiser();serviceDisponible=true;}
-      catch(e){info("Liste indisponible. "+(e.message||"Service des publications indisponible."));retry.hidden=false;}
+      catch(e){info("Liste indisponible. "+(e.message||"Service des publications indisponible."),true);retry.hidden=false;}
       finally{ajouter.disabled=!serviceDisponible;retry.disabled=false;}
     }
     async function effacer(p){
@@ -124,16 +124,18 @@
       if(occupe||!serviceDisponible||!editeur.hidden)return;
       bloc.hidden=true;editeur.hidden=false;editeur.replaceChildren();
       const page=modeleFormulaire.cloneNode(true);
-      const ancienTitre=q(page,"[data-lcdp-formulaire-title]");
-      const h=el("h2","lcdp-boxtext__title lcdp-boxtext__title--center",p?"Modifier une publication":"Ajouter une publication");
-      h.dataset.lcdpFormulaireTitle="";ancienTitre.replaceWith(h);
+      const h=q(page,"[data-lcdp-formulaire-title]");h.textContent=p?"Modifier une publication":"Ajouter une publication";
       const form=q(page,"[data-lcdp-box-formulaire]");form.removeAttribute("novalidate");
       const champs=q(page,"[data-lcdp-formulaire-fields]");
       const champ=(label,input)=>{const zone=modeleChamp.cloneNode(true);const l=el("label","lcdp-box-champ-formulaire__label",label);l.htmlFor=input.id;q(zone,"[data-lcdp-champ-label-zone]").append(l);q(zone,"[data-lcdp-champ-control]").append(input);return zone;};
-      const fichier=el("input");fichier.type="file";fichier.id="publicite-image";fichier.accept="image/webp,.webp";fichier.required=!p;
-      const cadre=el("div","lcdp-box-carousel__viewport");cadre.hidden=!p;if(p)cadre.append(image(url(p.idpublicite,"/image")));
+      const fichier=el("input");fichier.type="file";fichier.id="publicite-image";fichier.accept="image/webp,.webp";fichier.hidden=true;
+      const choisir=bouton("Choisir une image","lcdp-button-secondary",()=>fichier.click());choisir.id="publicite-choisir-image";
+      const champImage=champ("Image WebP",choisir);q(champImage,"[data-lcdp-champ-control]").append(fichier);
+      const noteImage=q(champImage,"[data-lcdp-champ-description]");noteImage.id="publicite-note-image";noteImage.hidden=false;noteImage.textContent="2 Mio maximum. "+(p?"Laissez vide pour conserver l’image actuelle.":"Une image est obligatoire.");
+      choisir.setAttribute("aria-describedby",noteImage.id);
+      const cadre=el("div","lcdp-box-carousel__viewport");cadre.hidden=!p;if(p)cadre.append(image(url(p.idpublicite,"/image"),"lcdp-box-carousel__image"));
       const texte=el("textarea");texte.id="publicite-texte";texte.required=true;texte.maxLength=1000;texte.value=p?.texte||"";texte.rows=4;
-      const compteur=el("p","lcdp-box-formulaire__note");compteur.setAttribute("aria-live","polite");texte.setAttribute("aria-describedby","publicite-compteur");compteur.id="publicite-compteur";
+      const champTexte=champ("Texte de la publication",texte);const compteur=q(champTexte,"[data-lcdp-champ-description]");compteur.hidden=false;compteur.setAttribute("aria-live","polite");texte.setAttribute("aria-describedby","publicite-compteur");compteur.id="publicite-compteur";
       const statut=q(page,"[data-lcdp-formulaire-note]");statut.hidden=false;statut.setAttribute("role","status");
       const actions=q(page,"[data-lcdp-formulaire-actions]");
       const enregistrer=el("button","lcdp-button lcdp-button-primary","Enregistrer");enregistrer.type="submit";
@@ -141,23 +143,25 @@
       actions.append(enregistrer,annuler);
       function verifierTexte(){const n=mots(texte.value);compteur.textContent=n+" / 20 mots";texte.setCustomValidity(n>20?"20 mots maximum.":"");}
       texte.addEventListener("input",verifierTexte);verifierTexte();
+      function restaurerImage(){cadre.replaceChildren(...(p?[image(url(p.idpublicite,"/image"),"lcdp-box-carousel__image")]:[]));cadre.hidden=!p;}
       fichier.addEventListener("change",()=>{
-        viderPreview();const f=fichier.files[0];fichier.setCustomValidity("");
-        if(!f){cadre.replaceChildren(...(p?[image(url(p.idpublicite,"/image"))]:[]));cadre.hidden=!p;return;}
-        if(f.type!=="image/webp"||f.size>MAX){fichier.setCustomValidity("Choisissez une image WebP de 2 Mio maximum.");cadre.replaceChildren();cadre.hidden=true;fichier.reportValidity();return;}
-        previewUrl=URL.createObjectURL(f);const img=image(previewUrl);img.removeAttribute("crossorigin");cadre.replaceChildren(img);cadre.hidden=false;
+        viderPreview();const f=fichier.files[0];statut.textContent="";
+        if(!f){restaurerImage();return;}
+        if(f.type!=="image/webp"||f.size<12||f.size>MAX){fichier.value="";restaurerImage();statut.textContent="Choisissez une image WebP de 2 Mio maximum.";choisir.focus();return;}
+        previewUrl=URL.createObjectURL(f);const img=image(previewUrl,"lcdp-box-carousel__image");img.removeAttribute("crossorigin");cadre.replaceChildren(img);cadre.hidden=false;
       });
-      champs.append(champ("Image WebP",fichier),el("p","lcdp-box-formulaire__note","2 Mio maximum. "+(p?"Laissez vide pour conserver l’image actuelle.":"")),cadre,champ("Texte de la publication",texte),compteur);
+      champs.append(champImage,cadre,champTexte);
       editeur.append(page);
       form.addEventListener("submit",async e=>{
         e.preventDefault();if(occupe)return;verifierTexte();
         if(!texte.value.trim()){texte.setCustomValidity("Saisissez un texte.");}
         if(!form.reportValidity())return;
+        if(!p&&!fichier.files[0]){statut.textContent="Une image est obligatoire.";choisir.focus();return;}
         const body=new FormData();body.set("texte",texte.value.trim());if(fichier.files[0])body.set("image",fichier.files[0]);
-        occupe=true;[enregistrer,annuler,fichier,texte].forEach(b=>b.disabled=true);statut.textContent="Enregistrement…";
+        occupe=true;[enregistrer,annuler,choisir,fichier,texte].forEach(b=>b.disabled=true);statut.textContent="Enregistrement…";
         try{await api(p?"PATCH":"POST",p?.idpublicite,body);fermerEditeur();try{await actualiser();}catch(e){info("Publication enregistrée, mais liste non actualisée : "+e.message);}}
         catch(e){statut.textContent=e.message||"Enregistrement non confirmé.";}
-        finally{occupe=false;[enregistrer,annuler,fichier,texte].forEach(b=>b.disabled=false);}
+        finally{occupe=false;[enregistrer,annuler,choisir,fichier,texte].forEach(b=>b.disabled=false);}
       });
       texte.focus();
     }
