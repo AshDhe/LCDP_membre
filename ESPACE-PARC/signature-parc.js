@@ -340,15 +340,16 @@
       };
       const liste=elem("div",undefined,"lcdp-tunnel-convention__liste");
       liste.setAttribute("role","list");
-      for(const a of articles){
+      for(const [position,a] of articles.entries()){
         const li=elem("div",undefined,"lcdp-tunnel-convention__choix"),label=elem("label",undefined,"lcdp-box-champ-formulaire__checkbox-line"),c=elem("input");
+        const repere=elem("span",String(position+1).padStart(2,"0"),"lcdp-tunnel-convention__repere");
         li.setAttribute("role","listitem");
         c.type="checkbox";c.checked=acceptes.has(a.id);if(composite&&!c.checked)c.disabled=true;
         const texteEtat=()=>!c.checked?"Non accepté":a.nature==="suppression"?"Suppression acceptée":"Accepté";
         const etat=elem("span"," — "+texteEtat(),"lcdp-tunnel-convention__etat");
         c.addEventListener("change",()=>{if(c.checked)acceptes.add(a.id);else{acceptes.delete(a.id);if(composite)c.disabled=true;}etat.textContent=" — "+texteEtat();maj();});
         const libelle=elem("span",titreArticle(a)+(a.nature==="ajout"?"":" ("+libelles[a.nature]+")"));
-        libelle.append(etat);label.append(c,libelle);
+        libelle.append(etat);label.append(repere,c,libelle);
         li.append(label);liste.append(li);
       }
       const synthese=elem("section",undefined,"lcdp-component lcdp-boxtext lcdp-tunnel-convention__bloc");
