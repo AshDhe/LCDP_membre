@@ -7,7 +7,7 @@ const js=readFileSync(new URL("../ESPACE-PARC/rubrique-parc.js",import.meta.url)
 const html=readFileSync(new URL("../ESPACE-PARC/frequentation-parc.html",import.meta.url),"utf8");
 const env={window:{},document:{body:{dataset:{}},getElementById:()=>null}};
 vm.runInNewContext(js,env);
-const {totalPersonnesAttendues,normaliserPlanningParc}=env.window.LCDP_RUBRIQUES_PARC;
+const {totalPersonnesAttendues,normaliserPlanningParc,construireSimulationFrequentation}=env.window.LCDP_RUBRIQUES_PARC;
 
 test("Fréquentation : les abonnés et invités déclarés de toutes les plages sont additionnés",()=>{
   assert.equal(totalPersonnesAttendues({detail:[
@@ -21,7 +21,7 @@ test("Fréquentation : la source détaillée commune est utilisée, sans indicat
   assert.match(js,/nombre:totalPersonnesAttendues\(acces.get\(cle\)\)/);
   assert.match(js,/await chargerPlanningDetailParc\(parc,a,m\)/);
   assert.doesNotMatch(js,/chargerAccesPlanningParc/);
-  assert.match(js,/unite:"personne\(s\) attendue\(s\)"/);
+  assert.ok(js.includes('unite:simulationAffichee?"personne(s) fictive(s)":"personne(s) attendue(s)"'));
 });
 test("Fréquentation : objet graphique centralisé et planning journalier partagé",()=>{
   assert.match(html,/id="lcdp-frequentation-jour-slot"/);
@@ -30,4 +30,21 @@ test("Fréquentation : objet graphique centralisé et planning journalier partag
   assert.match(js,/await afficherFrequentationParc\(parc, contenu, nav\)/);
   assert.match(js,/grille.append\(creerCartePlanningParc\(cardHeure,p\)\)/);
   assert.match(js,/grilleJour.append\(creerCartePlanningParc\(modeleHeure,p\)\)/);
+});
+
+test("Simulation Boumois : exactement 15 personnes, 30 jours et cinq plages par jour",()=>{
+  const parc={idparc:"test",nom:"Parc de Boumois"};
+  const m=construireSimulationFrequentation(parc,2026,11);
+  assert.equal(m.size,30);
+  assert.equal([...m.values()].reduce((s,j)=>s+totalPersonnesAttendues(j),0),15);
+  assert.deepEqual([...m.values()].map(totalPersonnesAttendues).filter(x=>x>0),[2,3,4,1,5]);
+  assert.ok([...m.values()].every(j=>j.detail.length===5&&j.ouverte===null));
+  assert.equal(totalPersonnesAttendues(m.get("2026-11-12")),4);
+});
+test("Simulation : exclue des autres parcs, mois et années",()=>{
+  const parc={idparc:"test",nom:"Boumois"};
+  assert.equal(construireSimulationFrequentation(parc,2026,12),null);
+  assert.equal(construireSimulationFrequentation(parc,2025,11),null);
+  assert.equal(construireSimulationFrequentation({idparc:"autre",nom:"Autre parc"},2026,11),null);
+  assert.match(js,/modeTest\?construireSimulationFrequentation\(parc,a,m\):null/);
 });
