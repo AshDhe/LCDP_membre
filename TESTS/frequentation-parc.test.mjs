@@ -24,11 +24,11 @@ test("Fréquentation : la source détaillée commune est utilisée, sans indicat
   assert.ok(js.includes('unite:simulationAffichee?"personne(s) fictive(s)":"personne(s) attendue(s)"'));
 });
 test("Fréquentation : objet graphique centralisé et planning journalier partagé",()=>{
-  assert.match(html,/id="lcdp-frequentation-jour-slot"/);
+  assert.match(html,/id="lcdp-frequentation-accordeon"/);
   assert.doesNotMatch(html,/box-bar-chart\.js/);
   assert.ok(js.includes('/CSSBASE/bar-chart-dynamique/bar-chart-dynamique.js'));
   assert.match(js,/await afficherFrequentationParc\(parc, contenu, nav\)/);
-  assert.ok(js.includes('ligne.className="lcdp-box-formulaire__options lcdp-box-formulaire__options--lecture"'));
+  assert.match(js,/grille.append\(creerCartePlanningParc\(cardHeure,p\)\)/);
   assert.match(js,/grilleJour.append\(creerCartePlanningParc\(modeleHeure,p\)\)/);
 });
 
@@ -49,46 +49,42 @@ test("Simulation : exclue des autres parcs, mois et années",()=>{
   assert.match(js,/const simulation=construireSimulationFrequentation\(parc,a,m\)/);
 });
 
-test("Fréquentation : accordéon membre fermé par défaut, graphique en vue alternative",()=>{
-  assert.match(html,/class="lcdp-faq__question" aria-expanded="false"/);
-  assert.match(html,/class="lcdp-faq__panel"[^>]+hidden inert/);
-  assert.ok(html.indexOf('id="lcdp-frequentation-jour-slot"')<html.indexOf('id="lcdp-frequentation-mois"'));
-  assert.ok(js.includes("zoneMois.hidden=ouvert; zoneMois.inert=ouvert;"));
-  assert.ok(js.includes("panneau.hidden=!ouvert; panneau.inert=!ouvert;"));
-  assert.ok(js.includes("basculerJour(false);"));
-  assert.ok(js.includes("selection=cle; rendreJour(); basculerJour(true);"));
-  assert.doesNotMatch(js,/boutonSimulation|modeTest|Activer le test Boumois/);
+
+const frequentation=js.slice(js.indexOf("async function afficherFrequentationParc"),js.indexOf("// Les effectifs",js.indexOf("async function afficherFrequentationParc")));
+
+test("Fréquentation : accordéon officiel fermé initialement et graphique alternatif",()=>{
+  assert.ok(html.indexOf('id="lcdp-frequentation-accordeon"')<html.indexOf('id="lcdp-frequentation-mois"'));
+  assert.ok(frequentation.includes('/JSBASE/01-accordeon.js'));
+  assert.match(frequentation,/LCDP_ACCORDEON\.afficher\(zoneAccordeon,.*ouvrirPremier:false/);
+  assert.match(frequentation,/zoneMois.hidden=ouvert;zoneMois.inert=ouvert/);
+  assert.match(frequentation,/if\(panneau.hidden\)repli.click\(\)/);
+  assert.doesNotMatch(frequentation,/panneau\.hidden\s*=|aria-expanded|lcdp-faq|boutonSimulation|modeTest/);
   const planning=readFileSync(new URL("../ESPACE-PARC/planning-parc.html",import.meta.url),"utf8");
   const feuilles=source=>source.match(/"\/CSSBASE\/[^"]+\.css"/g);
   assert.deepEqual(feuilles(html),feuilles(planning));
+  assert.equal(html.match(/data-lcdp-css="([^"]+)"/)[1],planning.match(/data-lcdp-css="([^"]+)"/)[1]);
   assert.match(html,/<body[^>]+class="lcdp-app-page lcdp-mes-acces-page">/);
-  assert.match(html,/<div id="lcdp-mes-acces-slot">/);
-  assert.doesNotMatch(html,/<style\b|\sstyle=/i);
+  assert.doesNotMatch(html,/<style\b|\sstyle=|lcdp-faq|data-lcdp-box-calendrier-mois/i);
 });
 
-test("Fréquentation : la navigation utilise le contexte CSS compact de Mes accès",()=>{
-  assert.match(html,/<body[^>]+class="[^"]*lcdp-mes-acces-page/);
-  const slot=html.indexOf('id="lcdp-planifier-calendrier-slot"');
-  assert.ok(slot>=0);
-  assert.ok(slot<html.indexOf('id="lcdp-frequentation-navigation-jour"'));
-  assert.ok(slot<html.indexOf('id="lcdp-frequentation-navigation-mois"'));
-  assert.match(html,/id="lcdp-frequentation-navigation-jour" data-lcdp-box-calendrier-mois/);
-  assert.match(html,/id="lcdp-frequentation-navigation-mois" data-lcdp-box-calendrier-mois/);
+test("Fréquentation : objets autonomes, sans extraction de navigation de calendrier ni formulaire détourné",()=>{
+  for(const path of ["01-navigation-droite-gauche.html","04-liste-card.html","04-card-heure-in-calendrier-jour.html","01-text.html"]){
+    assert.ok(frequentation.includes("/HTMLBASE/"+path));
+  }
+  assert.doesNotMatch(frequentation,/04-calendrier-mois\.html|data-lcdp-calendrier-mois|lcdp-box-champ-formulaire|\.innerHTML|\.style\b/);
+  assert.ok(frequentation.includes("parent.append(racine)"));
+  assert.ok(frequentation.includes("zoneMois.replaceChildren(boite)"));
+  assert.ok(frequentation.includes("corpsJour.append(liste,jourMessage)"));
+  assert.ok(frequentation.includes("corpsMois.append(graphique,moisMessage)"));
 });
 
-test("Fréquentation : la note de confirmation suit les cinq plages et réutilise le style du planning",()=>{
-  assert.ok(html.indexOf('id="lcdp-frequentation-plages"')<html.indexOf('id="lcdp-frequentation-statut-jour"'));
-  assert.match(html,/id="lcdp-frequentation-statut-jour" class="lcdp-box-formulaire__note" role="status" aria-live="polite"/);
+test("Fréquentation : notes de confirmation après les objets et titre sans suffixe",()=>{
+  assert.ok(frequentation.includes('note.className="lcdp-box-formulaire__note"'));
   assert.ok(js.includes("Aucune personne attendue ce jour."));
   assert.ok(js.includes("1 personne attendue ce jour."));
   assert.ok(js.includes('total+" personnes attendues ce jour."'));
-});
-
-test("Fréquentation : titre sans nom du parc et note mensuelle sous le graphique",()=>{
+  assert.ok(js.includes("Aucune fréquentation prévue ce mois-ci."));
   assert.match(html,/<h1 id="lcdp-cgv-titre" class="lcdp-title-page-center">Fréquentation<\/h1>/);
   assert.ok(js.includes('document.getElementById("lcdp-cgv-titre").textContent = "Fréquentation";'));
   assert.ok(!js.includes('"Fréquentation – " + parc.nom'));
-  assert.ok(html.indexOf('id="lcdp-frequentation-graphique"')<html.indexOf('id="lcdp-frequentation-statut-mois"'));
-  assert.match(html,/id="lcdp-frequentation-statut-mois" class="lcdp-box-formulaire__note" role="status" aria-live="polite"/);
-  assert.ok(js.includes("Aucune fréquentation prévue ce mois-ci."));
 });
