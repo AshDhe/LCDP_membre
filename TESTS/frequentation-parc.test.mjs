@@ -28,7 +28,7 @@ test("Fréquentation : objet graphique centralisé et planning journalier partag
   assert.doesNotMatch(html,/box-bar-chart\.js/);
   assert.ok(js.includes('/CSSBASE/bar-chart-dynamique/bar-chart-dynamique.js'));
   assert.match(js,/await afficherFrequentationParc\(parc, contenu, nav\)/);
-  assert.match(js,/grille.append\(creerCartePlanningParc\(cardHeure,p\)\)/);
+  assert.ok(js.includes('ligne.className="lcdp-box-formulaire__options lcdp-box-formulaire__options--lecture"'));
   assert.match(js,/grilleJour.append\(creerCartePlanningParc\(modeleHeure,p\)\)/);
 });
 
@@ -46,5 +46,18 @@ test("Simulation : exclue des autres parcs, mois et années",()=>{
   assert.equal(construireSimulationFrequentation(parc,2026,12),null);
   assert.equal(construireSimulationFrequentation(parc,2025,11),null);
   assert.equal(construireSimulationFrequentation({idparc:"autre",nom:"Autre parc"},2026,11),null);
-  assert.match(js,/modeTest\?construireSimulationFrequentation\(parc,a,m\):null/);
+  assert.match(js,/const simulation=construireSimulationFrequentation\(parc,a,m\)/);
+});
+
+test("Fréquentation : accordéon membre fermé par défaut, graphique en vue alternative",()=>{
+  assert.match(html,/class="lcdp-faq__question" aria-expanded="false"/);
+  assert.match(html,/class="lcdp-faq__panel"[^>]+hidden inert/);
+  assert.ok(html.indexOf('id="lcdp-frequentation-jour-slot"')<html.indexOf('id="lcdp-frequentation-mois"'));
+  assert.ok(js.includes("zoneMois.hidden=ouvert; zoneMois.inert=ouvert;"));
+  assert.ok(js.includes("panneau.hidden=!ouvert; panneau.inert=!ouvert;"));
+  assert.ok(js.includes("basculerJour(false);"));
+  assert.ok(js.includes("selection=cle; rendreJour(); basculerJour(true);"));
+  assert.doesNotMatch(js,/boutonSimulation|modeTest|Activer le test Boumois/);
+  assert.ok(html.includes('/CSSBASE/lcdp-central-mobile-first.css'));
+  assert.doesNotMatch(html,/<style\b|\sstyle=/i);
 });
