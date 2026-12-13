@@ -54,9 +54,6 @@
       if (!pret()) return;
       observer.disconnect();
       window.LCDP_impayeAttenteTerminer?.();
-      const titre=main.querySelector("[data-lcdp-impaye-liste] h1");
-      if(titre){titre.tabIndex=-1;titre.focus({preventScroll:true});}
-      else main.querySelector("[data-lcdp-paiement-impaye-parcours] [data-lcdp-dialogue-titre]")?.focus({preventScroll:true});
     };
     const observer = new MutationObserver(reveiller);
     observer.observe(main, {childList:true,subtree:true});
