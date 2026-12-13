@@ -533,9 +533,9 @@
       document.getElementById("lcdp-cgv-titre").textContent = "Fréquentation – " + parc.nom;
       await afficherFrequentationParc(parc, contenu, nav);
     }
-    else if (type === "publicite") {
-      document.getElementById("lcdp-cgv-titre").textContent = "Publicité – " + parc.nom;
-      await window.LCDP_publiciteParc.afficher(parc, contenu, nav);
+    else if (["publicite","benevolat","dfa"].includes(type)) {
+      document.getElementById("lcdp-cgv-titre").textContent = nav.rubriques[type] + " – " + parc.nom;
+      await window.LCDP_publiciteParc.afficher(parc, contenu, nav, type);
     }
     else await rendreVue(type, {parc, contenu, nav, chargerFiche});
     contenu.hidden = false;
