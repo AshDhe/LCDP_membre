@@ -130,7 +130,7 @@
     if(!Number.isInteger(total)||total<1||total>80||!Number.isInteger(acceptes)||acceptes<0||acceptes>total||typeof d.convention_validee!=="boolean"||
       !["partielle","signee"].includes(d.statut)||(d.statut==="signee")!==(acceptes===total)||d.convention_validee&&d.statut!=="signee")throw Error("Bilan de validation non confirmé.");
     if(d.statut==="signee"&&!Number.isFinite(Date.parse(d.valide_le)))throw Error("Validation non confirmée.");
-    const etat=acceptes===0?"ne sont pas validées":acceptes===total?"sont validées":"sont partiellement validées";
+    const etat=acceptes===0?"ne sont\npas validées":acceptes===total?"sont\nvalidées":"sont\npartiellement validées";
     return {document:"Les "+n.texte+" "+etat+" ("+acceptes+" / "+total+").",convention:d.convention_validee?"Votre convention est validée.":"La convention est toujours en cours de validation."};
   }
   function signeArticles(d){
