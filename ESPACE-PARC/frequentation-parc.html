@@ -18,7 +18,7 @@
     })();
   </script>
 </head>
-<body data-lcdp-rubrique-parc="frequentation" class="lcdp-app-page lcdp-typographie-editoriale-commune lcdp-page-faq">
+<body data-lcdp-rubrique-parc="frequentation" class="lcdp-app-page lcdp-typographie-editoriale-commune lcdp-page-faq lcdp-mes-acces-page">
   <div id="lcdp-mes-acces-attente" class="lcdp-attente-plein-ecran lcdp-attente-arrivee--simple" role="status" aria-label="Chargement de la fréquentation">
     <div class="lcdp-loading-spinner" aria-hidden="true">
       <svg class="lcdp-loading-spinner__track" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-width="3"></circle></svg>
@@ -36,7 +36,8 @@
               <a class="lcdp-editorial-back-link" id="lcdp-rubrique-parc-retour" href="./accueil-parc.html" hidden><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="m15 19-7-7 7-7"></path></svg><span>Retour à l’accueil du parc</span></a>
               <h1 id="lcdp-cgv-titre" class="lcdp-title-page-center">Fréquentation</h1>
             </header>
-            <div id="lcdp-rubrique-parc-contenu" class="lcdp-stack-large" hidden>
+            <div id="lcdp-rubrique-parc-contenu" hidden>
+              <div id="lcdp-planifier-calendrier-slot" class="lcdp-stack-large">
               <div class="lcdp-faq lcdp-stack-large">
                 <section class="lcdp-faq__item">
                   <h2 class="lcdp-faq__heading" data-lcdp-boxtext-title>
@@ -44,7 +45,7 @@
                   </h2>
                   <div id="lcdp-frequentation-jour-slot" class="lcdp-faq__panel" role="region" aria-labelledby="lcdp-frequentation-repli" aria-hidden="true" hidden inert>
                     <div class="lcdp-faq__reponse lcdp-boxtext__content lcdp-editorial-copy" data-lcdp-boxtext-content>
-                      <div id="lcdp-frequentation-navigation-jour"></div>
+                      <div id="lcdp-frequentation-navigation-jour" data-lcdp-box-calendrier-mois></div>
                       <p id="lcdp-frequentation-statut-jour" role="status"></p>
                       <div id="lcdp-frequentation-plages" class="lcdp-box-formulaire__fields"></div>
                     </div>
@@ -52,10 +53,11 @@
                 </section>
               </div>
               <section id="lcdp-frequentation-mois" class="lcdp-box-formulaire" aria-label="Fréquentation mensuelle">
-                <div id="lcdp-frequentation-navigation-mois"></div>
+                <div id="lcdp-frequentation-navigation-mois" data-lcdp-box-calendrier-mois></div>
                 <p id="lcdp-frequentation-statut-mois" role="status" aria-live="polite"></p>
                 <div id="lcdp-frequentation-graphique" aria-label="Personnes attendues par jour"></div>
               </section>
+              </div>
             </div>
             <p id="lcdp-rubrique-parc-statut" role="status" aria-live="polite">Chargement…</p>
           </div>
