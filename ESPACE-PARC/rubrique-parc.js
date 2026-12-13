@@ -172,7 +172,10 @@
       jourMessage.textContent="Accès planifiés non confirmés.";
       const jour=acces?.get(selection);
       if(!jour)return;
-      jourMessage.textContent=(simulationAffichee?"SIMULATION — effectifs fictifs · ":"")+totalPersonnesAttendues(jour)+" personne(s) "+(simulationAffichee?"fictive(s)":"attendue(s)")+" · Abonnés + invités";
+      const total=totalPersonnesAttendues(jour);
+      jourMessage.textContent=simulationAffichee
+        ? "Simulation : "+total+" personne"+(total>1?"s fictives.":" fictive.")
+        : total===0?"Aucune personne attendue ce jour.":total===1?"1 personne attendue ce jour.":total+" personnes attendues ce jour.";
       // Lignes de lecture et pastilles issues de Mon compte membre (DFA / abonnements).
       for(const p of jour.detail){
         const champ=document.createElement("div");
