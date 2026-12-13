@@ -66,3 +66,17 @@ test("Les publications utilisent les objets et en-têtes de référence",()=>{
   assert.ok(js.includes("await chargerListe()"));
   assert.ok(!js.includes("lcdp-title-section"));
 });
+
+test("Les titres de référence restent ceux du Membre et le diagnostic distingue HTTP et réseau",()=>{
+  const ref=readFileSync(new URL("../ESPACE-MEMBRE/reserver-membre.html",import.meta.url),"utf8");
+  assert.ok(ref.includes('class="lcdp-mention-connexion"'));
+  assert.ok(ref.includes('class="lcdp-text-strong-lead"'));
+  for(const c of categories){
+    const page=lire(c+"-parc.html");
+    assert.ok(page.includes('id="lcdp-cgv-titre" class="lcdp-mention-connexion"'));
+    assert.ok(page.includes('id="lcdp-publication-nom-parc" class="lcdp-text-strong-lead"'));
+  }
+  const js=lire("publicite-parc.js");
+  assert.ok(js.includes("réseau ou CORS"));
+  assert.ok(js.includes('" (HTTP "+r.status+")"'));
+});

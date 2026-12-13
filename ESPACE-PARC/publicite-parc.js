@@ -71,10 +71,16 @@
     if(!endpoint)throw Error("Service des publications Parc non configuré.");
     function url(id="",suffix=""){return urlPublication(endpoint,parc.idparc,categorie,id,suffix);}
     async function api(method,id,body){
-      const r=await fetch(url(id),{method,body,credentials:"include",cache:"no-store",headers:{Accept:"application/json"},signal:AbortSignal.timeout(30000)});
+      let r;
+      try {
+        r=await fetch(url(id),{method,body,credentials:"include",cache:"no-store",headers:{Accept:"application/json"},signal:AbortSignal.timeout(30000)});
+      } catch(e) {
+        if(e.name==="TimeoutError"||e.name==="AbortError")throw Error("Le service des publications Parc ne répond pas.");
+        throw Error("Connexion au service des publications Parc impossible (réseau ou CORS).");
+      }
       if(r.status===401){nav.rediriger();throw Error("Session Parc inactive.");}
       const d=await r.json().catch(()=>null);
-      if(!r.ok||d?.success!==true)throw Error(d?.message||"Service des publications Parc indisponible.");
+      if(!r.ok||d?.success!==true)throw Error((typeof d?.message==="string"&&d.message?d.message:"Réponse du service des publications Parc non conforme.")+" (HTTP "+r.status+")");
       if(d.categorie!==categorie)throw Error("Le service ne confirme pas la catégorie de publication.");
       return d;
     }
