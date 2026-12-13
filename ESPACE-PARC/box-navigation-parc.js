@@ -7,7 +7,7 @@
   const espace = path => typeof config.parcUrl === "function" ? config.parcUrl(path) : construireUrl(config.parcBaseUrl || config.PARC_BASE, path);
   const publicUrl = path => typeof config.publicUrl === "function" ? config.publicUrl(path) : construireUrl(config.publicBaseUrl || config.PUBLIC_BASE, path);
   const objet = path => typeof config.objetUrl === "function" ? config.objetUrl(path) : construireUrl(config.objetBaseUrl || config.OBJET_BASE, path);
-  const rubriques = Object.freeze({"parc":"Parc","publicite":"Publicité","dfa":"DFA","galerie":"Galerie","presentation":"Présentation","frequentation":"Fréquentation","planning":"Planning","convention":"Convention","rdv":"RDV","reclamation":"Réclamation","sinistre":"Sinistre"});
+  const rubriques = Object.freeze({"parc":"Parc","publicite":"Publicité","benevolat":"Bénévolat","dfa":"DFA","galerie":"Galerie","presentation":"Présentation","frequentation":"Fréquentation","planning":"Planning","convention":"Convention","rdv":"RDV","reclamation":"Réclamation","sinistre":"Sinistre"});
   // Les droits se fondent sur la session retournée par le service Parc.
   const rubriquesDelegue = new Set(["parc", "frequentation", "planning", "presentation", "galerie"]);
   function peutAccederRubrique(session, type) {
