@@ -291,9 +291,12 @@
         const slot = racine.closest("[data-lcdp-compte-parcours-contenu]");
         if(!slot)throw Error("Emplacement du formulaire bancaire indisponible.");
         if(!window.LCDP_monterElementsImpaye){
+          const adresse=construireUrlMembre("/ESPACE-MEMBRE/paiement-elements-impaye.js");
+          const ressource=await fetch(adresse,{cache:"reload",credentials:"same-origin"});
+          if(!ressource.ok)throw Error("Formulaire bancaire indisponible.");
           await new Promise((resolve,reject)=>{
             const script=document.createElement("script");
-            script.src=construireUrlMembre("/ESPACE-MEMBRE/paiement-elements-impaye.js");
+            script.src=adresse;
             script.onload=resolve;
             script.onerror=()=>{script.remove();reject(Error("Formulaire bancaire indisponible."));};
             document.head.appendChild(script);

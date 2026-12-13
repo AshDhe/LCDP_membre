@@ -35,15 +35,19 @@
     }
     return chargementCSS;
   }
-  function chargerScriptMembreUneFois(path) {
+  async function chargerScriptMembreUneFois(path) {
     if (window.LCDP_monterPaiementCB) return Promise.resolve();
-    if (!chargementCB) chargementCB = new Promise((resolve,reject) => {
+    if (!chargementCB) chargementCB = (async()=> {
+      const adresse=url("membre",path);
+      await fetch(adresse,{cache:"reload",credentials:"same-origin"}).then(r=>{if(!r.ok)throw Error("Service de paiement indisponible.");});
+      return new Promise((resolve,reject) => {
       const script = document.createElement("script");
-      script.src = url("membre",path);
+      script.src = adresse;
       script.onload = resolve;
       script.onerror = () => {script.remove();chargementCB=null;reject(Error("Service de paiement indisponible."));};
       document.head.appendChild(script);
-    });
+      });
+    })().catch(e=>{chargementCB=null;throw e;});
     return chargementCB;
   }
   async function chargerFragmentObjet(path) {
