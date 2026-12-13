@@ -870,10 +870,16 @@
   }
 
   async function redirigerCompteBurger(compte) {
+    // L'accueil Parc vérifie lui-même la session serveur et ne demande
+    // les identifiants qu'après un refus 401. Une panne du routeur n'est
+    // pas une déconnexion, et le cookie d'un autre espace reste intact.
+    const repli = () => compte === "parc"
+      ? construireUrlMembre("/ESPACE-PARC/accueil-parc.html")
+      : construireUrlConnexionBurger(compte);
     const workerUrl = obtenirWorkerUserRouteurUrlBurger();
 
     if (!workerUrl) {
-      naviguerAvecSpinnerBurger(construireUrlConnexionBurger(compte));
+      naviguerAvecSpinnerBurger(repli());
       return;
     }
 
@@ -893,16 +899,21 @@
 
       const data = await reponse.json().catch(() => null);
 
+      if (compte === "parc" && (data?.success !== true || data.connected !== true)) {
+        naviguerAvecSpinnerBurger(repli());
+        return;
+      }
+
       if (data && data.redirectUrl) {
         naviguerAvecSpinnerBurger(CONFIG_BURGER_MEMBRE.normaliserRedirectionCompte?.(data.redirectUrl) || data.redirectUrl);
         return;
       }
 
-      naviguerAvecSpinnerBurger(construireUrlConnexionBurger(compte));
+      naviguerAvecSpinnerBurger(repli());
 
     } catch (error) {
       console.error("Erreur routeur utilisateur :", error);
-      naviguerAvecSpinnerBurger(construireUrlConnexionBurger(compte));
+      naviguerAvecSpinnerBurger(repli());
     }
   }
 
