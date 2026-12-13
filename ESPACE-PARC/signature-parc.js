@@ -125,13 +125,27 @@
   }
 
   // Les accords sont enregistrés exclusivement lors de la confirmation du récapitulatif.
+  function bilanValidation(d){
+    const n=nature(d),total=d.articles_total,acceptes=d.nombre_acceptes;
+    if(!Number.isInteger(total)||total<1||total>80||!Number.isInteger(acceptes)||acceptes<0||acceptes>total||typeof d.convention_validee!=="boolean"||
+      !["partielle","signee"].includes(d.statut)||(d.statut==="signee")!==(acceptes===total)||d.convention_validee&&d.statut!=="signee")throw Error("Bilan de validation non confirmé.");
+    if(d.statut==="signee"&&!Number.isFinite(Date.parse(d.valide_le)))throw Error("Validation non confirmée.");
+    const etat=acceptes===0?"ne sont pas validées":acceptes===total?"sont validées":"sont partiellement validées";
+    return {document:"Les "+n.texte+" "+etat+" ("+acceptes+" / "+total+").",convention:d.convention_validee?"Votre convention est validée.":"La convention est toujours en cours de validation."};
+  }
   function signeArticles(d){
-    const n=nature(d);
-    if(!Number.isFinite(Date.parse(d.valide_le)))throw Error("Validation non confirmée.");
-    oublierReprise();
+    const bilan=bilanValidation(d);
+    oublierReprise();jeton="";
     afficherEntete(d,false);
     el("articles").hidden=true;
-    statut("L’intégralité du document « "+n.titre+" » est acceptée le "+date(d.valide_le)+(d.document_code==="convention-parc-annexes"?". Retrouvez le PDF de synthèse et les pièces de cette révision dans votre ESPACE PARC.":". Le PDF joint au mail correspond à cette révision documentaire."));
+    el("document").hidden=true;
+    el("connexion").hidden=true;
+    statut("");
+    el("confirmation-document").textContent=bilan.document;
+    el("confirmation-convention").textContent=bilan.convention;
+    el("page").inert=true;
+    el("confirmation").hidden=false;
+    el("fermer-confirmation").focus();
   }
   // Les accords reportés et toujours confirmés restent acquis, hors du parcours visible.
   // Le serveur reçoit néanmoins la liste intégrale des accords de cette proposition.
@@ -234,8 +248,7 @@
         if(r.statut==="signee"){signeArticles(r);return;}
         verifier(r);
         if(r.statut!=="partielle"||r.revision_reponse!==d.revision_reponse+1)throw Error("Enregistrement partiel non confirmé.");
-        d=r;({reportes,articles,acceptes}=parcoursValidation(d));index=articles.length;afficher();
-        statut("Validation partielle enregistrée.");
+        signeArticles(r);
       }catch(e){
         statut((e.message||"Enregistrement non confirmé.")+" Les choix non confirmés ne sont pas garantis en base. Rechargez les choix enregistrés en cas de doute.",true);
         if(!zone.querySelector("[data-reprise-validation]")){
@@ -390,9 +403,14 @@
       attente.setAttribute("role","alert");attente.removeAttribute("aria-label");return;
     }
     el("continuer").addEventListener("click",reprendre);
+    el("fermer-confirmation").addEventListener("click",()=>location.replace("https://lacleduparc.fr/ESPACE-PUBLIC/connexion-parc.html"));
+    el("confirmation").addEventListener("keydown",e=>{
+      if(e.key==="Tab"){e.preventDefault();el("fermer-confirmation").focus();}
+    });
     window.addEventListener("focus",()=>{if(!el("connexion").hidden)reprendre();});
     try{await reprendre();}finally{
-      page.hidden=false;page.inert=false;page.classList.remove("lcdp-hidden");attente.hidden=true;
+      page.hidden=false;page.inert=!el("confirmation").hidden;page.classList.remove("lcdp-hidden");attente.hidden=true;
+      if(!el("confirmation").hidden)el("fermer-confirmation").focus();
     }
   },{once:true});
 })();
