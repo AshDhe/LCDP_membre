@@ -95,9 +95,9 @@
     const entete=el("div","lcdp-box-formulaire__options");
     const libelle=el("span","lcdp-text-muted","Photographies");
     const compteur=el("span","lcdp-pastille-compteur");compteur.setAttribute("aria-label","Nombre de photographies");
-    statut.setAttribute("role","status");statut.setAttribute("aria-live","polite");statut.hidden=true;
+    statut.className="lcdp-box-formulaire__note";statut.setAttribute("role","status");statut.setAttribute("aria-live","polite");statut.hidden=true;
     const fichier=el("input");fichier.type="file";fichier.accept="image/jpeg,image/png,image/webp,image/avif,image/gif";fichier.hidden=true;
-    const ajouter=picto("ajouter","Ajouter une photographie",()=>{if(!busy&&!operation)fichier.click();else if(!busy&&operation)void reprendreOperation();});
+    const ajouter=picto("ajouter","Ajouter une photographie",()=>{if(!busy&&!operation)fichier.click();});
     const commandes=el("div","lcdp-box-formulaire__options");commandes.append(compteur,ajouter,fichier);
     entete.append(libelle,commandes);
     commande.replaceChildren(entete);
@@ -105,8 +105,7 @@
     function message(t){statut.textContent=t;statut.hidden=!t;}
     function controles(){
       const droits=commandesDisponibles(etat,busy,operation,secours);
-      ajouter.hidden=false;ajouter.disabled=busy||!(etat?.modifiable||(secours&&maitre));
-      ajouter.dataset.lcdpTooltip=operation?"Vérifier l’enregistrement de la photographie":"Ajouter une photographie";
+      ajouter.hidden=false;ajouter.disabled=busy||Boolean(operation)||!(etat?.modifiable||(secours&&maitre));
       for(const b of liste.querySelectorAll("button"))b.disabled=!droits.supprimer;
     }
     function rendre(d){
@@ -138,21 +137,21 @@
       for(let i=0;i<24;i++){
         const d=await api("suivre",op);
         if(d.etat==="publiee"){
-          memoriser("");rendre(d);message("Galerie enregistrée et vérifiée.");return;
+          memoriser("");secours=false;rendre(d);message("");return;
         }
         if(d.etat==="refusee"||d.etat==="absente"){
-          memoriser("");rendre(await api());message(d.message||"Aucune publication en attente. Recommencez si nécessaire.");return;
+          memoriser("");const inventaire=await api();secours=false;rendre(inventaire);message("");await nav.alerte("La modification de la galerie n’a pas été enregistrée.");return;
         }
         if(d.etat!=="attente")throw Error("État de publication non confirmé.");
-        message("Publication en cours de contrôle GitHub…");
+        message("Enregistrement en cours…");
         if(i<23)await new Promise(r=>setTimeout(r,5000));
       }
-      message("Enregistrement en cours. Utilisez le bouton + pour vérifier son état.");
+      message("Enregistrement en cours. Ouvrez à nouveau la galerie pour consulter son état.");
     }
     async function reprendreOperation(){
-      if(busy||!operation||(!etat.modifiable&&!secours))return;
+      if(busy||!operation||(!etat.modifiable&&!(secours&&maitre)))return;
       busy=true;controles();
-      try{await suivre();}catch(e){message(e.message||"Publication non confirmée. Réessayez.");}
+      try{await suivre();}catch(e){console.warn("Galerie Parc :",e.message);message("Enregistrement non confirmé. Ouvrez à nouveau la galerie pour consulter son état.");}
       finally{busy=false;controles();}
     }
     async function mutation(action,body){
@@ -162,8 +161,9 @@
         const d=await api(action,op,body);
         if(d.etat!=="attente")throw Error("Publication non confirmée.");
       }catch(e){
-        if([400,403,413,415].includes(e.status)){memoriser("");message(e.message);return;}
-        message(e.message+" — vérification de l’état de publication.");
+        console.warn("Galerie Parc :",e.message);
+        if([400,403,409,413,415].includes(e.status)){memoriser("");message("");await nav.alerte(e.status===413?"La photographie est trop volumineuse.":e.status===415?"Le format de cette photographie n’est pas accepté.":e.status===409?"La galerie a changé. Actualisez la page.":"La modification de la galerie n’est pas autorisée.");return;}
+        message("Enregistrement en cours…");
       }
       await suivre();
     }
@@ -171,7 +171,7 @@
       if(busy||operation||!etat.modifiable||etat.images.length<=MIN)return;
       busy=true;controles();
       try{if(await confirmer(nav))await mutation("supprimer",JSON.stringify({nom:i.nom,sha:i.sha}));}
-      catch(e){message(e.message||"Suppression non confirmée.");}
+      catch(e){console.warn("Galerie Parc :",e.message);message("");await nav.alerte("La suppression de la photographie n’est pas confirmée.");}
       finally{busy=false;controles();}
     }
     fichier.addEventListener("change",async()=>{
@@ -191,7 +191,7 @@
       finally{busy=false;controles();}
     });
     rendre(initial);
-    if(operation&&etat.modifiable)void reprendreOperation();
+    if(operation&&(etat.modifiable||(secours&&maitre)))void reprendreOperation();
   }
   window.LCDP_galerieParc=Object.freeze({afficher,normaliser,estImage,commandesDisponibles});
 })();
