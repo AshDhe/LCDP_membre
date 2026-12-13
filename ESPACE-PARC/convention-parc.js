@@ -22,7 +22,7 @@
     const coherent = !compteur || (chiffres && (!valide || acceptes === total)) ||
       (!valide && total === null && acceptes === 0);
     const disponible = connu && coherent;
-    cible.className = "lcdp-ui-badge" + (!disponible ? " lcdp-ui-badge--neutral" :
+    cible.className = "lcdp-ui-badge lcdp-ui-badge--compact" + (!disponible ? " lcdp-ui-badge--neutral" :
       valide ? "" : " lcdp-ui-badge--amber");
     cible.replaceChildren();
     if (disponible && valide) {

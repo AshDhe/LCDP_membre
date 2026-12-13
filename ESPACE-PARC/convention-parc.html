@@ -12,16 +12,7 @@
       "use strict";
       const cfg = window.SITE_CONFIG;
       window.LCDP_parcaStyles = Promise.all([
-        "lcdp-fondations.css",
-        "lcdp-wrapper.css",
-        "lcdp-bandeau-nav.css",
-        "lcdp-menu-burger.css",
-        "lcdp-footer.css",
-        "lcdp-bouton-lien-picto.css",
-        "lcdp-boite-dialogue.css",
-        "lcdp-formulaire.css",
-        "lcdp-box-texte.css",
-        "lcdp-objets-specifiques.css"
+        "lcdp-central-mobile-first.css"
       ].map(nom => new Promise((resolve, reject) => {
         const feuille = document.createElement("link");
         feuille.rel = "stylesheet";
@@ -55,8 +46,10 @@
                 <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="m15 19-7-7 7-7"></path></svg>
                 <span>Retour à l’accueil du parc</span>
               </a>
-              <h1 id="lcdp-convention-titre" class="lcdp-title-page-center lcdp-document-legal__title">Convention</h1>
-              <p id="lcdp-convention-nom-parc" class="lcdp-mention-connexion" hidden></p>
+              <div class="lcdp-page-header">
+                <h1 id="lcdp-convention-titre" class="lcdp-mention-connexion">Convention</h1>
+                <p id="lcdp-convention-nom-parc" class="lcdp-text-strong-lead" hidden></p>
+              </div>
             </header>
             <p id="lcdp-convention-statut" role="status" aria-live="polite" hidden></p>
             <div id="lcdp-convention-documents" class="lcdp-stack-large lcdp-document-legal__content" hidden>
