@@ -21,11 +21,11 @@
     }
     return d.publicites;
   }
-  const pictos = {ajouter:"M12 5v14M5 12h14",modifier:"M4 16.8V20h3.2L20 7.2 16.8 4 4 16.8ZM14.8 6l3.2 3.2",supprimer:"M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v7M14 10v7"};
+  const pictos = {ajouter:"M12 5v14M5 12h14",supprimer:"M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v7M14 10v7"};
   function picto(type,label,action) {
     const b=el("button","lcdp-button lcdp-button-secondary lcdp-button-mini lcdp-button-mini--picto");
     b.type="button";b.setAttribute("aria-label",label);b.dataset.lcdpTooltip=label;
-    b.innerHTML='<svg class="lcdp-picto--16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="'+pictos[type]+'"></path></svg>';
+    b.innerHTML=type==="modifier"?'<svg class="lcdp-box-champ-formulaire__action-edit-icon" aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path d="M4 16.8V20h3.2L17.9 9.3l-3.2-3.2L4 16.8Z"></path><path d="M19.2 8 16 4.8l1.1-1.1a1.7 1.7 0 0 1 2.4 0l.8.8a1.7 1.7 0 0 1 0 2.4L19.2 8Z"></path></svg>':'<svg class="lcdp-picto--16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="'+pictos[type]+'"></path></svg>';
     b.addEventListener("click",action);return b;
   }
   function bouton(label,cls,action){const b=el("button","lcdp-button "+cls,label);b.type="button";b.addEventListener("click",action);return b;}
