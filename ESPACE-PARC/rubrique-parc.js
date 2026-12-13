@@ -487,6 +487,144 @@
     await actualiser();
   }
 
+
+  // Les deux déclarations utilisent le formulaire de référence de l'espace membre.
+  const NATURES_DECLARATION = Object.freeze({reclamation:"Réclamation",sinistre:"Sinistre"});
+  function construireDeclarationParc(nature,idparc,iddeclaration,objet,texte) {
+    if (!Object.hasOwn(NATURES_DECLARATION,nature)) throw Error("Nature de déclaration inconnue.");
+    const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if(!uuid.test(idparc)||!uuid.test(iddeclaration))throw Error("Référence de déclaration invalide.");
+    const o=String(objet??"").trim(),t=String(texte??"").trim().replace(/\r\n?/g,"\n");
+    if(!o||o.length>80||/[\u0000-\u001f\u007f]/u.test(o))throw Error("L’objet doit contenir entre 1 et 80 caractères.");
+    if(!t||t.length>300||/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(t))throw Error("La description doit contenir entre 1 et 300 caractères.");
+    return {nature,idparc,iddeclaration,objet:o,texte:t};
+  }
+
+  async function afficherDeclarationParc(nature,parc,contenu,navigation) {
+    const titre=NATURES_DECLARATION[nature],cfg=window.SITE_CONFIG||{};
+    const endpoint=String(typeof cfg.apiUrl==="function"?cfg.apiUrl("declarations-parc-api"):"").replace(/\/+$/,"");
+    if(!titre||!endpoint)throw Error("Service de déclaration indisponible.");
+    const [page,modeleChamp]=await Promise.all([
+      navigation.fragment(navigation.objet("/HTMLBASE/03-formulaire.html")),
+      navigation.fragment(navigation.objet("/HTMLBASE/03-champ-formulaire.html"))
+    ]);
+    const form=page.querySelector("[data-lcdp-box-formulaire]");
+    const champs=page.querySelector("[data-lcdp-formulaire-fields]");
+    const actions=page.querySelector("[data-lcdp-formulaire-actions]");
+    const note=page.querySelector("[data-lcdp-formulaire-note]");
+    const sousTitre=page.querySelector("[data-lcdp-formulaire-subtitle]");
+    const inner=page.querySelector(".lcdp-box-formulaire-page__inner");
+    if(!form||!champs||!actions||!note||!sousTitre||!inner)throw Error("Formulaire de référence indisponible.");
+    page.querySelector("[data-lcdp-formulaire-title]")?.remove();
+    sousTitre.textContent=parc.nom;sousTitre.hidden=false;
+    form.removeAttribute("novalidate");
+    form.setAttribute("aria-label",titre+" – "+parc.nom);
+    const noeud=(tag,classe,texte)=>{
+      const el=document.createElement(tag);if(classe)el.className=classe;
+      if(texte!==undefined)el.textContent=texte;return el;
+    };
+    function champ(nom,libelle,tag,max){
+      const f=modeleChamp.cloneNode(true);
+      const zone=f.querySelector("[data-lcdp-champ-label-zone]");
+      const control=f.querySelector("[data-lcdp-champ-control]");
+      const description=f.querySelector("[data-lcdp-champ-description]");
+      if(!zone||!control||!description)throw Error("Champ de référence indisponible.");
+      const id="lcdp-declaration-parc-"+nom;
+      const label=noeud("label","lcdp-box-champ-formulaire__label",libelle);
+      label.htmlFor=id;zone.append(label);
+      const input=noeud(tag);input.id=id;input.name=nom;input.required=true;input.maxLength=max;
+      if(tag==="input")input.type="text";else input.rows=5;
+      control.append(input);description.id=id+"-description";description.hidden=false;
+      input.setAttribute("aria-describedby",description.id);
+      const compter=()=>{description.textContent=input.value.length+" / "+max+" caractères";};
+      input.addEventListener("input",compter);compter();
+      champs.append(f);return {input,compter};
+    }
+    const objet=champ("objet","Objet","input",80),texte=champ("texte","Description","textarea",300);
+    const envoyer=noeud("button","lcdp-button lcdp-button-primary","Envoyer");
+    envoyer.type="submit";envoyer.disabled=true;actions.append(envoyer);
+    note.hidden=false;note.setAttribute("role","status");note.setAttribute("aria-live","polite");
+    note.textContent="Chargement des déclarations…";
+    const historique=noeud("section","lcdp-box-formulaire");
+    historique.setAttribute("aria-label","Historique des déclarations");
+    historique.append(noeud("h2","lcdp-boxtext__title","Dernières déclarations"));
+    const liste=noeud("div","lcdp-box-formulaire__fields");
+    historique.append(liste);inner.append(historique);
+    contenu.append(page);
+    let declarations=[],envoiEnCours=false,demande=null,serviceDisponible=false;
+    const dateFormat=new Intl.DateTimeFormat("fr-FR",{dateStyle:"short",timeStyle:"short",timeZone:"Europe/Paris"});
+    function afficherEtat(message){note.textContent=message;}
+    async function requete(methode,donnees){
+      const url=new URL(endpoint+"/declarations");
+      const options={method:methode,credentials:"include",cache:"no-store",headers:{Accept:"application/json"},signal:AbortSignal.timeout(35000)};
+      if(methode==="GET"){url.searchParams.set("idparc",parc.idparc);url.searchParams.set("nature",nature);}
+      else{options.headers["Content-Type"]="application/json";options.body=JSON.stringify(donnees);}
+      const r=await fetch(url.href,options);
+      const d=await r.json().catch(()=>null);
+      if(!r.ok||d?.success!==true)throw Error(d?.message||"Service de déclaration indisponible.");
+      if(d.idparc!==parc.idparc||d.nature!==nature)throw Error("Réponse du service non conforme.");
+      return d;
+    }
+    function verrouiller(busy){
+      envoiEnCours=busy;form.setAttribute("aria-busy",String(busy));
+      envoyer.disabled=busy||!serviceDisponible;objet.input.disabled=busy;texte.input.disabled=busy;
+      liste.querySelectorAll("button").forEach(b=>b.disabled=busy);
+    }
+    function dateLisible(v){const d=new Date(v);return Number.isFinite(d.getTime())?dateFormat.format(d):"Date indisponible";}
+    function rendreHistorique(){
+      liste.replaceChildren();
+      if(!declarations.length){liste.append(noeud("p","lcdp-box-formulaire__note","Aucune déclaration enregistrée."));return;}
+      for(const d of declarations){
+        const carte=noeud("article","lcdp-box-champ-formulaire");
+        const entete=noeud("div","lcdp-box-champ-formulaire__label-zone");
+        entete.append(noeud("h3","lcdp-box-champ-formulaire__label",d.objet));
+        const libelle=d.statut==="transmis"?"Email transmis":d.statut==="a_verifier"?"Envoi à vérifier":"Email en attente de transmission";
+        const detail=noeud("p","lcdp-box-formulaire__note",dateLisible(d.datecreation)+" · "+libelle);
+        const description=noeud("p","",d.texte);
+        carte.append(entete,description,detail);
+        if(d.reessayable===true&&d.statut==="en_attente"){
+          const reprise=noeud("button","lcdp-button lcdp-button-secondary","Réessayer l’envoi");reprise.type="button";reprise.disabled=envoiEnCours;
+          reprise.addEventListener("click",()=>soumettre(construireDeclarationParc(nature,parc.idparc,d.iddeclaration,d.objet,d.texte),false));
+          carte.append(reprise);
+        }
+        liste.append(carte);
+      }
+    }
+    function memoriser(d){
+      declarations=[d,...declarations.filter(x=>x.iddeclaration!==d.iddeclaration)].sort((a,b)=>String(b.datecreation).localeCompare(String(a.datecreation))).slice(0,100);
+      rendreHistorique();
+    }
+    async function soumettre(payload,nouvelle){
+      if(envoiEnCours||!serviceDisponible)return;
+      verrouiller(true);afficherEtat("Enregistrement et transmission en cours…");
+      try{
+        const r=await requete("POST",payload),d=r.declaration;
+        if(!d||d.iddeclaration!==payload.iddeclaration||!["transmis","en_attente","a_verifier"].includes(d.statut))throw Error("Enregistrement non confirmé. Réessayez sans modifier votre déclaration.");
+        memoriser(d);
+        if(nouvelle){form.reset();objet.compter();texte.compter();demande=null;}
+        afficherEtat(d.statut==="transmis"?(nature==="sinistre"?"Sinistre enregistré et email transmis.":"Réclamation enregistrée et email transmis."):d.statut==="a_verifier"?"Déclaration enregistrée. Transmission de l’email à vérifier.":"Déclaration enregistrée. Email non confirmé ; vous pouvez réessayer depuis l’historique.");
+      }catch(e){afficherEtat((e.message||"Transmission non confirmée.")+" La déclaration peut être réessayée.");}
+      finally{verrouiller(false);}
+    }
+    form.addEventListener("submit",e=>{
+      e.preventDefault();if(envoiEnCours||!serviceDisponible)return;
+      try{
+        const o=objet.input.value.trim(),t=texte.input.value.trim().replace(/\r\n?/g,"\n");
+        if(!demande||demande.objet!==o||demande.texte!==t)demande=construireDeclarationParc(nature,parc.idparc,crypto.randomUUID(),o,t);
+        soumettre(demande,true);
+      }catch(e){afficherEtat(e.message);}
+    });
+    try{
+      const data=await requete("GET");
+      if(!Array.isArray(data.declarations))throw Error("Historique non confirmé.");
+      declarations=data.declarations;rendreHistorique();serviceDisponible=true;
+      afficherEtat("La déclaration est enregistrée avant l’envoi de l’email.");
+    }catch(e){
+      afficherEtat("Service de déclaration indisponible. Aucun envoi n’est effectué.");
+      liste.replaceChildren(noeud("p","lcdp-box-formulaire__note","Historique indisponible."));
+    }finally{verrouiller(false);}
+  }
+
   // Même inventaire et mêmes composants de rendu dans PARC et dans la consultation ADMIN.
   // Les chargeurs sont fournis par chaque espace : aucune session PARC simulée.
   const vues = Object.freeze([
@@ -508,7 +646,7 @@
     // actuellement aucun contenu métier dans l'Espace Parc.
     return false;
   }
-  window.LCDP_RUBRIQUES_PARC = Object.freeze({vues, rendreVue, normaliserPlanningParc, totalPersonnesAttendues});
+  window.LCDP_RUBRIQUES_PARC = Object.freeze({vues, rendreVue, normaliserPlanningParc, totalPersonnesAttendues, construireDeclarationParc});
 
   async function demarrer() {
     if (!nav?.endpoint || !Object.hasOwn(nav.rubriques, type)) throw Error("Rubrique Parc indisponible.");
@@ -532,6 +670,9 @@
     else if (type === "frequentation") {
       document.getElementById("lcdp-cgv-titre").textContent = "Fréquentation – " + parc.nom;
       await afficherFrequentationParc(parc, contenu, nav);
+    }
+    else if (type === "reclamation" || type === "sinistre") {
+      await afficherDeclarationParc(type,parc,contenu,nav);
     }
     else await rendreVue(type, {parc, contenu, nav, chargerFiche});
     contenu.hidden = false;
