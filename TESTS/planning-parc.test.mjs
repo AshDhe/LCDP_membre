@@ -46,3 +46,18 @@ test("PARC : le jour fermé conserve les réservations confirmées",()=>{
   assert.equal(m.get(j.date).ouverte,false);
   assert.equal(m.get(j.date).occupe,true);
 });
+
+test("PARC : seuls les jours ouverts avec accès sont marqués et consultables",()=>{
+  const etat=env.window.LCDP_RUBRIQUES_PARC.etatJourPlanningParc;
+  const verifier=(jour,ouvert,presence)=>{
+    const valeur=etat(jour);
+    assert.equal(valeur.ouvert,ouvert);
+    assert.equal(valeur.presence,presence);
+  };
+  verifier({ouverte:true,occupe:true},true,true);
+  verifier({ouverte:true,occupe:false},true,false);
+  verifier({ouverte:false,occupe:true},false,false);
+  verifier({ouverte:false,occupe:false},false,false);
+  verifier({ouverte:null,occupe:true},false,false);
+  verifier(undefined,false,false);
+});
