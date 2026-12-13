@@ -25,3 +25,9 @@ test("Galerie : rejette un autre parc, un fichier réservé et les doublons",()=
   assert.throws(()=>normaliser(liste([{...image("photo.jpg"),chemin:"OBJET/IMAG/PARC/41/LA_NOUE/ailleurs/photo.jpg"}]),id));
   assert.throws(()=>normaliser({...liste([]),minimum:5},id));
 });
+
+
+test("Galerie : plus actif à six images, suppression inactive à six ou moins",()=>{
+  const droits=ctx.window.LCDP_galerieParc.commandesDisponibles;
+  for(const n of [0,5,6,7]){const e=liste(Array.from({length:n},(_,i)=>image("photo"+i+".jpg")));assert.equal(droits(e).ajouter,true);assert.equal(droits(e).supprimer,n>6);assert.equal(droits(e,true).ajouter,false);assert.equal(droits(e,false,"",true).supprimer,false);assert.equal(droits({...e,modifiable:false}).ajouter,false);}
+});
