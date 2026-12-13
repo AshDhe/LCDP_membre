@@ -222,7 +222,7 @@
         simulationAffichee=Boolean(simulation);
         acces=donnees; rendreGraphique(); rendreJour();
         moisMessage.hidden=false;
-        moisMessage.textContent=simulationAffichee?"Données fictives · 15 personnes en novembre 2026":([...acces.values()].some(j=>totalPersonnesAttendues(j)>0)?"Personnes attendues par jour":"Aucune personne attendue ce mois-ci.");
+        moisMessage.textContent=simulationAffichee?"Données fictives · 15 personnes en novembre 2026":([...acces.values()].some(j=>totalPersonnesAttendues(j)>0)?"Personnes attendues par jour":"Aucune fréquentation prévue ce mois-ci.");
       }catch(e){
         if(ticket===sequence){
           acces=null; rendreGraphique(); rendreJour();
@@ -715,13 +715,13 @@
     await Promise.all([nav.bandeau(session), nav.footer()]);
     if (!parc) throw Error("Parc non défini ou non accessible.");
     if (!nav.peutAccederRubrique(session, type)) throw Error("Cette rubrique est réservée au compte maître.");
-    document.title = nav.rubriques[type] + " – " + parc.nom + " - La Clé du Parc";
+    document.title = type === "frequentation" ? "Fréquentation - La Clé du Parc" : nav.rubriques[type] + " – " + parc.nom + " - La Clé du Parc";
     if (type === "planning") {
       document.getElementById("lcdp-cgv-titre").textContent = "Planning – " + parc.nom;
       await afficherPlanningAccesParc(parc, contenu, nav);
     }
     else if (type === "frequentation") {
-      document.getElementById("lcdp-cgv-titre").textContent = "Fréquentation – " + parc.nom;
+      document.getElementById("lcdp-cgv-titre").textContent = "Fréquentation";
       await afficherFrequentationParc(parc, contenu, nav);
     }
     else if (type === "galerie") {
