@@ -1,0 +1,27 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+
+const ctx={window:{}};
+vm.runInNewContext(readFileSync(new URL("../ESPACE-PARC/galerie-parc.js",import.meta.url),"utf8"),ctx);
+const {estImage,normaliser}=ctx.window.LCDP_galerieParc;
+const id="e783f168-702a-4c8f-bcf7-617be1c4d2ec";
+const image=nom=>({nom,chemin:"OBJET/IMAG/PARC/41/LA_NOUE/"+nom,sha:"a".repeat(40)});
+const liste=images=>({success:true,idparc:id,nom:"LA NOUE",minimum:6,modifiable:true,images});
+
+test("Galerie : seuls les fichiers de galerie courants sont recensés",()=>{
+  for(const n of ["01.jpg","photo.webp","images (1).jpg","Photo.PNG"])assert.equal(estImage(n),true,n);
+  for(const n of ["card1.webp","CARD2.jpg","acc01.jpg","photo-v1.jpg","README.md","../photo.jpg","a/b.webp"])assert.equal(estImage(n),false,n);
+});
+test("Galerie : inventaire valide, y compris avec moins de six photos",()=>{
+  assert.equal(normaliser(liste([image("01.jpg")]),id).images.length,1);
+  assert.equal(normaliser(liste([]),id).images.length,0);
+});
+test("Galerie : rejette un autre parc, un fichier réservé et les doublons",()=>{
+  assert.throws(()=>normaliser({...liste([]),idparc:"autre"},id));
+  assert.throws(()=>normaliser(liste([image("card1.webp")]),id));
+  assert.throws(()=>normaliser(liste([image("photo.jpg"),image("photo.jpg")]),id));
+  assert.throws(()=>normaliser(liste([{...image("photo.jpg"),chemin:"OBJET/IMAG/PARC/41/LA_NOUE/ailleurs/photo.jpg"}]),id));
+  assert.throws(()=>normaliser({...liste([]),minimum:5},id));
+});
