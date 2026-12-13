@@ -1,0 +1,22 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+const lire = nom => readFileSync(new URL("../ESPACE-COACH/" + nom, import.meta.url), "utf8");
+test("COACH : les deux accès Mon compte ouvrent la même page", () => {
+  assert.match(lire("accueil-coach.html"), /href="\.\/mes-informations-coach\.html"/);
+  assert.match(lire("box-menu-burger-coach.js"), /\["Mon compte",ctx\.urlEspace\("\/ESPACE-COACH\/mes-informations-coach\.html"\)\]/);
+  assert.doesNotMatch(lire("accueil-coach.js"), /La page Mon compte de l’espace COACH sera créée/);
+});
+test("COACH : compte masqué, session dédiée et gabarit commun", () => {
+  const page = lire("mes-informations-coach.html"), controle = lire("accueil-coach.js");
+  assert.match(page, /id="lcdp-accueil-contenu" hidden/);
+  assert.match(page, /\/CSSBASE\/moncompte\.css/);
+  assert.doesNotMatch(page, /LCDP_chargerControleOuverture\(/);
+  assert.doesNotMatch(page, /<style\b|\sstyle=/i);
+  assert.match(controle, /workerConnexionCoachUrl/);
+  assert.match(controle, /endpoint \+ "\/session"/);
+  assert.ok(controle.indexOf("session?.success !== true") < controle.indexOf("afficherInformationsCoach(session);"));
+  assert.doesNotThrow(() => new vm.Script(controle));
+  assert.doesNotThrow(() => new vm.Script(lire("box-menu-burger-coach.js")));
+});
