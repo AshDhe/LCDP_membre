@@ -137,26 +137,6 @@
       const titre = el("titre-" + cle);
       const bouton = window.LCDP_rendreRubriqueRepliable(bloc, { deployee: false });
       if (!bouton) throw Error("Rubrique légale indisponible.");
-      // Tracé SVG de l'accordéon commun (lcdp-bouton-lien-picto.css).
-      const chevron = () => {
-        const ns = "http://www.w3.org/2000/svg";
-        const svg = document.createElementNS(ns, "svg");
-        for (const [k,v] of Object.entries({
-          viewBox: "0 0 24 24", width: "16", height: "16",
-          fill: "none", stroke: "currentColor", "stroke-width": "2.5",
-          "stroke-linecap": "round", "stroke-linejoin": "round",
-          "aria-hidden": "true", focusable: "false"
-        })) svg.setAttribute(k,v);
-        const trace = document.createElementNS(ns, "path");
-        trace.setAttribute("d", "m6 9 6 6 6-6");
-        if (bouton.getAttribute("aria-expanded") === "true") {
-          trace.setAttribute("transform", "rotate(180 12 12)");
-        }
-        svg.appendChild(trace);
-        bouton.replaceChildren(svg);
-      };
-      chevron();
-      bouton.addEventListener("click", chevron);
       const lien = elem("a", "PDF", "lcdp-ui-badge--action lcdp-ui-badge--neutral");
       lien.setAttribute("aria-disabled", "true");
       lien.setAttribute("aria-label", "Télécharger le PDF signé — " + titre.querySelector("span").textContent);
