@@ -12,6 +12,29 @@
     dateStyle: "short", timeStyle: "short", timeZone: "Europe/Paris"
   }).format(new Date(v));
   const types = Object.freeze(["cg", "cp", "annexes"]);
+  // Les statuts sont indépendants des archives signées et issus de la session Parc.
+  function afficherEtatConvention(cible, etat, compteur = false) {
+    const connu = etat?.statut === "valide" || etat?.statut === "en_cours";
+    const valide = etat?.statut === "valide";
+    const total = etat?.articles_total, acceptes = etat?.articles_acceptes;
+    const chiffres = Number.isInteger(total) && total >= 0 &&
+      Number.isInteger(acceptes) && acceptes >= 0 && acceptes <= total;
+    const coherent = !compteur || (chiffres && (!valide || acceptes === total)) ||
+      (!valide && total === null && acceptes === 0);
+    const disponible = connu && coherent;
+    cible.className = "lcdp-ui-badge" + (!disponible ? " lcdp-ui-badge--neutral" :
+      valide ? "" : " lcdp-ui-badge--amber");
+    cible.replaceChildren();
+    if (disponible && valide) {
+      const picto = elem("span", "✓");
+      picto.setAttribute("aria-hidden", "true");
+      cible.append(picto, document.createTextNode(" "));
+    }
+    const libelle = !disponible ? "Statut indisponible" : valide ? "Validé" : "En cours";
+    const detail = compteur && disponible ?
+      (chiffres ? " · " + acceptes + " / " + total : " · Non publié") : "";
+    cible.append(document.createTextNode(libelle + detail));
+  }
   const pdfUrls = new Map(), sequences = {cg: 0, cp: 0, annexes: 0};
   const autorises = new Set(["P","BR","STRONG","EM","UL","OL","LI","A"]);
   function nettoyerHtml(html) {
@@ -98,6 +121,12 @@
     ]);
     if (!Array.isArray(d.historique)) throw Error("Historique inexploitable.");
     const historique = d.historique.filter(h => h.idparc === parc.idparc);
+    const suivi = Array.isArray(d.suivi_conventions) ?
+      d.suivi_conventions.find(s => s.idparc === parc.idparc) : null;
+    const etatGlobal = elem("span");
+    etatGlobal.setAttribute("role", "status");
+    afficherEtatConvention(etatGlobal, suivi);
+    el("nom-parc").after(etatGlobal);
     const zones = Object.fromEntries(types.map(cle => [cle, el(cle)]));
     const liens = Object.create(null);
     if (typeof window.LCDP_rendreRubriqueRepliable !== "function") {
@@ -133,6 +162,13 @@
       lien.setAttribute("aria-label", "Télécharger le PDF signé — " + titre.querySelector("span").textContent);
       titre.insertBefore(lien, bouton);
       liens[cle] = lien;
+      const etatRubrique = elem("span");
+      etatRubrique.setAttribute("aria-live", "polite");
+      const composant = Array.isArray(suivi?.composants) ?
+        suivi.composants.find(c => c.code === "convention-parc-" + cle) : null;
+      afficherEtatConvention(etatRubrique, composant, true);
+      // Hors du contenu repliable : le statut reste visible lorsque la carte est fermée.
+      titre.after(etatRubrique);
     }
     async function afficherConvention(cle) {
       const zone = zones[cle], lien = liens[cle];
