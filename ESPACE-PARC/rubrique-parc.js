@@ -329,6 +329,13 @@
     return card;
   }
 
+  // Le calendrier membre distingue les jours disposant d'une plage ouverte.
+  // Seul un accès planifié sur un jour ouvert autorise la consultation Parc.
+  function etatJourPlanningParc(jour) {
+    const ouvert = jour?.ouverte === true;
+    return {ouvert, presence: ouvert && jour?.occupe === true};
+  }
+
   async function afficherPlanningAccesParc(parc, contenu, navigation, {rendezVous = false} = {}) {
     // Réutilisation des quatre gabarits de MES ACCÈS et PLANIFIER, sans CSS local.
     const [fCal, fJour, fDetail, fHeure] = await Promise.all([
@@ -356,31 +363,34 @@
     message.setAttribute("role","status");
     message.setAttribute("aria-live","polite");
 
-    const pastille = texte => {
-      const el = document.createElement("span");
-      el.className = "lcdp-ui-badge lcdp-ui-badge--neutral lcdp-ui-badge--compact";
-      el.textContent = texte;
-      return el;
-    };
-    const legende = document.createElement("div");
-    legende.className = "lcdp-box-legende lcdp-planifier-legende-planning";
-    legende.setAttribute("aria-label","Légende du planning");
-    const legendeContenu = document.createElement("div");
-    legendeContenu.className = "lcdp-box-legende__contenu";
-    const ligne = document.createElement("div");
-    ligne.className = "lcdp-box-legende__ligne";
-    for (const [symbole, libelle] of [["✓","Au moins un accès abonné planifié"],["","Case grisée : parc fermé"],["?","Horaires non confirmés"]]) {
-      const item = document.createElement("span");
-      item.className = "lcdp-box-legende__item";
-      if (symbole) { const indicateur = pastille(symbole); indicateur.setAttribute("aria-hidden","true"); item.append(indicateur,document.createTextNode(" ")); }
-      const texte = document.createElement("span");
-      texte.className = "lcdp-box-legende__libelle";
-      texte.textContent = libelle;
-      item.append(texte); ligne.append(item);
-    }
-    legendeContenu.append(ligne); legende.append(legendeContenu);
-    if (!rendezVous) cal.querySelector(".lcdp-box-calendrier-mois__body").append(legende);
-    else cal.querySelector(".lcdp-box-calendrier-mois__body").setAttribute("aria-label","Rendez-vous mensuels");
+    if (!rendezVous) {
+      const legende = document.createElement("div");
+      legende.className = "lcdp-box-legende lcdp-planifier-legende-planning";
+      legende.setAttribute("aria-label","Légende du planning");
+      const legendeContenu = document.createElement("div");
+      legendeContenu.className = "lcdp-box-legende__contenu";
+      const ligne = document.createElement("div");
+      ligne.className = "lcdp-box-legende__ligne";
+      for (const [classe, libelle] of [
+        ["","Fond vert : parc ouvert"],["","Fond blanc : parc fermé"],
+        ["lcdp-box-legende__carre--bleu-fonce","Accès planifié"]
+      ]) {
+        const item = document.createElement("span");
+        item.className = "lcdp-box-legende__item";
+        if (classe) {
+          const indicateur = document.createElement("span");
+          indicateur.className = "lcdp-box-legende__carre " + classe;
+          indicateur.setAttribute("aria-hidden","true");
+          item.append(indicateur);
+        }
+        const texte = document.createElement("span");
+        texte.className = "lcdp-box-legende__libelle";
+        texte.textContent = libelle;
+        item.append(texte); ligne.append(item);
+      }
+      legendeContenu.append(ligne); legende.append(legendeContenu);
+      cal.querySelector(".lcdp-box-calendrier-mois__body").append(legende);
+    } else cal.querySelector(".lcdp-box-calendrier-mois__body").setAttribute("aria-label","Rendez-vous mensuels");
     const hote = contenu.querySelector("#lcdp-planifier-calendrier-slot") || (rendezVous ? contenu : null);
     if (!hote) throw Error("Hôte du calendrier indisponible.");
     hote.replaceChildren(cal);
@@ -390,7 +400,7 @@
     let annee = part("year"), mois = part("month"), sequence = 0;
     const iso = (a,m,j) => String(a) + "-" + String(m).padStart(2,"0") + "-" + String(j).padStart(2,"0");
     const aujourdHui = iso(annee,mois,part("day"));
-    const libelleOuverture = v => v===true ? "Parc ouvert" : v===false ? "Parc fermé" : "Horaires non confirmés";
+    const libelleOuverture = v => v===true ? "Parc ouvert" : "Parc fermé";
     const formatJour = new Intl.DateTimeFormat("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"UTC"});
 
     function ouvrirJour(jour, declencheur) {
@@ -436,23 +446,30 @@
         card.dataset.date=date;
         card.classList.add("lcdp-box-card-jour-in-calendrier-mois--planning-lecture");
         card.querySelector("[data-lcdp-card-jour-mois-number]").textContent=String(jour);
-        card.querySelector(".lcdp-box-card-jour-in-calendrier-mois__slots")?.remove();
+        const slots=card.querySelector(".lcdp-box-card-jour-in-calendrier-mois__slots");
         if(date===aujourdHui) card.classList.add("lcdp-box-card-jour-in-calendrier-mois--today");
         const donnee=planning?.get(date);
-        card.disabled=!rendezVous && !donnee;
-        let libelle=date+" · Données non confirmées";
+        const etat=etatJourPlanningParc(donnee);
+        card.disabled=!rendezVous && !etat.presence;
+        let libelle=date;
+        if (rendezVous || !etat.presence) slots?.remove();
+        else if (slots) {
+          // Un seul trait rouge, avec la couleur Parc du planning membre.
+          const marque=slots.querySelector("[data-lcdp-card-jour-mois-slot]");
+          if (marque) {
+            marque.classList.add("lcdp-box-card-jour-in-calendrier-mois__slot--rouge","lcdp-planifier-plage--acces-personnel");
+            marque.hidden=false;
+            slots.replaceChildren(marque);
+          }
+        }
         if (rendezVous) {
           libelle=formatJour.format(new Date(date+"T12:00:00Z"));
           card.addEventListener("click",()=>ouvrirJour({date},card));
         } else if (donnee) {
-          if (donnee.ouverte===false) card.classList.add("lcdp-box-card-jour-in-calendrier-mois--closed");
-          if (donnee.occupe || donnee.ouverte===null) {
-            const indicateur=pastille(donnee.occupe?"✓":"?");
-            indicateur.setAttribute("aria-hidden","true");
-            card.append(indicateur);
-          }
-          libelle=date+" · "+libelleOuverture(donnee.ouverte)+" · "+(donnee.occupe?"Accès abonné planifié":"Aucun accès abonné planifié");
-          card.addEventListener("click",()=>ouvrirJour(donnee,card));
+          // Réutiliser les fonds vert clair et blanc du calendrier membre.
+          card.classList.add(etat.ouvert ? "lcdp-planifier-jour--abonnement-couvert" : "lcdp-box-card-jour-in-calendrier-mois--closed");
+          libelle=date+" · "+libelleOuverture(etat.ouvert)+(etat.presence?" · Accès planifié":"");
+          if (etat.presence) card.addEventListener("click",()=>ouvrirJour(donnee,card));
         }
         card.setAttribute("aria-label",libelle);
         card.title=libelle;
@@ -480,7 +497,7 @@
         if(ticket!==sequence)return;
         rendreMois(a,m,planning);
         const aucun=![...planning.values()].some(j=>j.occupe);
-        message.textContent=aucun?"Aucun accès abonné planifié ce mois-ci.":"";
+        message.textContent=aucun?"Aucun accès planifié ce mois-ci.":"";
         message.hidden=!aucun;
       } catch(e) {
         if(ticket===sequence){message.hidden=false;message.textContent=e.message||"Données du planning indisponibles.";}
@@ -661,7 +678,7 @@
     // actuellement aucun contenu métier dans l'Espace Parc.
     return false;
   }
-  window.LCDP_RUBRIQUES_PARC = Object.freeze({vues, rendreVue, normaliserPlanningParc, totalPersonnesAttendues, construireSimulationFrequentation, construireDeclarationParc});
+  window.LCDP_RUBRIQUES_PARC = Object.freeze({vues, rendreVue, normaliserPlanningParc, etatJourPlanningParc, totalPersonnesAttendues, construireSimulationFrequentation, construireDeclarationParc});
 
   async function demarrer() {
     if (!nav?.endpoint || !Object.hasOwn(nav.rubriques, type)) throw Error("Rubrique Parc indisponible.");
