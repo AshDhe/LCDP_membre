@@ -13,10 +13,10 @@
     u.searchParams.set("idparc",idparc);u.searchParams.set("categorie",categorie);return u.href;
   }
   function normaliserListe(d,idparc,categorie){
-    if(!Object.hasOwn(categories,categorie)||d?.success!==true||d.categorie!==categorie||!Array.isArray(d.publicites))throw Error("Liste des publications non confirmée.");
+    if(!UUID.test(idparc)||!Object.hasOwn(categories,categorie)||d?.success!==true||d.categorie!==categorie||!Array.isArray(d.publicites))throw Error("Liste des publications non confirmée.");
     const ids=new Set();
     for(const p of d.publicites){
-      if(!p||!UUID.test(p.idpublicite)||ids.has(p.idpublicite)||p.idparc!==idparc||p.categorie!==categorie||typeof p.texte!=="string"||mots(p.texte)<1||mots(p.texte)>20||p.texte.length>1000||!Number.isFinite(Date.parse(p.datecreation))||!Number.isFinite(Date.parse(p.datemodification))||Date.parse(p.datemodification)<Date.parse(p.datecreation))throw Error("Liste des publications invalide.");
+      if(!p||!UUID.test(p.idpublicite)||ids.has(p.idpublicite)||p.idparc!==idparc||p.categorie!==categorie||typeof p.texte!=="string"||mots(p.texte)<1||mots(p.texte)>20||p.texte.length>1000||typeof p.datecreation!=="string"||typeof p.datemodification!=="string"||!Number.isFinite(Date.parse(p.datecreation))||!Number.isFinite(Date.parse(p.datemodification))||Date.parse(p.datemodification)<Date.parse(p.datecreation))throw Error("Liste des publications invalide.");
       ids.add(p.idpublicite);
     }
     return d.publicites;
