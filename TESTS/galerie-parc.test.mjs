@@ -31,3 +31,14 @@ test("Galerie : plus actif à six images, suppression inactive à six ou moins",
   const droits=ctx.window.LCDP_galerieParc.commandesDisponibles;
   for(const n of [0,5,6,7]){const e=liste(Array.from({length:n},(_,i)=>image("photo"+i+".jpg")));assert.equal(droits(e).ajouter,true);assert.equal(droits(e).supprimer,n>6);assert.equal(droits(e,true).ajouter,false);assert.equal(droits(e,false,"",true).supprimer,false);assert.equal(droits({...e,modifiable:false}).ajouter,false);}
 });
+
+
+test("Galerie : gabarit du bandeau et pictogrammes de Mon compte, sans classe facture",()=>{
+  const code=readFileSync(new URL("../ESPACE-PARC/galerie-parc.js",import.meta.url),"utf8");
+  assert.ok(code.includes("/HTMLBASE/01-box-bandeau-image.html"));
+  assert.ok(code.includes("lcdp-bandeau-image__galerie-photo"));
+  assert.ok(code.includes("lcdp-button lcdp-button-secondary lcdp-button-mini lcdp-button-mini--picto"));
+  assert.ok(!code.includes("lcdp-box-facture-a4"));
+  assert.ok(!code.includes("lcdp-box-galerie__card"));
+  assert.ok(!code.includes("titre.textContent=etat.nom"));
+});
