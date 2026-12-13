@@ -2,10 +2,25 @@
   "use strict";
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const MAX = 2 * 1024 * 1024;
+  const categories=Object.freeze({publicite:"Publicité",benevolat:"Bénévolat",dfa:"DFA"});
   const q = (root, sel) => root.querySelector(sel);
   const el = (tag, cls, text) => {const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e;};
   const date = value => new Intl.DateTimeFormat("fr-FR",{dateStyle:"short",timeStyle:"short",timeZone:"Europe/Paris"}).format(new Date(value));
   const mots = texte => texte.trim() ? texte.trim().split(/\s+/u).length : 0;
+  function urlPublication(endpoint,idparc,categorie,id="",suffix=""){
+    if(!UUID.test(idparc)||!Object.hasOwn(categories,categorie)||(id&&!UUID.test(id)))throw Error("Périmètre de publication invalide.");
+    const u=new URL(endpoint+"/publicites"+(id?"/"+encodeURIComponent(id):"")+suffix);
+    u.searchParams.set("idparc",idparc);u.searchParams.set("categorie",categorie);return u.href;
+  }
+  function normaliserListe(d,idparc,categorie){
+    if(!UUID.test(idparc)||!Object.hasOwn(categories,categorie)||d?.success!==true||d.categorie!==categorie||!Array.isArray(d.publicites))throw Error("Liste des publications non confirmée.");
+    const ids=new Set();
+    for(const p of d.publicites){
+      if(!p||!UUID.test(p.idpublicite)||ids.has(p.idpublicite)||p.idparc!==idparc||p.categorie!==categorie||typeof p.texte!=="string"||mots(p.texte)<1||mots(p.texte)>20||p.texte.length>1000||typeof p.datecreation!=="string"||typeof p.datemodification!=="string"||!Number.isFinite(Date.parse(p.datecreation))||!Number.isFinite(Date.parse(p.datemodification))||Date.parse(p.datemodification)<Date.parse(p.datecreation))throw Error("Liste des publications invalide.");
+      ids.add(p.idpublicite);
+    }
+    return d.publicites;
+  }
   const pictos = {ajouter:"M12 5v14M5 12h14",modifier:"M4 16.8V20h3.2L20 7.2 16.8 4 4 16.8ZM14.8 6l3.2 3.2",supprimer:"M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"};
   function picto(type,label,action) {
     const b=el("button","lcdp-button lcdp-button-mini lcdp-button-mini--picto");
@@ -15,14 +30,14 @@
   }
   function bouton(label,cls,action){const b=el("button","lcdp-button "+cls,label);b.type="button";b.addEventListener("click",action);return b;}
   function image(src) {
-    const i=el("img","lcdp-box-carousel__image");i.alt="Image publicitaire";i.decoding="async";i.crossOrigin="use-credentials";i.src=src;return i;
+    const i=el("img","lcdp-box-carousel__image");i.alt="Image de la publication";i.decoding="async";i.crossOrigin="use-credentials";i.src=src;return i;
   }
-  // Carte Publicité : objet réutilisable, sans CSS local.
+  // Carte commune des trois catégories, sans CSS local.
   function cartePublicite(p,url,modifier,supprimer) {
     const item=el("article","lcdp-stack");
     const carte=el("div","lcdp-card-recto-verso is-ready");
     carte.dataset.lcdpCardPublicite="";
-    carte.innerHTML='<div class="lcdp-card-recto-verso__scene"><div class="lcdp-card-recto-verso__faces"><div class="lcdp-card-recto-verso__face lcdp-card-recto-verso__face--recto"><button type="button" class="lcdp-card-recto-verso__ouvrir" aria-label="Lire le texte publicitaire" aria-expanded="false"></button></div><div class="lcdp-card-recto-verso__face lcdp-card-recto-verso__face--verso" aria-hidden="true" inert><button type="button" class="lcdp-card-recto-verso__fermer" aria-label="Revenir à l’image">×</button><div class="lcdp-card-recto-verso__contenu"><p class="lcdp-editorial-copy"></p></div></div></div></div>';
+    carte.innerHTML='<div class="lcdp-card-recto-verso__scene"><div class="lcdp-card-recto-verso__faces"><div class="lcdp-card-recto-verso__face lcdp-card-recto-verso__face--recto"><button type="button" class="lcdp-card-recto-verso__ouvrir" aria-label="Lire le texte de la publication" aria-expanded="false"></button></div><div class="lcdp-card-recto-verso__face lcdp-card-recto-verso__face--verso" aria-hidden="true" inert><button type="button" class="lcdp-card-recto-verso__fermer" aria-label="Revenir à l’image">×</button><div class="lcdp-card-recto-verso__contenu"><p class="lcdp-editorial-copy"></p></div></div></div></div>';
     const recto=q(carte,".lcdp-card-recto-verso__face--recto"),verso=q(carte,".lcdp-card-recto-verso__face--verso"),ouvrir=q(carte,".lcdp-card-recto-verso__ouvrir"),fermer=q(carte,".lcdp-card-recto-verso__fermer");
     ouvrir.append(image(url));q(verso,"p").textContent=p.texte;
     function retourner(dos){carte.classList.toggle("is-retourne",dos);recto.inert=dos;verso.inert=!dos;recto.setAttribute("aria-hidden",String(dos));verso.setAttribute("aria-hidden",String(!dos));ouvrir.setAttribute("aria-expanded",String(dos));(dos?fermer:ouvrir).focus();}
@@ -30,15 +45,15 @@
     const meta=el("div","lcdp-editorial-copy");
     meta.append(el("p","","Création : "+date(p.datecreation)),el("p","","Dernière modification : "+date(p.datemodification)));
     const actions=el("div","lcdp-card-actions");
-    actions.append(picto("modifier","Modifier la publicité",modifier),picto("supprimer","Supprimer la publicité",supprimer));
+    actions.append(picto("modifier","Modifier la publication",modifier),picto("supprimer","Supprimer la publication",supprimer));
     item.append(carte,meta,actions);return item;
   }
   async function confirmer(nav){
     const slot=document.getElementById("lcdp-lightbox-slot");
     const frag=await nav.fragment(nav.objet("/HTMLBASE/02-dialogue-reference-suppression.html"));
     const d=q(frag,'[data-lcdp-dialogue-reference="suppression"]');
-    q(d,"[data-lcdp-dialogue-titre]").textContent="Supprimer cette publicité ?";
-    q(d,"[data-lcdp-dialogue-message]").textContent="L’image et le texte de cette publicité sont définitivement supprimés.";
+    q(d,"[data-lcdp-dialogue-titre]").textContent="Supprimer cette publication ?";
+    q(d,"[data-lcdp-dialogue-message]").textContent="L’image et le texte de cette publication sont définitivement supprimés.";
     const non=q(d,'[data-lcdp-dialogue-action="conserver"]'),oui=q(d,'[data-lcdp-dialogue-action="supprimer"]');
     oui.textContent="Supprimer";slot.replaceChildren(frag);
     const avant=document.activeElement;
@@ -48,45 +63,48 @@
       non.addEventListener("click",()=>fin(false),{once:true});oui.addEventListener("click",()=>fin(true),{once:true});document.addEventListener("keydown",clavier);non.focus();
     });
   }
-  async function afficher(parc,contenu,nav) {
+  async function afficher(parc,contenu,nav,categorie="publicite") {
+    if(!Object.hasOwn(categories,categorie)||!UUID.test(parc?.idparc||""))throw Error("Catégorie ou parc invalide.");
+    const titre=categories[categorie];
     const cfg=window.SITE_CONFIG||{};
     const endpoint=String(cfg.workerPubliciteParcUrl||cfg.WORKER_PUBLICITE_PARC_URL||cfg.apiUrl?.("publicite-parc-api")||"").replace(/\/+$/,"");
-    if(!endpoint)throw Error("Service Publicité Parc non configuré.");
-    function url(id="",suffix=""){const u=new URL(endpoint+"/publicites"+(id?"/"+encodeURIComponent(id):"")+suffix);u.searchParams.set("idparc",parc.idparc);return u.href;}
+    if(!endpoint)throw Error("Service des publications Parc non configuré.");
+    function url(id="",suffix=""){return urlPublication(endpoint,parc.idparc,categorie,id,suffix);}
     async function api(method,id,body){
       const r=await fetch(url(id),{method,body,credentials:"include",cache:"no-store",headers:{Accept:"application/json"},signal:AbortSignal.timeout(30000)});
       if(r.status===401){nav.rediriger();throw Error("Session Parc inactive.");}
       const d=await r.json().catch(()=>null);
-      if(!r.ok||d?.success!==true)throw Error(d?.message||"Service Publicité Parc indisponible.");
+      if(!r.ok||d?.success!==true)throw Error(d?.message||"Service des publications Parc indisponible.");
+      if(d.categorie!==categorie)throw Error("Le service ne confirme pas la catégorie de publication.");
       return d;
     }
     const modele=await nav.fragment(nav.objet("/HTMLBASE/04-liste-card.html"));
     const bloc=q(modele,"[data-lcdp-box-liste-card]"),liste=q(bloc,"[data-lcdp-liste-card-list]"),message=q(bloc,"[data-lcdp-liste-card-message]");
-    q(bloc,"[data-lcdp-liste-card-title]").textContent="Publicités";
+    q(bloc,"[data-lcdp-liste-card-title]").textContent=titre;
     const editeur=el("div","lcdp-stack");editeur.hidden=true;
     let occupe=false,previewUrl="";
     function viderPreview(){if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl="";}}
     function fermerEditeur(){viderPreview();editeur.replaceChildren();editeur.hidden=true;bloc.hidden=false;ajouter.focus();}
     function info(texte){message.textContent=texte;message.hidden=!texte;}
-    const ajouter=picto("ajouter","Ajouter une publicité",()=>ouvrirEditeur(null));
+    const ajouter=picto("ajouter","Ajouter une publication",()=>ouvrirEditeur(null));
     q(bloc,"[data-lcdp-liste-card-commande]").append(ajouter);
     contenu.replaceChildren(bloc,editeur);
     async function actualiser(){
       const d=await api("GET");
-      if(!Array.isArray(d.publicites)||!d.publicites.every(p=>UUID.test(p.idpublicite)&&p.idparc===parc.idparc&&typeof p.texte==="string"&&Number.isFinite(Date.parse(p.datecreation))&&Number.isFinite(Date.parse(p.datemodification))))throw Error("Liste des publicités invalide.");
-      liste.replaceChildren(...d.publicites.map(p=>cartePublicite(p,url(p.idpublicite,"/image"),()=>ouvrirEditeur(p),()=>effacer(p))));
-      info(d.publicites.length?"":"Aucune publicité enregistrée.");
+      const publications=normaliserListe(d,parc.idparc,categorie);
+      liste.replaceChildren(...publications.map(p=>cartePublicite(p,url(p.idpublicite,"/image"),()=>ouvrirEditeur(p),()=>effacer(p))));
+      info(publications.length?"":"Aucune publication enregistrée.");
     }
     async function effacer(p){
       if(occupe)return;occupe=true;let supprime=false;
       try{if(!await confirmer(nav))return;await api("DELETE",p.idpublicite);supprime=true;await actualiser();}
-      catch(e){await nav.alerte(supprime?"Publicité supprimée. Liste non actualisée : "+e.message:e.message||"Suppression non confirmée.");}
+      catch(e){await nav.alerte(supprime?"Publication supprimée. Liste non actualisée : "+e.message:e.message||"Suppression non confirmée.");}
       finally{occupe=false;}
     }
     function ouvrirEditeur(p){
       if(occupe||!editeur.hidden)return;
       bloc.hidden=true;editeur.hidden=false;editeur.replaceChildren();
-      const h=el("h2","lcdp-title-section",p?"Modifier une publicité":"Ajouter une publicité");
+      const h=el("h2","lcdp-title-section",p?"Modifier une publication":"Ajouter une publication");
       const form=el("form","lcdp-box-formulaire lcdp-stack");
       const champ=(label,input)=>{const zone=el("div","lcdp-box-champ-formulaire");const l=el("label","lcdp-box-champ-formulaire__label",label);l.htmlFor=input.id;zone.append(l,input);return zone;};
       const fichier=el("input");fichier.type="file";fichier.id="publicite-image";fichier.accept="image/webp,.webp";fichier.required=!p;
@@ -106,15 +124,15 @@
         if(f.type!=="image/webp"||f.size>MAX){fichier.setCustomValidity("Choisissez une image WebP de 2 Mio maximum.");cadre.replaceChildren();cadre.hidden=true;fichier.reportValidity();return;}
         previewUrl=URL.createObjectURL(f);const img=image(previewUrl);img.removeAttribute("crossorigin");cadre.replaceChildren(img);cadre.hidden=false;
       });
-      form.append(champ("Image WebP",fichier),el("p","lcdp-box-formulaire__note","2 Mio maximum. "+(p?"Laissez vide pour conserver l’image actuelle.":"")),cadre,champ("Texte publicitaire",texte),compteur,statut,actions);
+      form.append(champ("Image WebP",fichier),el("p","lcdp-box-formulaire__note","2 Mio maximum. "+(p?"Laissez vide pour conserver l’image actuelle.":"")),cadre,champ("Texte de la publication",texte),compteur,statut,actions);
       editeur.append(h,form);
       form.addEventListener("submit",async e=>{
         e.preventDefault();if(occupe)return;verifierTexte();
-        if(!texte.value.trim()){texte.setCustomValidity("Saisissez un texte publicitaire.");}
+        if(!texte.value.trim()){texte.setCustomValidity("Saisissez un texte.");}
         if(!form.reportValidity())return;
         const body=new FormData();body.set("texte",texte.value.trim());if(fichier.files[0])body.set("image",fichier.files[0]);
         occupe=true;[enregistrer,annuler,fichier,texte].forEach(b=>b.disabled=true);statut.textContent="Enregistrement…";
-        try{await api(p?"PATCH":"POST",p?.idpublicite,body);fermerEditeur();try{await actualiser();}catch(e){info("Publicité enregistrée, mais liste non actualisée : "+e.message);}}
+        try{await api(p?"PATCH":"POST",p?.idpublicite,body);fermerEditeur();try{await actualiser();}catch(e){info("Publication enregistrée, mais liste non actualisée : "+e.message);}}
         catch(e){statut.textContent=e.message||"Enregistrement non confirmé.";}
         finally{occupe=false;[enregistrer,annuler,fichier,texte].forEach(b=>b.disabled=false);}
       });
@@ -122,5 +140,5 @@
     }
     await actualiser();
   }
-  window.LCDP_publiciteParc=Object.freeze({afficher,cartePublicite});
+  window.LCDP_publiciteParc=Object.freeze({afficher,cartePublicite,categories,urlPublication,normaliserListe});
 })();
