@@ -32,21 +32,21 @@
   function image(src) {
     const i=el("img","lcdp-box-carousel__image");i.alt="Image de la publication";i.decoding="async";i.crossOrigin="use-credentials";i.src=src;return i;
   }
-  // Carte commune des trois catégories, sans CSS local.
-  function cartePublicite(p,url,modifier,supprimer) {
-    const item=el("article","lcdp-stack");
-    const carte=el("div","lcdp-card-recto-verso is-ready");
-    carte.dataset.lcdpCardPublicite="";
-    carte.innerHTML='<div class="lcdp-card-recto-verso__scene"><div class="lcdp-card-recto-verso__faces"><div class="lcdp-card-recto-verso__face lcdp-card-recto-verso__face--recto"><button type="button" class="lcdp-card-recto-verso__ouvrir" aria-label="Lire le texte de la publication" aria-expanded="false"></button></div><div class="lcdp-card-recto-verso__face lcdp-card-recto-verso__face--verso" aria-hidden="true" inert><button type="button" class="lcdp-card-recto-verso__fermer" aria-label="Revenir à l’image">×</button><div class="lcdp-card-recto-verso__contenu"><p class="lcdp-editorial-copy"></p></div></div></div></div>';
-    const recto=q(carte,".lcdp-card-recto-verso__face--recto"),verso=q(carte,".lcdp-card-recto-verso__face--verso"),ouvrir=q(carte,".lcdp-card-recto-verso__ouvrir"),fermer=q(carte,".lcdp-card-recto-verso__fermer");
-    ouvrir.append(image(url));q(verso,"p").textContent=p.texte;
+  // Hydratation du gabarit commun ; aucune structure de carte dupliquée.
+  function cartePublicite(modele,p,url,modifier,supprimer) {
+    const item=q(modele.cloneNode(true),"[data-lcdp-publication-card]");
+    if(!item)throw Error("Gabarit Carte Publicité indisponible.");
+    const carte=q(item,"[data-lcdp-card-publicite]");
+    const recto=q(item,"[data-lcdp-publication-recto]"),verso=q(item,"[data-lcdp-publication-verso]"),ouvrir=q(item,"[data-lcdp-publication-ouvrir]"),fermer=q(item,"[data-lcdp-publication-fermer]");
+    q(item,"[data-lcdp-publication-image]").src=url;
+    q(item,"[data-lcdp-publication-texte]").textContent=p.texte;
     function retourner(dos){carte.classList.toggle("is-retourne",dos);recto.inert=dos;verso.inert=!dos;recto.setAttribute("aria-hidden",String(dos));verso.setAttribute("aria-hidden",String(!dos));ouvrir.setAttribute("aria-expanded",String(dos));(dos?fermer:ouvrir).focus();}
     ouvrir.addEventListener("click",()=>retourner(true));fermer.addEventListener("click",()=>retourner(false));
-    const meta=el("div","lcdp-box-formulaire__note");
-    meta.append(el("p","","Création : "+date(p.datecreation)),el("p","","Dernière modification : "+date(p.datemodification)));
-    const actions=el("div","lcdp-card-actions");
-    actions.append(picto("modifier","Modifier la publication",modifier),picto("supprimer","Supprimer la publication",supprimer));
-    item.append(carte,meta,actions);return item;
+    for(const [selecteur,valeur] of [["[data-lcdp-publication-creation]",p.datecreation],["[data-lcdp-publication-modification]",p.datemodification]]){
+      const horodatage=q(item,selecteur);horodatage.dateTime=valeur;horodatage.textContent=date(valeur);
+    }
+    q(item,"[data-lcdp-publication-actions]").append(picto("modifier","Modifier la publication",modifier),picto("supprimer","Supprimer la publication",supprimer));
+    return item;
   }
   async function confirmer(nav){
     const slot=document.getElementById("lcdp-lightbox-slot");
@@ -84,14 +84,15 @@
       if(d.categorie!==categorie)throw Error("Le service ne confirme pas la catégorie de publication.");
       return d;
     }
-    const [modele,modeleFormulaire,modeleChamp]=await Promise.all([
+    const [modele,modeleFormulaire,modeleChamp,modeleCarte]=await Promise.all([
       nav.fragment(nav.objet("/HTMLBASE/04-liste-card.html")),
       nav.fragment(nav.objet("/HTMLBASE/03-formulaire.html")),
-      nav.fragment(nav.objet("/HTMLBASE/03-champ-formulaire.html"))
+      nav.fragment(nav.objet("/HTMLBASE/03-champ-formulaire.html")),
+      nav.fragment(nav.objet("/HTMLBASE/04-card-publicite.html"))
     ]);
     const bloc=q(modele,"[data-lcdp-box-liste-card]"),liste=q(bloc,"[data-lcdp-liste-card-list]"),message=q(bloc,"[data-lcdp-liste-card-message]");
-    const heading=q(bloc,"[data-lcdp-liste-card-title]");heading.textContent=titre;heading.classList.add("lcdp-boxtext__title");
-    message.classList.add("lcdp-box-formulaire__note");message.setAttribute("role","status");message.setAttribute("aria-live","polite");
+    const heading=q(bloc,"[data-lcdp-liste-card-title]");heading.textContent=categorie==="publicite"?"Publicités":titre;heading.classList.replace("lcdp-box-liste-card__title","lcdp-boxtext__title");
+    message.setAttribute("role","status");message.setAttribute("aria-live","polite");
     const editeur=el("div","lcdp-stack");editeur.hidden=true;
     let occupe=false,previewUrl="",serviceDisponible=false;
     function viderPreview(){if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl="";}}
@@ -104,7 +105,7 @@
     async function actualiser(){
       const d=await api("GET");
       const publications=normaliserListe(d,parc.idparc,categorie);
-      liste.replaceChildren(...publications.map(p=>cartePublicite(p,url(p.idpublicite,"/image"),()=>ouvrirEditeur(p),()=>effacer(p))));
+      liste.replaceChildren(...publications.map(p=>cartePublicite(modeleCarte,p,url(p.idpublicite,"/image"),()=>ouvrirEditeur(p),()=>effacer(p))));
       info(publications.length?"":"Aucune publication enregistrée.");
     }
     async function chargerListe(){
@@ -123,7 +124,9 @@
       if(occupe||!serviceDisponible||!editeur.hidden)return;
       bloc.hidden=true;editeur.hidden=false;editeur.replaceChildren();
       const page=modeleFormulaire.cloneNode(true);
-      const h=q(page,"[data-lcdp-formulaire-title]");h.textContent=p?"Modifier une publication":"Ajouter une publication";
+      const ancienTitre=q(page,"[data-lcdp-formulaire-title]");
+      const h=el("h2","lcdp-boxtext__title lcdp-boxtext__title--center",p?"Modifier une publication":"Ajouter une publication");
+      h.dataset.lcdpFormulaireTitle="";ancienTitre.replaceWith(h);
       const form=q(page,"[data-lcdp-box-formulaire]");form.removeAttribute("novalidate");
       const champs=q(page,"[data-lcdp-formulaire-fields]");
       const champ=(label,input)=>{const zone=modeleChamp.cloneNode(true);const l=el("label","lcdp-box-champ-formulaire__label",label);l.htmlFor=input.id;q(zone,"[data-lcdp-champ-label-zone]").append(l);q(zone,"[data-lcdp-champ-control]").append(input);return zone;};
