@@ -752,13 +752,11 @@
       await afficherFrequentationParc(parc, contenu, nav);
     }
     else if (type === "galerie") {
-      document.getElementById("lcdp-cgv-titre").textContent = "Galerie – " + parc.nom;
-      try { await window.LCDP_galerieParc.afficher(parc, contenu, nav, chargerFiche); }
-      catch (e) {
-        if(e.status!==404)throw e;
-        await rendreVue(type, {parc, contenu, nav, chargerFiche});
-        const p=document.createElement("p");p.textContent="Gestion de la galerie indisponible : le service de publication doit être mis à jour.";contenu.prepend(p);
-      }
+      document.getElementById("lcdp-cgv-titre").textContent = "GALERIE";
+      const nomGalerie=document.getElementById("lcdp-galerie-nom-parc");
+      const nom=String(parc.nom||"").trim();
+      if(nomGalerie){nomGalerie.textContent=nom?(/^parc\b/i.test(nom)?nom:"Parc de "+nom):"";nomGalerie.hidden=!nom;}
+      await window.LCDP_galerieParc.afficher(parc, contenu, nav, chargerFiche, session.maitre===true);
     }
     else if (["publicite","benevolat","dfa"].includes(type)) {
       document.getElementById("lcdp-cgv-titre").textContent = nav.rubriques[type];

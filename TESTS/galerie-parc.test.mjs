@@ -49,3 +49,15 @@ test("Galerie : Liste Card commune, images du bandeau et pictogrammes de Mon com
   assert.ok(!code.includes("lcdp-box-galerie__card"));
   assert.ok(!code.includes("titre.textContent=etat.nom"));
 });
+
+
+test("Galerie : titre Membre, sous-titre Parc et compteur de référence sans relance technique",()=>{
+ const code=readFileSync(new URL("../ESPACE-PARC/galerie-parc.js",import.meta.url),"utf8");
+ const html=readFileSync(new URL("../ESPACE-PARC/galerie-parc.html",import.meta.url),"utf8");
+ assert.ok(html.includes('class="lcdp-boxtext__title lcdp-boxtext__title--center">GALERIE'));
+ assert.ok(html.includes('id="lcdp-galerie-nom-parc" class="lcdp-editorial-page-subtitle"'));
+ assert.ok(code.includes("lcdp-pastille-compteur"));
+ assert.ok(!code.includes('const reessayer='));
+ assert.ok(!code.includes("Consultation seule"));
+ assert.ok(!code.includes('const reprendre='));
+});
