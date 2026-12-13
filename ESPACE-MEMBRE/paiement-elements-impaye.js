@@ -60,7 +60,6 @@
     main.className="lcdp-site-main";
     main.setAttribute("data-lcdp-paiement-elements-main","");
     main.setAttribute("aria-label","Paiement sécurisé");
-    main.tabIndex=-1;
     main.appendChild(template.content);
     const ancienHidden=mainOrigine.hidden;
     const ancienScroll=mainOrigine.scrollTop;
@@ -84,7 +83,6 @@
     mainOrigine.setAttribute("data-lcdp-paiement-elements-masque","");
     mainOrigine.hidden=true;
     main.scrollTop=0;
-    main.focus({preventScroll:true});
     try {
       if(typeof window.Stripe!=="function")throw Error("Le service sécurisé Stripe ne s’est pas chargé.");
       const stripe=window.Stripe(cle,{locale:"fr"});
