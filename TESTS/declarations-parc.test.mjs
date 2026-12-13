@@ -44,8 +44,9 @@ test("PARC : les déclarations reprennent la coque et les titres de référence,
   const compte=readFileSync(new URL("../ESPACE-MEMBRE/mes-informations.html",import.meta.url),"utf8");
   const convention=readFileSync(new URL("../ESPACE-PARC/convention-parc.html",import.meta.url),"utf8");
   assert.match(compte,/\blcdp-formulaire-unifie\b/);
-  assert.match(convention,/class="lcdp-mention-connexion"/);
-  assert.match(convention,/class="lcdp-text-strong-lead"/);
+  assert.match(convention,/id="lcdp-convention-titre" class="lcdp-boxtext__title lcdp-boxtext__title--center"/);
+  assert.match(convention,/id="lcdp-convention-nom-parc" class="lcdp-editorial-page-subtitle"/);
+  assert.doesNotMatch(convention,/<style\b|\sstyle\s*=/i);
   for(const nature of ["reclamation","sinistre"]){
     const html=readFileSync(new URL("../ESPACE-PARC/"+nature+"-parc.html",import.meta.url),"utf8");
     assert.match(html,/class="lcdp-app-page lcdp-formulaire-unifie"/);
