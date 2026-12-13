@@ -58,7 +58,11 @@ test("Fréquentation : accordéon membre fermé par défaut, graphique en vue al
   assert.ok(js.includes("basculerJour(false);"));
   assert.ok(js.includes("selection=cle; rendreJour(); basculerJour(true);"));
   assert.doesNotMatch(js,/boutonSimulation|modeTest|Activer le test Boumois/);
-  assert.ok(html.includes('/CSSBASE/lcdp-central-mobile-first.css'));
+  const planning=readFileSync(new URL("../ESPACE-PARC/planning-parc.html",import.meta.url),"utf8");
+  const feuilles=source=>source.match(/"\/CSSBASE\/[^"]+\.css"/g);
+  assert.deepEqual(feuilles(html),feuilles(planning));
+  assert.match(html,/<body[^>]+class="lcdp-app-page lcdp-mes-acces-page">/);
+  assert.match(html,/<div id="lcdp-mes-acces-slot">/);
   assert.doesNotMatch(html,/<style\b|\sstyle=/i);
 });
 
@@ -78,4 +82,13 @@ test("Fréquentation : la note de confirmation suit les cinq plages et réutilis
   assert.ok(js.includes("Aucune personne attendue ce jour."));
   assert.ok(js.includes("1 personne attendue ce jour."));
   assert.ok(js.includes('total+" personnes attendues ce jour."'));
+});
+
+test("Fréquentation : titre sans nom du parc et note mensuelle sous le graphique",()=>{
+  assert.match(html,/<h1 id="lcdp-cgv-titre" class="lcdp-title-page-center">Fréquentation<\/h1>/);
+  assert.ok(js.includes('document.getElementById("lcdp-cgv-titre").textContent = "Fréquentation";'));
+  assert.ok(!js.includes('"Fréquentation – " + parc.nom'));
+  assert.ok(html.indexOf('id="lcdp-frequentation-graphique"')<html.indexOf('id="lcdp-frequentation-statut-mois"'));
+  assert.match(html,/id="lcdp-frequentation-statut-mois" class="lcdp-box-formulaire__note" role="status" aria-live="polite"/);
+  assert.ok(js.includes("Aucune fréquentation prévue ce mois-ci."));
 });
