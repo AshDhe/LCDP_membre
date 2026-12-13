@@ -363,6 +363,12 @@
     message.setAttribute("role","status");
     message.setAttribute("aria-live","polite");
 
+    const mentionVide = document.createElement("p");
+    mentionVide.className = "lcdp-box-formulaire__note";
+    mentionVide.setAttribute("role","status");
+    mentionVide.setAttribute("aria-live","polite");
+    mentionVide.textContent = "Aucun accès planifié ce mois-ci.";
+    mentionVide.hidden = true;
     if (!rendezVous) {
       const legende = document.createElement("div");
       legende.className = "lcdp-box-legende lcdp-planifier-legende-planning";
@@ -389,7 +395,7 @@
         item.append(texte); ligne.append(item);
       }
       legendeContenu.append(ligne); legende.append(legendeContenu);
-      cal.querySelector(".lcdp-box-calendrier-mois__body").append(legende);
+      cal.querySelector(".lcdp-box-calendrier-mois__body").append(legende, mentionVide);
     } else cal.querySelector(".lcdp-box-calendrier-mois__body").setAttribute("aria-label","Rendez-vous mensuels");
     const hote = contenu.querySelector("#lcdp-planifier-calendrier-slot") || (rendezVous ? contenu : null);
     if (!hote) throw Error("Hôte du calendrier indisponible.");
@@ -489,6 +495,7 @@
         grille.setAttribute("aria-busy","false");
         return;
       }
+      mentionVide.hidden=true;
       message.hidden=false; message.textContent="Chargement du planning…";
       grille.setAttribute("aria-busy","true");
       rendreMois(a,m,null);
@@ -497,8 +504,9 @@
         if(ticket!==sequence)return;
         rendreMois(a,m,planning);
         const aucun=![...planning.values()].some(j=>j.occupe);
-        message.textContent=aucun?"Aucun accès planifié ce mois-ci.":"";
-        message.hidden=!aucun;
+        message.textContent="";
+        message.hidden=true;
+        mentionVide.hidden=!aucun;
       } catch(e) {
         if(ticket===sequence){message.hidden=false;message.textContent=e.message||"Données du planning indisponibles.";}
       } finally {
