@@ -313,25 +313,25 @@
     return card;
   }
 
-  async function afficherPlanningAccesParc(parc, contenu, navigation) {
+  async function afficherPlanningAccesParc(parc, contenu, navigation, {rendezVous = false} = {}) {
     // Réutilisation des quatre gabarits de MES ACCÈS et PLANIFIER, sans CSS local.
     const [fCal, fJour, fDetail, fHeure] = await Promise.all([
       navigation.fragment(navigation.objet("/HTMLBASE/04-calendrier-mois.html")),
       navigation.fragment(navigation.objet("/HTMLBASE/04-card-jour-in-calendrier-mois.html")),
       navigation.fragment(navigation.objet("/HTMLBASE/04-calendrier-jour.html")),
-      navigation.fragment(navigation.objet("/HTMLBASE/04-card-heure-in-calendrier-jour.html"))
+      rendezVous ? Promise.resolve(null) : navigation.fragment(navigation.objet("/HTMLBASE/04-card-heure-in-calendrier-jour.html"))
     ]);
     const cal = fCal.querySelector("[data-lcdp-box-calendrier-mois]");
     const modele = fJour.querySelector("[data-lcdp-card-jour-mois]");
     const modeleDetail = fDetail.querySelector("[data-lcdp-box-calendrier-jour]");
-    const modeleHeure = fHeure.querySelector("[data-lcdp-card-heure-jour]");
+    const modeleHeure = fHeure?.querySelector("[data-lcdp-card-heure-jour]");
     const grille = cal?.querySelector("[data-lcdp-calendrier-mois-grid]");
     const moisCourant = cal?.querySelector("[data-lcdp-calendrier-mois-current]");
     const message = cal?.querySelector("[data-lcdp-calendrier-mois-message]");
     const precedent = cal?.querySelector("[data-lcdp-calendrier-mois-prev]");
     const suivant = cal?.querySelector("[data-lcdp-calendrier-mois-next]");
     const overlay = document.getElementById("lcdp-lightbox-slot");
-    if (!modele || !modeleDetail || !modeleHeure || !grille || !moisCourant || !message || !precedent || !suivant || !overlay) throw Error("Gabarit du planning indisponible.");
+    if (!modele || !modeleDetail || (!rendezVous && !modeleHeure) || !grille || !moisCourant || !message || !precedent || !suivant || !overlay) throw Error("Gabarit du planning indisponible.");
     cal.removeAttribute("role");
     cal.removeAttribute("aria-modal");
     cal.classList.add("lcdp-box-calendrier-mois--mes-acces", "lcdp-box-calendrier-mois--inline");
@@ -363,8 +363,9 @@
       item.append(texte); ligne.append(item);
     }
     legendeContenu.append(ligne); legende.append(legendeContenu);
-    cal.querySelector(".lcdp-box-calendrier-mois__body").append(legende);
-    const hote = contenu.querySelector("#lcdp-planifier-calendrier-slot");
+    if (!rendezVous) cal.querySelector(".lcdp-box-calendrier-mois__body").append(legende);
+    else cal.querySelector(".lcdp-box-calendrier-mois__body").setAttribute("aria-label","Rendez-vous mensuels");
+    const hote = contenu.querySelector("#lcdp-planifier-calendrier-slot") || (rendezVous ? contenu : null);
     if (!hote) throw Error("Hôte du calendrier indisponible.");
     hote.replaceChildren(cal);
 
@@ -384,10 +385,11 @@
       const fermer = dialogue.querySelector("[data-lcdp-calendrier-jour-close]");
       if (!titre || !meta || !grilleJour || !fermer) throw Error("Gabarit journalier incomplet.");
       titre.textContent = formatJour.format(new Date(jour.date+"T12:00:00Z"));
-      dialogue.setAttribute("aria-label","Planning du parc – "+titre.textContent);
-      meta.textContent = libelleOuverture(jour.ouverte) + " · Abonnés + invités";
-      dialogue.querySelector(".lcdp-box-calendrier-jour__body")?.setAttribute("aria-label","Plages du jour");
-      for (const p of jour.detail) grilleJour.append(creerCartePlanningParc(modeleHeure,p));
+      dialogue.setAttribute("aria-label",(rendezVous ? "Rendez-vous – " : "Planning du parc – ")+titre.textContent);
+      meta.textContent = rendezVous ? "" : libelleOuverture(jour.ouverte) + " · Abonnés + invités";
+      dialogue.querySelector(".lcdp-box-calendrier-jour__body")?.setAttribute("aria-label",rendezVous ? "Rendez-vous du jour" : "Plages du jour");
+      if (rendezVous) dialogue.querySelector("[data-lcdp-box-liste-card]")?.setAttribute("aria-label","Rendez-vous");
+      else for (const p of jour.detail) grilleJour.append(creerCartePlanningParc(modeleHeure,p));
       const quitter = () => {
         document.removeEventListener("keydown",clavier);
         if (overlay.contains(dialogue)) overlay.replaceChildren();
@@ -421,9 +423,12 @@
         card.querySelector(".lcdp-box-card-jour-in-calendrier-mois__slots")?.remove();
         if(date===aujourdHui) card.classList.add("lcdp-box-card-jour-in-calendrier-mois--today");
         const donnee=planning?.get(date);
-        card.disabled=!donnee;
+        card.disabled=!rendezVous && !donnee;
         let libelle=date+" · Données non confirmées";
-        if (donnee) {
+        if (rendezVous) {
+          libelle=formatJour.format(new Date(date+"T12:00:00Z"));
+          card.addEventListener("click",()=>ouvrirJour({date},card));
+        } else if (donnee) {
           if (donnee.ouverte===false) card.classList.add("lcdp-box-card-jour-in-calendrier-mois--closed");
           if (donnee.occupe || donnee.ouverte===null) {
             const indicateur=pastille(donnee.occupe?"✓":"?");
@@ -445,6 +450,12 @@
       moisCourant.textContent=new Intl.DateTimeFormat("fr-FR",{month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(Date.UTC(a,m-1,1))).replace(/^./,c=>c.toUpperCase());
       precedent.disabled=a===2000&&m===1;
       suivant.disabled=a===2100&&m===12;
+      if (rendezVous) {
+        rendreMois(a,m,null);
+        message.hidden=true; message.textContent="";
+        grille.setAttribute("aria-busy","false");
+        return;
+      }
       message.hidden=false; message.textContent="Chargement du planning…";
       grille.setAttribute("aria-busy","true");
       rendreMois(a,m,null);
@@ -469,8 +480,10 @@
     precedent.addEventListener("click",()=>deplacer(-1));
     suivant.addEventListener("click",()=>deplacer(1));
     contenu.hidden = false;
-    statut.hidden = true;
-    window.LCDP_terminerAttentePageMembre?.();
+    if (!rendezVous) {
+      statut.hidden = true;
+      window.LCDP_terminerAttentePageMembre?.();
+    }
     await actualiser();
   }
 
@@ -490,6 +503,7 @@
     }
     if (type === "galerie") { await afficherGalerie(parc, contenu, nav, chargeur); return true; }
     if (type === "planning") { await preparerPlanning(parc, contenu, nav); return true; }
+    if (type === "rdv") { await afficherPlanningAccesParc(parc, contenu, nav, {rendezVous:true}); return true; }
     // Convention dispose de son propre contrôleur. Les autres rubriques n'ont
     // actuellement aucun contenu métier dans l'Espace Parc.
     return false;
@@ -506,7 +520,7 @@
 
     // Le lien de retour reprend le composant éditorial de MES FACTURES.
     nav.initialiserRetourAccueil(retour, parc);
-    if (type !== "planning" && type !== "frequentation") contenu.replaceChildren();
+    if (type !== "planning" && type !== "frequentation" && type !== "rdv") contenu.replaceChildren();
     await Promise.all([nav.bandeau(session), nav.footer()]);
     if (!parc) throw Error("Parc non défini ou non accessible.");
     if (!nav.peutAccederRubrique(session, type)) throw Error("Cette rubrique est réservée au compte maître.");
