@@ -57,3 +57,12 @@ test("Les dates nulles et les identifiants de parc invalides sont refusés",()=>
   assert.throws(()=>api.normaliserListe(liste("dfa",[ligne("dfa",{datecreation:null})]),parc,"dfa"),/invalide/);
   assert.throws(()=>api.normaliserListe(liste("dfa",[]),"invalide","dfa"),/non confirmée/);
 });
+
+test("Les publications utilisent les objets et en-têtes de référence",()=>{
+  const js=lire("publicite-parc.js");
+  for(const fragment of ["04-liste-card.html","03-formulaire.html","03-champ-formulaire.html"])assert.ok(js.includes("/HTMLBASE/"+fragment));
+  for(const c of categories){const page=lire(c+"-parc.html");assert.ok(page.includes('class="lcdp-mention-connexion"'));assert.ok(page.includes('id="lcdp-publication-nom-parc" class="lcdp-text-strong-lead"'));}
+  assert.ok(js.includes("ajouter.disabled=!serviceDisponible"));
+  assert.ok(js.includes("await chargerListe()"));
+  assert.ok(!js.includes("lcdp-title-section"));
+});
