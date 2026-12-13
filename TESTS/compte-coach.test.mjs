@@ -20,3 +20,14 @@ test("COACH : compte masqué, session dédiée et gabarit commun", () => {
   assert.doesNotThrow(() => new vm.Script(controle));
   assert.doesNotThrow(() => new vm.Script(lire("box-menu-burger-coach.js")));
 });
+
+test("COACH : adresse et sécurité issues de la session, écriture sans identifiant fourni par le navigateur", () => {
+  const code = lire("accueil-coach.js");
+  for (const champ of ["adressecoach","coda_configure","codr_configure","telephone_confirme","dptmtcoach"])
+    assert.ok(code.includes(champ));
+  assert.match(code, /endpoint \+ "\/adresse"/);
+  assert.match(code, /JSON\.stringify\(\{ adresse: input\.value\.trim\(\) \}\)/);
+  assert.match(code, /data\?\.success !== true/);
+  assert.match(code, /r\.status === 401/);
+  assert.doesNotMatch(code, /mon-compte-membre-api/);
+});

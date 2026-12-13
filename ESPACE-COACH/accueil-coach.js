@@ -238,8 +238,8 @@
   function afficherInformationsCoach(session) {
     document.getElementById("mention-statut-membre").textContent = "ESPACE COACH";
     const sections = [
-      ["Mes informations", [["Nom", "nomcoach"], ["Prénom", "prenomcoach"], ["Activité", "metiercoach"], ["Spécialités", "specialites"]]],
-      ["Sécurité du compte", [["Adresse e-mail", "emailcoach"], ["Téléphone", "telcoach"]]]
+      ["Mes informations", [["Nom", "nomcoach"], ["Prénom", "prenomcoach"], ["Activité", "metiercoach"], ["Spécialités", "specialites"], ["Département", "dptmtcoach"], ["Adresse", "adressecoach"]]],
+      ["Sécurité du compte", [["Adresse e-mail", "emailcoach"], ["Téléphone", "telcoach"], ["Code d’accès (CODA)", "coda_configure"], ["Code de récupération (CODR)", "codr_configure"], ["Authentification du téléphone", "telephone_confirme"]]]
     ];
     for (const [titre, champs] of sections) {
       const section = document.createElement("section");
@@ -262,15 +262,96 @@
         const valeur = document.createElement("span");
         valeur.className = "lcdp-box-champ-formulaire__lecture";
         const data = session[cle];
-        valeur.textContent = typeof data === "string" && data.trim() ? data.trim() : "Non disponible";
+        valeur.textContent = typeof data === "boolean" ? (data ? "Configuré" : "Non configuré") : typeof data === "string" && data.trim() ? data.trim() : "Non renseigné";
+        if (!Object.hasOwn(session, cle)) valeur.textContent = "Non disponible";
+        if (cle === "telephone_confirme" && typeof data === "boolean") valeur.textContent = data ? "Authentifié" : "Non authentifié";
         zone.append(label);
         control.append(valeur);
+        if (cle === "adressecoach" && Object.hasOwn(session, cle)) ajouterEditionAdresse(control, valeur, data);
         ligne.append(zone, control);
         fields.append(ligne);
       }
       section.append(heading, fields);
+      if (titre === "Sécurité du compte") {
+        const actions = document.createElement("div");
+        actions.className = "lcdp-box-formulaire__actions";
+        const lien = document.createElement("a");
+        lien.className = "lcdp-button lcdp-button-secondary";
+        lien.href = espace("/ESPACE-COACH/mdp-perdu-coach.html");
+        lien.textContent = "Réinitialiser mon mot de passe";
+        actions.append(lien);
+        section.append(actions);
+      }
       compte.append(section);
     }
+  }
+
+  function ajouterEditionAdresse(control, valeur, adresse) {
+    const bouton = document.createElement("button");
+    bouton.type = "button";
+    bouton.className = "lcdp-button lcdp-button-secondary";
+    bouton.textContent = "Modifier";
+    const form = document.createElement("form");
+    form.hidden = true;
+    form.className = "lcdp-box-formulaire__fields";
+    const input = document.createElement("input");
+    input.type = "text";
+    input.name = "adresse";
+    input.autocomplete = "street-address";
+    input.maxLength = 180;
+    input.setAttribute("aria-label", "Adresse");
+    const actions = document.createElement("div");
+    actions.className = "lcdp-box-formulaire__actions";
+    const enregistrer = document.createElement("button");
+    enregistrer.type = "submit";
+    enregistrer.className = "lcdp-button lcdp-button-primary";
+    enregistrer.textContent = "Enregistrer";
+    const annuler = document.createElement("button");
+    annuler.type = "button";
+    annuler.className = "lcdp-button lcdp-button-secondary";
+    annuler.textContent = "Annuler";
+    const message = document.createElement("p");
+    message.className = "lcdp-box-formulaire__note";
+    message.setAttribute("role", "status");
+    actions.append(enregistrer, annuler);
+    form.append(input, actions, message);
+    control.append(bouton, form);
+    let actuelle = typeof adresse === "string" ? adresse : "";
+    const fermer = () => { form.hidden = true; bouton.hidden = false; valeur.hidden = false; bouton.focus(); };
+    bouton.addEventListener("click", () => {
+      input.value = actuelle;
+      message.textContent = "";
+      valeur.hidden = true;
+      bouton.hidden = true;
+      form.hidden = false;
+      input.focus();
+    });
+    annuler.addEventListener("click", fermer);
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      if (enregistrer.disabled) return;
+      enregistrer.disabled = annuler.disabled = input.disabled = true;
+      message.textContent = "Enregistrement…";
+      try {
+        const r = await fetch(endpoint + "/adresse", {
+          method: "POST", credentials: "include", cache: "no-store",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ adresse: input.value.trim() }), signal: AbortSignal.timeout(15000)
+        });
+        if (r.status === 401) { rediriger(); return; }
+        const data = await r.json().catch(() => null);
+        if (!r.ok || data?.success !== true || !(data.adressecoach === null || typeof data.adressecoach === "string"))
+          throw Error(data?.message || "La modification de l’adresse n’est pas confirmée.");
+        actuelle = data.adressecoach || "";
+        valeur.textContent = actuelle || "Non renseigné";
+        fermer();
+        await alerte("Votre adresse est enregistrée.", { profil: "information" });
+      } catch (e) {
+        message.textContent = e.message || "Enregistrement indisponible.";
+      } finally {
+        enregistrer.disabled = annuler.disabled = input.disabled = false;
+      }
+    });
   }
 
   async function demarrer() {
