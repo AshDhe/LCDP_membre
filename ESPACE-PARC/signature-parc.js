@@ -284,11 +284,23 @@
       boites.forEach((boite,i)=>{
         const version=versions[i];
         if(!version)return;
-        boite.before(elem("p",version.id==="nouvelle"?"Nouvelle version":"Ancienne version","lcdp-tunnel-convention__repere"));
+        const repere=elem("p",undefined,"lcdp-tunnel-convention__repere");
+        if(version.id==="nouvelle"){
+          const gras=elem("strong");
+          gras.append(elem("u","Nouvelle version"));
+          repere.append(gras);
+        }else repere.textContent="Ancienne version";
+        boite.before(repere);
         if(a.id==="identite-contractuelle")presenterSignataire(boite.querySelector(".lcdp-faq__reponse"));
       });
       if(!a.ancienne)accord.prepend(elem("p","Ancienne version — aucune version antérieure","lcdp-tunnel-convention__indisponible"));
-      if(!a.nouvelle)accord.append(elem("p","Nouvelle version — article supprimé","lcdp-tunnel-convention__indisponible"));
+      if(!a.nouvelle){
+        const note=elem("p",undefined,"lcdp-tunnel-convention__indisponible");
+        const gras=elem("strong");
+        gras.append(elem("u","Nouvelle version"));
+        note.append(gras,document.createTextNode(" — article supprimé"));
+        accord.append(note);
+      }
     }
     function afficherArticle(a){
       if(a.nature!=="ajout")zone.append(information(composite?libelles[a.nature].replace(/article/gi,"rubrique"):libelles[a.nature]));
