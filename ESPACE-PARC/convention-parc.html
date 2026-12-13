@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr" data-lcdp-css="c085 c034 c038 c032 c083 c036 c037" data-lcdp-espace="parc">
+<html lang="fr" data-lcdp-css-proprietaires data-lcdp-compte-css-autonome data-lcdp-css="c085 c034 c037 c038 c033 c036 c035 c041 c040 c066 c047 c082" data-lcdp-espace="parc">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,7 +12,27 @@
       "use strict";
       const cfg = window.SITE_CONFIG;
       window.LCDP_parcaStyles = Promise.all([
-        "lcdp-central-mobile-first.css"
+        "cssbase.css",
+        "lcdp-bandeau-nav.css",
+        "lcdp-menu-burger.css",
+        "lcdp-footer.css",
+        "lcdp-accueil.css",
+        "lcdp-planifier-page.css",
+        "lcdp-admin-layout.css",
+        "lcdp-ecrans-systeme.css",
+        "lcdp-wrapper.css",
+        "lcdp-paiement.css",
+        "lcdp-boite-dialogue.css",
+        "lcdp-formulaire.css",
+        "lcdp-box-texte.css",
+        "lcdp-image.css",
+        "parc.css",
+        "lcdp-liste-card.css",
+        "lcdp-card-parc.css",
+        "lcdp-card-jour.css",
+        "lcdp-objets-specifiques.css",
+        "lcdp-bouton-lien-picto.css",
+        "moncompte.css"
       ].map(nom => new Promise((resolve, reject) => {
         const feuille = document.createElement("link");
         feuille.rel = "stylesheet";
@@ -25,7 +45,7 @@
     })();
   </script>
 </head>
-<body class="lcdp-page-document-legal lcdp-app-page">
+<body class="lcdp-page-mon-compte lcdp-app-page lcdp-formulaire-unifie">
   <div id="lcdp-attente-arrivee" class="lcdp-attente-plein-ecran lcdp-attente-arrivee--masque-page"
        role="status" aria-label="Chargement de la convention">
     <div class="lcdp-loading-spinner" aria-hidden="true">
@@ -40,36 +60,38 @@
     <main class="lcdp-site-main" aria-labelledby="lcdp-convention-titre">
       <section class="lcdp-page-section">
         <div class="lcdp-page-container">
-          <div class="lcdp-page-content lcdp-stack-large lcdp-document-legal">
-            <header class="lcdp-editorial-page-heading">
+          <div class="lcdp-page-content lcdp-page-content--avec-entete lcdp-stack-large">
+            <header class="lcdp-page-header">
               <a id="lcdp-convention-retour" class="lcdp-editorial-back-link" href="./accueil-parc.html" hidden>
                 <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="m15 19-7-7 7-7"></path></svg>
                 <span>Retour à l’accueil du parc</span>
               </a>
-              <div class="lcdp-page-header">
-                <h1 id="lcdp-convention-titre" class="lcdp-mention-connexion">Convention</h1>
-                <p id="lcdp-convention-nom-parc" class="lcdp-text-strong-lead" hidden></p>
-              </div>
+              <h1 id="lcdp-convention-titre" class="lcdp-mention-connexion">Convention</h1>
+              <p id="lcdp-convention-nom-parc" class="lcdp-text-strong-lead" hidden></p>
             </header>
             <p id="lcdp-convention-statut" role="status" aria-live="polite" hidden></p>
-            <div id="lcdp-convention-documents" class="lcdp-stack-large lcdp-document-legal__content" hidden>
+            <div class="lcdp-box-formulaire-page">
+              <div class="lcdp-box-formulaire-page__inner lcdp-box-formulaire--lecture lcdp-box-formulaire--lecture-compacte">
+                <div id="lcdp-convention-documents" class="lcdp-box-formulaire__fields" hidden>
               <div>
-                <section id="lcdp-convention-bloc-cg" class="lcdp-component lcdp-boxtext lcdp-box-formulaire--lecture-compacte" data-lcdp-boxtext>
+                <section id="lcdp-convention-bloc-cg" class="lcdp-box-formulaire">
                   <h2 id="lcdp-convention-titre-cg" class="lcdp-boxtext__title">Conditions générales</h2>
-                  <div id="lcdp-convention-cg" class="lcdp-stack-large"></div>
+                  <div id="lcdp-convention-cg" class="lcdp-box-formulaire__fields"></div>
                 </section>
               </div>
               <div>
-                <section id="lcdp-convention-bloc-cp" class="lcdp-component lcdp-boxtext lcdp-box-formulaire--lecture-compacte" data-lcdp-boxtext>
+                <section id="lcdp-convention-bloc-cp" class="lcdp-box-formulaire">
                   <h2 id="lcdp-convention-titre-cp" class="lcdp-boxtext__title">Conditions particulières</h2>
-                  <div id="lcdp-convention-cp" class="lcdp-stack-large"></div>
+                  <div id="lcdp-convention-cp" class="lcdp-box-formulaire__fields"></div>
                 </section>
               </div>
               <div>
-                <section id="lcdp-convention-bloc-annexes" class="lcdp-component lcdp-boxtext lcdp-box-formulaire--lecture-compacte" data-lcdp-boxtext>
+                <section id="lcdp-convention-bloc-annexes" class="lcdp-box-formulaire">
                   <h2 id="lcdp-convention-titre-annexes" class="lcdp-boxtext__title">Conditions annexes</h2>
-                  <div id="lcdp-convention-annexes" class="lcdp-stack-large"></div>
+                  <div id="lcdp-convention-annexes" class="lcdp-box-formulaire__fields"></div>
                 </section>
+              </div>
+                </div>
               </div>
             </div>
           </div>
