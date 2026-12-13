@@ -404,7 +404,7 @@
       attente.setAttribute("role","alert");attente.removeAttribute("aria-label");return;
     }
     el("continuer").addEventListener("click",reprendre);
-    el("fermer-confirmation").addEventListener("click",()=>location.replace("https://lacleduparc.fr/ESPACE-PUBLIC/connexion-parc.html"));
+    el("fermer-confirmation").addEventListener("click",()=>location.replace(window.SITE_CONFIG.parcUrl("/ESPACE-PARC/mes-informations-parc.html")));
     el("confirmation").addEventListener("keydown",e=>{
       if(e.key==="Tab"){e.preventDefault();el("fermer-confirmation").focus();}
     });
