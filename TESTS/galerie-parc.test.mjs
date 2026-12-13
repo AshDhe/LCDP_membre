@@ -33,9 +33,16 @@ test("Galerie : plus actif à six images, suppression inactive à six ou moins",
 });
 
 
-test("Galerie : gabarit du bandeau et pictogrammes de Mon compte, sans classe facture",()=>{
+test("Galerie : Liste Card commune, images du bandeau et pictogrammes de Mon compte",()=>{
   const code=readFileSync(new URL("../ESPACE-PARC/galerie-parc.js",import.meta.url),"utf8");
-  assert.ok(code.includes("/HTMLBASE/01-box-bandeau-image.html"));
+  assert.ok(code.includes("/HTMLBASE/04-liste-card.html"));
+  assert.ok(code.includes("[data-lcdp-box-liste-card]"));
+  assert.ok(code.includes("[data-lcdp-liste-card-list]"));
+  assert.ok(code.includes("[data-lcdp-liste-card-commande]"));
+  assert.ok(code.includes("commande.replaceChildren(entete)"));
+  assert.ok(!code.includes("lcdp-bandeau-image__galerie-liste"));
+  assert.ok(!code.includes("showModal("));
+  assert.ok(!code.includes("lcdp-bandeau-galerie-ouverte"));
   assert.ok(code.includes("lcdp-bandeau-image__galerie-photo"));
   assert.ok(code.includes("lcdp-button lcdp-button-secondary lcdp-button-mini lcdp-button-mini--picto"));
   assert.ok(!code.includes("lcdp-box-facture-a4"));
