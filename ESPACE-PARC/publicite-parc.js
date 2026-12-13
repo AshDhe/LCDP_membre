@@ -29,30 +29,24 @@
     b.addEventListener("click",action);return b;
   }
   function bouton(label,cls,action){const b=el("button","lcdp-button "+cls,label);b.type="button";b.addEventListener("click",action);return b;}
-  function image(src,classe="lcdp-card-recto-verso__image") {
+  function image(src,classe="lcdp-box-carousel__image") {
     const i=el("img",classe);i.alt="Image de la publication";i.decoding="async";i.crossOrigin="use-credentials";i.src=src;return i;
   }
   // Carte commune des trois catégories, sans CSS local.
-  function cartePublicite(p,url,modifier,supprimer,modeleCarte) {
-    const item=el("article","lcdp-stack");
-    // Conserver la structure recto verso de la carte Membre, sans ses données métier Parc.
-    const carte=q(modeleCarte.cloneNode(true),"[data-lcdp-card-recto-verso]");
-    carte.classList.remove("lcdp-card-parc");
-    carte.removeAttribute("data-lcdp-card-parc");
-    carte.classList.add("is-ready");
-    const recto=q(carte,".lcdp-card-recto-verso__face--recto"),verso=q(carte,"[data-lcdp-diaporama-dos]"),ouvrir=q(carte,"[data-lcdp-diaporama-retourner]"),fermer=q(carte,"[data-lcdp-diaporama-fermer]");
-    ouvrir.setAttribute("aria-label","Lire le texte de la publication");
-    fermer.setAttribute("aria-label","Revenir à l’image");
-    verso.classList.remove("lcdp-card--commandes");verso.inert=true;
-    ouvrir.replaceChildren(image(url));
-    q(carte,"[data-lcdp-diaporama-dos-contenu]").replaceChildren(el("p","",p.texte));
+  function cartePublicite(modele,p,url,modifier,supprimer) {
+    const item=q(modele.cloneNode(true),"[data-lcdp-publication-card]");
+    if(!item)throw Error("Gabarit Carte Publicité indisponible.");
+    const carte=q(item,"[data-lcdp-card-publicite]");
+    const recto=q(item,"[data-lcdp-publication-recto]"),verso=q(item,"[data-lcdp-publication-verso]"),ouvrir=q(item,"[data-lcdp-publication-ouvrir]"),fermer=q(item,"[data-lcdp-publication-fermer]");
+    q(item,"[data-lcdp-publication-image]").src=url;
+    q(item,"[data-lcdp-publication-texte]").textContent=p.texte;
     function retourner(dos){carte.classList.toggle("is-retourne",dos);recto.inert=dos;verso.inert=!dos;recto.setAttribute("aria-hidden",String(dos));verso.setAttribute("aria-hidden",String(!dos));ouvrir.setAttribute("aria-expanded",String(dos));(dos?fermer:ouvrir).focus();}
     ouvrir.addEventListener("click",()=>retourner(true));fermer.addEventListener("click",()=>retourner(false));
-    const meta=el("div","lcdp-box-formulaire__note");
-    meta.append(el("p","","Création : "+date(p.datecreation)),el("p","","Dernière modification : "+date(p.datemodification)));
-    const actions=el("div","lcdp-card-actions");
-    actions.append(picto("modifier","Modifier la publication",modifier),picto("supprimer","Supprimer la publication",supprimer));
-    item.append(carte,meta,actions);return item;
+    for(const [selecteur,valeur] of [["[data-lcdp-publication-creation]",p.datecreation],["[data-lcdp-publication-modification]",p.datemodification]]){
+      const horodatage=q(item,selecteur);horodatage.dateTime=valeur;horodatage.textContent=date(valeur);
+    }
+    q(item,"[data-lcdp-publication-actions]").append(picto("modifier","Modifier la publication",modifier),picto("supprimer","Supprimer la publication",supprimer));
+    return item;
   }
   async function confirmer(nav){
     const slot=document.getElementById("lcdp-lightbox-slot");
@@ -94,7 +88,7 @@
       nav.fragment(nav.objet("/HTMLBASE/04-liste-card.html")),
       nav.fragment(nav.objet("/HTMLBASE/03-formulaire.html")),
       nav.fragment(nav.objet("/HTMLBASE/03-champ-formulaire.html")),
-      nav.fragment(nav.objet("/HTMLBASE/04-card-parc.html"))
+      nav.fragment(nav.objet("/HTMLBASE/04-card-publicite.html"))
     ]);
     const bloc=q(modele,"[data-lcdp-box-liste-card]"),liste=q(bloc,"[data-lcdp-liste-card-list]"),message=q(bloc,"[data-lcdp-liste-card-message]");
     const heading=q(bloc,"[data-lcdp-liste-card-title]");heading.textContent=titre;
@@ -111,7 +105,7 @@
     async function actualiser(){
       const d=await api("GET");
       const publications=normaliserListe(d,parc.idparc,categorie);
-      liste.replaceChildren(...publications.map(p=>cartePublicite(p,url(p.idpublicite,"/image"),()=>ouvrirEditeur(p),()=>effacer(p),modeleCarte)));
+      liste.replaceChildren(...publications.map(p=>cartePublicite(modeleCarte,p,url(p.idpublicite,"/image"),()=>ouvrirEditeur(p),()=>effacer(p))));
       info(publications.length?"":"Aucune publication enregistrée.");
     }
     async function chargerListe(){

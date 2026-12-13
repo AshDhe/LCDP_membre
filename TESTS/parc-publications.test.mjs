@@ -60,7 +60,7 @@ test("Les dates nulles et les identifiants de parc invalides sont refusés",()=>
 
 test("Les publications utilisent les objets et en-têtes de référence",()=>{
   const js=lire("publicite-parc.js");
-  for(const fragment of ["04-liste-card.html","03-formulaire.html","03-champ-formulaire.html","04-card-parc.html"])assert.ok(js.includes("/HTMLBASE/"+fragment));
+  for(const fragment of ["04-liste-card.html","03-formulaire.html","03-champ-formulaire.html","04-card-publicite.html"])assert.ok(js.includes("/HTMLBASE/"+fragment));
   for(const c of categories){const page=lire(c+"-parc.html");assert.ok(page.includes('class="lcdp-boxtext__title lcdp-boxtext__title--center"'));assert.ok(page.includes('id="lcdp-publication-nom-parc" class="lcdp-editorial-page-subtitle"'));}
   assert.ok(js.includes("ajouter.disabled=!serviceDisponible"));
   assert.ok(js.includes("await chargerListe()"));
@@ -86,8 +86,9 @@ test("Les modèles de référence conservent leurs classes et la carte utilise l
   assert.ok(!js.includes('heading.classList.add'));
   assert.ok(!js.includes('message.classList.add'));
   assert.ok(js.includes('message.dataset.lcdpMessageType="erreur"'));
-  assert.ok(js.includes('modeleCarte.cloneNode(true)'));
-  assert.ok(js.includes('classe="lcdp-card-recto-verso__image"'));
+  assert.ok(js.includes('modele.cloneNode(true)'));
+  assert.ok(js.includes('horodatage.dateTime=valeur'));
+  assert.ok(js.includes('[data-lcdp-publication-image]'));
   assert.ok(js.includes('fichier.hidden=true'));
   assert.ok(js.includes('()=>fichier.click()'));
   assert.ok(js.includes('if(!p&&!fichier.files[0])'));
