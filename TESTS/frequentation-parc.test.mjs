@@ -61,3 +61,13 @@ test("Fréquentation : accordéon membre fermé par défaut, graphique en vue al
   assert.ok(html.includes('/CSSBASE/lcdp-central-mobile-first.css'));
   assert.doesNotMatch(html,/<style\b|\sstyle=/i);
 });
+
+test("Fréquentation : la navigation utilise le contexte CSS compact de Mes accès",()=>{
+  assert.match(html,/<body[^>]+class="[^"]*lcdp-mes-acces-page/);
+  const slot=html.indexOf('id="lcdp-planifier-calendrier-slot"');
+  assert.ok(slot>=0);
+  assert.ok(slot<html.indexOf('id="lcdp-frequentation-navigation-jour"'));
+  assert.ok(slot<html.indexOf('id="lcdp-frequentation-navigation-mois"'));
+  assert.match(html,/id="lcdp-frequentation-navigation-jour" data-lcdp-box-calendrier-mois/);
+  assert.match(html,/id="lcdp-frequentation-navigation-mois" data-lcdp-box-calendrier-mois/);
+});
