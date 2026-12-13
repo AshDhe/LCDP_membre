@@ -39,3 +39,9 @@ test('Le statut global dépend des propositions en attente',()=>{
   afficher(n,{statut:'en_cours',composants:[{a_valider:false}]});
   assert.equal(texte(n),'En cours');
 });
+
+test('Une réponse incohérente ne présente pas un compteur ou un label trompeur',()=>{
+  const n=element('span');
+  afficher(n,{statut:'en_cours',articles_total:19,articles_acceptes:21,a_valider:true},true);
+  assert.equal(texte(n),'Statut indisponible');
+});
