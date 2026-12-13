@@ -131,20 +131,19 @@
   async function afficherFrequentationParc(parc, contenu, navigation) {
     if (!window.LCDP_BarChart) await script(navigation.objet("/CSSBASE/bar-chart-dynamique/bar-chart-dynamique.js"));
     if (!window.LCDP_ACCORDEON) await script(navigation.objet("/JSBASE/01-accordeon.js"));
+    if (!window.LCDP_TABLE_LECTURE) await script(navigation.objet("/JSBASE/05-table-lecture.js"));
     const charger=chemin=>navigation.fragment(navigation.objet(chemin));
-    const [fNav, fListe, fHeure, fTexte] = await Promise.all([
+    const [fNav, fTable, fTexte] = await Promise.all([
       charger("/HTMLBASE/01-navigation-droite-gauche.html"),
-      charger("/HTMLBASE/04-liste-card.html"),
-      charger("/HTMLBASE/04-card-heure-in-calendrier-jour.html"),
+      charger("/HTMLBASE/05-table-lecture.html"),
       charger("/HTMLBASE/01-text.html")
     ]);
     const zoneAccordeon=contenu.querySelector("#lcdp-frequentation-accordeon");
     const zoneMois=contenu.querySelector("#lcdp-frequentation-mois");
     const modeleNav=fNav.querySelector("[data-lcdp-navigation-droite-gauche]");
-    const liste=fListe.querySelector("[data-lcdp-box-liste-card]");
-    const cardHeure=fHeure.querySelector("[data-lcdp-card-heure-jour]");
+    const table=fTable.querySelector("[data-lcdp-table-lecture]");
     const boite=fTexte.querySelector("[data-lcdp-boxtext]");
-    if(!zoneAccordeon||!zoneMois||!modeleNav||!liste||!cardHeure||!boite||!window.LCDP_ACCORDEON||!window.LCDP_BarChart) throw Error("Objets communs indisponibles.");
+    if(!zoneAccordeon||!zoneMois||!modeleNav||!table||!boite||!window.LCDP_ACCORDEON||!window.LCDP_BarChart||!window.LCDP_TABLE_LECTURE) throw Error("Objets communs indisponibles.");
 
     // Le contrôleur officiel construit et pilote l'accordéon entier.
     await window.LCDP_ACCORDEON.afficher(zoneAccordeon,[{id:"jour",titre:"Fréquentation du jour",html:""}],{ouvrirPremier:false});
@@ -152,20 +151,28 @@
     const panneau=zoneAccordeon.querySelector("[data-lcdp-accordeon-panel]");
     const corpsJour=zoneAccordeon.querySelector("[data-lcdp-accordeon-contenu]");
     const corpsMois=boite.querySelector("[data-lcdp-boxtext-content]");
-    const grille=liste.querySelector("[data-lcdp-liste-card-list]");
-    if(!repli||!panneau||!corpsJour||!corpsMois||!grille)throw Error("Gabarits communs incomplets.");
-    // Les objets complets sont conservés ; seules leurs zones de contenu sont renseignées.
-    liste.setAttribute("aria-label","Plages du jour");
-    liste.querySelector(".lcdp-box-liste-card__header").hidden=true;
-    boite.querySelector("[data-lcdp-boxtext-title]").hidden=true;
+    if(!repli||!panneau||!corpsJour||!corpsMois)throw Error("Gabarits communs incomplets.");
+    // Même table de lecture que Mes points : pas de cartes de réservation ni de titre de liste.
+    const zoneTable=document.createElement("div");
+    zoneTable.append(table);
+    const lecture=window.LCDP_TABLE_LECTURE.initialiser({
+      slot:zoneTable,ariaLabel:"Fréquentation par plage",emptyMessage:"Données du jour indisponibles.",
+      columns:[{key:"plage",label:"Plage"},{key:"horaires",label:"Horaires"},{key:"personnes",label:"Personnes",type:"number"}],rows:[]
+    });
+    boite.querySelector("[data-lcdp-boxtext-title]").remove();
     boite.setAttribute("aria-label","Fréquentation mensuelle");
     const creerNote=()=>{
+      // La note ne doit pas être un enfant p direct de lcdp-editorial-copy :
+      // son style existant serait remplacé par le style éditorial c085.
+      const zone=document.createElement("div");
       const note=document.createElement("p");
       note.className="lcdp-box-formulaire__note";
       note.setAttribute("role","status");note.setAttribute("aria-live","polite");
-      return note;
+      zone.append(note);
+      return {zone,note};
     };
-    const jourMessage=creerNote(), moisMessage=creerNote();
+    const bilanJour=creerNote(), bilanMois=creerNote();
+    const jourMessage=bilanJour.note, moisMessage=bilanMois.note;
     const graphique=document.createElement("div");
     graphique.setAttribute("aria-label","Personnes attendues par jour");
     function installerNav(parent,jour){
@@ -181,8 +188,8 @@
       return {precedent,suivant,label};
     }
     const jn=installerNav(corpsJour,true), mn=installerNav(corpsMois,false);
-    corpsJour.append(liste,jourMessage);
-    corpsMois.append(graphique,moisMessage);
+    corpsJour.append(zoneTable,bilanJour.zone);
+    corpsMois.append(graphique,bilanMois.zone);
     zoneMois.replaceChildren(boite);
     const parties=new Intl.DateTimeFormat("fr-FR",{timeZone:"Europe/Paris",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
     const part=nom=>Number(parties.find(p=>p.type===nom).value);
@@ -199,7 +206,7 @@
     }
     function rendreJour(){
       jn.label.textContent=dateLongue.format(dateUTC(selection));
-      grille.replaceChildren();
+      zoneTable.hidden=true;
       jourMessage.hidden=false;
       jourMessage.textContent="Accès planifiés non confirmés.";
       const jour=acces?.get(selection);
@@ -208,7 +215,12 @@
       jourMessage.textContent=simulationAffichee
         ? "Simulation : "+total+" personne"+(total>1?"s fictives.":" fictive.")
         : total===0?"Aucune personne attendue ce jour.":total===1?"1 personne attendue ce jour.":total+" personnes attendues ce jour.";
-      for(const p of jour.detail) grille.append(creerCartePlanningParc(cardHeure,p));
+      lecture.mettreAJour(jour.detail.map(p=>({
+        plage:"Plage "+p.plage.slice(-1),
+        horaires:p.ouverte===true?p.horaires.map(h=>h.debut+" – "+h.fin).join(" / "):p.ouverte===false?"Fermée":"Non confirmés",
+        personnes:p.abonnes+p.invites
+      })));
+      zoneTable.hidden=false;
     }
     function rendreGraphique(){
       graphique.replaceChildren();

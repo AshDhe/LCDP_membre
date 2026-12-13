@@ -28,7 +28,7 @@ test("Fréquentation : objet graphique centralisé et planning journalier partag
   assert.doesNotMatch(html,/box-bar-chart\.js/);
   assert.ok(js.includes('/CSSBASE/bar-chart-dynamique/bar-chart-dynamique.js'));
   assert.match(js,/await afficherFrequentationParc\(parc, contenu, nav\)/);
-  assert.match(js,/grille.append\(creerCartePlanningParc\(cardHeure,p\)\)/);
+  assert.match(js,/lecture.mettreAJour\(jour.detail.map/);
   assert.match(js,/grilleJour.append\(creerCartePlanningParc\(modeleHeure,p\)\)/);
 });
 
@@ -68,14 +68,14 @@ test("Fréquentation : accordéon officiel fermé initialement et graphique alte
 });
 
 test("Fréquentation : objets autonomes, sans extraction de navigation de calendrier ni formulaire détourné",()=>{
-  for(const path of ["01-navigation-droite-gauche.html","04-liste-card.html","04-card-heure-in-calendrier-jour.html","01-text.html"]){
+  for(const path of ["01-navigation-droite-gauche.html","05-table-lecture.html","01-text.html"]){
     assert.ok(frequentation.includes("/HTMLBASE/"+path));
   }
   assert.doesNotMatch(frequentation,/04-calendrier-mois\.html|data-lcdp-calendrier-mois|lcdp-box-champ-formulaire|\.innerHTML|\.style\b/);
   assert.ok(frequentation.includes("parent.append(racine)"));
   assert.ok(frequentation.includes("zoneMois.replaceChildren(boite)"));
-  assert.ok(frequentation.includes("corpsJour.append(liste,jourMessage)"));
-  assert.ok(frequentation.includes("corpsMois.append(graphique,moisMessage)"));
+  assert.ok(frequentation.includes("corpsJour.append(zoneTable,bilanJour.zone)"));
+  assert.ok(frequentation.includes("corpsMois.append(graphique,bilanMois.zone)"));
 });
 
 test("Fréquentation : notes de confirmation après les objets et titre sans suffixe",()=>{
@@ -87,4 +87,15 @@ test("Fréquentation : notes de confirmation après les objets et titre sans suf
   assert.match(html,/<h1 id="lcdp-cgv-titre" class="lcdp-title-page-center">Fréquentation<\/h1>/);
   assert.ok(js.includes('document.getElementById("lcdp-cgv-titre").textContent = "Fréquentation";'));
   assert.ok(!js.includes('"Fréquentation – " + parc.nom'));
+});
+
+test("Fréquentation : table de lecture compacte, sans titre Liste ni cartes horaires",()=>{
+  assert.ok(frequentation.includes("/JSBASE/05-table-lecture.js"));
+  assert.match(frequentation,/LCDP_TABLE_LECTURE\.initialiser\(/);
+  assert.match(frequentation,/personnes:p\.abonnes\+p\.invites/);
+  assert.doesNotMatch(frequentation,/04-liste-card\.html|04-card-heure-in-calendrier-jour\.html|creerCartePlanningParc/);
+  assert.ok(frequentation.includes("zone.append(note)"));
+  assert.ok(frequentation.includes("return {zone,note}"));
+  assert.ok(frequentation.includes('boite.querySelector("[data-lcdp-boxtext-title]").remove()'));
+  assert.doesNotMatch(frequentation,/corpsJour.append\([^)]*jourMessage|corpsMois.append\([^)]*moisMessage/);
 });
