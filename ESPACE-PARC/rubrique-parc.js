@@ -101,7 +101,7 @@
     return total;
   }
 
-  // Simulation volontaire, locale à la page Fréquentation : aucune écriture ni réservation.
+  // Simulation locale à la page Fréquentation : aucune écriture ni réservation.
   function estParcSimulationBoumois(parc) {
     return /\bboumois\b/i.test(String(parc?.nom || ""));
   }
@@ -129,89 +129,72 @@
   }
 
   async function afficherFrequentationParc(parc, contenu, navigation) {
-    // Charger l'objet graphique unique du dépôt commun, avec les gabarits du planning.
     if (!window.LCDP_BarChart) await script(navigation.objet("/CSSBASE/bar-chart-dynamique/bar-chart-dynamique.js"));
-    const [fMois,fJour,fHeure] = await Promise.all([
-      navigation.fragment(navigation.objet("/HTMLBASE/04-calendrier-mois.html")),
-      navigation.fragment(navigation.objet("/HTMLBASE/04-calendrier-jour.html")),
-      navigation.fragment(navigation.objet("/HTMLBASE/04-card-heure-in-calendrier-jour.html"))
-    ]);
-    const moisBox=fMois.querySelector("[data-lcdp-box-calendrier-mois]");
-    const jourBox=fJour.querySelector("[data-lcdp-box-calendrier-jour]");
-    const cardHeure=fHeure.querySelector("[data-lcdp-card-heure-jour]");
-    if(!moisBox||!jourBox||!cardHeure||!window.LCDP_BarChart) throw Error("Objets du planning indisponibles.");
-    moisBox.removeAttribute("role"); moisBox.removeAttribute("aria-modal");
-    moisBox.classList.add("lcdp-box-calendrier-mois--mes-acces","lcdp-box-calendrier-mois--inline");
-    moisBox.querySelector(".lcdp-box-calendrier-mois__header").remove();
-    moisBox.querySelector("[data-lcdp-calendrier-mois-close]").remove();
-    moisBox.querySelector(".lcdp-box-calendrier-mois__weekdays").remove();
-    const moisNav=moisBox.querySelector(".lcdp-box-calendrier-mois__navigation");
-    const navJour=moisNav.cloneNode(true);
-    const moisLabel=moisNav.querySelector("[data-lcdp-calendrier-mois-current]");
-    const moisMessage=moisBox.querySelector("[data-lcdp-calendrier-mois-message]");
-    moisMessage.setAttribute("role","status"); moisMessage.setAttribute("aria-live","polite");
-    const graphique=document.createElement("div");
-    const note=document.createElement("p");
-    note.textContent="Personnes attendues par jour : abonnés ayant un accès planifié et leurs invités déclarés. Ce total ne constitue pas un critère de disponibilité à la réservation.";
-    moisBox.querySelector("[data-lcdp-calendrier-mois-grid]").replaceWith(graphique,note);
-    const boutonSimulation=document.createElement("button");
-    boutonSimulation.type="button";
-    boutonSimulation.className="lcdp-button";
-    boutonSimulation.textContent="Activer le test Boumois (novembre 2026)";
-    boutonSimulation.setAttribute("aria-pressed","false");
-    let modeTest=false, simulationAffichee=false;
-    if(estParcSimulationBoumois(parc)) note.after(boutonSimulation);
-    moisBox.querySelector(".lcdp-box-calendrier-mois__body").setAttribute("aria-label","Fréquentation mensuelle");
-
-    // La box inline du mois fournit le cadre ; les objets jour et heure restent
-    // ceux du planning partagé, sans overlay, commande de réservation ni CSS local.
-    const cadreJour=moisBox.cloneNode(false);
-    cadreJour.removeAttribute("data-lcdp-box-calendrier-mois");
-    const cadre=moisBox.querySelector(".lcdp-box-calendrier-mois__card").cloneNode(false);
-    cadreJour.append(cadre);
-    const jourEntete=jourBox.querySelector(".lcdp-box-calendrier-jour__header");
-    const jourCorps=jourBox.querySelector(".lcdp-box-calendrier-jour__body");
-    const jourTitre=jourEntete.querySelector("[data-lcdp-calendrier-jour-title]");
-    jourTitre.textContent="Planning du jour";
-    jourEntete.querySelector("[data-lcdp-calendrier-jour-meta]").remove();
-    jourEntete.append(navJour);
-    jourCorps.setAttribute("aria-label","Accès planifiés du jour");
-    const jourLabel=navJour.querySelector("[data-lcdp-calendrier-mois-current]");
-    jourLabel.setAttribute("aria-live","polite");
-    const jourPrev=navJour.querySelector("[data-lcdp-calendrier-mois-prev]");
-    const jourNext=navJour.querySelector("[data-lcdp-calendrier-mois-next]");
-    jourPrev.setAttribute("aria-label","Jour précédent"); jourNext.setAttribute("aria-label","Jour suivant");
-    const jourMessage=jourCorps.querySelector("[data-lcdp-calendrier-jour-message]");
-    jourMessage.setAttribute("role","status");
-    const grille=jourCorps.querySelector("[data-lcdp-calendrier-jour-grid]");
-    cadre.append(jourEntete,jourCorps);
-    const hoteMois=contenu.querySelector("#lcdp-planifier-calendrier-slot");
-    const hoteJour=contenu.querySelector("#lcdp-frequentation-jour-slot");
-    if(!hoteMois||!hoteJour) throw Error("Hôtes de fréquentation indisponibles.");
-    hoteMois.replaceChildren(moisBox); hoteJour.replaceChildren(cadreJour);
-    const maintenant=new Intl.DateTimeFormat("fr-FR",{timeZone:"Europe/Paris",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
-    const part=nom=>Number(maintenant.find(p=>p.type===nom).value);
+    const fragment = await navigation.fragment(navigation.objet("/HTMLBASE/04-calendrier-mois.html"));
+    const modeleNav=fragment.querySelector(".lcdp-box-calendrier-mois__navigation");
+    if(!modeleNav || !window.LCDP_BarChart) throw Error("Objets communs indisponibles.");
+    const chercher=id=>contenu.querySelector("#"+id);
+    const repli=chercher("lcdp-frequentation-repli"), panneau=chercher("lcdp-frequentation-jour-slot");
+    const zoneMois=chercher("lcdp-frequentation-mois"), graphique=chercher("lcdp-frequentation-graphique");
+    const moisMessage=chercher("lcdp-frequentation-statut-mois"), jourMessage=chercher("lcdp-frequentation-statut-jour");
+    const grille=chercher("lcdp-frequentation-plages");
+    const moisNav=modeleNav.cloneNode(true), jourNav=modeleNav.cloneNode(true);
+    chercher("lcdp-frequentation-navigation-mois").replaceChildren(moisNav);
+    chercher("lcdp-frequentation-navigation-jour").replaceChildren(jourNav);
+    const lireNav=(n,jour)=> {
+      const precedent=n.querySelector("[data-lcdp-calendrier-mois-prev]");
+      const suivant=n.querySelector("[data-lcdp-calendrier-mois-next]");
+      const label=n.querySelector("[data-lcdp-calendrier-mois-current]");
+      if(jour){precedent.setAttribute("aria-label","Jour précédent");suivant.setAttribute("aria-label","Jour suivant");}
+      label.setAttribute("aria-live","polite");
+      return {precedent,suivant,label};
+    };
+    const mn=lireNav(moisNav,false), jn=lireNav(jourNav,true);
+    const parties=new Intl.DateTimeFormat("fr-FR",{timeZone:"Europe/Paris",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+    const part=nom=>Number(parties.find(p=>p.type===nom).value);
     const iso=(a,m,j)=>String(a).padStart(4,"0")+"-"+String(m).padStart(2,"0")+"-"+String(j).padStart(2,"0");
     const aujourdHui=iso(part("year"),part("month"),part("day"));
-    let selection=aujourdHui, acces=null, sequence=0;
+    let selection=aujourdHui, acces=null, sequence=0, simulationAffichee=false;
     const dateLongue=new Intl.DateTimeFormat("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"UTC"});
     const moisLong=new Intl.DateTimeFormat("fr-FR",{month:"long",year:"numeric",timeZone:"UTC"});
     const dateUTC=cle=>new Date(cle+"T00:00:00Z");
+    function basculerJour(ouvert){
+      // Structure et états de l'accordéon FAQ de l'espace membre.
+      repli.setAttribute("aria-expanded",String(ouvert));
+      panneau.hidden=!ouvert; panneau.inert=!ouvert; panneau.setAttribute("aria-hidden",String(!ouvert));
+      zoneMois.hidden=ouvert; zoneMois.inert=ouvert;
+      if(!ouvert) rendreGraphique();
+    }
     function rendreJour(){
-      jourLabel.textContent=dateLongue.format(dateUTC(selection));
+      jn.label.textContent=dateLongue.format(dateUTC(selection));
       grille.replaceChildren();
-      jourMessage.hidden=Boolean(acces);
-      jourMessage.textContent=acces?"":"Accès planifiés non confirmés.";
-      if(!acces)return;
-      const jour=acces.get(selection);
-      if(!jour) {jourMessage.hidden=false;jourMessage.textContent="Données du jour non confirmées.";return;}
       jourMessage.hidden=false;
-      jourMessage.textContent=(simulationAffichee?"SIMULATION — effectifs fictifs · ":"")+(jour.ouverte===true?"Parc ouvert":jour.ouverte===false?"Parc fermé":"Horaires non confirmés")+" · Abonnés + invités";
-      for(const p of jour.detail) grille.append(creerCartePlanningParc(cardHeure,p));
+      jourMessage.textContent="Accès planifiés non confirmés.";
+      const jour=acces?.get(selection);
+      if(!jour)return;
+      jourMessage.textContent=(simulationAffichee?"SIMULATION — effectifs fictifs · ":"")+totalPersonnesAttendues(jour)+" personne(s) "+(simulationAffichee?"fictive(s)":"attendue(s)")+" · Abonnés + invités";
+      // Lignes de lecture et pastilles issues de Mon compte membre (DFA / abonnements).
+      for(const p of jour.detail){
+        const champ=document.createElement("div");
+        champ.className="lcdp-box-champ-formulaire";
+        champ.setAttribute("data-lcdp-box-champ-formulaire","");
+        const ligne=document.createElement("div");
+        ligne.className="lcdp-box-formulaire__options lcdp-box-formulaire__options--lecture";
+        const label=document.createElement("span");
+        label.className="lcdp-box-champ-formulaire__label";
+        label.textContent="Plage "+p.plage.slice(-1)+(p.ouverte===true?" · "+p.horaires.map(h=>h.debut+" – "+h.fin).join(" / "):p.ouverte===false?" · Fermée":"");
+        const nombre=document.createElement("span");
+        nombre.className="lcdp-pastille-compteur";
+        nombre.textContent=String(p.abonnes+p.invites);
+        nombre.setAttribute("aria-label",p.abonnes+" abonné(s), "+p.invites+" invité(s)");
+        ligne.append(label,nombre);
+        champ.append(ligne);
+        grille.append(champ);
+      }
     }
     function rendreGraphique(){
       graphique.replaceChildren();
-      if(!acces)return;
+      if(!acces||zoneMois.hidden)return;
       const d=dateUTC(selection),a=d.getUTCFullYear(),m=d.getUTCMonth()+1;
       const n=new Date(Date.UTC(a,m,0)).getUTCDate();
       const valeurs=Array.from({length:n},(_,i)=>{
@@ -219,33 +202,29 @@
         return {cle,jour:i+1,libelle:dateLongue.format(dateUTC(cle)),nombre:totalPersonnesAttendues(acces.get(cle))};
       });
       window.LCDP_BarChart.rendre(graphique,{valeurs,selection,unite:simulationAffichee?"personne(s) fictive(s)":"personne(s) attendue(s)",choisir:cle=>{
-        selection=cle;
-        // Préserver le focus clavier lors de la mise à jour de la sélection.
-        const index=valeurs.findIndex(v=>v.cle===cle);
-        const focus=graphique.contains(document.activeElement);
-        rendreGraphique(); rendreJour();
-        if(focus)graphique.querySelectorAll('[role="button"]')[index]?.focus();
+        selection=cle; rendreJour(); basculerJour(true); repli.focus();
       }});
     }
     async function actualiser(){
       const ticket=++sequence, d=dateUTC(selection),a=d.getUTCFullYear(),m=d.getUTCMonth()+1;
-      moisLabel.textContent=moisLong.format(d).replace(/^./,c=>c.toUpperCase());
+      mn.label.textContent=moisLong.format(d).replace(/^./,c=>c.toUpperCase());
       acces=null; simulationAffichee=false; rendreGraphique(); rendreJour();
       graphique.setAttribute("aria-busy","true");
       moisMessage.hidden=false; moisMessage.textContent="Chargement de la fréquentation…";
       jourMessage.textContent="Chargement du planning…";
       try{
-        const simulation=modeTest?construireSimulationFrequentation(parc,a,m):null;
+        const simulation=construireSimulationFrequentation(parc,a,m);
         const donnees=simulation || await chargerPlanningDetailParc(parc,a,m);
         if(ticket!==sequence)return;
         simulationAffichee=Boolean(simulation);
         acces=donnees; rendreGraphique(); rendreJour();
-        moisMessage.hidden=!simulationAffichee && [...acces.values()].some(j=>totalPersonnesAttendues(j)>0);
-        moisMessage.textContent=simulationAffichee?"SIMULATION — 15 personnes fictives en novembre 2026. Aucune réservation créée.":moisMessage.hidden?"":"Aucune personne attendue ce mois-ci.";
+        moisMessage.hidden=false;
+        moisMessage.textContent=simulationAffichee?"Données fictives · 15 personnes en novembre 2026":([...acces.values()].some(j=>totalPersonnesAttendues(j)>0)?"Personnes attendues par jour":"Aucune personne attendue ce mois-ci.");
       }catch(e){
         if(ticket===sequence){
           acces=null; rendreGraphique(); rendreJour();
           moisMessage.hidden=false; moisMessage.textContent=e.message||"Données indisponibles.";
+          jourMessage.textContent=moisMessage.textContent;
         }
       }finally{if(ticket===sequence)graphique.setAttribute("aria-busy","false");}
     }
@@ -265,16 +244,11 @@
       if(selection.slice(0,7)!==ancien)actualiser();
       else{rendreGraphique();rendreJour();}
     }
-    boutonSimulation.addEventListener("click",()=>{
-      modeTest=!modeTest;
-      boutonSimulation.setAttribute("aria-pressed",String(modeTest));
-      boutonSimulation.textContent=modeTest?"Désactiver le test Boumois (novembre 2026)":"Activer le test Boumois (novembre 2026)";
-      actualiser();
-    });
-    moisNav.querySelector("[data-lcdp-calendrier-mois-prev]").addEventListener("click",()=>deplacerMois(-1));
-    moisNav.querySelector("[data-lcdp-calendrier-mois-next]").addEventListener("click",()=>deplacerMois(1));
-    jourPrev.addEventListener("click",()=>deplacerJour(-1)); jourNext.addEventListener("click",()=>deplacerJour(1));
+    repli.addEventListener("click",()=>basculerJour(panneau.hidden));
+    mn.precedent.addEventListener("click",()=>deplacerMois(-1));mn.suivant.addEventListener("click",()=>deplacerMois(1));
+    jn.precedent.addEventListener("click",()=>deplacerJour(-1));jn.suivant.addEventListener("click",()=>deplacerJour(1));
     contenu.hidden=false; statut.hidden=true; window.LCDP_terminerAttentePageMembre?.();
+    basculerJour(false);
     if(typeof ResizeObserver==="function"){
       let largeur=graphique.clientWidth;
       const observer=new ResizeObserver(()=>{
