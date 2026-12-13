@@ -723,7 +723,7 @@
     }
     else if (type === "galerie") {
       document.getElementById("lcdp-cgv-titre").textContent = "Galerie – " + parc.nom;
-      try { await window.LCDP_galerieParc.afficher(parc, contenu, nav); }
+      try { await window.LCDP_galerieParc.afficher(parc, contenu, nav, chargerFiche); }
       catch (e) {
         if(e.status!==404)throw e;
         await rendreVue(type, {parc, contenu, nav, chargerFiche});

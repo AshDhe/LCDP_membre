@@ -40,13 +40,17 @@
       non.addEventListener("click",()=>fin(false),{once:true});oui.addEventListener("click",()=>fin(true),{once:true});document.addEventListener("keydown",clavier);non.focus();
     });
   }
-  async function afficher(parc,contenu,nav) {
+  function commandesDisponibles(etat,occupe=false,operation="",secours=false) {
+    const actif=etat?.modifiable===true&&!secours&&!occupe&&!operation;
+    return {ajouter:actif,supprimer:actif&&etat.images.length>MIN};
+  }
+  async function afficher(parc,contenu,nav,chargerFiche) {
     if(!UUID.test(parc?.idparc||""))throw Error("Parc invalide.");
     const cfg=window.SITE_CONFIG||{};
     const endpoint=String(cfg.workerParcAdminUrl||cfg.WORKER_PARC_ADMIN_URL||cfg.apiUrl?.("parc-admin-api")||"").replace(/\/+$/,"");
     if(!endpoint)throw Error("Service Galerie non configuré.");
     const key="lcdp:galerie-parc:"+parc.idparc;
-    let operation="",busy=false,etat=null;
+    let operation="",busy=false,etat=null,secours=false;
     try{const id=localStorage.getItem(key);if(UUID.test(id||""))operation=id;}catch{}
     function memoriser(op){operation=op;try{if(op)localStorage.setItem(key,op);else localStorage.removeItem(key);}catch{}}
     function url(action,op){const u=new URL(endpoint+"/galerie-parc");u.searchParams.set("idparc",parc.idparc);if(action){u.searchParams.set("action",action);u.searchParams.set("operation",op);}return u.href;}
@@ -58,7 +62,26 @@
       if(d.idparc!==parc.idparc||(action&&d.operation!==op))throw Error("Réponse de galerie non conforme.");
       return d;
     }
-    const initial=normaliser(await api(),parc.idparc);
+    let initial,diagnostic="";
+    try { initial=normaliser(await api(),parc.idparc); }
+    catch(e) {
+      // Ne pas contourner les refus explicites de session ou de périmètre.
+      if(e.status===401||e.status===403)throw e;
+      const identite=(parc.dptmt||parc.departement)?parc:(await chargerFiche(parc)).parc;
+      const dpt=String(identite.dptmt||identite.departement||"").trim().toUpperCase().replace(/^([1-9])$/,"0$1");
+      const nom=String(identite.nom||"").trim().replace(/\s+/g,"_");
+      if(!/^(?:[0-9]{2,3}|2[AB])$/.test(dpt)||!nom||/[\\/]/.test(nom)||nom==="."||nom==="..")throw e;
+      const racine="OBJET/IMAG/PARC/"+dpt+"/"+nom;
+      const r=await fetch("https://api.github.com/repos/AshDhe/LCDP_public/contents/"+racine.split("/").map(encodeURIComponent).join("/"),{cache:"no-store",credentials:"omit",signal:AbortSignal.timeout(15000)});
+      if(!r.ok&&r.status!==404)throw e;
+      const items=r.status===404?[]:await r.json();
+      if(!Array.isArray(items)||items.length>=1000)throw e;
+      const images=items.filter(i=>i.type==="file"&&estImage(i.name)).map(i=>({nom:i.name,chemin:i.path,sha:i.sha}));
+      if(images.some(i=>i.chemin!==racine+"/"+i.nom))throw e;
+      images.sort((a,b)=>a.nom.localeCompare(b.nom,"fr",{numeric:true}));
+      initial=normaliser({success:true,idparc:parc.idparc,nom:identite.nom,minimum:MIN,modifiable:false,images},parc.idparc);
+      secours=true;diagnostic="Consultation seule : "+e.message+" Les modifications sont indisponibles. Réessayez.";
+    }
     const frag=await nav.fragment(nav.objet("/HTMLBASE/03-galerie.html"));
     const bloc=frag.querySelector("[data-lcdp-box-galerie]"),titre=frag.querySelector("[data-lcdp-galerie-title]"),liste=frag.querySelector("[data-lcdp-galerie-list]");
     if(!bloc||!titre||!liste)throw Error("Composant Galerie indisponible.");
@@ -67,15 +90,17 @@
     const statut=el("p","");statut.setAttribute("role","status");statut.setAttribute("aria-live","polite");statut.hidden=true;
     const fichier=el("input");fichier.type="file";fichier.accept="image/jpeg,image/png,image/webp,image/avif,image/gif";fichier.hidden=true;
     const ajouter=picto("ajouter","Ajouter une photographie",()=>{if(!busy&&!operation)fichier.click();});
+    const reessayer=el("button","lcdp-button lcdp-button-secondary","Réessayer");reessayer.type="button";reessayer.hidden=!secours;reessayer.addEventListener("click",()=>location.reload());
     const reprendre=el("button","lcdp-button lcdp-button-secondary","Vérifier la publication");reprendre.type="button";reprendre.hidden=true;
-    const commandes=el("div","lcdp-box-formulaire__actions");commandes.append(ajouter,reprendre,fichier);
+    const commandes=el("div","lcdp-box-formulaire__actions");commandes.append(ajouter,reprendre,reessayer,fichier);
     entete.append(compteur,commandes,statut);
     contenu.replaceChildren(bloc);
     function message(t){statut.textContent=t;statut.hidden=!t;}
     function controles(){
-      ajouter.hidden=!etat?.modifiable;ajouter.disabled=busy||Boolean(operation);
+      const droits=commandesDisponibles(etat,busy,operation,secours);
+      ajouter.hidden=false;ajouter.disabled=!droits.ajouter;
       reprendre.hidden=!etat?.modifiable||!operation;reprendre.disabled=busy;
-      for(const b of liste.querySelectorAll("button"))b.disabled=busy||Boolean(operation);
+      for(const b of liste.querySelectorAll("button"))b.disabled=!droits.supprimer;
     }
     function rendre(d){
       etat=normaliser(d,parc.idparc);
@@ -89,9 +114,11 @@
         img.addEventListener("error",()=>{img.hidden=true;erreur.hidden=false;},{once:true});
         img.src=nav.objet("/"+i.chemin.slice("OBJET/".length).split("/").map(encodeURIComponent).join("/"));
         carte.append(img,erreur);
-        if(etat.modifiable&&etat.images.length>MIN){
+        {
           const actions=el("div","lcdp-box-facture-a4__actions");
-          actions.append(picto("supprimer","Supprimer "+i.nom,()=>effacer(i)));carte.append(actions);
+          const bouton=picto("supprimer","Supprimer "+i.nom,()=>effacer(i));
+          if(etat.images.length<=MIN){bouton.title="Minimum de six photographies";bouton.dataset.lcdpTooltip=bouton.title;}
+          actions.append(bouton);carte.append(actions);
         }
         liste.append(carte);
       }
@@ -151,7 +178,8 @@
     });
     reprendre.addEventListener("click",reprendreOperation);
     rendre(initial);
+    if(secours)message(diagnostic);
     if(operation&&etat.modifiable)void reprendreOperation();
   }
-  window.LCDP_galerieParc=Object.freeze({afficher,normaliser,estImage});
+  window.LCDP_galerieParc=Object.freeze({afficher,normaliser,estImage,commandesDisponibles});
 })();
