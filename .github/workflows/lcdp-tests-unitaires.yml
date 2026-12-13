@@ -20,4 +20,4 @@ jobs:
         with:
           node-version: "22"
       - name: Exécuter les tests unitaires
-        run: node --test TESTS/unitaires.test.mjs
+        run: node --test TESTS/*.test.mjs
