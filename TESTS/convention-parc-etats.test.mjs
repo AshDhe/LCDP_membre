@@ -45,3 +45,17 @@ test('Une réponse incohérente ne présente pas un compteur ou un label trompeu
   afficher(n,{statut:'en_cours',articles_total:19,articles_acceptes:21,a_valider:true},true);
   assert.equal(texte(n),'Statut indisponible');
 });
+
+test('Date de validation réelle, en heure de Paris, uniquement pour une version validée',()=>{
+ const n=element('span');
+ const etat={statut:'valide',articles_total:19,articles_acceptes:19,valide_le:'2026-12-12T23:30:00Z'};
+ afficher(n,etat,true);assert.equal(texte(n),'✓ Validé · 19 / 19 13/12/2026');
+ assert.equal(n.children[2].tag,'small');
+ afficher(n,{...etat,statut:'en_cours',articles_acceptes:16},true);assert.equal(texte(n),'En cours · 16 / 19');
+ afficher(n,{...etat,valide_le:'invalide'},true);assert.equal(texte(n),'✓ Validé · 19 / 19');
+});
+test('Le PDF disponible utilise le badge vert standard, sinon le badge neutre',()=>{
+ assert.ok(source.includes('lien.className = "lcdp-ui-badge--action";'));
+ assert.ok(source.includes('lien.className = "lcdp-ui-badge--action lcdp-ui-badge--neutral";'));
+ assert.ok(!source.includes('lien.className = "lcdp-ui-badge--action lcdp-ui-badge--red";'));
+});
