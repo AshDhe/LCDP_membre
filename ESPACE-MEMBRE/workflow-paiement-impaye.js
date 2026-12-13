@@ -111,7 +111,6 @@
       }
       bouton.addEventListener("click",()=>fermer(true,bouton),{once:true});
       annuler?.addEventListener("click",()=>fermer(false,annuler),{once:true});
-      titre.tabIndex=-1;titre.focus({preventScroll:true});
     });
   }
   const alerte=(message,slot)=>dialogue(slot,"erreur",message);
@@ -273,9 +272,6 @@
       fermer.addEventListener("click",()=>parcours.fermer(),{once:true});
       liste.appendChild(fermer);
       slot.replaceChildren(liste);
-      // Le focus se porte sur le titre, jamais sur une action de paiement.
-      titre.tabIndex=-1;
-      titre.focus({preventScroll:true});
     }
     try{afficherListe();}catch(erreur){parcours.fermer();throw erreur;}
   }
