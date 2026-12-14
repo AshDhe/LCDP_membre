@@ -176,16 +176,143 @@
     window.addEventListener("beforeunload", gererFermeturePage);
   }
 
-  // Menu local : aucun changement de présence ni appel API.
+  let dialogueSignalementOuvert = false;
+
   function ouvrirAlerteParc() {
-    const dialogue = document.getElementById("lcdp-cle-park-alert-dialog");
-    if (dialogue && !dialogue.open) dialogue.showModal();
+    return ouvrirDialogueSignalement("alerte");
   }
 
   function ouvrirEtatDesLieux() {
-    return afficherAlerte("La transmission d’un état des lieux n’est pas encore disponible.", {
-      titre: "État des lieux", profil: "information", boutonOkLabel: "Fermer"
+    return ouvrirDialogueSignalement("etat_des_lieux");
+  }
+
+  async function positionFacultativeAlerte() {
+    if (!navigator.geolocation) return null;
+    // Une permission refusée ou indisponible ne bloque jamais l'alerte.
+    try {
+      if (navigator.permissions?.query) {
+        const permission = await navigator.permissions.query({name:"geolocation"});
+        if (permission.state !== "granted") return null;
+      } else {
+        return null;
+      }
+    } catch { return null; }
+    return new Promise(resolve => {
+      const delai = window.setTimeout(() => resolve(null), 3000);
+      const finir = valeur => { window.clearTimeout(delai); resolve(valeur); };
+      try {
+        navigator.geolocation.getCurrentPosition(position => finir({
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+          accuracy: position.coords.accuracy,
+          capturedAt: new Date(position.timestamp).toISOString()
+        }), () => finir(null), {enableHighAccuracy:true,timeout:2500,maximumAge:0});
+      } catch { finir(null); }
     });
+  }
+
+  async function ouvrirDialogueSignalement(type) {
+    if (dialogueSignalementOuvert) return;
+    const slot = document.getElementById("lcdp-lightbox-slot");
+    if (!slot) return;
+    dialogueSignalementOuvert = true;
+    const focusInitial = document.activeElement;
+    const alerte = type === "alerte";
+    let enCours = false;
+    let ferme = false;
+    let clavier;
+    const fermer = () => {
+      if (ferme) return;
+      ferme = true;
+      if (clavier) document.removeEventListener("keydown", clavier);
+      slot.replaceChildren();
+      dialogueSignalementOuvert = false;
+      if (focusInitial?.isConnected) focusInitial.focus();
+    };
+    try {
+      const fragment = await chargerFragmentObjet(alerte
+        ? "/HTMLBASE/02-dialogue-question-choix.html"
+        : "/HTMLBASE/04-dialogue-champ.html");
+      slot.replaceChildren(fragment);
+      const dialogue = slot.querySelector(alerte ? '[data-lcdp-dialogue-reference="choix"]' : "[data-lcdp-box-dialogue-champ]");
+      const titre = slot.querySelector(alerte ? "[data-lcdp-dialogue-titre]" : "[data-lcdp-dialogue-champ-title]");
+      const confirmer = slot.querySelector(alerte ? '[data-lcdp-dialogue-action="confirmer"]' : "[data-lcdp-dialogue-champ-submit]");
+      const annuler = slot.querySelector(alerte ? '[data-lcdp-dialogue-action="annuler"]' : "[data-lcdp-dialogue-champ-cancel]");
+      if (!dialogue || !titre || !confirmer || !annuler) throw new Error("Dialogue de signalement incomplet.");
+      let champ, erreur, formulaire;
+      if (alerte) {
+        dialogue.id = "lcdp-cle-park-alert-dialog";
+        titre.textContent = "Envoyer une alerte ?";
+        erreur = slot.querySelector("[data-lcdp-dialogue-message]");
+        if (!erreur) throw new Error("Message d’alerte absent.");
+        erreur.textContent = "Elle sera enregistrée.";
+        confirmer.textContent = "OK";
+        annuler.textContent = "Non";
+      } else {
+        titre.textContent = "Information";
+        confirmer.textContent = "Partager";
+        annuler.textContent = "Annuler";
+        formulaire = slot.querySelector("[data-lcdp-dialogue-champ-form]");
+        const contenu = slot.querySelector("[data-lcdp-dialogue-champ-content]");
+        erreur = slot.querySelector("[data-lcdp-dialogue-champ-error]");
+        if (!formulaire || !contenu || !erreur) throw new Error("Formulaire d’état des lieux incomplet.");
+        const texte = document.createElement("p");
+        texte.className = "lcdp-cle-dialogue-description";
+        texte.textContent = "Partager une information sur l’état des lieux. Cette information sera enregistrée par le club.";
+        champ = document.createElement("textarea");
+        champ.className = "lcdp-box-dialogue-champ__input";
+        champ.rows = 4;
+        champ.maxLength = 280;
+        champ.required = true;
+        champ.setAttribute("aria-label", "Information sur l’état des lieux (280 caractères maximum)");
+        contenu.append(texte, champ);
+        confirmer.disabled = true;
+        champ.addEventListener("input", () => { if (!enCours) confirmer.disabled = !champ.value.trim(); });
+      }
+      const id = crypto.randomUUID();
+      let corps = null;
+      const envoyer = async event => {
+        event.preventDefault();
+        if (enCours || ferme) return;
+        const information = champ?.value.trim();
+        if (!alerte && (!information || information.length > 280)) return;
+        enCours = true;
+        confirmer.disabled = annuler.disabled = true;
+        if (champ) champ.readOnly = true;
+        if (!alerte) { erreur.hidden = true; erreur.textContent = ""; }
+        try {
+          if (!corps) corps = alerte
+            ? {id,geolocation:await positionFacultativeAlerte()}
+            : {id,information};
+          const resultat = await appelerApi(alerte ? "/alert" : "/etat-des-lieux", {method:"POST",body:corps});
+          if (resultat?.success !== true || resultat?.recorded !== true) throw new Error("Enregistrement non confirmé.");
+          fermer();
+        } catch (error) {
+          if (error?.sessionRemplaceeTraitee || error?.reason === "key_in_use") { fermer(); return; }
+          erreur.textContent = "L’enregistrement n’a pas pu être confirmé. Réessayez.";
+          erreur.hidden = false;
+          erreur.setAttribute("role","alert");
+        } finally {
+          enCours = false;
+          if (!ferme) {
+            confirmer.disabled = false;
+            annuler.disabled = false;
+            // Une nouvelle tentative réutilise strictement le même envoi.
+          }
+        }
+      };
+      if (formulaire) formulaire.addEventListener("submit", envoyer);
+      else confirmer.addEventListener("click", envoyer);
+      annuler.addEventListener("click", () => { if (!enCours) fermer(); });
+      clavier = event => {
+        if (event.key === "Escape") { event.preventDefault(); if (!enCours) fermer(); }
+      };
+      document.addEventListener("keydown", clavier);
+      if (champ) champ.focus(); else { titre.tabIndex = -1; titre.focus(); }
+    } catch (error) {
+      fermer();
+      await afficherAlerte("Le dialogue est momentanément indisponible.", {profil:"information",boutonOkLabel:"Fermer"});
+    }
   }
 
   async function saisirCode(numero) {
