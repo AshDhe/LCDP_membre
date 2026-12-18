@@ -7,6 +7,10 @@
     planifier:"reserver-membre.html", inviter:"inviter-membre.html"
   });
   const quitter = () => {
+    if (origine === "dfa") {
+      location.replace(window.LCDP_urlPublic("/ESPACE-PUBLIC/dfa.html"));
+      return;
+    }
     if (origine === "boutique") {
       location.replace(window.LCDP_urlPublic("/ESPACE-PUBLIC/boutique.html"));
       return;
