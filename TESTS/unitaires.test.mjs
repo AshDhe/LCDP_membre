@@ -84,3 +84,16 @@ test("MEMBRE : le contexte explicite de l'URL est correctement relu", () => {
   assert.equal(lu.planning.mois, 12);
   assert.equal(lu.planning.idparc, "parc-1");
 });
+
+
+test("MEMBRE : les versements DFA retournent à la page publique indépendante", () => {
+  const api = chargerOrigineCommande();
+  for (const origine of ["dfa", "boutique"]) {
+    assert.equal(api.destination({ origine, vue: "versement" }), "https://public.example/ESPACE-PUBLIC/dfa.html?retour=dfa");
+    assert.equal(api.destination({ origine, vue: "dfa" }), "https://public.example/ESPACE-PUBLIC/dfa.html?retour=bienfaiteur");
+  }
+  assert.equal(api.destination({ origine: "boutique", vue: "abonnement" }), "https://public.example/ESPACE-PUBLIC/boutique.html?retour=abonnement#boutique");
+  const lien = new URL(api.transmettre("https://membre.example/ESPACE-MEMBRE/dfa-membre.html", {origine:"dfa",vue:"versement"}));
+  assert.equal(lien.searchParams.get("origine"), "dfa");
+  assert.equal(lien.searchParams.get("vue"), "versement");
+});

@@ -4,7 +4,7 @@
   // Une seule destination pour la liste, avant et après le paiement.
   function destinationListeImpayes(origine) {
     const cible=new URL(window.LCDP_urlMembre("/ESPACE-MEMBRE/paiements-en-attente.html"),window.location.href);
-    const valeurs=["boutique","accueil","compte","planifier","inviter","menu","parc"];
+    const valeurs=["boutique","dfa","accueil","compte","planifier","inviter","menu","parc"];
     const pages={"accueil-membre.html":"accueil","mes-informations.html":"compte","reserver-membre.html":"planifier","inviter-membre.html":"inviter"};
     try{
       const ancienne=new URL(origine||sessionStorage.getItem("lcdp:impayes:origine")||"",window.location.href);

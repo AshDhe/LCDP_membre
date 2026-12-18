@@ -2,7 +2,7 @@
   "use strict";
   const config = window.SITE_CONFIG || {};
   const origine=window.LCDP_origineCommande;
-  const source=origine.lire()||{origine:"boutique",vue:"versement"};
+  const source=origine.lire()||{origine:"dfa",vue:"versement"};
   // Le retour bancaire initial reste consultable ; un rafraîchissement quitte le tunnel.
   if(origine.rafraichissement()){
     origine.quitter(source);return;
@@ -24,7 +24,7 @@
     if (choix === "payer" || choix === "rouvrir") {
       const destination = choix === "rouvrir"
         ? "/ESPACE-MEMBRE/mes-informations.html?mode=rouvrir"
-        : "/ESPACE-MEMBRE/paiements-en-attente.html?origine=" + (source.origine === "boutique" ? "boutique" : "planifier");
+        : "/ESPACE-MEMBRE/paiements-en-attente.html?origine=" + (["dfa","boutique"].includes(source.origine) ? "dfa" : "planifier");
       location.replace(window.LCDP_urlMembre(destination));
     } else if (!origine.quitter(source)) {
       location.replace(window.LCDP_urlMembre("/ESPACE-MEMBRE/accueil-membre.html"));
@@ -115,7 +115,7 @@
   el("dfa-lien-accueil").href = origine.destination(source);
   const lienConfirmation=el("dfa-lien-accueil");
   const libelleConfirmation=lienConfirmation.querySelector("strong");
-  if(libelleConfirmation)libelleConfirmation.textContent=source.origine==="boutique"?"la boutique":"la page d’origine";
+  if(libelleConfirmation)libelleConfirmation.textContent=["dfa","boutique"].includes(source.origine)?"la DFA":"la page d’origine";
   reprendre.addEventListener("click",async()=>{try{pagePaiement(operation);}catch(e){await erreur(e);}});
   annuler.addEventListener("click",async()=>{
     if (occupe || !operation) return;

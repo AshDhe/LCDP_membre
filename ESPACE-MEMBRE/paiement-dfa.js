@@ -4,7 +4,7 @@
   const iddfa=new URLSearchParams(location.search).get('iddfa')||'';
   const config=window.SITE_CONFIG||{};
   const origine=window.LCDP_origineCommande;
-  const source=origine.lire()||{origine:'boutique',vue:'versement'};
+  const source=origine.lire()||{origine:'dfa',vue:'versement'};
   if(origine.rafraichissement()&&!new URLSearchParams(location.search).has('redirect_status')){origine.quitter(source);return;}
   const endpoint=String(config.workerDfaUrl||config.WORKER_DFA_URL||(typeof config.apiUrl==='function'?config.apiUrl('dfa-api'):'')).replace(/\/+$/,'');
   const el=id=>document.getElementById(id),bouton=el('bouton-payer'),erreur=el('paiement-erreur');

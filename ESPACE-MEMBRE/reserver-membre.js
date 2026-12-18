@@ -116,7 +116,7 @@
       window.location.reload();
       return true;
     }
-    window.LCDP_ATTENTE_PLANIFIER?.commencer(origineRetourAboReza === "membre-bienfaiteur" ? "Retour à la page membre bienfaiteur" : origineRetourAboReza === "mes-acces" ? "Retour à Mes accès" : origineRetourAboReza === "mon-compte" ? "Retour à Mon compte" : ["abonnement","tabloabo"].includes(origineRetourAboReza) ? "Retour aux abonnements" : "Retour à la boutique");
+    window.LCDP_ATTENTE_PLANIFIER?.commencer(origineRetourAboReza === "membre-bienfaiteur" ? "Retour à la page membre bienfaiteur" : (origineRetourAboReza === "dfa" || (origineRetourAboReza === "boutique" && retourBoutiqueAboReza === "dfa")) ? "Retour à la DFA" : origineRetourAboReza === "mes-acces" ? "Retour à Mes accès" : origineRetourAboReza === "mon-compte" ? "Retour à Mon compte" : ["abonnement","tabloabo"].includes(origineRetourAboReza) ? "Retour aux abonnements" : "Retour à la boutique");
     window.location.replace(destinationRetourBoutiqueAboReza(retourBoutiqueAboReza));
     return true;
   }
@@ -247,7 +247,7 @@
       const origine = window.LCDP_origineCommande?.lire?.()?.origine;
       const destination = choix === "rouvrir"
         ? "/ESPACE-MEMBRE/mes-informations.html?mode=rouvrir"
-        : "/ESPACE-MEMBRE/paiements-en-attente.html?origine=" + (origine === "boutique" ? "boutique" : "planifier");
+        : "/ESPACE-MEMBRE/paiements-en-attente.html?origine=" + (origine === "dfa" ? "dfa" : origine === "boutique" ? "boutique" : "planifier");
       window.LCDP_ATTENTE_PLANIFIER?.commencer("Chargement de la page");
       window.location.replace(construireUrlMembre(destination));
       return "navigation_sortie";
@@ -444,12 +444,12 @@
       invitationParams.has("invitation_bienfaiteur") ? invitationParams.get("invitation_bienfaiteur") : null;
     // Le premier retour bancaire est traité normalement ; un rafraîchissement quitte le conteneur.
     if (entreeCommande.searchParams.get("paiement")==="retour" && window.LCDP_origineCommande.rafraichissement() && window.LCDP_origineCommande.quitter()) return;
-    const sourceExterne = sourceCommande === "membre-bienfaiteur" || sourceCommande === "boutique" ||
+    const sourceExterne = sourceCommande === "membre-bienfaiteur" || sourceCommande === "boutique" || sourceCommande === "dfa" ||
       ["tabloabo","abonnement","mes-acces","mon-compte","accueil-public","accueil-membre","accessoires-acces","accessoires-cadeau"].includes(sourceCommande);
     if (sourceExterne && !entreeCommande.searchParams.has("paiement") &&
         (modeCommande === "aboreza" || !modeCommande)) {
       origineRetourAboReza = sourceCommande;
-      retourBoutiqueAboReza = sourceCommande === "membre-bienfaiteur" || entreeCommande.searchParams.get("vue") === "dfa" ? "dfa" : "abonnement";
+      retourBoutiqueAboReza = sourceCommande === "membre-bienfaiteur" || sourceCommande === "dfa" || entreeCommande.searchParams.get("vue") === "dfa" ? "dfa" : "abonnement";
       const navigation = performance.getEntriesByType?.("navigation")?.[0]?.type;
       if (invitationBienfaiteur === null && (entreeCommande.searchParams.get("tunnel") === "aboreza" || !modeCommande || navigation === "reload")) {
         quitterVersBoutiqueAboReza();
@@ -495,8 +495,8 @@
     const entreeTabloabo = entreeAboReza && origineRetourAboReza === "tabloabo";
     if (entreeTabloabo) {
       retourBoutiqueAboReza = "abonnement";
-    } else if (["membre-bienfaiteur","boutique","abonnement","mes-acces","mon-compte","accueil-public","accueil-membre","accessoires-acces","accessoires-cadeau"].includes(origineRetourAboReza)) {
-      retourBoutiqueAboReza = origineRetourAboReza === "membre-bienfaiteur" || urlEntree.searchParams.get("vue") === "dfa" ? "dfa" : "abonnement";
+    } else if (["membre-bienfaiteur","boutique","dfa","abonnement","mes-acces","mon-compte","accueil-public","accueil-membre","accessoires-acces","accessoires-cadeau"].includes(origineRetourAboReza)) {
+      retourBoutiqueAboReza = origineRetourAboReza === "membre-bienfaiteur" || origineRetourAboReza === "dfa" || urlEntree.searchParams.get("vue") === "dfa" ? "dfa" : "abonnement";
     }
     let observerEntree = null;
     const revelerEntree = () => {
